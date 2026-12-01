@@ -3,6 +3,7 @@ import * as XLSX from 'xlsx';
 import { Crown, Download, Shuffle, Users } from 'lucide-react';
 import { GameAvatarBadge } from '../../components/game/GameAvatarBadge';
 import { ConfettiBurst } from '../../components/game/ConfettiBurst';
+import { GameStageBackdrop } from '../engines/GameStageBackdrop';
 import { cryptoShuffle } from '../rosterStorage';
 import type { MinigameProps, RosterStudent } from '../types';
 import { playDrumroll, playWinnerFanfare, unlockGameAudio } from '../../utils/gameAudio';
@@ -108,7 +109,7 @@ export const TeamDraftGame: React.FC<MinigameProps> = ({
   };
 
   return (
-    <div className="flex-1 flex flex-col gap-5 p-4 max-w-6xl w-full mx-auto">
+    <GameStageBackdrop bgImage="/assets/minigames/team-draft/bg.jpg" scrimClass="bg-slate-950/60">
       <ConfettiBurst active={confetti} />
 
       {/* Controls */}
@@ -230,7 +231,7 @@ export const TeamDraftGame: React.FC<MinigameProps> = ({
           ))}
         </div>
       )}
-    </div>
+    </GameStageBackdrop>
   );
 };
 

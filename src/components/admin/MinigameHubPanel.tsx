@@ -592,59 +592,80 @@ export const MinigameHubPanel: React.FC<MinigameHubPanelProps> = ({
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3.5">
-          {filteredGames.map((g) => (
-            <div
-              key={g.id}
-              className={`rounded-2xl border p-4 flex flex-col justify-between gap-3 transition ${
-                g.ready
-                  ? 'bg-white border-slate-200 hover:border-indigo-300 hover:shadow-md'
-                  : 'bg-slate-50/70 border-slate-200/80 opacity-75'
-              }`}
-            >
-              <div className="space-y-2">
-                <div className="flex items-start justify-between gap-2">
+          {filteredGames.map((g) => {
+            const has3DThumb = g.category !== 'VIETNAM' && g.category !== 'CAMERA_AI';
+            return (
+              <div
+                key={g.id}
+                className={`group rounded-2xl border overflow-hidden flex flex-col justify-between transition ${
+                  g.ready
+                    ? 'bg-white border-slate-200 hover:border-indigo-300 hover:shadow-lg'
+                    : 'bg-slate-50/70 border-slate-200/80 opacity-75'
+                }`}
+              >
+                <div>
+                  {/* 16:9 Visual Preview Header */}
                   <div
-                    className={`w-11 h-11 rounded-2xl bg-gradient-to-br ${g.gradient} text-white text-2xl flex items-center justify-center shadow-sm`}
+                    className={`relative aspect-[16/9] w-full overflow-hidden bg-gradient-to-br ${g.gradient}`}
                   >
-                    {g.icon}
+                    {has3DThumb && (
+                      <img
+                        src={`/assets/minigames/${g.id}/bg.jpg`}
+                        alt={g.name}
+                        loading="lazy"
+                        onError={(e) => {
+                          e.currentTarget.style.display = 'none';
+                        }}
+                        className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      />
+                    )}
+                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-slate-950/20" />
+                    <div className="absolute top-2 left-2 w-9 h-9 rounded-xl bg-slate-950/55 backdrop-blur-sm border border-white/25 text-xl flex items-center justify-center shadow-sm">
+                      {g.icon}
+                    </div>
+                    <span
+                      className={`absolute top-2 right-2 text-[10px] font-black uppercase px-2 py-0.5 rounded-full shadow-xs ${
+                        g.ready
+                          ? 'bg-emerald-500/95 text-white'
+                          : 'bg-slate-800/85 text-slate-200'
+                      }`}
+                    >
+                      {g.ready ? g.badge || '3D Mới' : `Sắp ra mắt (${g.badge})`}
+                    </span>
                   </div>
-                  <span
-                    className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-full ${
-                      g.ready
-                        ? 'bg-emerald-100 text-emerald-700'
-                        : 'bg-slate-200 text-slate-600'
-                    }`}
-                  >
-                    {g.ready ? g.badge || 'Sẵn sàng' : `Sắp ra mắt (${g.badge})`}
-                  </span>
-                </div>
-                <div className="font-extrabold text-sm text-ink-900">{g.name}</div>
-                <p className="text-xs text-ink-500 leading-relaxed">{g.description}</p>
-              </div>
 
-              {g.ready ? (
-                <Link
-                  to={
-                    returnSource === 'admin'
-                      ? `/minigame/${g.id}?from=admin`
-                      : `/minigame/${g.id}`
-                  }
-                  className="w-full py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm"
-                >
-                  <Sparkles className="w-3.5 h-3.5" /> Mở Sân khấu Game
-                  <ExternalLink className="w-3 h-3 opacity-80" />
-                </Link>
-              ) : (
-                <button
-                  type="button"
-                  disabled
-                  className="w-full py-2 rounded-xl bg-slate-200 text-slate-500 text-xs font-bold cursor-not-allowed"
-                >
-                  Đang phát triển ({g.badge})
-                </button>
-              )}
-            </div>
-          ))}
+                  <div className="p-3.5 pb-2 space-y-1">
+                    <div className="font-extrabold text-sm text-ink-900 leading-snug">{g.name}</div>
+                    <p className="text-xs text-ink-500 leading-relaxed line-clamp-2">{g.description}</p>
+                  </div>
+                </div>
+
+                <div className="p-3.5 pt-2">
+                  {g.ready ? (
+                    <Link
+                      to={
+                        returnSource === 'admin'
+                          ? `/minigame/${g.id}?from=admin`
+                          : `/minigame/${g.id}`
+                      }
+                      className="w-full py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm"
+                    >
+                      <Sparkles className="w-3.5 h-3.5" /> Mở Sân khấu Game
+                      <ExternalLink className="w-3 h-3 opacity-80" />
+                    </Link>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled
+                      className="w-full py-2 rounded-xl bg-slate-200 text-slate-500 text-xs font-bold cursor-not-allowed"
+                    >
+                      Đang phát triển ({g.badge})
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
         </div>
       </div>
     </div>
