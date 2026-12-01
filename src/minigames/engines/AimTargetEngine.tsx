@@ -12,6 +12,8 @@ interface AimTargetEngineProps {
   projectileEmoji: string;
   actionLabel: string;
   palette?: string[];
+  bgImage?: string;
+  projectileSprite?: string;
   onPickStudent: (student: RosterStudent) => void;
 }
 
@@ -24,6 +26,8 @@ export const AimTargetEngine: React.FC<AimTargetEngineProps> = ({
   projectileEmoji,
   actionLabel,
   palette = TARGET_PALETTE,
+  bgImage,
+  projectileSprite,
   onPickStudent,
 }) => {
   const { paceMode } = useMinigameStageSettings();
@@ -42,8 +46,9 @@ export const AimTargetEngine: React.FC<AimTargetEngineProps> = ({
   }, []);
   const [firing, setFiring] = useState(false);
   const [arrowFlying, setArrowFlying] = useState(false);
-  const [sampleSeed, setSampleSeed] = useState(0);
   const [aimName, setAimName] = useState('');
+  const [sampleSeed, setSampleSeed] = useState(0);
+  const [imgFailed, setImgFailed] = useState<Record<string, boolean>>({});
 
   const boardStudents = useMemo(() => {
     if (students.length <= 24) return students;
@@ -181,50 +186,77 @@ export const AimTargetEngine: React.FC<AimTargetEngineProps> = ({
     decelRafRef.current = requestAnimationFrame(decel);
   };
 
+  const hasBg = Boolean(bgImage && !imgFailed.bg);
+  const hasProjectile = Boolean(projectileSprite && !imgFailed.projectile);
+
   return (
-    <div className="flex-1 flex flex-col items-center justify-center gap-4 p-4">
-      <div className="text-center space-y-1.5">
-        <p className="text-sm font-bold opacity-85">{title}</p>
-        {students.length > 24 && (
-          <button
-            type="button"
-            disabled={firing}
-            onClick={() => setSampleSeed((s) => s + 1)}
-            className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-white/15 hover:bg-white/25 disabled:opacity-40"
-          >
-            <RefreshCw className="w-3.5 h-3.5" /> Đổi nhóm 24 người trên bia
-          </button>
+    <div className="flex-1 flex flex-col p-4 max-w-6xl w-full mx-auto">
+      <div className="relative flex-1 flex flex-col items-center justify-center gap-4 rounded-3xl overflow-hidden border border-white/20 shadow-2xl p-5 sm:p-6">
+        {hasBg && (
+          <>
+            <img
+              src={bgImage}
+              alt=""
+              aria-hidden="true"
+              onError={() => setImgFailed((p) => ({ ...p, bg: true }))}
+              className="absolute inset-0 w-full h-full object-cover pointer-events-none select-none"
+            />
+            <div className="absolute inset-0 bg-gradient-to-b from-slate-950/60 via-slate-950/35 to-slate-950/70 pointer-events-none" />
+          </>
         )}
-      </div>
 
-      <div className="px-5 py-2 rounded-2xl bg-amber-400/20 border border-amber-300/50 text-amber-200 font-black text-base min-w-[220px] text-center">
-        🎯 Đang nhắm: {aimName || '—'}
-      </div>
-
-      <div className="relative flex items-center justify-center">
-        <div
-          className={`absolute left-1/2 -translate-x-1/2 z-20 text-4xl transition-all duration-300 ${
-            arrowFlying ? 'top-8 scale-125' : '-top-8'
-          }`}
-        >
-          {projectileEmoji}
+        <div className="relative z-10 text-center space-y-1.5">
+          <p className="text-sm font-extrabold text-white drop-shadow">{title}</p>
+          {students.length > 24 && (
+            <button
+              type="button"
+              disabled={firing}
+              onClick={() => setSampleSeed((s) => s + 1)}
+              className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-slate-950/50 border border-white/20 text-white hover:bg-slate-950/70 disabled:opacity-40"
+            >
+              <RefreshCw className="w-3.5 h-3.5" /> Đổi nhóm 24 người trên bia
+            </button>
+          )}
         </div>
-        <canvas
-          ref={canvasRef}
-          onClick={handleFire}
-          className="w-[320px] h-[320px] sm:w-[440px] sm:h-[440px] cursor-crosshair drop-shadow-2xl"
-        />
-      </div>
 
-      <button
-        type="button"
-        disabled={firing || boardStudents.length === 0}
-        onClick={handleFire}
-        className="px-10 py-4 rounded-2xl bg-gradient-to-r from-rose-500 to-amber-500 hover:from-rose-400 hover:to-amber-400 text-white font-black text-xl shadow-xl flex items-center gap-2.5 transition active:scale-95 disabled:opacity-40"
-      >
-        <Crosshair className="w-6 h-6" />
-        {firing ? 'Đang phóng...' : actionLabel}
-      </button>
+        <div className="relative z-10 px-5 py-2 rounded-2xl bg-slate-950/60 backdrop-blur-md border border-amber-300/60 text-amber-200 font-black text-base min-w-[240px] text-center shadow-lg">
+          🎯 Đang nhắm: {aimName || '—'}
+        </div>
+
+        <div className="relative z-10 flex items-center justify-center pt-4">
+          <div
+            className={`absolute left-1/2 -translate-x-1/2 z-20 transition-all duration-300 pointer-events-none ${
+              arrowFlying ? 'top-8 scale-125' : '-top-8'
+            }`}
+          >
+            {hasProjectile ? (
+              <img
+                src={projectileSprite}
+                alt="Phi tiêu"
+                onError={() => setImgFailed((p) => ({ ...p, projectile: true }))}
+                className="w-20 h-20 object-contain -rotate-90 drop-shadow-[0_10px_18px_rgba(0,0,0,0.7)] select-none"
+              />
+            ) : (
+              <span className="text-4xl">{projectileEmoji}</span>
+            )}
+          </div>
+          <canvas
+            ref={canvasRef}
+            onClick={handleFire}
+            className="w-[320px] h-[320px] sm:w-[440px] sm:h-[440px] cursor-crosshair drop-shadow-[0_24px_50px_rgba(0,0,0,0.75)]"
+          />
+        </div>
+
+        <button
+          type="button"
+          disabled={firing || boardStudents.length === 0}
+          onClick={handleFire}
+          className="relative z-10 px-10 py-4 rounded-2xl bg-gradient-to-r from-rose-500 to-amber-500 hover:from-rose-400 hover:to-amber-400 text-white font-black text-xl shadow-xl flex items-center gap-2.5 transition active:scale-95 disabled:opacity-40"
+        >
+          <Crosshair className="w-6 h-6" />
+          {firing ? 'Đang phóng...' : actionLabel}
+        </button>
+      </div>
     </div>
   );
 };

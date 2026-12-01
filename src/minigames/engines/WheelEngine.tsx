@@ -26,6 +26,8 @@ interface WheelEngineProps {
   title?: string;
   palette?: string[];
   centerEmoji?: string;
+  bgImage?: string;
+  centerSprite?: string;
   onPickStudent: (student: RosterStudent) => void;
 }
 
@@ -35,6 +37,8 @@ export const WheelEngine: React.FC<WheelEngineProps> = ({
   title = 'Bấm QUAY để chọn ngẫu nhiên',
   palette = WHEEL_PALETTE,
   centerEmoji = '🎯',
+  bgImage,
+  centerSprite,
   onPickStudent,
 }) => {
   const { paceMode, render3D } = useMinigameStageSettings();
@@ -53,6 +57,7 @@ export const WheelEngine: React.FC<WheelEngineProps> = ({
   const [spinTrigger, setSpinTrigger] = useState(0);
   const [spinProgress, setSpinProgress] = useState(0);
   const [webglFailed, setWebglFailed] = useState(false);
+  const [imgFailed, setImgFailed] = useState<Record<string, boolean>>({});
   const [pointerKick, setPointerKick] = useState(false);
   const [currentPointerName, setCurrentPointerName] = useState('');
   const [sampleSeed, setSampleSeed] = useState(0);
@@ -258,114 +263,145 @@ export const WheelEngine: React.FC<WheelEngineProps> = ({
     raf2DRef.current = requestAnimationFrame(animate);
   };
 
+  const hasBg = Boolean(bgImage && !imgFailed.bg);
+  const hasCenterSprite = Boolean(centerSprite && !imgFailed.center);
+
   return (
-    <div className="flex-1 flex flex-col items-center justify-center gap-4 p-4">
-      <div className="text-center space-y-2">
-        <p className="text-sm font-bold opacity-80">{title}</p>
-        {students.length > 28 && (
-          <button
-            type="button"
-            disabled={spinning}
-            onClick={() => setSampleSeed((s) => s + 1)}
-            className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-white/15 hover:bg-white/25 disabled:opacity-40"
-          >
-            <RefreshCw className="w-3.5 h-3.5" /> Đổi nhóm 28 người trên vòng quay ({students.length} chưa gọi)
-          </button>
-        )}
-      </div>
-
-      {/* Live Pointer Ticker Banner */}
-      <div
-        className={`h-11 px-6 rounded-2xl border flex items-center justify-center min-w-[260px] transition-all ${
-          spinning
-            ? spinProgress > 0.65
-              ? 'bg-rose-500/25 border-rose-400/70 text-rose-100 scale-110 shadow-xl shadow-rose-500/30 animate-pulse'
-              : 'bg-amber-400/20 border-amber-300/60 text-amber-200 scale-105 shadow-lg shadow-amber-500/20'
-            : 'bg-white/10 border-white/15 text-white/70'
-        }`}
-      >
-        <span className="font-black text-base tracking-wide truncate max-w-xs">
-          {currentPointerName
-            ? `${spinProgress > 0.65 && spinning ? '🔥 SẮP DỪNG: ' : '▼ '}${currentPointerName}`
-            : 'Sẵn sàng quay'}
-        </span>
-      </div>
-
-      {use3D ? (
-        <div className="w-full max-w-4xl relative rounded-3xl overflow-hidden border border-white/15 bg-slate-950/50 shadow-[0_24px_80px_rgba(0,0,0,0.65)]">
-          <Suspense
-            fallback={
-              <div className="h-[380px] sm:h-[480px] lg:h-[520px] flex items-center justify-center font-bold opacity-75">
-                Đang dựng sân khấu 3D...
-              </div>
-            }
-          >
-            <WheelEngine3D
-              students={wheelStudents}
-              palette={palette}
-              centerEmoji={centerEmoji}
-              muted={muted}
-              paceMode={paceMode}
-              spinTrigger={spinTrigger}
-              onSpinStateChange={(s) => {
-                spinningRef.current = s;
-                setSpinning(s);
-              }}
-              onPointerNameChange={setCurrentPointerName}
-              onProgressChange={setSpinProgress}
-              onPickStudent={onPickStudent}
-              onWebGLError={() => setWebglFailed(true)}
+    <div className="flex-1 flex flex-col p-4 max-w-6xl w-full mx-auto">
+      <div className="relative flex-1 flex flex-col items-center justify-center gap-4 rounded-3xl overflow-hidden border border-white/20 shadow-2xl p-5 sm:p-6">
+        {hasBg && (
+          <>
+            <img
+              src={bgImage}
+              alt=""
+              aria-hidden="true"
+              onError={() => setImgFailed((p) => ({ ...p, bg: true }))}
+              className="absolute inset-0 w-full h-full object-cover pointer-events-none select-none"
             />
-          </Suspense>
-          {spinning && (
-            <div className="absolute bottom-3 left-1/2 -translate-x-1/2 w-56 h-1.5 rounded-full bg-white/15 overflow-hidden">
-              <div
-                className="h-full bg-gradient-to-r from-cyan-400 via-amber-400 to-rose-500 transition-all duration-75"
-                style={{ width: `${Math.round(spinProgress * 100)}%` }}
-              />
-            </div>
+            <div className="absolute inset-0 bg-gradient-to-b from-slate-950/60 via-slate-950/35 to-slate-950/70 pointer-events-none" />
+          </>
+        )}
+
+        <div className="relative z-10 text-center space-y-2">
+          <p className="text-sm font-extrabold text-white drop-shadow">{title}</p>
+          {students.length > 28 && (
+            <button
+              type="button"
+              disabled={spinning}
+              onClick={() => setSampleSeed((s) => s + 1)}
+              className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-slate-950/50 border border-white/20 text-white hover:bg-slate-950/70 disabled:opacity-40"
+            >
+              <RefreshCw className="w-3.5 h-3.5" /> Đổi nhóm 28 người trên vòng quay ({students.length} chưa gọi)
+            </button>
           )}
         </div>
-      ) : (
-        <div className="relative flex items-center justify-center">
-          {/* Top Pointer */}
-          <div
-            className={`absolute -top-4 left-1/2 -translate-x-1/2 z-20 transition-transform duration-75 ${
-              pointerKick ? '-rotate-12 scale-115' : 'rotate-0'
-            }`}
-          >
-            <div className="w-0 h-0 border-l-[18px] border-l-transparent border-r-[18px] border-r-transparent border-t-[34px] border-t-amber-400 drop-shadow-[0_4px_10px_rgba(251,191,36,0.6)]" />
-          </div>
 
-          <canvas
-            ref={canvasRef}
-            onClick={handleSpin}
-            className="w-[330px] h-[330px] sm:w-[480px] sm:h-[480px] cursor-pointer drop-shadow-[0_20px_50px_rgba(0,0,0,0.6)]"
-          />
-
-          <button
-            type="button"
-            onClick={handleSpin}
-            disabled={spinning || wheelStudents.length === 0}
-            className="absolute w-16 h-16 rounded-full bg-white text-slate-900 font-black text-3xl flex items-center justify-center shadow-xl hover:scale-105 active:scale-95 transition disabled:opacity-50"
-            title="Quay ngay"
-          >
-            {centerEmoji}
-          </button>
+        {/* Live Pointer Ticker Banner */}
+        <div
+          className={`relative z-10 h-11 px-6 rounded-2xl border backdrop-blur-md flex items-center justify-center min-w-[260px] transition-all ${
+            spinning
+              ? spinProgress > 0.65
+                ? 'bg-rose-600/40 border-rose-400/80 text-rose-100 scale-110 shadow-xl shadow-rose-500/30 animate-pulse'
+                : 'bg-amber-500/30 border-amber-300/70 text-amber-100 scale-105 shadow-lg shadow-amber-500/20'
+              : 'bg-slate-950/55 border-white/20 text-white/90'
+          }`}
+        >
+          <span className="font-black text-base tracking-wide truncate max-w-xs drop-shadow-xs">
+            {currentPointerName
+              ? `${spinProgress > 0.65 && spinning ? '🔥 SẮP DỪNG: ' : '▼ '}${currentPointerName}`
+              : 'Sẵn sàng quay'}
+          </span>
         </div>
-      )}
 
-      <button
-        type="button"
-        disabled={spinning || wheelStudents.length === 0}
-        onClick={handleSpin}
-        className="px-10 py-4 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 font-black text-xl shadow-xl shadow-amber-500/30 flex items-center gap-2.5 transition active:scale-95 disabled:opacity-40"
-      >
-        <Sparkles className="w-6 h-6" />
-        {spinning
-          ? `Đang quay (${PACE_META[paceMode].badge})...`
-          : `QUAY NGAY (${PACE_META[paceMode].shortLabel})!`}
-      </button>
+        {use3D ? (
+          <div className="relative z-10 w-full max-w-4xl rounded-3xl overflow-hidden border border-white/15 bg-slate-950/50 shadow-[0_24px_80px_rgba(0,0,0,0.65)]">
+            <Suspense
+              fallback={
+                <div className="h-[380px] sm:h-[480px] lg:h-[520px] flex items-center justify-center font-bold opacity-75">
+                  Đang dựng sân khấu 3D...
+                </div>
+              }
+            >
+              <WheelEngine3D
+                students={wheelStudents}
+                palette={palette}
+                centerEmoji={centerEmoji}
+                muted={muted}
+                paceMode={paceMode}
+                spinTrigger={spinTrigger}
+                onSpinStateChange={(s) => {
+                  spinningRef.current = s;
+                  setSpinning(s);
+                }}
+                onPointerNameChange={setCurrentPointerName}
+                onProgressChange={setSpinProgress}
+                onPickStudent={onPickStudent}
+                onWebGLError={() => setWebglFailed(true)}
+              />
+            </Suspense>
+            {spinning && (
+              <div className="absolute bottom-3 left-1/2 -translate-x-1/2 w-56 h-1.5 rounded-full bg-white/15 overflow-hidden">
+                <div
+                  className="h-full bg-gradient-to-r from-cyan-400 via-amber-400 to-rose-500 transition-all duration-75"
+                  style={{ width: `${Math.round(spinProgress * 100)}%` }}
+                />
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="relative z-10 flex items-center justify-center">
+            {/* Top Pointer */}
+            <div
+              className={`absolute -top-4 left-1/2 -translate-x-1/2 z-20 transition-transform duration-75 ${
+                pointerKick ? '-rotate-12 scale-115' : 'rotate-0'
+              }`}
+            >
+              <div className="w-0 h-0 border-l-[18px] border-l-transparent border-r-[18px] border-r-transparent border-t-[34px] border-t-amber-400 drop-shadow-[0_4px_10px_rgba(251,191,36,0.75)]" />
+            </div>
+
+            <canvas
+              ref={canvasRef}
+              onClick={handleSpin}
+              className="w-[330px] h-[330px] sm:w-[480px] sm:h-[480px] cursor-pointer drop-shadow-[0_24px_55px_rgba(0,0,0,0.7)]"
+            />
+
+            <button
+              type="button"
+              onClick={handleSpin}
+              disabled={spinning || wheelStudents.length === 0}
+              className={`absolute rounded-full flex items-center justify-center hover:scale-110 active:scale-95 transition disabled:opacity-60 ${
+                hasCenterSprite
+                  ? 'w-20 h-20 sm:w-24 sm:h-24 bg-transparent'
+                  : 'w-16 h-16 bg-white text-slate-900 font-black text-3xl shadow-xl'
+              }`}
+              title="Quay ngay"
+            >
+              {hasCenterSprite ? (
+                <img
+                  src={centerSprite}
+                  alt="Quay ngay"
+                  onError={() => setImgFailed((p) => ({ ...p, center: true }))}
+                  className="w-full h-full object-contain drop-shadow-[0_8px_16px_rgba(0,0,0,0.65)] select-none pointer-events-none"
+                />
+              ) : (
+                centerEmoji
+              )}
+            </button>
+          </div>
+        )}
+
+        <button
+          type="button"
+          disabled={spinning || wheelStudents.length === 0}
+          onClick={handleSpin}
+          className="relative z-10 px-10 py-4 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 font-black text-xl shadow-xl shadow-amber-500/30 flex items-center gap-2.5 transition active:scale-95 disabled:opacity-40"
+        >
+          <Sparkles className="w-6 h-6" />
+          {spinning
+            ? `Đang quay (${PACE_META[paceMode].badge})...`
+            : `QUAY NGAY (${PACE_META[paceMode].shortLabel})!`}
+        </button>
+      </div>
     </div>
   );
 };

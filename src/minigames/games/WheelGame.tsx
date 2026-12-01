@@ -13,6 +13,8 @@ export const WheelGame: React.FC<MinigameProps> = ({
       muted={muted}
       title="Vòng quay Kỳ diệu — Bấm QUAY NGAY để chọn sinh viên lên bảng"
       centerEmoji="🎯"
+      bgImage="/assets/minigames/wheel/bg.jpg"
+      centerSprite="/assets/minigames/wheel/center.png"
       onPickStudent={onPickStudent}
     />
   );
