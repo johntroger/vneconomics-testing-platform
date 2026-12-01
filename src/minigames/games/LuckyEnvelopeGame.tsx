@@ -10,6 +10,9 @@ export const LuckyEnvelopeGame: React.FC<MinigameProps> = ({ students, muted, on
     itemEmoji="🧧"
     openedEmoji="🌟"
     cardGradient="from-red-500 to-rose-700"
+    bgImage="/assets/minigames/lucky-envelope/bg.jpg"
+    itemSprite="/assets/minigames/lucky-envelope/closed.png"
+    openedSprite="/assets/minigames/lucky-envelope/opened.png"
     floating={true}
     onPickStudent={onPickStudent}
   />

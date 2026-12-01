@@ -10,6 +10,9 @@ export const MemoryFlipGame: React.FC<MinigameProps> = ({ students, muted, onPic
     itemEmoji="🃏"
     openedEmoji="🎯"
     cardGradient="from-indigo-500 to-purple-700"
+    bgImage="/assets/minigames/memory-flip/bg.jpg"
+    itemSprite="/assets/minigames/memory-flip/closed.png"
+    openedSprite="/assets/minigames/memory-flip/opened.png"
     onPickStudent={onPickStudent}
   />
 );

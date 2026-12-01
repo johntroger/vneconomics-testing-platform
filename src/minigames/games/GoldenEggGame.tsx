@@ -10,6 +10,9 @@ export const GoldenEggGame: React.FC<MinigameProps> = ({ students, muted, onPick
     itemEmoji="🥚"
     openedEmoji="🐣"
     cardGradient="from-amber-400 to-yellow-600"
+    bgImage="/assets/minigames/golden-egg/bg.jpg"
+    itemSprite="/assets/minigames/golden-egg/closed.png"
+    openedSprite="/assets/minigames/golden-egg/opened.png"
     smashEffect={true}
     onPickStudent={onPickStudent}
   />
