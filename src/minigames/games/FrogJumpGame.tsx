@@ -10,6 +10,8 @@ export const FrogJumpGame: React.FC<MinigameProps> = ({ students, muted, onPickS
     title="Ếch Nhảy Lá sen — Nhảy qua ao sen về đích!"
     trackBgClass="bg-gradient-to-b from-teal-900/85 to-emerald-950/90"
     trailEmoji="🪷"
+    bgImage="/assets/minigames/frog-jump/bg.jpg"
+    racerSprite="/assets/minigames/frog-jump/racer.png"
     onPickStudent={onPickStudent}
   />
 );

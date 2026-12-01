@@ -10,6 +10,8 @@ export const DuckRaceGame: React.FC<MinigameProps> = ({ students, muted, onPickS
     title="Đường đua Vịt — Ai về đích trước (hoặc chót) sẽ lên bảng!"
     trackBgClass="bg-gradient-to-b from-sky-900/70 to-cyan-950/80"
     trailEmoji="💦"
+    bgImage="/assets/minigames/duck-race/bg.jpg"
+    racerSprite="/assets/minigames/duck-race/racer.png"
     onPickStudent={onPickStudent}
   />
 );

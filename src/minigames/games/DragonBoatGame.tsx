@@ -10,6 +10,8 @@ export const DragonBoatGame: React.FC<MinigameProps> = ({ students, muted, onPic
     title="Đua Thuyền rồng — Rẽ sóng vượt thác!"
     trackBgClass="bg-gradient-to-b from-blue-900/85 to-rose-950/85"
     trailEmoji="🌊"
+    bgImage="/assets/minigames/dragon-boat/bg.jpg"
+    racerSprite="/assets/minigames/dragon-boat/racer.png"
     onPickStudent={onPickStudent}
   />
 );

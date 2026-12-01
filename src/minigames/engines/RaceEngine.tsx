@@ -19,6 +19,8 @@ export interface RaceEngineProps {
   trackBgClass: string;
   laneBgClass?: string;
   trailEmoji?: string;
+  bgImage?: string;
+  racerSprite?: string;
   onPickStudent: (student: RosterStudent) => void;
 }
 
@@ -38,12 +40,15 @@ export const RaceEngine: React.FC<RaceEngineProps> = ({
   trackBgClass,
   laneBgClass = 'bg-white/10 border-white/15',
   trailEmoji = '💨',
+  bgImage,
+  racerSprite,
   onPickStudent,
 }) => {
   const { paceMode, render3D } = useMinigameStageSettings();
   const [sampleSeed, setSampleSeed] = useState(0);
   const [pickMode, setPickMode] = useState<'FIRST' | 'LAST'>('FIRST');
   const [webglFailed, setWebglFailed] = useState(false);
+  const [imgFailed, setImgFailed] = useState<Record<string, boolean>>({});
   const [countdownText, setCountdownText] = useState<string | null>(null);
   const [commentary, setCommentary] = useState<string>('Sẵn sàng tại vạch xuất phát!');
   const [racing, setRacing] = useState(false);
@@ -267,8 +272,22 @@ export const RaceEngine: React.FC<RaceEngineProps> = ({
 
       {/* Race Track */}
       <div
-        className={`flex-1 rounded-3xl border border-white/15 p-4 relative overflow-hidden flex flex-col justify-center gap-2 ${trackBgClass}`}
+        className={`flex-1 rounded-3xl border border-white/20 p-4 relative overflow-hidden flex flex-col justify-center gap-2 shadow-2xl ${trackBgClass}`}
       >
+        {/* Illustrated 3D Track Panorama Background */}
+        {bgImage && !imgFailed.bg && !use3D && (
+          <>
+            <img
+              src={bgImage}
+              alt=""
+              aria-hidden="true"
+              onError={() => setImgFailed((p) => ({ ...p, bg: true }))}
+              className="absolute inset-0 w-full h-full object-cover pointer-events-none select-none"
+            />
+            <div className="absolute inset-0 bg-gradient-to-r from-slate-950/65 via-slate-950/30 to-slate-950/45 pointer-events-none" />
+          </>
+        )}
+
         {/* 3 - 2 - 1 Countdown Overlay */}
         {countdownText && (
           <div className="absolute inset-0 z-30 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center">
@@ -337,11 +356,17 @@ export const RaceEngine: React.FC<RaceEngineProps> = ({
           racers.map((r, laneIdx) => {
             const rank = rankMap.get(r.student.id);
             const laneHex = getLaneHexColor(laneIdx);
+            const hasSprite = Boolean(racerSprite && !imgFailed.racer);
+            const hasBg = Boolean(bgImage && !imgFailed.bg);
             return (
               <div
                 key={r.student.id}
-                className={`relative h-12 rounded-xl border px-3 flex items-center overflow-hidden ${laneBgClass} ${
-                  rank === 1 ? 'ring-2 ring-amber-400/70 bg-amber-400/10' : ''
+                className={`relative z-10 h-13 sm:h-14 rounded-2xl border px-3 flex items-center overflow-hidden ${
+                  hasBg
+                    ? 'bg-slate-950/40 backdrop-blur-[2px] border-white/20 text-white'
+                    : laneBgClass
+                } ${
+                  rank === 1 ? 'ring-2 ring-amber-400/80 bg-amber-500/15' : ''
                 }`}
               >
                 <div className="w-40 sm:w-48 truncate text-xs font-bold z-10 pr-2 flex items-center gap-1.5 drop-shadow">
@@ -370,7 +395,7 @@ export const RaceEngine: React.FC<RaceEngineProps> = ({
                 <div className="flex-1 relative h-full flex items-center mr-10">
                   {/* Colored speed trail */}
                   <div
-                    className="absolute left-0 h-2 rounded-full opacity-45 transition-none"
+                    className="absolute left-0 h-2.5 rounded-full opacity-60 transition-none"
                     style={{
                       width: `${r.progress}%`,
                       background: `linear-gradient(90deg, transparent, ${laneHex})`,
@@ -378,20 +403,40 @@ export const RaceEngine: React.FC<RaceEngineProps> = ({
                   />
                   <div
                     className="absolute flex items-center gap-1.5 transition-none"
-                    style={{ left: `calc(${r.progress}% - 32px)` }}
+                    style={{ left: `calc(${r.progress}% - 38px)` }}
                   >
                     {r.boosting && (
-                      <span className="text-[10px] font-black text-amber-300 flex items-center animate-pulse bg-black/50 px-1.5 py-0.5 rounded-full">
+                      <span className="text-[10px] font-black text-amber-300 flex items-center animate-pulse bg-black/60 px-1.5 py-0.5 rounded-full border border-amber-400/40">
                         <Zap className="w-3 h-3" /> {trailEmoji}
                       </span>
                     )}
                     <GameAvatarBadge avatarId={r.student.avatarId} streak={r.boosting ? 2 : 0} size="sm" />
-                    <RacerSvgIcon
-                      emoji={racerEmoji}
-                      accentColor={laneHex}
-                      boosting={r.boosting}
-                      className="w-12 h-7 shrink-0"
-                    />
+                    {hasSprite ? (
+                      <img
+                        src={racerSprite}
+                        alt=""
+                        onError={() => setImgFailed((p) => ({ ...p, racer: true }))}
+                        className={`w-13 h-11 sm:w-15 sm:h-12 object-contain shrink-0 select-none pointer-events-none transition-transform duration-150 ${
+                          r.boosting
+                            ? 'scale-115 -rotate-3 drop-shadow-[0_0_12px_rgba(251,191,36,0.9)]'
+                            : racing
+                              ? 'drop-shadow-[0_6px_10px_rgba(0,0,0,0.6)] animate-bounce'
+                              : 'drop-shadow-[0_4px_8px_rgba(0,0,0,0.5)]'
+                        }`}
+                        style={
+                          racing && !r.boosting
+                            ? { animationDuration: `${0.55 + (laneIdx % 4) * 0.12}s` }
+                            : undefined
+                        }
+                      />
+                    ) : (
+                      <RacerSvgIcon
+                        emoji={racerEmoji}
+                        accentColor={laneHex}
+                        boosting={r.boosting}
+                        className="w-12 h-7 shrink-0"
+                      />
+                    )}
                   </div>
                 </div>
               </div>
