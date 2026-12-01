@@ -9,6 +9,8 @@ import {
   ChevronDown,
   ExternalLink,
   Gamepad2,
+  Globe,
+  Leaf,
   Lock,
   Mail,
   MapPin,
@@ -17,12 +19,76 @@ import {
   ShieldCheck,
   Smartphone,
   Sparkles,
+  Store,
   UserCheck,
 } from 'lucide-react';
 import { RoomMatchOption, useExamPlatform } from '../context/ExamContext';
 
 const DOMAIN_CHIPS = ['@gmail.com', '@icloud.com', '@nttu.edu.vn'];
 const COMMON_EMAIL_TYPOS = ['@gmai.com', '@gmial.com', '@gnail.com', '@yaho.com', '@gamil.com'];
+
+const ECOSYSTEM_SITES = [
+  {
+    name: 'VNEconomics',
+    domain: 'vneconomics.com',
+    url: 'https://vneconomics.com/',
+    description: 'Chuyên trang Kinh tế số, Tài sản số, AI & Chuyển đổi số tại Việt Nam.',
+    badgeClass: 'bg-brand-100 text-brand-700',
+    cardClass: 'from-brand-50/80 via-white to-slate-50 border-brand-200/80 hover:border-brand-400',
+    ctaClass: 'text-brand-700',
+    Icon: Globe,
+  },
+  {
+    name: 'VibeLab Việt',
+    domain: 'store.vneconomics.com',
+    url: 'https://store.vneconomics.com/',
+    description: 'Thư viện công cụ số & giải pháp công nghệ chọn lọc có biên tập tiếng Việt.',
+    badgeClass: 'bg-violet-100 text-violet-700',
+    cardClass: 'from-violet-50/80 via-white to-slate-50 border-violet-200/80 hover:border-violet-400',
+    ctaClass: 'text-violet-700',
+    Icon: Store,
+  },
+  {
+    name: 'Marketing2Student',
+    domain: 'marketing2student.com',
+    url: 'https://marketing2student.com/',
+    description: 'Thư viện kiến thức Digital & AI Marketing thực chiến và Phòng Lab Sinh viên.',
+    badgeClass: 'bg-amber-100 text-amber-700',
+    cardClass: 'from-amber-50/80 via-white to-slate-50 border-amber-200/80 hover:border-amber-400',
+    ctaClass: 'text-amber-700',
+    Icon: BarChart3,
+  },
+  {
+    name: 'VNResearch Dictionary',
+    domain: 'vnresearch-dictionary',
+    url: 'https://vnresearch-dictionary.vercel.app/',
+    description: 'Từ điển thuật ngữ Phương pháp Nghiên cứu Khoa học chuẩn Q1 & trích dẫn APA 7th.',
+    badgeClass: 'bg-indigo-100 text-indigo-700',
+    cardClass: 'from-indigo-50/80 via-white to-slate-50 border-indigo-200/80 hover:border-indigo-400',
+    ctaClass: 'text-indigo-700',
+    Icon: BookOpen,
+  },
+  {
+    name: 'IELTS Practice VN',
+    domain: 'ielts-practice-vietnamese',
+    url: 'https://ielts-practice-vietnamese.vercel.app/',
+    description: 'Nền tảng luyện thi IELTS chuyên sâu cho người Việt với Multi-Model AI.',
+    badgeClass: 'bg-emerald-100 text-emerald-700',
+    cardClass: 'from-emerald-50/80 via-white to-slate-50 border-emerald-200/80 hover:border-emerald-400',
+    ctaClass: 'text-emerald-700',
+    Icon: Sparkles,
+  },
+  {
+    name: 'Yêu Trồng Cây',
+    domain: 'yeutrongcay.com',
+    url: 'https://yeutrongcay.com/',
+    description: 'Cẩm nang cây bản địa Việt Nam, Tủ thuốc xanh gia đình & Bác sĩ cây 3s AI.',
+    badgeClass: 'bg-lime-100 text-lime-700',
+    cardClass: 'from-lime-50/80 via-white to-slate-50 border-lime-200/80 hover:border-lime-400',
+    ctaClass: 'text-lime-700',
+    Icon: Leaf,
+  },
+] as const;
 
 function getDeviceLabel(): string {
   const ua = navigator.userAgent || '';
@@ -891,58 +957,53 @@ export const HomePortalPage: React.FC = () => {
             )}
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {/* VNResearch Dictionary Promo Card for Lecturers */}
-          <div className="bg-gradient-to-br from-indigo-50/90 via-white to-violet-50/80 rounded-2xl border border-indigo-200/90 shadow-sm p-4 sm:p-5 flex flex-col justify-between gap-3">
-            <div className="space-y-2.5">
+          {/* VNEconomics Ecosystem Directory */}
+          <div className="bg-white/95 rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-indigo-700 bg-indigo-100/80 px-2.5 py-0.5 rounded-full">
-                  <BookOpen className="w-3 h-3" /> Hệ sinh thái Giảng viên &amp; Nghiên cứu
+                <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-brand-700 bg-brand-50 px-2.5 py-0.5 rounded-full">
+                  <Globe className="w-3 h-3" /> Hệ sinh thái VNEconomics
                 </span>
-                <h2 className="text-sm sm:text-base font-extrabold text-ink-900 mt-2 leading-snug">
-                  Từ điển Thuật ngữ Phương pháp Nghiên cứu Khoa học
+                <h2 className="text-sm sm:text-base font-extrabold text-ink-900 mt-1.5">
+                  Khám phá các nền tảng học thuật, công cụ số &amp; cộng đồng
                 </h2>
               </div>
-              <p className="text-xs text-ink-600 leading-relaxed">
-                Tra cứu thuật ngữ nghiên cứu Anh – Việt chuẩn Q1, công thức toán học, ngưỡng kiểm định thực nghiệm, cảnh báo bẫy phương pháp và xuất trích dẫn APA 7th / BibTeX.
-              </p>
             </div>
-            <a
-              href="https://vnresearch-dictionary.vercel.app/home"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition"
-            >
-              <span>Truy cập VNResearch Dictionary</span>
-              <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-            </a>
-          </div>
 
-          {/* IELTS Practice Vietnamese Promo Card */}
-          <div className="bg-gradient-to-br from-emerald-50/90 via-white to-teal-50/80 rounded-2xl border border-emerald-200/90 shadow-sm p-4 sm:p-5 flex flex-col justify-between gap-3">
-            <div className="space-y-2.5">
-              <div>
-                <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-100/80 px-2.5 py-0.5 rounded-full">
-                  <Sparkles className="w-3 h-3" /> Luyện thi IELTS &amp; AI Engine
-                </span>
-                <h2 className="text-sm sm:text-base font-extrabold text-ink-900 mt-2 leading-snug">
-                  IELTS Practice Vietnamese — Luyện thi IELTS &amp; Multi-Model AI
-                </h2>
-              </div>
-              <p className="text-xs text-ink-600 leading-relaxed">
-                Nền tảng luyện tập IELTS chuyên sâu cho người Việt với không gian thực hành trực tiếp và công cụ hỗ trợ đa mô hình AI.
-              </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+              {ECOSYSTEM_SITES.map(({ name, domain, url, description, badgeClass, cardClass, ctaClass, Icon }) => (
+                <a
+                  key={url}
+                  href={url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`group rounded-xl border bg-gradient-to-br ${cardClass} p-3.5 flex flex-col justify-between gap-2.5 transition shadow-2xs hover:shadow-sm`}
+                >
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className={`w-8 h-8 rounded-lg ${badgeClass} flex items-center justify-center shrink-0`}>
+                        <Icon className="w-4 h-4" />
+                      </span>
+                      <ExternalLink className="w-3.5 h-3.5 text-ink-400 group-hover:text-ink-700 transition shrink-0" />
+                    </div>
+                    <div>
+                      <h3 className="text-xs font-extrabold text-ink-900 group-hover:underline leading-snug">
+                        {name}
+                      </h3>
+                      <p className="text-[11px] text-ink-600 mt-1 leading-relaxed line-clamp-2">
+                        {description}
+                      </p>
+                    </div>
+                  </div>
+                  <div className={`text-[11px] font-bold ${ctaClass} flex items-center justify-between gap-1 pt-1 border-t border-slate-200/60`}>
+                    <span className="truncate font-mono text-[10px] opacity-85">{domain}</span>
+                    <span className="inline-flex items-center gap-0.5 shrink-0">
+                      Mở <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
+                    </span>
+                  </div>
+                </a>
+              ))}
             </div>
-            <a
-              href="https://ielts-practice-vietnamese.vercel.app/about"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition"
-            >
-              <span>Truy cập IELTS Practice Vietnamese</span>
-              <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-            </a>
-          </div>
           </div>
           </div>
         </div>
