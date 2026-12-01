@@ -168,7 +168,7 @@ export const HomePortalPage: React.FC = () => {
   const [error, setError] = useState('');
   const [locationDenied, setLocationDenied] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [showDemoSandbox, setShowDemoSandbox] = useState(false);
+  const [showDemoSandbox, setShowDemoSandbox] = useState(true);
 
   const isIOSDevice = useMemo(() => /iPhone|iPad|iPod/i.test(navigator.userAgent || ''), []);
 
