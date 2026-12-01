@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Play, RefreshCw } from 'lucide-react';
 import { playWheelTick, unlockGameAudio } from '../../utils/gameAudio';
+import { GameStageBackdrop } from '../engines/GameStageBackdrop';
 import { cryptoRandomInt, cryptoShuffle } from '../rosterStorage';
 import { useMinigameStageSettings } from '../stageContext';
 import type { MinigameProps } from '../types';
@@ -153,39 +154,41 @@ export const PlinkoGame: React.FC<MinigameProps> = ({ students, muted, onPickStu
   };
 
   return (
-    <div className="flex-1 flex flex-col items-center justify-center gap-4 p-4">
-      <div className="text-center space-y-1.5">
-        <p className="text-sm font-bold opacity-85">
-          Bảng Đinh Plinko — Thả bóng nảy zíc-zắc rơi vào ô tên sinh viên!
-        </p>
-        {students.length > 10 && (
-          <button
-            type="button"
-            disabled={dropping}
-            onClick={() => setSampleSeed((s) => s + 1)}
-            className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-white/15 hover:bg-white/25 disabled:opacity-40"
-          >
-            <RefreshCw className="w-3.5 h-3.5" /> Đổi 10 người ở đáy bảng ({students.length} chưa gọi)
-          </button>
-        )}
+    <GameStageBackdrop bgImage="/assets/minigames/plinko/bg.jpg">
+      <div className="flex-1 flex flex-col items-center justify-center gap-4">
+        <div className="text-center space-y-1.5">
+          <p className="text-sm font-extrabold text-white drop-shadow">
+            Bảng Đinh Plinko — Thả bóng nảy zíc-zắc rơi vào ô tên học sinh!
+          </p>
+          {students.length > 10 && (
+            <button
+              type="button"
+              disabled={dropping}
+              onClick={() => setSampleSeed((s) => s + 1)}
+              className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-slate-950/55 border border-white/20 text-white hover:bg-slate-950/75 disabled:opacity-40"
+            >
+              <RefreshCw className="w-3.5 h-3.5" /> Đổi 10 người ở đáy bảng ({students.length} chưa gọi)
+            </button>
+          )}
+        </div>
+
+        <canvas
+          ref={canvasRef}
+          onClick={handleDrop}
+          className="w-full max-w-[640px] aspect-[640/420] rounded-3xl bg-slate-950/85 backdrop-blur-md border-2 border-cyan-400/55 shadow-[0_24px_60px_rgba(0,0,0,0.7)] cursor-pointer"
+        />
+
+        <button
+          type="button"
+          disabled={dropping || slots.length === 0}
+          onClick={handleDrop}
+          className="px-10 py-3.5 rounded-2xl bg-gradient-to-r from-cyan-400 to-emerald-500 hover:from-cyan-300 hover:to-emerald-400 text-slate-950 font-black text-lg flex items-center gap-2 shadow-xl disabled:opacity-40"
+        >
+          <Play className="w-5 h-5 fill-current" />
+          {dropping ? 'Bóng đang rơi...' : 'THẢ BÓNG NGAY!'}
+        </button>
       </div>
-
-      <canvas
-        ref={canvasRef}
-        onClick={handleDrop}
-        className="w-full max-w-[640px] aspect-[640/420] rounded-3xl bg-slate-900/90 border-2 border-cyan-400/40 shadow-2xl cursor-pointer"
-      />
-
-      <button
-        type="button"
-        disabled={dropping || slots.length === 0}
-        onClick={handleDrop}
-        className="px-10 py-3.5 rounded-2xl bg-gradient-to-r from-cyan-400 to-emerald-500 hover:from-cyan-300 hover:to-emerald-400 text-slate-950 font-black text-lg flex items-center gap-2 shadow-xl disabled:opacity-40"
-      >
-        <Play className="w-5 h-5 fill-current" />
-        {dropping ? 'Bóng đang rơi...' : 'THẢ BÓNG NGAY!'}
-      </button>
-    </div>
+    </GameStageBackdrop>
   );
 };
 

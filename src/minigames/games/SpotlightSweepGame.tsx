@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Flashlight } from 'lucide-react';
 import { playWheelTick, unlockGameAudio } from '../../utils/gameAudio';
+import { GameStageBackdrop } from '../engines/GameStageBackdrop';
 import { cryptoRandomInt } from '../rosterStorage';
 import { scalePaceMs, useMinigameStageSettings } from '../stageContext';
 import type { MinigameProps } from '../types';
@@ -50,13 +51,13 @@ export const SpotlightSweepGame: React.FC<MinigameProps> = ({ students, muted, o
   };
 
   return (
-    <div className="flex-1 flex flex-col gap-4 p-4 max-w-6xl w-full mx-auto">
-      <div className="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+    <GameStageBackdrop bgImage="/assets/minigames/spotlight-sweep/bg.jpg">
+      <div className="bg-slate-950/55 backdrop-blur-md border border-white/20 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 text-white">
         <div>
           <h2 className="font-black text-base sm:text-lg flex items-center gap-2">
-            🔦 Đèn Sân khấu Quét tên ({students.length} sinh viên)
+            🔦 Đèn Sân khấu Quét tên ({students.length} học sinh)
           </h2>
-          <p className="text-xs opacity-75">
+          <p className="text-xs text-white/80">
             Chùm đèn rọi nhảy qua các thẻ tên trên sân khấu tối và khóa sáng 1 người!
           </p>
         </div>
@@ -71,7 +72,7 @@ export const SpotlightSweepGame: React.FC<MinigameProps> = ({ students, muted, o
         </button>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2.5 flex-1 content-start bg-slate-950/80 border border-white/10 rounded-3xl p-4">
+      <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2.5 flex-1 content-start bg-slate-950/55 backdrop-blur-sm border border-white/15 rounded-3xl p-4">
         {students.map((s) => {
           const lit = litId === s.id;
           return (
@@ -80,7 +81,7 @@ export const SpotlightSweepGame: React.FC<MinigameProps> = ({ students, muted, o
               className={`px-3 py-3.5 rounded-2xl border font-bold text-xs text-center transition-all duration-100 ${
                 lit
                   ? 'bg-amber-300 text-slate-950 border-white ring-4 ring-amber-400 scale-105 shadow-[0_0_35px_rgba(251,191,36,0.9)]'
-                  : 'bg-slate-900/80 border-white/10 text-white/35'
+                  : 'bg-slate-900/75 border-white/15 text-white/55'
               }`}
             >
               {s.name}
@@ -88,7 +89,7 @@ export const SpotlightSweepGame: React.FC<MinigameProps> = ({ students, muted, o
           );
         })}
       </div>
-    </div>
+    </GameStageBackdrop>
   );
 };
 

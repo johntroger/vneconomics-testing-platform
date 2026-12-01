@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Sparkles } from 'lucide-react';
 import { playDrumroll, playWheelTick, unlockGameAudio } from '../../utils/gameAudio';
+import { GameStageBackdrop } from '../engines/GameStageBackdrop';
 import { cryptoRandomInt } from '../rosterStorage';
 import { scalePaceMs, useMinigameStageSettings } from '../stageContext';
 import type { MinigameProps } from '../types';
@@ -126,27 +127,36 @@ export const GachaCapsuleGame: React.FC<MinigameProps> = ({ students, muted, onP
   };
 
   return (
-    <div className="flex-1 flex flex-col items-center justify-center gap-5 p-4">
-      <p className="text-sm font-bold opacity-85 text-center">
-        Máy quay Bóng Gacha — Xoay lồng kính và mở quả cầu may mắn!
-      </p>
+    <GameStageBackdrop bgImage="/assets/minigames/gacha-capsule/bg.jpg">
+      <div className="flex-1 flex flex-col items-center justify-center gap-5">
+        <div className="flex items-center gap-2.5 bg-slate-950/50 backdrop-blur-md border border-white/20 px-4 py-2 rounded-2xl">
+          <img
+            src="/assets/minigames/gacha-capsule/capsule.png"
+            alt=""
+            className="w-9 h-9 object-contain drop-shadow-md select-none pointer-events-none"
+          />
+          <p className="text-sm font-extrabold text-white text-center">
+            Máy quay Bóng Gacha — Xoay lồng kính và mở quả cầu may mắn!
+          </p>
+        </div>
 
-      <canvas
-        ref={canvasRef}
-        onClick={handleTurn}
-        className="w-[300px] h-[300px] sm:w-[340px] sm:h-[340px] cursor-pointer drop-shadow-2xl"
-      />
+        <canvas
+          ref={canvasRef}
+          onClick={handleTurn}
+          className="w-[300px] h-[300px] sm:w-[340px] sm:h-[340px] cursor-pointer drop-shadow-[0_24px_45px_rgba(0,0,0,0.7)]"
+        />
 
-      <button
-        type="button"
-        disabled={spinning || students.length === 0}
-        onClick={handleTurn}
-        className="px-10 py-4 rounded-2xl bg-gradient-to-r from-pink-500 to-rose-600 hover:from-pink-400 hover:to-rose-500 text-white font-black text-xl flex items-center gap-2 shadow-xl disabled:opacity-40"
-      >
-        <Sparkles className="w-6 h-6" />
-        {spinning ? 'Đang xóc bóng...' : 'VẶN NÚT GACHA!'}
-      </button>
-    </div>
+        <button
+          type="button"
+          disabled={spinning || students.length === 0}
+          onClick={handleTurn}
+          className="px-10 py-4 rounded-2xl bg-gradient-to-r from-pink-500 to-rose-600 hover:from-pink-400 hover:to-rose-500 text-white font-black text-xl flex items-center gap-2 shadow-xl disabled:opacity-40"
+        >
+          <Sparkles className="w-6 h-6" />
+          {spinning ? 'Đang xóc bóng...' : 'VẶN NÚT GACHA!'}
+        </button>
+      </div>
+    </GameStageBackdrop>
   );
 };
 

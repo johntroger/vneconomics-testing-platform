@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Sparkles } from 'lucide-react';
 import { playDrumroll, playWheelTick, unlockGameAudio } from '../../utils/gameAudio';
+import { GameStageBackdrop } from '../engines/GameStageBackdrop';
 import { cryptoRandomInt } from '../rosterStorage';
 import { scalePaceMs, useMinigameStageSettings } from '../stageContext';
 import type { MinigameProps } from '../types';
@@ -48,45 +49,50 @@ export const BambooSticksGame: React.FC<MinigameProps> = ({ students, muted, onP
   };
 
   return (
-    <div className="flex-1 flex flex-col items-center justify-center gap-6 p-4">
-      <p className="text-sm font-bold opacity-85 text-center">
-        Rút Thẻ Tre — Lắc ống xăm cổ điển để rút ra 1 thẻ tên may mắn!
-      </p>
+    <GameStageBackdrop bgImage="/assets/minigames/bamboo-sticks/bg.jpg">
+      <div className="flex-1 flex flex-col items-center justify-center gap-6">
+        <p className="text-sm font-extrabold text-white text-center drop-shadow">
+          Rút Thẻ Tre — Lắc ống xăm cổ điển để rút ra 1 thẻ tên may mắn!
+        </p>
 
-      <div className="relative h-72 flex items-end justify-center pt-16">
-        {/* Risen stick */}
-        <div
-          className={`absolute top-2 w-16 h-44 rounded-t-xl bg-gradient-to-b from-amber-200 to-amber-400 border-2 border-amber-700 flex items-center justify-center p-2 shadow-xl transition-all duration-500 ${
-            risenName ? 'translate-y-0 opacity-100' : 'translate-y-24 opacity-0'
-          }`}
-        >
-          <span className="font-black text-xs text-slate-900 text-center leading-tight">
-            {risenName}
-          </span>
+        <div className="relative h-80 flex items-end justify-center pt-16">
+          {/* Risen stick */}
+          <div
+            className={`absolute top-0 w-20 h-44 rounded-t-xl bg-gradient-to-b from-amber-100 to-amber-400 border-2 border-amber-700 flex items-center justify-center p-2 shadow-2xl transition-all duration-500 ${
+              risenName ? 'translate-y-0 opacity-100' : 'translate-y-24 opacity-0'
+            }`}
+          >
+            <span className="font-black text-xs text-slate-900 text-center leading-tight">
+              {risenName}
+            </span>
+          </div>
+
+          {/* 3D Bamboo cup sprite */}
+          <div
+            onClick={handleShake}
+            className={`relative z-10 w-52 h-56 flex items-center justify-center cursor-pointer transition-transform hover:scale-105 ${
+              shaking ? 'animate-wobble-suspense' : ''
+            }`}
+          >
+            <img
+              src="/assets/minigames/bamboo-sticks/cup.png"
+              alt="Ống thẻ tre"
+              className="w-full h-full object-contain drop-shadow-[0_18px_28px_rgba(0,0,0,0.65)] select-none pointer-events-none"
+            />
+          </div>
         </div>
 
-        {/* Bamboo cup */}
-        <div
+        <button
+          type="button"
+          disabled={shaking || students.length === 0}
           onClick={handleShake}
-          className={`relative z-10 w-36 h-44 rounded-b-3xl rounded-t-lg bg-gradient-to-r from-lime-700 via-emerald-700 to-lime-800 border-4 border-amber-900 shadow-2xl flex flex-col items-center justify-center cursor-pointer ${
-            shaking ? 'animate-wobble-suspense' : ''
-          }`}
+          className="px-10 py-4 rounded-2xl bg-gradient-to-r from-lime-400 to-emerald-500 hover:from-lime-300 hover:to-emerald-400 text-slate-950 font-black text-xl flex items-center gap-2 shadow-xl disabled:opacity-40"
         >
-          <span className="text-5xl">🎋</span>
-          <span className="text-xs font-black text-amber-200 mt-2">ỐNG THẺ TRE</span>
-        </div>
+          <Sparkles className="w-6 h-6" />
+          {shaking ? 'Đang xóc ống thẻ...' : 'LẮC ỐNG THẺ!'}
+        </button>
       </div>
-
-      <button
-        type="button"
-        disabled={shaking || students.length === 0}
-        onClick={handleShake}
-        className="px-10 py-4 rounded-2xl bg-gradient-to-r from-lime-400 to-emerald-500 hover:from-lime-300 hover:to-emerald-400 text-slate-950 font-black text-xl flex items-center gap-2 shadow-xl disabled:opacity-40"
-      >
-        <Sparkles className="w-6 h-6" />
-        {shaking ? 'Đang xóc ống thẻ...' : 'LẮC ỐNG THẺ!'}
-      </button>
-    </div>
+    </GameStageBackdrop>
   );
 };
 

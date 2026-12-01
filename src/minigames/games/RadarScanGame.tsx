@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Radio } from 'lucide-react';
 import { playTickSound, unlockGameAudio } from '../../utils/gameAudio';
+import { GameStageBackdrop } from '../engines/GameStageBackdrop';
 import { cryptoRandomInt } from '../rosterStorage';
 import { scalePaceMs, useMinigameStageSettings } from '../stageContext';
 import type { MinigameProps } from '../types';
@@ -51,13 +52,13 @@ export const RadarScanGame: React.FC<MinigameProps> = ({ students, muted, onPick
   };
 
   return (
-    <div className="flex-1 flex flex-col gap-4 p-4 max-w-6xl w-full mx-auto">
-      <div className="bg-emerald-950/60 backdrop-blur-md border border-emerald-400/30 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+    <GameStageBackdrop bgImage="/assets/minigames/radar-scan/bg.jpg">
+      <div className="bg-emerald-950/70 backdrop-blur-md border border-emerald-400/35 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="font-black text-base sm:text-lg text-emerald-300 flex items-center gap-2">
-            📡 Radar Quét Mục tiêu ({students.length} sinh viên)
+            📡 Radar Quét Mục tiêu ({students.length} học sinh)
           </h2>
-          <p className="text-xs text-emerald-200/75">
+          <p className="text-xs text-emerald-200/80">
             Tia sonar quét toàn bộ lưới lớp học và khóa mục tiêu ngẫu nhiên!
           </p>
         </div>
@@ -72,7 +73,7 @@ export const RadarScanGame: React.FC<MinigameProps> = ({ students, muted, onPick
         </button>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2.5 flex-1 content-start bg-emerald-950/30 border border-emerald-500/20 rounded-3xl p-4">
+      <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2.5 flex-1 content-start bg-emerald-950/45 backdrop-blur-sm border border-emerald-500/25 rounded-3xl p-4">
         {students.map((s) => {
           const active = lockedId === s.id;
           return (
@@ -81,7 +82,7 @@ export const RadarScanGame: React.FC<MinigameProps> = ({ students, muted, onPick
               className={`px-3 py-3 rounded-xl border font-mono font-bold text-xs text-center transition-all duration-100 ${
                 active
                   ? 'bg-emerald-400 text-slate-950 border-white ring-4 ring-emerald-300 scale-105 shadow-[0_0_25px_rgba(52,211,153,0.8)]'
-                  : 'bg-emerald-950/60 border-emerald-500/25 text-emerald-200/80'
+                  : 'bg-emerald-950/70 border-emerald-500/30 text-emerald-100/90'
               }`}
             >
               {active ? '🎯 ' : ''}
@@ -90,7 +91,7 @@ export const RadarScanGame: React.FC<MinigameProps> = ({ students, muted, onPick
           );
         })}
       </div>
-    </div>
+    </GameStageBackdrop>
   );
 };
 

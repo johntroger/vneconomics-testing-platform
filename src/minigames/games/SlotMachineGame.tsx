@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Sparkles } from 'lucide-react';
 import { playRevealSound, playWheelTick, unlockGameAudio } from '../../utils/gameAudio';
+import { GameStageBackdrop } from '../engines/GameStageBackdrop';
 import { cryptoRandomInt } from '../rosterStorage';
 import { scalePaceMs, useMinigameStageSettings } from '../stageContext';
 import type { MinigameProps, RosterStudent } from '../types';
@@ -77,51 +78,58 @@ export const SlotMachineGame: React.FC<MinigameProps> = ({ students, muted, onPi
   };
 
   return (
-    <div className="flex-1 flex flex-col items-center justify-center gap-6 p-4">
-      <div className="text-center space-y-2">
-        <p className="text-sm font-bold opacity-85">
-          Máy Xèng Quay số — Gọi cùng lúc 1, 2 hoặc 3 sinh viên!
-        </p>
-        <div className="inline-flex rounded-xl bg-white/10 p-1 text-xs font-bold">
-          {([1, 2, 3] as const).map((cnt) => (
-            <button
-              key={cnt}
-              type="button"
-              disabled={spinning}
-              onClick={() => setReelCount(cnt)}
-              className={`px-3.5 py-1.5 rounded-lg transition ${
-                reelCount === cnt ? 'bg-amber-400 text-slate-950' : 'opacity-80'
+    <GameStageBackdrop bgImage="/assets/minigames/slot-machine/bg.jpg">
+      <div className="flex-1 flex flex-col items-center justify-center gap-5">
+        <div className="text-center space-y-2 flex flex-col items-center">
+          <img
+            src="/assets/minigames/slot-machine/emblem.png"
+            alt=""
+            className="w-20 h-20 object-contain drop-shadow-[0_10px_20px_rgba(251,191,36,0.55)] select-none pointer-events-none"
+          />
+          <p className="text-sm font-extrabold text-white drop-shadow">
+            Máy Xèng Quay số — Gọi cùng lúc 1, 2 hoặc 3 học sinh!
+          </p>
+          <div className="inline-flex rounded-xl bg-slate-950/60 border border-white/20 p-1 text-xs font-bold">
+            {([1, 2, 3] as const).map((cnt) => (
+              <button
+                key={cnt}
+                type="button"
+                disabled={spinning}
+                onClick={() => setReelCount(cnt)}
+                className={`px-3.5 py-1.5 rounded-lg transition ${
+                  reelCount === cnt ? 'bg-amber-400 text-slate-950' : 'text-white/80 hover:text-white'
+                }`}
+              >
+                Gọi {cnt} người
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="bg-slate-950/65 backdrop-blur-md border-4 border-amber-400 rounded-3xl p-6 shadow-[0_20px_55px_rgba(0,0,0,0.65)] flex flex-wrap items-center justify-center gap-4">
+          {Array.from({ length: reelCount }).map((_, idx) => (
+            <div
+              key={idx}
+              className={`w-56 h-32 rounded-2xl bg-slate-950/90 border-2 flex items-center justify-center p-4 text-center shadow-inner transition ${
+                locked[idx] ? 'border-emerald-400 ring-2 ring-emerald-400/50' : 'border-amber-300/30'
               }`}
             >
-              Gọi {cnt} người
-            </button>
+              <span className="font-black text-xl text-white leading-snug">{reels[idx]}</span>
+            </div>
           ))}
         </div>
-      </div>
 
-      <div className="bg-gradient-to-b from-amber-500/20 to-rose-600/20 border-4 border-amber-400 rounded-3xl p-6 shadow-2xl flex flex-wrap items-center justify-center gap-4">
-        {Array.from({ length: reelCount }).map((_, idx) => (
-          <div
-            key={idx}
-            className={`w-56 h-32 rounded-2xl bg-slate-950 border-2 flex items-center justify-center p-4 text-center shadow-inner transition ${
-              locked[idx] ? 'border-emerald-400 ring-2 ring-emerald-400/50' : 'border-white/20'
-            }`}
-          >
-            <span className="font-black text-xl text-white leading-snug">{reels[idx]}</span>
-          </div>
-        ))}
+        <button
+          type="button"
+          disabled={spinning || students.length === 0}
+          onClick={handlePull}
+          className="px-10 py-4 rounded-2xl bg-gradient-to-r from-amber-400 to-red-500 hover:from-amber-300 hover:to-red-400 text-slate-950 font-black text-xl flex items-center gap-2 shadow-xl disabled:opacity-40"
+        >
+          <Sparkles className="w-6 h-6" />
+          {spinning ? 'Đang quay xèng...' : 'KÉO CẦN GẠT!'}
+        </button>
       </div>
-
-      <button
-        type="button"
-        disabled={spinning || students.length === 0}
-        onClick={handlePull}
-        className="px-10 py-4 rounded-2xl bg-gradient-to-r from-amber-400 to-red-500 hover:from-amber-300 hover:to-red-400 text-slate-950 font-black text-xl flex items-center gap-2 shadow-xl disabled:opacity-40"
-      >
-        <Sparkles className="w-6 h-6" />
-        {spinning ? 'Đang quay xèng...' : 'KÉO CẦN GẠT!'}
-      </button>
-    </div>
+    </GameStageBackdrop>
   );
 };
 

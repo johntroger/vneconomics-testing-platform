@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Anchor, RefreshCw } from 'lucide-react';
 import { playDrumroll, playWheelTick, unlockGameAudio } from '../../utils/gameAudio';
+import { GameStageBackdrop } from '../engines/GameStageBackdrop';
 import { cryptoShuffle } from '../rosterStorage';
 import { scalePaceMs, useMinigameStageSettings } from '../stageContext';
 import type { MinigameProps, RosterStudent } from '../types';
@@ -79,66 +80,72 @@ export const GoldMinerGame: React.FC<MinigameProps> = ({ students, muted, onPick
   };
 
   return (
-    <div className="flex-1 flex flex-col items-center justify-between gap-4 p-4 max-w-4xl w-full mx-auto">
-      <div className="text-center space-y-1.5">
-        <p className="text-sm font-bold opacity-85">
-          Đào Vàng Cổ điển — Canh móc câu lắc và bấm THẢ MÓC để gắp sinh viên!
-        </p>
-        {students.length > 7 && (
-          <button
-            type="button"
-            disabled={extending}
-            onClick={() => setSampleSeed((s) => s + 1)}
-            className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-white/15 hover:bg-white/25 disabled:opacity-40"
-          >
-            <RefreshCw className="w-3.5 h-3.5" /> Đổi 7 cục vàng mới
-          </button>
-        )}
-      </div>
-
-      {/* Mine Stage */}
-      <div className="relative w-full h-80 rounded-3xl bg-gradient-to-b from-amber-950/60 to-stone-950/95 border-2 border-amber-500/40 overflow-hidden flex flex-col items-center">
-        {/* Pivot + Swinging Rope */}
-        <div className="relative mt-4 flex flex-col items-center">
-          <div className="w-10 h-10 rounded-full bg-amber-400 text-slate-950 flex items-center justify-center font-black shadow-lg z-10">
-            ⛏️
-          </div>
-          <div
-            style={{
-              transform: `rotate(${angle}deg)`,
-              transformOrigin: 'top center',
-              height: `${grabLen}px`,
-            }}
-            className="w-1 bg-amber-300 transition-[height] duration-700 flex flex-col items-center justify-end"
-          >
-            <span className="text-2xl translate-y-3">🪝</span>
-          </div>
-        </div>
-
-        {/* Gold Nuggets at bottom */}
-        <div className="mt-auto w-full px-4 pb-5 grid grid-cols-3 sm:grid-cols-7 gap-2 items-end">
-          {nuggets.map((n) => (
-            <div
-              key={n.student.id}
-              className="rounded-2xl bg-gradient-to-b from-yellow-300 to-amber-500 text-slate-950 p-2 text-center shadow-lg border-2 border-yellow-200"
+    <GameStageBackdrop bgImage="/assets/minigames/gold-miner/bg.jpg">
+      <div className="flex-1 flex flex-col items-center justify-between gap-4 max-w-4xl w-full mx-auto">
+        <div className="text-center space-y-1.5">
+          <p className="text-sm font-extrabold text-white drop-shadow">
+            Đào Vàng Cổ điển — Canh móc câu lắc và bấm THẢ MÓC để gắp học sinh!
+          </p>
+          {students.length > 7 && (
+            <button
+              type="button"
+              disabled={extending}
+              onClick={() => setSampleSeed((s) => s + 1)}
+              className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-slate-950/55 border border-white/20 text-white hover:bg-slate-950/75 disabled:opacity-40"
             >
-              <div className="text-lg leading-none">🪙</div>
-              <div className="text-[11px] font-black truncate mt-1">{n.student.name}</div>
-            </div>
-          ))}
+              <RefreshCw className="w-3.5 h-3.5" /> Đổi 7 cục vàng mới
+            </button>
+          )}
         </div>
-      </div>
 
-      <button
-        type="button"
-        disabled={extending || nuggets.length === 0}
-        onClick={handleDropHook}
-        className="px-10 py-4 rounded-2xl bg-gradient-to-r from-yellow-400 to-amber-500 hover:from-yellow-300 hover:to-amber-400 text-slate-950 font-black text-xl flex items-center gap-2 shadow-xl disabled:opacity-40"
-      >
-        <Anchor className="w-6 h-6" />
-        {extending ? 'Đang kéo vàng...' : 'THẢ MÓC CÂU!'}
-      </button>
-    </div>
+        {/* Mine Stage */}
+        <div className="relative w-full h-80 rounded-3xl bg-slate-950/45 backdrop-blur-[2px] border-2 border-amber-400/50 overflow-hidden flex flex-col items-center shadow-2xl">
+          {/* Pivot + Swinging Rope */}
+          <div className="relative mt-4 flex flex-col items-center">
+            <div className="w-10 h-10 rounded-full bg-amber-400 text-slate-950 flex items-center justify-center font-black shadow-lg z-10">
+              ⛏️
+            </div>
+            <div
+              style={{
+                transform: `rotate(${angle}deg)`,
+                transformOrigin: 'top center',
+                height: `${grabLen}px`,
+              }}
+              className="w-1 bg-amber-300 transition-[height] duration-700 flex flex-col items-center justify-end"
+            >
+              <span className="text-2xl translate-y-3">🪝</span>
+            </div>
+          </div>
+
+          {/* Gold Nuggets at bottom */}
+          <div className="mt-auto w-full px-4 pb-4 grid grid-cols-3 sm:grid-cols-7 gap-2 items-end">
+            {nuggets.map((n) => (
+              <div
+                key={n.student.id}
+                className="rounded-2xl bg-slate-950/60 backdrop-blur-sm text-amber-100 p-2 text-center shadow-lg border border-amber-300/50 flex flex-col items-center"
+              >
+                <img
+                  src="/assets/minigames/gold-miner/nugget.png"
+                  alt=""
+                  className="w-11 h-11 object-contain drop-shadow-[0_4px_8px_rgba(251,191,36,0.5)] select-none pointer-events-none"
+                />
+                <div className="text-[11px] font-black truncate w-full mt-1">{n.student.name}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <button
+          type="button"
+          disabled={extending || nuggets.length === 0}
+          onClick={handleDropHook}
+          className="px-10 py-4 rounded-2xl bg-gradient-to-r from-yellow-400 to-amber-500 hover:from-yellow-300 hover:to-amber-400 text-slate-950 font-black text-xl flex items-center gap-2 shadow-xl disabled:opacity-40"
+        >
+          <Anchor className="w-6 h-6" />
+          {extending ? 'Đang kéo vàng...' : 'THẢ MÓC CÂU!'}
+        </button>
+      </div>
+    </GameStageBackdrop>
   );
 };
 

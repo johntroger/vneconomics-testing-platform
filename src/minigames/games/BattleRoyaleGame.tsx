@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Zap } from 'lucide-react';
 import { playBalloonPop, playTickSound, unlockGameAudio } from '../../utils/gameAudio';
+import { GameStageBackdrop } from '../engines/GameStageBackdrop';
 import { cryptoRandomInt } from '../rosterStorage';
 import { scalePaceMs, useMinigameStageSettings } from '../stageContext';
 import type { MinigameProps } from '../types';
@@ -60,13 +61,13 @@ export const BattleRoyaleGame: React.FC<MinigameProps> = ({ students, muted, onP
   };
 
   return (
-    <div className="flex-1 flex flex-col gap-4 p-4 max-w-6xl w-full mx-auto">
-      <div className="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+    <GameStageBackdrop bgImage="/assets/minigames/battle-royale/bg.jpg">
+      <div className="bg-slate-950/55 backdrop-blur-md border border-white/20 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 text-white">
         <div>
           <h2 className="font-black text-base sm:text-lg flex items-center gap-2">
             ⚡ Loại trừ Sinh tồn (Battle Royale)
           </h2>
-          <p className="text-xs opacity-75">
+          <p className="text-xs text-white/80">
             Tia sét loại dần từng người cho đến khi chỉ còn 1 người sống sót cuối cùng!
           </p>
         </div>
@@ -87,10 +88,10 @@ export const BattleRoyaleGame: React.FC<MinigameProps> = ({ students, muted, onP
           return (
             <div
               key={s.id}
-              className={`px-3 py-3 rounded-2xl border font-bold text-sm text-center transition-all duration-300 ${
+              className={`px-3 py-3 rounded-2xl border font-bold text-sm text-center transition-all duration-300 backdrop-blur-sm ${
                 out
-                  ? 'bg-rose-950/50 border-rose-500/20 text-rose-300/40 line-through scale-90'
-                  : 'bg-white/15 border-white/25 text-white shadow-md'
+                  ? 'bg-rose-950/60 border-rose-500/25 text-rose-300/45 line-through scale-90'
+                  : 'bg-slate-950/50 border-white/25 text-white shadow-md'
               }`}
             >
               {out ? '💥 ' : ''}
@@ -99,7 +100,7 @@ export const BattleRoyaleGame: React.FC<MinigameProps> = ({ students, muted, onP
           );
         })}
       </div>
-    </div>
+    </GameStageBackdrop>
   );
 };
 

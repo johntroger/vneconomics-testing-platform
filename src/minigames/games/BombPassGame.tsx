@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Flame } from 'lucide-react';
 import { playBalloonPop, playTickSound, unlockGameAudio } from '../../utils/gameAudio';
+import { GameStageBackdrop } from '../engines/GameStageBackdrop';
 import { cryptoRandomInt } from '../rosterStorage';
 import { scalePaceMs, useMinigameStageSettings } from '../stageContext';
 import type { MinigameProps } from '../types';
@@ -53,15 +54,20 @@ export const BombPassGame: React.FC<MinigameProps> = ({ students, muted, onPickS
   };
 
   return (
-    <div className="flex-1 flex flex-col gap-4 p-4 max-w-6xl w-full mx-auto">
-      <div className="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="font-black text-base sm:text-lg flex items-center gap-2">
-            💣 Chuyền Bom Hẹn giờ
-          </h2>
-          <p className="text-xs opacity-75">
-            Quả bom nhảy qua các tên nhanh dần — nổ trúng ai người đó lên bảng!
-          </p>
+    <GameStageBackdrop bgImage="/assets/minigames/bomb-pass/bg.jpg">
+      <div className="bg-slate-950/55 backdrop-blur-md border border-white/20 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 text-white">
+        <div className="flex items-center gap-3">
+          <img
+            src="/assets/minigames/bomb-pass/bomb.png"
+            alt=""
+            className="w-11 h-11 object-contain drop-shadow-md select-none pointer-events-none"
+          />
+          <div>
+            <h2 className="font-black text-base sm:text-lg">Chuyền Bom Hẹn giờ</h2>
+            <p className="text-xs text-white/80">
+              Quả bom nhảy qua các tên nhanh dần — nổ trúng ai người đó lên bảng!
+            </p>
+          </div>
         </div>
         <button
           type="button"
@@ -80,19 +86,25 @@ export const BombPassGame: React.FC<MinigameProps> = ({ students, muted, onPickS
           return (
             <div
               key={s.id}
-              className={`px-3 py-3.5 rounded-2xl border font-bold text-sm text-center transition-all duration-100 ${
+              className={`relative px-3 py-3.5 rounded-2xl border font-bold text-sm text-center transition-all duration-100 flex items-center justify-center gap-1.5 backdrop-blur-sm ${
                 holding
-                  ? 'bg-rose-600 border-amber-300 ring-4 ring-amber-400 scale-105 text-white shadow-xl'
-                  : 'bg-white/10 border-white/15 text-white/80'
+                  ? 'bg-rose-600/95 border-amber-300 ring-4 ring-amber-400 scale-105 text-white shadow-xl'
+                  : 'bg-slate-950/50 border-white/20 text-white/90'
               }`}
             >
-              {holding ? '💣 ' : ''}
-              {s.name}
+              {holding && (
+                <img
+                  src="/assets/minigames/bomb-pass/bomb.png"
+                  alt=""
+                  className="w-7 h-7 object-contain animate-bounce shrink-0 drop-shadow"
+                />
+              )}
+              <span className="truncate">{s.name}</span>
             </div>
           );
         })}
       </div>
-    </div>
+    </GameStageBackdrop>
   );
 };
 
