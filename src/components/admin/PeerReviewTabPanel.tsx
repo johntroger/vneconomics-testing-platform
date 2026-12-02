@@ -65,6 +65,7 @@ export const PeerReviewTabPanel: React.FC = () => {
   const [createClassId, setCreateClassId] = useState('');
   const [createGroupName, setCreateGroupName] = useState('Nhóm 1');
   const [createGroupTopic, setCreateGroupTopic] = useState('Chủ đề 1');
+  const [editingRubric, setEditingRubric] = useState(false);
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -667,15 +668,27 @@ export const PeerReviewTabPanel: React.FC = () => {
                       </div>
                       <button
                         type="button"
+                        onClick={() => setEditingRubric((v) => !v)}
+                        className={`h-9 px-3 rounded-xl border font-bold text-xs ${
+                          editingRubric
+                            ? 'border-amber-400 bg-amber-50 text-amber-800'
+                            : 'border-slate-300 bg-white hover:bg-slate-50 text-ink-700'
+                        }`}
+                        title="Tự chỉnh sửa, thêm/xóa tiêu chí và trọng số Rubric"
+                      >
+                        {editingRubric ? 'Đóng sửa Rubric' : 'Tùy chỉnh Rubric'}
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => {
                           if (!draft) return;
                           setDraft({ ...draft, rubric: RUBRIC_4_PRESENTATION });
                           setMessage('Đã áp dụng Rubric 4 (5 tiêu chí 15/35/15/25/10%). Bấm "Lưu điểm GV" để lưu phiên.');
                         }}
                         className="h-9 px-3 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs"
-                        title="Cập nhật phiên hiện tại sang Rubric 4 chuẩn (5 tiêu chí)"
+                        title="Nạp nhanh mẫu Rubric 4 chuẩn (5 tiêu chí)"
                       >
-                        Áp dụng Rubric 4
+                        Nạp mẫu Rubric 4
                       </button>
                       <button
                         type="button"
@@ -684,10 +697,182 @@ export const PeerReviewTabPanel: React.FC = () => {
                         className="h-9 px-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold inline-flex items-center gap-1.5"
                       >
                         <Save className="w-3.5 h-3.5" />
-                        Lưu điểm GV
+                        Lưu điểm &amp; Rubric
                       </button>
                     </div>
                   </div>
+
+                  {editingRubric && (
+                    <div className="p-3.5 rounded-2xl bg-amber-50/60 border border-amber-200 space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <div className="font-extrabold text-amber-950">
+                            Trình Chỉnh Sửa Rubric Tự Do
+                          </div>
+                          <div className="text-[11px] text-amber-800">
+                            Tổng điểm tối đa hiện tại:{' '}
+                            <strong className="font-mono">
+                              {draft.rubric
+                                .reduce((s, c) => s + (Number(c.maxPoints) || 0), 0)
+                                .toFixed(2)}
+                              đ
+                            </strong>{' '}
+                            • Sửa tên tiêu chí, trọng số (%) hoặc 4 mức Tốt/Khá/Trung bình/Kém rồi bấm{' '}
+                            <strong>Lưu điểm &amp; Rubric</strong>.
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const newCrit: PeerCriterion = {
+                              id: `crit_${Date.now().toString(36)}`,
+                              label: `Tiêu chí ${draft.rubric.length + 1}`,
+                              weightPct: 20,
+                              maxPoints: 2,
+                              levels: [
+                                { label: 'Tốt', percent: 100, description: 'Đạt xuất sắc yêu cầu tiêu chí.' },
+                                { label: 'Khá', percent: 75, description: 'Đạt khá tốt, còn vài thiếu sót nhỏ.' },
+                                { label: 'Trung bình', percent: 50, description: 'Đạt mức cơ bản.' },
+                                { label: 'Kém', percent: 0, description: 'Chưa đạt yêu cầu.' },
+                              ],
+                            };
+                            setDraft({ ...draft, rubric: [...draft.rubric, newCrit] });
+                          }}
+                          className="h-8 px-3 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold inline-flex items-center gap-1"
+                        >
+                          <Plus className="w-3.5 h-3.5" /> Thêm tiêu chí
+                        </button>
+                      </div>
+
+                      <div className="space-y-2">
+                        {draft.rubric.map((crit, cIdx) => (
+                          <div
+                            key={crit.id}
+                            className="p-2.5 rounded-xl bg-white border border-amber-200/80 space-y-2"
+                          >
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="text-[11px] font-mono font-bold text-slate-400 w-5">
+                                #{cIdx + 1}
+                              </span>
+                              <input
+                                type="text"
+                                value={crit.label}
+                                onChange={(e) => {
+                                  const val = e.target.value;
+                                  setDraft({
+                                    ...draft,
+                                    rubric: draft.rubric.map((item) =>
+                                      item.id === crit.id ? { ...item, label: val } : item,
+                                    ),
+                                  });
+                                }}
+                                placeholder="Tên tiêu chí"
+                                className="h-8 px-2.5 rounded-lg border border-slate-300 font-bold text-ink-900 flex-1 min-w-[180px]"
+                              />
+                              <label className="flex items-center gap-1 text-[11px] text-ink-700 font-semibold">
+                                Trọng số %:
+                                <input
+                                  type="number"
+                                  min={1}
+                                  max={100}
+                                  value={crit.weightPct ?? Math.round((crit.maxPoints || 1) * 10)}
+                                  onChange={(e) => {
+                                    const pct = Math.max(0, Math.min(100, Number(e.target.value) || 0));
+                                    setDraft({
+                                      ...draft,
+                                      rubric: draft.rubric.map((item) =>
+                                        item.id === crit.id
+                                          ? {
+                                              ...item,
+                                              weightPct: pct,
+                                              maxPoints: Number((pct / 10).toFixed(2)),
+                                            }
+                                          : item,
+                                      ),
+                                    });
+                                  }}
+                                  className="w-16 h-8 px-2 rounded-lg border border-slate-300 font-mono font-bold"
+                                />
+                              </label>
+                              <label className="flex items-center gap-1 text-[11px] text-ink-700 font-semibold">
+                                Điểm max:
+                                <input
+                                  type="number"
+                                  min={0.25}
+                                  max={10}
+                                  step={0.25}
+                                  value={crit.maxPoints}
+                                  onChange={(e) => {
+                                    const mp = Math.max(0.25, Number(e.target.value) || 0.25);
+                                    setDraft({
+                                      ...draft,
+                                      rubric: draft.rubric.map((item) =>
+                                        item.id === crit.id ? { ...item, maxPoints: mp } : item,
+                                      ),
+                                    });
+                                  }}
+                                  className="w-16 h-8 px-2 rounded-lg border border-slate-300 font-mono font-bold"
+                                />
+                              </label>
+                              {draft.rubric.length > 1 && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setDraft({
+                                      ...draft,
+                                      rubric: draft.rubric.filter((item) => item.id !== crit.id),
+                                    })
+                                  }
+                                  className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50"
+                                  title="Xóa tiêu chí này"
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </button>
+                              )}
+                            </div>
+
+                            {crit.levels && crit.levels.length > 0 && (
+                              <details className="text-[11px]">
+                                <summary className="cursor-pointer font-semibold text-indigo-700">
+                                  Chỉnh mô tả 4 mức đánh giá (Tốt / Khá / Trung bình / Kém)
+                                </summary>
+                                <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                                  {crit.levels.map((lvl, lIdx) => (
+                                    <div key={lvl.label} className="space-y-0.5">
+                                      <span className="font-bold text-ink-700">
+                                        {lvl.label} ({lvl.percent}%):
+                                      </span>
+                                      <input
+                                        type="text"
+                                        value={lvl.description}
+                                        onChange={(e) => {
+                                          const desc = e.target.value;
+                                          setDraft({
+                                            ...draft,
+                                            rubric: draft.rubric.map((item) =>
+                                              item.id === crit.id
+                                                ? {
+                                                    ...item,
+                                                    levels: item.levels?.map((lv, idx) =>
+                                                      idx === lIdx ? { ...lv, description: desc } : lv,
+                                                    ),
+                                                  }
+                                                : item,
+                                            ),
+                                          });
+                                        }}
+                                        className="w-full h-7 px-2 rounded-lg border border-slate-200 bg-slate-50"
+                                      />
+                                    </div>
+                                  ))}
+                                </div>
+                              </details>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
                   <div className="space-y-2.5">
                     {selectedGroupSummary.criteriaBreakdown.map((crit) => {
