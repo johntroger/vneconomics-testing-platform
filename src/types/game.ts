@@ -1,4 +1,5 @@
 import type {
+  BlankSlot,
   QuestionOption,
   QuestionType,
   RubricSlot,
@@ -6,6 +7,8 @@ import type {
 } from './exam';
 
 export type GameMode = 'CLASSIC' | 'TEAM';
+
+export type GameMusicTheme = 'ENERGETIC' | 'TENSE' | 'VIET_FOLK';
 
 export type PowerupType = '' | 'DOUBLE_PTS' | 'SHIELD';
 
@@ -30,25 +33,33 @@ export interface GameQuestionSnapshot {
   content: string;
   timeLimitSec: number;
   isDoublePoints?: boolean;
+  imageUrl?: string;
+  explanation?: string;
   options?: QuestionOption[];
   correctOptionIds?: string[];
   trueFalseItems?: TrueFalseStatement[];
   numericalUnit?: string;
   expectedValue?: number;
   tolerance?: number;
+  acceptedAnswers?: string[];
+  blankSlots?: BlankSlot[];
   gradingRubric?: RubricSlot[];
   sampleAnswer?: string;
 }
 
 export interface GameSessionSummary {
   id: string;
+  courseId?: string;
   title: string;
   gamePin: string;
   gameMode?: GameMode;
   teamNames?: string[];
+  musicTheme?: GameMusicTheme;
   showQuestionOnPlayer: boolean;
   requireStudentCode: boolean;
   isLocked: boolean;
+  isPaused?: boolean;
+  pausedRemainingMs?: number;
   doubleFinalQuestion: boolean;
   state: GameState;
   currentQIndex: number;
@@ -71,6 +82,8 @@ export interface GamePollResponse {
   pc: number;
   ac: number;
   lk: number;
+  pa?: number;
+  rem?: number;
   rx?: GameReaction[];
 }
 
@@ -95,6 +108,16 @@ export interface TeamStanding {
   rank: number;
 }
 
+export interface GameQuestionStat {
+  questionIndex: number;
+  content: string;
+  type: QuestionType;
+  totalAnswered: number;
+  correctCount: number;
+  accuracyPct: number;
+  avgResponseMs: number;
+}
+
 export interface GameHostView {
   ok: boolean;
   session: GameSessionSummary;
@@ -105,6 +128,7 @@ export interface GameHostView {
   correctAnsweredCount: number;
   optionCounts: Record<string, number>;
   topAnswers?: Array<{ label: string; count: number; isCorrect: boolean }>;
+  questionStats?: GameQuestionStat[];
 }
 
 export interface GamePlayerView {
@@ -113,6 +137,7 @@ export interface GamePlayerView {
   player: GamePlayer & {
     teamRank?: number;
     powerupType?: PowerupType;
+    fiftyFiftyUsed?: boolean;
     gapToAbove: number;
     totalPlayers: number;
   };
@@ -130,11 +155,21 @@ export interface CreateGamePayload {
   courseId?: string;
   gameMode?: GameMode;
   teamNames?: string[];
+  musicTheme?: GameMusicTheme;
   showQuestionOnPlayer: boolean;
   requireStudentCode: boolean;
   doubleFinalQuestion: boolean;
   defaultTimeSec: number;
   questionsSnapshot: GameQuestionSnapshot[];
+}
+
+export interface GameDeckTemplate {
+  id: string;
+  title: string;
+  description?: string;
+  musicTheme?: GameMusicTheme;
+  questions: GameQuestionSnapshot[];
+  updatedAt: string;
 }
 
 export interface GameOptionStyle {

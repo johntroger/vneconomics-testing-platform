@@ -10,12 +10,15 @@ import {
 import type { Question } from '../types/exam';
 import type {
   CreateGamePayload,
+  GameDeckTemplate,
   GameHostView,
   GameMode,
+  GameMusicTheme,
   GamePlayer,
   GamePlayerView,
   GamePollResponse,
   GameQuestionSnapshot,
+  GameQuestionStat,
   GameReaction,
   GameState,
   PowerupType,
@@ -23,6 +26,8 @@ import type {
 } from '../types/game';
 
 const LOCAL_GAMES_KEY = 'vne_live_games_demo_v1';
+const GAME_HOST_KEYS_STORAGE = 'vne_game_host_keys_v1';
+const GAME_DECKS_STORAGE = 'vne_kahoot_saved_decks_v1';
 const GAME_SYNC_CHANNEL = 'vne_game_sync_channel';
 
 interface LocalAnswerRecord {
@@ -31,18 +36,24 @@ interface LocalAnswerRecord {
   answerPayload: string | string[] | Record<string, boolean>;
   isCorrect: boolean;
   earnedRatio: number;
+  responseTimeMs?: number;
   pointsEarned: number;
 }
 
 interface LocalGameRecord {
   id: string;
+  courseId?: string;
   title: string;
   gamePin: string;
+  hostKey?: string;
   gameMode: GameMode;
   teamNames: string[];
+  musicTheme?: GameMusicTheme;
   showQuestionOnPlayer: boolean;
   requireStudentCode: boolean;
   isLocked: boolean;
+  isPaused?: boolean;
+  pausedRemainingMs?: number;
   doubleFinalQuestion: boolean;
   defaultTimeSec: number;
   questionsSnapshot: GameQuestionSnapshot[];
@@ -51,11 +62,13 @@ interface LocalGameRecord {
   questionStartedAtMs: number;
   questionEndsAtMs: number;
   stateVersion: number;
+  createdAt?: string;
   players: Array<
     GamePlayer & {
       deviceToken: string;
       isKicked: boolean;
       powerupType?: PowerupType;
+      fiftyFiftyUsed?: boolean;
     }
   >;
   reactions?: GameReaction[];
@@ -68,6 +81,87 @@ async function isPhpGameAvailable(): Promise<boolean> {
   if (phpAvailableCache !== null) return phpAvailableCache;
   phpAvailableCache = await pingPhpApi();
   return phpAvailableCache;
+}
+
+export function getSavedGameHostKeys(): Record<string, string> {
+  try {
+    const raw = localStorage.getItem(GAME_HOST_KEYS_STORAGE);
+    return raw ? (JSON.parse(raw) as Record<string, string>) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function getSavedGameHostKey(sessionId: string): string {
+  return getSavedGameHostKeys()[sessionId] ?? '';
+}
+
+export function saveGameHostKey(sessionId: string, hostKey: string): void {
+  if (!sessionId || !hostKey) return;
+  try {
+    const map = getSavedGameHostKeys();
+    map[sessionId] = hostKey;
+    localStorage.setItem(GAME_HOST_KEYS_STORAGE, JSON.stringify(map));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function removeSavedGameHostKey(sessionId: string): void {
+  try {
+    const map = getSavedGameHostKeys();
+    delete map[sessionId];
+    localStorage.setItem(GAME_HOST_KEYS_STORAGE, JSON.stringify(map));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function buildHostHeaders(sessionId: string): Record<string, string> {
+  const hk = getSavedGameHostKey(sessionId);
+  return hk ? { 'X-Game-Host-Key': hk } : {};
+}
+
+export function readSavedGameDecks(): GameDeckTemplate[] {
+  try {
+    const raw = localStorage.getItem(GAME_DECKS_STORAGE);
+    const parsed = raw ? (JSON.parse(raw) as GameDeckTemplate[]) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveGameDeckTemplate(
+  deck: Omit<GameDeckTemplate, 'id' | 'updatedAt'> & { id?: string },
+): GameDeckTemplate {
+  const list = readSavedGameDecks();
+  const id = deck.id?.trim() || `deck_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+  const item: GameDeckTemplate = {
+    id,
+    title: deck.title.trim() || 'Bộ đề Kahoot chưa đặt tên',
+    description: deck.description?.trim() || '',
+    musicTheme: deck.musicTheme ?? 'ENERGETIC',
+    questions: deck.questions,
+    updatedAt: new Date().toISOString(),
+  };
+  const idx = list.findIndex((x) => x.id === id);
+  const next = idx >= 0 ? list.map((x, i) => (i === idx ? item : x)) : [item, ...list];
+  try {
+    localStorage.setItem(GAME_DECKS_STORAGE, JSON.stringify(next.slice(0, 40)));
+  } catch {
+    // Ignore quota errors
+  }
+  return item;
+}
+
+export function deleteGameDeckTemplate(deckId: string): void {
+  const next = readSavedGameDecks().filter((x) => x.id !== deckId);
+  try {
+    localStorage.setItem(GAME_DECKS_STORAGE, JSON.stringify(next));
+  } catch {
+    // Ignore
+  }
 }
 
 function broadcastGameUpdate(sessionId: string): void {
@@ -160,7 +254,15 @@ function rankLocalTeams(players: GamePlayer[], teamNames: string[]): TeamStandin
   return list.map((t, i) => ({ ...t, rank: i + 1 }));
 }
 
-function gradeLocalAnswer(
+function normalizeShortGameText(raw: string, caseSensitive = false): string {
+  const trimmed = raw
+    .trim()
+    .replace(/\s+/g, ' ')
+    .replace(/^["'“”‘’.]+|["'“”‘’.]+$/g, '');
+  return caseSensitive ? trimmed : trimmed.toLowerCase();
+}
+
+export function gradeLocalAnswer(
   q: GameQuestionSnapshot,
   payload: string | string[] | Record<string, boolean>,
 ): { isCorrect: boolean; earnedRatio: number } {
@@ -197,7 +299,10 @@ function gradeLocalAnswer(
       const weights: Record<number, number> = { 0: 0, 1: 0.1, 2: 0.25, 3: 0.5, 4: 1 };
       return { isCorrect: isExact, earnedRatio: weights[correctCount] ?? 0 };
     }
-    return { isCorrect: isExact, earnedRatio: Math.round((correctCount / items.length) * 10000) / 10000 };
+    return {
+      isCorrect: isExact,
+      earnedRatio: Math.round((correctCount / items.length) * 10000) / 10000,
+    };
   }
   if (q.type === 'NUMERICAL') {
     const raw = typeof payload === 'string' ? payload : String(payload ?? '');
@@ -208,22 +313,75 @@ function gradeLocalAnswer(
     const ok = Math.abs(parsed - expected) <= tol;
     return { isCorrect: ok, earnedRatio: ok ? 1 : 0 };
   }
+  if (q.type === 'FILL_IN_BLANK') {
+    const raw = typeof payload === 'string' ? payload.trim() : '';
+    if (!raw) return { isCorrect: false, earnedRatio: 0 };
+    const slots = q.blankSlots ?? [];
+    if (slots.length > 1) {
+      const parts = raw.split(/[,;|/]+/);
+      let matched = 0;
+      slots.forEach((slot, idx) => {
+        const caseFlag = Boolean(slot.caseSensitive);
+        const normStudent = normalizeShortGameText(parts[idx] ?? '', caseFlag);
+        const hit = (slot.acceptedAnswers ?? []).some(
+          (acc) => normStudent !== '' && normStudent === normalizeShortGameText(acc, caseFlag),
+        );
+        if (hit) matched += 1;
+      });
+      const ratio = matched / slots.length;
+      return {
+        isCorrect: matched === slots.length,
+        earnedRatio: Math.round(ratio * 10000) / 10000,
+      };
+    }
+    const normStudent = normalizeShortGameText(raw, false);
+    const candidates = [
+      ...(q.acceptedAnswers ?? []),
+      ...(slots[0]?.acceptedAnswers ?? []),
+      ...(q.sampleAnswer ? q.sampleAnswer.split(/[|;/]+/) : []),
+    ];
+    const ok = candidates.some((acc) => {
+      const n = normalizeShortGameText(acc, false);
+      return n !== '' && n === normStudent;
+    });
+    return { isCorrect: ok, earnedRatio: ok ? 1 : 0 };
+  }
   if (q.type === 'ESSAY') {
     const raw = typeof payload === 'string' ? payload.trim() : '';
     if (!raw) return { isCorrect: false, earnedRatio: 0 };
-    const fakeQ: Question = {
-      id: q.id,
-      courseId: '',
-      chapterCategory: '',
-      difficulty: 'MEDIUM',
-      type: 'ESSAY',
-      content: q.content,
-      gradingRubric: q.gradingRubric ?? [],
-      points: 1,
-    };
-    const res = gradeMicroEssayRubric(fakeQ, raw, {}, 1);
-    const ratio = res.maxPoints > 0 ? Math.min(1, Math.max(0, res.earnedPoints / res.maxPoints)) : 0;
-    return { isCorrect: ratio >= 0.999, earnedRatio: Math.round(ratio * 10000) / 10000 };
+    const normStudent = normalizeShortGameText(raw, false);
+    if ((q.acceptedAnswers ?? []).length > 0) {
+      const hit = (q.acceptedAnswers ?? []).some((acc) => {
+        const n = normalizeShortGameText(acc, false);
+        return n !== '' && n === normStudent;
+      });
+      if (hit) return { isCorrect: true, earnedRatio: 1 };
+    }
+    if ((q.gradingRubric ?? []).length > 0) {
+      const fakeQ: Question = {
+        id: q.id,
+        courseId: '',
+        chapterCategory: '',
+        difficulty: 'MEDIUM',
+        type: 'ESSAY',
+        content: q.content,
+        gradingRubric: q.gradingRubric ?? [],
+        points: 1,
+      };
+      const res = gradeMicroEssayRubric(fakeQ, raw, {}, 1);
+      const ratio =
+        res.maxPoints > 0 ? Math.min(1, Math.max(0, res.earnedPoints / res.maxPoints)) : 0;
+      return { isCorrect: ratio >= 0.999, earnedRatio: Math.round(ratio * 10000) / 10000 };
+    }
+    if (q.sampleAnswer?.trim()) {
+      const parts = q.sampleAnswer.split(/[|;/]+/);
+      const ok = parts.some((p) => {
+        const np = normalizeShortGameText(p, false);
+        return np !== '' && (normStudent === np || normStudent.includes(np));
+      });
+      return { isCorrect: ok, earnedRatio: ok ? 1 : 0 };
+    }
+    return { isCorrect: false, earnedRatio: 0 };
   }
   return { isCorrect: false, earnedRatio: 0 };
 }
@@ -239,7 +397,12 @@ function sanitizeLocalQuestion(
     type: q.type,
     timeLimitSec: q.timeLimitSec,
     isDoublePoints: q.isDoublePoints,
-    content: showQuestionOnPlayer || q.type === 'TRUE_FALSE' ? q.content : '',
+    imageUrl: showQuestionOnPlayer ? q.imageUrl : undefined,
+    explanation: reveal ? q.explanation : undefined,
+    content:
+      showQuestionOnPlayer || q.type === 'TRUE_FALSE' || q.type === 'FILL_IN_BLANK'
+        ? q.content
+        : '',
     options: q.options?.map((o) => ({
       id: o.id,
       text: showQuestionOnPlayer ? o.text : '',
@@ -256,15 +419,18 @@ function sanitizeLocalQuestion(
     numericalUnit: q.numericalUnit,
     expectedValue: reveal ? q.expectedValue : undefined,
     tolerance: reveal ? q.tolerance : undefined,
+    acceptedAnswers: reveal ? q.acceptedAnswers : undefined,
     sampleAnswer: reveal ? q.sampleAnswer : undefined,
   };
 }
 
 export interface GameListItem {
   id: string;
+  courseId?: string;
   title: string;
   gamePin: string;
   gameMode: GameMode;
+  musicTheme?: GameMusicTheme;
   state: GameState;
   totalQuestions: number;
   playerCount: number;
@@ -272,10 +438,14 @@ export interface GameListItem {
 }
 
 export async function fetchInstructorGames(): Promise<GameListItem[]> {
+  const hostKeys = getSavedGameHostKeys();
   if (await isPhpGameAvailable()) {
     const res = await apiRequestDetailed<{ ok: boolean; games: GameListItem[] }>(
       '/api/game.php?action=list',
-      { method: 'GET' },
+      {
+        method: 'POST',
+        body: JSON.stringify({ hostKeys }),
+      },
     );
     if (res.reachedJson && res.ok && res.data?.games) {
       return res.data.games;
@@ -286,68 +456,209 @@ export async function fetchInstructorGames(): Promise<GameListItem[]> {
   return Object.values(games)
     .map((g) => ({
       id: g.id,
+      courseId: g.courseId ?? '',
       title: g.title,
       gamePin: g.gamePin,
       gameMode: g.gameMode ?? ('CLASSIC' as GameMode),
+      musicTheme: g.musicTheme ?? 'ENERGETIC',
       state: g.state,
       totalQuestions: g.questionsSnapshot.length,
       playerCount: g.players.filter((p) => !p.isKicked).length,
-      createdAt: new Date().toISOString(),
+      createdAt: g.createdAt ?? new Date().toISOString(),
     }))
     .reverse();
 }
 
 export async function createLiveGame(
   payload: CreateGamePayload,
-): Promise<{ ok: boolean; sessionId?: string; gamePin?: string; error?: string }> {
+): Promise<{ ok: boolean; sessionId?: string; gamePin?: string; hostKey?: string; error?: string }> {
   if (await isPhpGameAvailable()) {
     const res = await apiRequestDetailed<{
       ok: boolean;
       sessionId: string;
       gamePin: string;
+      hostKey?: string;
       error?: string;
     }>('/api/game.php?action=create', {
       method: 'POST',
       body: JSON.stringify(payload),
     });
     if (res.reachedJson) {
-      return res.ok && res.data
-        ? { ok: true, sessionId: res.data.sessionId, gamePin: res.data.gamePin }
-        : { ok: false, error: res.error ?? 'Không thể tạo phòng game.' };
+      if (res.ok && res.data?.sessionId) {
+        if (res.data.hostKey) {
+          saveGameHostKey(res.data.sessionId, res.data.hostKey);
+        }
+        return {
+          ok: true,
+          sessionId: res.data.sessionId,
+          gamePin: res.data.gamePin,
+          hostKey: res.data.hostKey,
+        };
+      }
+      return { ok: false, error: res.error ?? 'Không thể tạo phòng game.' };
     }
   }
 
   const games = readLocalGames();
   const id = `game_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
   const gamePin = String(Math.floor(100000 + Math.random() * 900000));
+  const hostKey = `ghk_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
   const gameMode: GameMode = payload.gameMode === 'TEAM' ? 'TEAM' : 'CLASSIC';
   const teamNames =
     gameMode === 'TEAM'
       ? (payload.teamNames?.filter((t) => t.trim()) ?? ['Đội Đỏ', 'Đội Xanh', 'Đội Vàng', 'Đội Lục'])
       : [];
+  const snapshot = payload.questionsSnapshot.map((q, idx, arr) => ({
+    ...q,
+    isDoublePoints:
+      Boolean(q.isDoublePoints) || (payload.doubleFinalQuestion && idx === arr.length - 1),
+  }));
+
   games[id] = {
     id,
+    courseId: payload.courseId ?? '',
     title: payload.title,
     gamePin,
+    hostKey,
     gameMode,
     teamNames,
+    musicTheme: payload.musicTheme ?? 'ENERGETIC',
     showQuestionOnPlayer: payload.showQuestionOnPlayer,
     requireStudentCode: payload.requireStudentCode,
     isLocked: false,
+    isPaused: false,
+    pausedRemainingMs: 0,
     doubleFinalQuestion: payload.doubleFinalQuestion,
     defaultTimeSec: payload.defaultTimeSec,
-    questionsSnapshot: payload.questionsSnapshot,
+    questionsSnapshot: snapshot,
     state: 'LOBBY',
     currentQIndex: 0,
     questionStartedAtMs: 0,
     questionEndsAtMs: 0,
     stateVersion: 1,
+    createdAt: new Date().toISOString(),
     players: [],
     answers: [],
   };
   writeLocalGames(games);
+  saveGameHostKey(id, hostKey);
   broadcastGameUpdate(id);
-  return { ok: true, sessionId: id, gamePin };
+  return { ok: true, sessionId: id, gamePin, hostKey };
+}
+
+export async function replayLiveGame(
+  sessionId: string,
+  opts?: { shuffleQuestions?: boolean; title?: string },
+): Promise<{ ok: boolean; sessionId?: string; gamePin?: string; error?: string }> {
+  if (await isPhpGameAvailable()) {
+    const res = await apiRequestDetailed<{
+      ok: boolean;
+      sessionId: string;
+      gamePin: string;
+      hostKey?: string;
+    }>('/api/game.php?action=replay', {
+      method: 'POST',
+      headers: buildHostHeaders(sessionId),
+      body: JSON.stringify({
+        sessionId,
+        hostKey: getSavedGameHostKey(sessionId),
+        shuffleQuestions: opts?.shuffleQuestions,
+        title: opts?.title,
+      }),
+    });
+    if (res.reachedJson) {
+      if (res.ok && res.data?.sessionId) {
+        if (res.data.hostKey) {
+          saveGameHostKey(res.data.sessionId, res.data.hostKey);
+        }
+        return { ok: true, sessionId: res.data.sessionId, gamePin: res.data.gamePin };
+      }
+      return { ok: false, error: res.error ?? 'Không thể mở lại phòng game.' };
+    }
+  }
+
+  const games = readLocalGames();
+  const src = games[sessionId];
+  if (!src) return { ok: false, error: 'Không tìm thấy phòng game gốc.' };
+  const qs = [...src.questionsSnapshot];
+  if (opts?.shuffleQuestions) {
+    qs.sort(() => Math.random() - 0.5);
+  }
+  return createLiveGame({
+    title: opts?.title?.trim() || src.title,
+    courseId: src.courseId,
+    gameMode: src.gameMode,
+    teamNames: src.teamNames,
+    musicTheme: src.musicTheme ?? 'ENERGETIC',
+    showQuestionOnPlayer: src.showQuestionOnPlayer,
+    requireStudentCode: src.requireStudentCode,
+    doubleFinalQuestion: src.doubleFinalQuestion,
+    defaultTimeSec: src.defaultTimeSec,
+    questionsSnapshot: qs,
+  });
+}
+
+export async function fetchGameSessionDeck(sessionId: string): Promise<{
+  ok: boolean;
+  deck?: CreateGamePayload;
+  error?: string;
+}> {
+  if (await isPhpGameAvailable()) {
+    const res = await apiRequestDetailed<{ ok: boolean; deck: CreateGamePayload }>(
+      '/api/game.php?action=get_deck',
+      {
+        method: 'POST',
+        headers: buildHostHeaders(sessionId),
+        body: JSON.stringify({ sessionId, hostKey: getSavedGameHostKey(sessionId) }),
+      },
+    );
+    if (res.reachedJson) {
+      return res.ok && res.data?.deck
+        ? { ok: true, deck: res.data.deck }
+        : { ok: false, error: res.error ?? 'Không thể tải bộ câu hỏi.' };
+    }
+  }
+
+  const games = readLocalGames();
+  const src = games[sessionId];
+  if (!src) return { ok: false, error: 'Không tìm thấy phòng game.' };
+  return {
+    ok: true,
+    deck: {
+      title: src.title,
+      courseId: src.courseId,
+      gameMode: src.gameMode,
+      teamNames: src.teamNames,
+      musicTheme: src.musicTheme ?? 'ENERGETIC',
+      showQuestionOnPlayer: src.showQuestionOnPlayer,
+      requireStudentCode: src.requireStudentCode,
+      doubleFinalQuestion: src.doubleFinalQuestion,
+      defaultTimeSec: src.defaultTimeSec,
+      questionsSnapshot: src.questionsSnapshot,
+    },
+  };
+}
+
+export async function deleteLiveGame(sessionId: string): Promise<boolean> {
+  if (await isPhpGameAvailable()) {
+    const res = await apiRequestDetailed<{ ok: boolean }>('/api/game.php?action=delete', {
+      method: 'POST',
+      headers: buildHostHeaders(sessionId),
+      body: JSON.stringify({ sessionId, hostKey: getSavedGameHostKey(sessionId) }),
+    });
+    if (res.reachedJson) {
+      if (res.ok) removeSavedGameHostKey(sessionId);
+      return res.ok;
+    }
+  }
+
+  const games = readLocalGames();
+  if (!games[sessionId]) return false;
+  delete games[sessionId];
+  writeLocalGames(games);
+  removeSavedGameHostKey(sessionId);
+  broadcastGameUpdate('*');
+  return true;
 }
 
 export async function lookupGamePin(pin: string): Promise<{
@@ -356,6 +667,7 @@ export async function lookupGamePin(pin: string): Promise<{
   title?: string;
   gameMode?: GameMode;
   teamNames?: string[];
+  musicTheme?: GameMusicTheme;
   requireStudentCode?: boolean;
   isLocked?: boolean;
   error?: string;
@@ -367,6 +679,7 @@ export async function lookupGamePin(pin: string): Promise<{
       title: string;
       gameMode?: GameMode;
       teamNames?: string[];
+      musicTheme?: GameMusicTheme;
       requireStudentCode: boolean;
       isLocked: boolean;
     }>(`/api/game.php?action=lookup_pin&pin=${encodeURIComponent(pin.trim())}`, {
@@ -392,6 +705,7 @@ export async function lookupGamePin(pin: string): Promise<{
     title: found.title,
     gameMode: found.gameMode ?? 'CLASSIC',
     teamNames: found.teamNames ?? [],
+    musicTheme: found.musicTheme ?? 'ENERGETIC',
     requireStudentCode: found.requireStudentCode,
     isLocked: found.isLocked,
   };
@@ -419,6 +733,8 @@ export async function joinLiveGame(params: {
       sessionId: string;
       playerId: string;
       nickname: string;
+      teamName?: string;
+      avatarId?: string;
     }>('/api/game.php?action=join', {
       method: 'POST',
       body: JSON.stringify({ ...params, deviceToken }),
@@ -437,7 +753,10 @@ export async function joinLiveGame(params: {
   if (!game) {
     return { ok: false, error: 'Phòng game không tồn tại hoặc đã kết thúc.' };
   }
-  const existing = game.players.find((p) => p.deviceToken === deviceToken);
+  const cleanCode = (params.studentCode ?? '').trim().toUpperCase();
+  const existing =
+    game.players.find((p) => p.deviceToken === deviceToken) ??
+    (cleanCode ? game.players.find((p) => p.studentCode === cleanCode) : undefined);
   if (existing) {
     if (existing.isKicked) {
       return { ok: false, error: 'Bạn đã bị giảng viên mời khỏi phòng chơi này.' };
@@ -447,12 +766,14 @@ export async function joinLiveGame(params: {
       sessionId: game.id,
       playerId: existing.id,
       nickname: existing.nickname,
+      teamName: existing.teamName,
+      avatarId: existing.avatarId,
     };
   }
   if (game.isLocked) {
     return { ok: false, error: 'Phòng chơi đã khóa.' };
   }
-  if (game.requireStudentCode && !params.studentCode?.trim()) {
+  if (game.requireStudentCode && !cleanCode) {
     return { ok: false, error: 'Phòng này yêu cầu nhập MSSV.' };
   }
   const playerId = `gpl_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
@@ -474,10 +795,11 @@ export async function joinLiveGame(params: {
   game.players.push({
     id: playerId,
     nickname: params.nickname.trim().slice(0, 40),
-    studentCode: (params.studentCode ?? '').trim().toUpperCase(),
+    studentCode: cleanCode,
     teamName: assignedTeam,
     avatarId: params.avatarId || 'fox',
     powerupType: '',
+    fiftyFiftyUsed: false,
     deviceToken,
     score: 0,
     prevRank: 0,
@@ -552,15 +874,23 @@ export async function pollGameStatus(pin: string): Promise<GamePollResponse | nu
     pc: activePlayers,
     ac: answered,
     lk: game.isLocked ? 1 : 0,
+    pa: game.isPaused ? 1 : 0,
+    rem: game.pausedRemainingMs ?? 0,
     rx,
   };
 }
 
 export async function fetchGameHostView(sessionId: string): Promise<GameHostView | null> {
   if (await isPhpGameAvailable()) {
+    const hk = getSavedGameHostKey(sessionId);
+    const qs = new URLSearchParams({ sessionId });
+    if (hk) qs.set('hostKey', hk);
     const res = await apiRequestDetailed<GameHostView>(
-      `/api/game.php?action=host_view&sessionId=${encodeURIComponent(sessionId)}`,
-      { method: 'GET' },
+      `/api/game.php?action=host_view&${qs.toString()}`,
+      {
+        method: 'GET',
+        headers: buildHostHeaders(sessionId),
+      },
     );
     if (res.reachedJson && res.ok && res.data) {
       return res.data;
@@ -605,17 +935,40 @@ export async function fetchGameHostView(sessionId: string): Promise<GameHostView
   const teamLeaderboard =
     game.gameMode === 'TEAM' ? rankLocalTeams(ranked, game.teamNames ?? []) : [];
 
+  const questionStats: GameQuestionStat[] =
+    game.state === 'ENDED'
+      ? game.questionsSnapshot.map((qObj, qi) => {
+          const rows = game.answers.filter((a) => a.questionIndex === qi);
+          const tot = rows.length;
+          const cor = rows.filter((a) => a.isCorrect).length;
+          const sumMs = rows.reduce((acc, a) => acc + (a.responseTimeMs ?? 0), 0);
+          return {
+            questionIndex: qi,
+            content: qObj.content,
+            type: qObj.type,
+            totalAnswered: tot,
+            correctCount: cor,
+            accuracyPct: tot > 0 ? Math.round((cor / tot) * 100) : 0,
+            avgResponseMs: tot > 0 ? Math.round(sumMs / tot) : 0,
+          };
+        })
+      : [];
+
   return {
     ok: true,
     session: {
       id: game.id,
+      courseId: game.courseId ?? '',
       title: game.title,
       gamePin: game.gamePin,
       gameMode: game.gameMode ?? 'CLASSIC',
       teamNames: game.teamNames ?? [],
+      musicTheme: game.musicTheme ?? 'ENERGETIC',
       showQuestionOnPlayer: game.showQuestionOnPlayer,
       requireStudentCode: game.requireStudentCode,
       isLocked: game.isLocked,
+      isPaused: Boolean(game.isPaused),
+      pausedRemainingMs: game.pausedRemainingMs ?? 0,
       doubleFinalQuestion: game.doubleFinalQuestion,
       state: game.state,
       currentQIndex: game.currentQIndex,
@@ -632,7 +985,82 @@ export async function fetchGameHostView(sessionId: string): Promise<GameHostView
     correctAnsweredCount,
     optionCounts,
     topAnswers,
+    questionStats,
   };
+}
+
+export async function adjustGameTimer(
+  sessionId: string,
+  mode: 'PAUSE' | 'RESUME' | 'ADD_TIME',
+  addSec = 10,
+): Promise<boolean> {
+  if (await isPhpGameAvailable()) {
+    const res = await apiRequestDetailed<{ ok: boolean }>('/api/game.php?action=adjust_timer', {
+      method: 'POST',
+      headers: buildHostHeaders(sessionId),
+      body: JSON.stringify({
+        sessionId,
+        hostKey: getSavedGameHostKey(sessionId),
+        mode,
+        addSec,
+      }),
+    });
+    if (res.reachedJson) return res.ok;
+  }
+
+  const games = readLocalGames();
+  const game = games[sessionId];
+  if (!game || game.state !== 'QUESTION_ACTIVE') return false;
+  const now = Date.now();
+  if (mode === 'PAUSE' && !game.isPaused) {
+    game.pausedRemainingMs = Math.max(1000, game.questionEndsAtMs - now);
+    game.isPaused = true;
+  } else if (mode === 'RESUME' && game.isPaused) {
+    const rem = Math.max(1000, game.pausedRemainingMs ?? 5000);
+    const span = Math.max(rem, game.questionEndsAtMs - game.questionStartedAtMs);
+    game.questionEndsAtMs = now + rem;
+    game.questionStartedAtMs = game.questionEndsAtMs - span;
+    game.isPaused = false;
+    game.pausedRemainingMs = 0;
+  } else if (mode === 'ADD_TIME') {
+    const delta = addSec * 1000;
+    if (game.isPaused) {
+      game.pausedRemainingMs = (game.pausedRemainingMs ?? 0) + delta;
+    } else {
+      game.questionEndsAtMs = Math.max(now, game.questionEndsAtMs) + delta;
+    }
+  }
+  game.stateVersion += 1;
+  writeLocalGames(games);
+  broadcastGameUpdate(sessionId);
+  return true;
+}
+
+export async function updateGameMusicTheme(
+  sessionId: string,
+  musicTheme: GameMusicTheme,
+): Promise<boolean> {
+  if (await isPhpGameAvailable()) {
+    const res = await apiRequestDetailed<{ ok: boolean }>('/api/game.php?action=update_music', {
+      method: 'POST',
+      headers: buildHostHeaders(sessionId),
+      body: JSON.stringify({
+        sessionId,
+        hostKey: getSavedGameHostKey(sessionId),
+        musicTheme,
+      }),
+    });
+    if (res.reachedJson) return res.ok;
+  }
+
+  const games = readLocalGames();
+  const game = games[sessionId];
+  if (!game) return false;
+  game.musicTheme = musicTheme;
+  game.stateVersion += 1;
+  writeLocalGames(games);
+  broadcastGameUpdate(sessionId);
+  return true;
 }
 
 export async function advanceGameState(
@@ -642,7 +1070,12 @@ export async function advanceGameState(
   if (await isPhpGameAvailable()) {
     const res = await apiRequestDetailed<{ ok: boolean }>('/api/game.php?action=next_state', {
       method: 'POST',
-      body: JSON.stringify({ sessionId, targetState }),
+      headers: buildHostHeaders(sessionId),
+      body: JSON.stringify({
+        sessionId,
+        hostKey: getSavedGameHostKey(sessionId),
+        targetState,
+      }),
     });
     if (res.reachedJson) return res.ok;
   }
@@ -652,6 +1085,8 @@ export async function advanceGameState(
   if (!game) return false;
   const totalQ = game.questionsSnapshot.length;
   const now = Date.now();
+  game.isPaused = false;
+  game.pausedRemainingMs = 0;
 
   if (targetState) {
     game.state = targetState;
@@ -695,7 +1130,11 @@ export async function toggleGameLock(sessionId: string): Promise<boolean | null>
   if (await isPhpGameAvailable()) {
     const res = await apiRequestDetailed<{ ok: boolean; isLocked: boolean }>(
       '/api/game.php?action=toggle_lock',
-      { method: 'POST', body: JSON.stringify({ sessionId }) },
+      {
+        method: 'POST',
+        headers: buildHostHeaders(sessionId),
+        body: JSON.stringify({ sessionId, hostKey: getSavedGameHostKey(sessionId) }),
+      },
     );
     if (res.reachedJson && res.ok && res.data) return res.data.isLocked;
   }
@@ -713,7 +1152,8 @@ export async function kickGamePlayer(sessionId: string, playerId: string): Promi
   if (await isPhpGameAvailable()) {
     const res = await apiRequestDetailed<{ ok: boolean }>('/api/game.php?action=kick_player', {
       method: 'POST',
-      body: JSON.stringify({ sessionId, playerId }),
+      headers: buildHostHeaders(sessionId),
+      body: JSON.stringify({ sessionId, playerId, hostKey: getSavedGameHostKey(sessionId) }),
     });
     if (res.reachedJson) return res.ok;
   }
@@ -778,9 +1218,12 @@ export async function fetchGamePlayerView(
         gamePin: game.gamePin,
         gameMode: game.gameMode ?? 'CLASSIC',
         teamNames: game.teamNames ?? [],
+        musicTheme: game.musicTheme ?? 'ENERGETIC',
         showQuestionOnPlayer: game.showQuestionOnPlayer,
         requireStudentCode: game.requireStudentCode,
         isLocked: game.isLocked,
+        isPaused: Boolean(game.isPaused),
+        pausedRemainingMs: game.pausedRemainingMs ?? 0,
         doubleFinalQuestion: game.doubleFinalQuestion,
         state: game.state,
         currentQIndex: game.currentQIndex,
@@ -798,6 +1241,7 @@ export async function fetchGamePlayerView(
         teamRank: myTeamRank,
         avatarId: player.avatarId ?? 'fox',
         powerupType: player.powerupType ?? '',
+        fiftyFiftyUsed: Boolean(player.fiftyFiftyUsed),
         score: player.score,
         prevRank: player.prevRank,
         rank: myRank,
@@ -817,6 +1261,54 @@ export async function fetchGamePlayerView(
         : null,
     },
   };
+}
+
+export async function useGameFiftyFifty(params: {
+  sessionId: string;
+  playerId: string;
+  questionIndex: number;
+}): Promise<{ ok: boolean; hiddenOptionIds?: string[]; error?: string }> {
+  if (await isPhpGameAvailable()) {
+    const res = await apiRequestDetailed<{ ok: boolean; hiddenOptionIds: string[] }>(
+      '/api/game.php?action=use_fifty_fifty',
+      {
+        method: 'POST',
+        body: JSON.stringify(params),
+      },
+    );
+    if (res.reachedJson) {
+      return res.ok && res.data?.hiddenOptionIds
+        ? { ok: true, hiddenOptionIds: res.data.hiddenOptionIds }
+        : { ok: false, error: res.error ?? 'Không thể dùng trợ giúp 50:50.' };
+    }
+  }
+
+  const games = readLocalGames();
+  const game = games[params.sessionId];
+  if (!game || game.state !== 'QUESTION_ACTIVE' || game.currentQIndex !== params.questionIndex) {
+    return { ok: false, error: 'Không thể dùng trợ giúp 50:50 lúc này.' };
+  }
+  const player = game.players.find((p) => p.id === params.playerId && !p.isKicked);
+  if (!player) return { ok: false, error: 'Người chơi không hợp lệ.' };
+  if (player.fiftyFiftyUsed) {
+    return { ok: false, error: 'Bạn đã dùng quyền trợ giúp 50:50 trong trận này rồi.' };
+  }
+  const curQ = game.questionsSnapshot[params.questionIndex];
+  if (!curQ || curQ.type !== 'SINGLE_CHOICE' || (curQ.options?.length ?? 0) < 3) {
+    return { ok: false, error: 'Trợ giúp 50:50 chỉ dùng cho câu chọn 1 đáp án (từ 3 phương án).' };
+  }
+  const correctSet = new Set(curQ.correctOptionIds ?? []);
+  const wrongIds = (curQ.options ?? [])
+    .map((o) => o.id)
+    .filter((oid) => !correctSet.has(oid));
+  wrongIds.sort(() => Math.random() - 0.5);
+  const removeCount = Math.min(2, wrongIds.length, (curQ.options?.length ?? 4) - 2);
+  const hiddenOptionIds = wrongIds.slice(0, Math.max(1, removeCount));
+  player.fiftyFiftyUsed = true;
+  game.stateVersion += 1;
+  writeLocalGames(games);
+  broadcastGameUpdate(game.id);
+  return { ok: true, hiddenOptionIds };
 }
 
 export async function submitGameAnswer(params: {
@@ -843,6 +1335,9 @@ export async function submitGameAnswer(params: {
   if (params.questionIndex !== game.currentQIndex) {
     return { ok: false, error: 'Câu hỏi đã chuyển.' };
   }
+  if (game.isPaused) {
+    return { ok: false, error: 'Trò chơi đang tạm dừng.' };
+  }
   if (
     game.state !== 'QUESTION_ACTIVE' &&
     !(game.state === 'QUESTION_RESULT' && now <= game.questionEndsAtMs + 1500)
@@ -863,7 +1358,8 @@ export async function submitGameAnswer(params: {
   const { isCorrect, earnedRatio } = gradeLocalAnswer(curQ, params.answerPayload);
 
   const isFinal = params.questionIndex === game.questionsSnapshot.length - 1;
-  const multiplier = isFinal && game.doubleFinalQuestion ? 2 : 1;
+  const isDoubleQuestion = Boolean(curQ.isDoublePoints) || (isFinal && game.doubleFinalQuestion);
+  const multiplier = isDoubleQuestion ? 2 : 1;
   const basePoints = 1000 * multiplier;
   const ownedPowerup: PowerupType = player.powerupType ?? '';
   const usedPowerup: PowerupType =
@@ -907,6 +1403,7 @@ export async function submitGameAnswer(params: {
     answerPayload: params.answerPayload,
     isCorrect,
     earnedRatio,
+    responseTimeMs,
     pointsEarned,
   });
   game.stateVersion += 1;

@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../api/db.php';
 require_once __DIR__ . '/../api/mailer.php';
+require_once __DIR__ . '/../api/game.php';
 
 $tmpDb = tempnam(sys_get_temp_dir(), 'vne_ci_') . '.sqlite';
 try {
@@ -50,6 +51,27 @@ try {
     ]);
     if ($formatted !== 'Đường cầu dịch phải') {
         fwrite(STDERR, "Unexpected formatStudentAnswerForReportPhp result: $formatted\n");
+        exit(1);
+    }
+
+    // Verify upgraded Kahoot Live Game grading & question sanitization
+    $sanitizedQs = sanitizeIncomingGameQuestions([
+        [
+            'type' => 'FILL_IN_BLANK',
+            'content' => 'Điểm giao cung cầu là điểm ___',
+            'acceptedAnswers' => ['cân bằng', 'can bang'],
+            'timeLimitSec' => 25,
+            'isDoublePoints' => true,
+            'explanation' => 'Tại đó Qs = Qd.',
+        ],
+    ], 20);
+    if (count($sanitizedQs) !== 1 || empty($sanitizedQs[0]['isDoublePoints'])) {
+        fwrite(STDERR, "sanitizeIncomingGameQuestions failed for FILL_IN_BLANK.\n");
+        exit(1);
+    }
+    $gradeBlank = gradeGameAnswer($sanitizedQs[0], '  Cân   bằng. ');
+    if (empty($gradeBlank['isCorrect']) || (float) $gradeBlank['earnedRatio'] < 0.999) {
+        fwrite(STDERR, "gradeGameAnswer failed for FILL_IN_BLANK.\n");
         exit(1);
     }
 

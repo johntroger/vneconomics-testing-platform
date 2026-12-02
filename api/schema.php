@@ -855,8 +855,8 @@ function ensureGameSchema(PDO $pdo, string $driver): void
     }
 
     try {
-        $pdo->query('SELECT id, game_pin, state_version, double_final_question, game_mode, team_names_json FROM game_sessions LIMIT 1');
-        $pdo->query('SELECT id, prev_rank, streak, is_kicked, team_name, avatar_id, powerup_type FROM game_players LIMIT 1');
+        $pdo->query('SELECT id, game_pin, state_version, double_final_question, game_mode, team_names_json, host_key_hash, is_paused, paused_remaining_ms, music_theme FROM game_sessions LIMIT 1');
+        $pdo->query('SELECT id, prev_rank, streak, is_kicked, team_name, avatar_id, powerup_type, fifty_fifty_used FROM game_players LIMIT 1');
         $pdo->query('SELECT id, answer_payload_json, earned_ratio FROM game_answers LIMIT 1');
         $checked = true;
         return;
@@ -869,14 +869,18 @@ function ensureGameSchema(PDO $pdo, string $driver): void
             "CREATE TABLE IF NOT EXISTS game_sessions (
                 id VARCHAR(64) PRIMARY KEY,
                 owner_id VARCHAR(64) NOT NULL DEFAULT 'DEMO_INSTRUCTOR',
+                host_key_hash VARCHAR(64) NOT NULL DEFAULT '',
                 course_id VARCHAR(64) NOT NULL DEFAULT '',
                 title VARCHAR(255) NOT NULL,
                 game_pin VARCHAR(16) NOT NULL,
                 game_mode VARCHAR(16) NOT NULL DEFAULT 'CLASSIC',
                 team_names_json TEXT NULL,
+                music_theme VARCHAR(24) NOT NULL DEFAULT 'ENERGETIC',
                 show_question_on_player TINYINT(1) NOT NULL DEFAULT 0,
                 require_student_code TINYINT(1) NOT NULL DEFAULT 0,
                 is_locked TINYINT(1) NOT NULL DEFAULT 0,
+                is_paused TINYINT(1) NOT NULL DEFAULT 0,
+                paused_remaining_ms BIGINT NOT NULL DEFAULT 0,
                 double_final_question TINYINT(1) NOT NULL DEFAULT 1,
                 default_time_sec INT NOT NULL DEFAULT 20,
                 questions_snapshot_json LONGTEXT NOT NULL,
@@ -898,6 +902,7 @@ function ensureGameSchema(PDO $pdo, string $driver): void
                 team_name VARCHAR(64) NOT NULL DEFAULT '',
                 avatar_id VARCHAR(32) NOT NULL DEFAULT 'fox',
                 powerup_type VARCHAR(24) NOT NULL DEFAULT '',
+                fifty_fifty_used TINYINT(1) NOT NULL DEFAULT 0,
                 device_token VARCHAR(128) NOT NULL,
                 score INT NOT NULL DEFAULT 0,
                 prev_rank INT NOT NULL DEFAULT 0,
@@ -929,12 +934,18 @@ function ensureGameSchema(PDO $pdo, string $driver): void
             "CREATE TABLE IF NOT EXISTS game_sessions (
                 id TEXT PRIMARY KEY,
                 owner_id TEXT NOT NULL DEFAULT 'DEMO_INSTRUCTOR',
+                host_key_hash TEXT NOT NULL DEFAULT '',
                 course_id TEXT NOT NULL DEFAULT '',
                 title TEXT NOT NULL,
                 game_pin TEXT NOT NULL,
+                game_mode TEXT NOT NULL DEFAULT 'CLASSIC',
+                team_names_json TEXT NULL,
+                music_theme TEXT NOT NULL DEFAULT 'ENERGETIC',
                 show_question_on_player INTEGER NOT NULL DEFAULT 0,
                 require_student_code INTEGER NOT NULL DEFAULT 0,
                 is_locked INTEGER NOT NULL DEFAULT 0,
+                is_paused INTEGER NOT NULL DEFAULT 0,
+                paused_remaining_ms INTEGER NOT NULL DEFAULT 0,
                 double_final_question INTEGER NOT NULL DEFAULT 1,
                 default_time_sec INTEGER NOT NULL DEFAULT 20,
                 questions_snapshot_json TEXT NOT NULL,
@@ -953,6 +964,10 @@ function ensureGameSchema(PDO $pdo, string $driver): void
                 session_id TEXT NOT NULL,
                 nickname TEXT NOT NULL,
                 student_code TEXT NOT NULL DEFAULT '',
+                team_name TEXT NOT NULL DEFAULT '',
+                avatar_id TEXT NOT NULL DEFAULT 'fox',
+                powerup_type TEXT NOT NULL DEFAULT '',
+                fifty_fifty_used INTEGER NOT NULL DEFAULT 0,
                 device_token TEXT NOT NULL,
                 score INTEGER NOT NULL DEFAULT 0,
                 prev_rank INTEGER NOT NULL DEFAULT 0,
@@ -985,21 +1000,31 @@ function ensureGameSchema(PDO $pdo, string $driver): void
         $pdo->exec($sql);
     }
 
-    // Safe idempotent column migrations for Phase 3 Team Mode
+    // Safe idempotent column migrations for Team Mode, Studio Host Keys, Pause & 50:50
     $alterStatements = $driver === 'mysql'
         ? [
             "ALTER TABLE game_sessions ADD COLUMN game_mode VARCHAR(16) NOT NULL DEFAULT 'CLASSIC'",
             "ALTER TABLE game_sessions ADD COLUMN team_names_json TEXT NULL",
+            "ALTER TABLE game_sessions ADD COLUMN host_key_hash VARCHAR(64) NOT NULL DEFAULT ''",
+            "ALTER TABLE game_sessions ADD COLUMN music_theme VARCHAR(24) NOT NULL DEFAULT 'ENERGETIC'",
+            "ALTER TABLE game_sessions ADD COLUMN is_paused TINYINT(1) NOT NULL DEFAULT 0",
+            "ALTER TABLE game_sessions ADD COLUMN paused_remaining_ms BIGINT NOT NULL DEFAULT 0",
             "ALTER TABLE game_players ADD COLUMN team_name VARCHAR(64) NOT NULL DEFAULT ''",
             "ALTER TABLE game_players ADD COLUMN avatar_id VARCHAR(32) NOT NULL DEFAULT 'fox'",
             "ALTER TABLE game_players ADD COLUMN powerup_type VARCHAR(24) NOT NULL DEFAULT ''",
+            "ALTER TABLE game_players ADD COLUMN fifty_fifty_used TINYINT(1) NOT NULL DEFAULT 0",
         ]
         : [
             "ALTER TABLE game_sessions ADD COLUMN game_mode TEXT NOT NULL DEFAULT 'CLASSIC'",
             "ALTER TABLE game_sessions ADD COLUMN team_names_json TEXT NULL",
+            "ALTER TABLE game_sessions ADD COLUMN host_key_hash TEXT NOT NULL DEFAULT ''",
+            "ALTER TABLE game_sessions ADD COLUMN music_theme TEXT NOT NULL DEFAULT 'ENERGETIC'",
+            "ALTER TABLE game_sessions ADD COLUMN is_paused INTEGER NOT NULL DEFAULT 0",
+            "ALTER TABLE game_sessions ADD COLUMN paused_remaining_ms INTEGER NOT NULL DEFAULT 0",
             "ALTER TABLE game_players ADD COLUMN team_name TEXT NOT NULL DEFAULT ''",
             "ALTER TABLE game_players ADD COLUMN avatar_id TEXT NOT NULL DEFAULT 'fox'",
             "ALTER TABLE game_players ADD COLUMN powerup_type TEXT NOT NULL DEFAULT ''",
+            "ALTER TABLE game_players ADD COLUMN fifty_fifty_used INTEGER NOT NULL DEFAULT 0",
         ];
     foreach ($alterStatements as $alter) {
         try {

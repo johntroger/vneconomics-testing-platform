@@ -49,10 +49,10 @@ export const QuickPollHubPage: React.FC = () => {
               <ArrowLeft className="w-3.5 h-3.5" /> Trang chủ
             </Link>
             <Link
-              to="/play"
+              to="/kahoot"
               className="text-xs font-bold px-3 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white flex items-center gap-1.5 shadow-sm"
             >
-              <Gamepad2 className="w-3.5 h-3.5" /> Kahoot Live
+              <Gamepad2 className="w-3.5 h-3.5" /> Kahoot Studio
             </Link>
             <Link
               to="/minigame"

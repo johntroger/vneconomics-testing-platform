@@ -89,6 +89,7 @@ import type {
   QuestionType,
   ShuffleModeOption,
 } from '../types/exam';
+import type { GameQuestionSnapshot } from '../types/game';
 import {
   buildExamCsvContent,
   downloadTextFile,
@@ -244,6 +245,11 @@ export const AdminDashboardPage: React.FC = () => {
     title: string;
     courseId?: string;
     questions: Question[];
+  } | null>(null);
+  const [studioInitialDeck, setStudioInitialDeck] = useState<{
+    title: string;
+    courseId?: string;
+    questions: GameQuestionSnapshot[];
   } | null>(null);
   const [previewStudentCode, setPreviewStudentCode] = useState('3122102099');
   const [excelModalOpen, setExcelModalOpen] = useState(false);
@@ -2469,8 +2475,11 @@ export const AdminDashboardPage: React.FC = () => {
                   <div className="flex flex-wrap gap-2 text-xs">
                     <button
                       type="button"
-                      disabled={courseQuestions.length === 0}
                       onClick={() => {
+                        if (courseQuestions.length === 0) {
+                          setActiveTab('LIVE_GAME');
+                          return;
+                        }
                         setGameModalConfig({
                           title: `Ôn tập: ${selectedCourse.name}`,
                           courseId: selectedCourse.id,
@@ -2480,7 +2489,7 @@ export const AdminDashboardPage: React.FC = () => {
                               : courseQuestions,
                         });
                       }}
-                      className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white font-bold flex items-center gap-1.5 shadow-sm disabled:opacity-40"
+                      className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white font-bold flex items-center gap-1.5 shadow-sm"
                     >
                       <Gamepad2 className="w-3.5 h-3.5" /> Mở Live Game
                     </button>
@@ -3495,7 +3504,9 @@ export const AdminDashboardPage: React.FC = () => {
         {activeTab === 'LIVE_GAME' && (
           <Suspense fallback={<div className="p-6 text-center text-xs text-ink-500">Đang tải Live Game &amp; Công cụ lớp học...</div>}>
             <LiveGameHubTabPanel
+              courses={courses}
               exams={exams}
+              allQuestions={questions}
               selectedCourse={selectedCourse}
               selectedExam={selectedExam}
               courseQuestions={courseQuestions}
@@ -3505,6 +3516,24 @@ export const AdminDashboardPage: React.FC = () => {
                 requireOfficialOrPrompt();
               }}
               onOpenGameModal={setGameModalConfig}
+              onSaveToCourseBank={(courseId, _chapter, qs) => {
+                if (!requireOfficialOrPrompt()) return;
+                importQuestionsBulk(qs, { mode: 'APPEND', courseId });
+                setSelectedCourseId(courseId);
+              }}
+              onCreateCourseQuick={async (code, name) => {
+                if (!requireOfficialOrPrompt()) return null;
+                const created = addCourse({
+                  code,
+                  name,
+                  semester: 'HK1',
+                  credits: 3,
+                });
+                setSelectedCourseId(created.id);
+                return created;
+              }}
+              onToast={showToast}
+              studioInitialDeck={studioInitialDeck}
             />
           </Suspense>
         )}
@@ -4211,6 +4240,10 @@ export const AdminDashboardPage: React.FC = () => {
             defaultTitle={gameModalConfig.title}
             courseId={gameModalConfig.courseId}
             sourceQuestions={gameModalConfig.questions}
+            onOpenInStudio={(deck) => {
+              setStudioInitialDeck(deck);
+              setActiveTab('LIVE_GAME');
+            }}
           />
         </Suspense>
       )}

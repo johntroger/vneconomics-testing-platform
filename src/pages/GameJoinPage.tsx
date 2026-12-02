@@ -98,6 +98,11 @@ export const GameJoinPage: React.FC = () => {
     }
 
     sessionStorage.setItem(`vne_game_player_${res.sessionId}`, res.playerId);
+    try {
+      localStorage.setItem(`vne_game_player_${res.sessionId}`, res.playerId);
+    } catch {
+      // Ignore storage quota errors
+    }
     navigate(`/game/play/${res.sessionId}`);
   };
 
@@ -278,7 +283,24 @@ export const GameJoinPage: React.FC = () => {
           )}
         </form>
 
-        <div className="text-center mt-6">
+        <div className="mt-5 p-4 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-between gap-3">
+          <div className="text-left">
+            <div className="text-xs font-extrabold text-amber-300 flex items-center gap-1">
+              <Sparkles className="w-3.5 h-3.5" /> Dành cho Giảng viên &amp; Nhóm thuyết trình
+            </div>
+            <p className="text-[11px] text-indigo-200 mt-0.5">
+              Tự soạn câu hỏi, dán đề từ Word/AI và mở phòng Kahoot miễn phí
+            </p>
+          </div>
+          <Link
+            to="/kahoot"
+            className="px-3.5 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-black shrink-0 shadow transition"
+          >
+            Tạo phòng ↗
+          </Link>
+        </div>
+
+        <div className="text-center mt-5">
           <Link
             to="/"
             className="text-xs text-indigo-300 hover:text-white transition underline"

@@ -26,6 +26,9 @@ const GameJoinPage = lazy(() =>
 const GamePlayPage = lazy(() =>
   import('./pages/GamePlayPage').then((m) => ({ default: m.GamePlayPage })),
 );
+const KahootStudioPage = lazy(() =>
+  import('./pages/KahootStudioPage').then((m) => ({ default: m.KahootStudioPage })),
+);
 const InstructorGuidePage = lazy(() =>
   import('./pages/InstructorGuidePage').then((m) => ({ default: m.InstructorGuidePage })),
 );
@@ -79,6 +82,7 @@ export const App: React.FC = () => {
               <Route path="/exam/:examId/lobby" element={<ExamLobbyPage />} />
               <Route path="/exam/:examId/take" element={<ExamTakePage />} />
               <Route path="/exam/:examId/result" element={<ExamResultPage />} />
+              <Route path="/kahoot" element={<KahootStudioPage />} />
               <Route path="/play" element={<GameJoinPage />} />
               <Route path="/play/:pin" element={<GameJoinPage />} />
               <Route path="/attend" element={<AttendanceCheckInPage />} />

@@ -185,20 +185,20 @@ export const ADMIN_TAB_REGISTRY: AdminTabGuideSpec[] = [
     stepNumber: 7,
     guideAnchor: 'buoc-7',
     baseLabel: '7. Live Game',
-    title: 'Tổ chức trò chơi ôn tập trực tiếp trên lớp',
+    title: 'Soạn câu hỏi & Tổ chức đấu trường Kahoot Live trực tiếp trên lớp',
     frequency: 'Dùng khi ôn tập / khuấy động lớp',
     summary:
-      'Biến ngay Ngân hàng câu hỏi của môn học thành trò chơi thi đua trực tiếp kiểu Kahoot! Sinh viên vào trang /play trên điện thoại, nhập mã phòng và đua bảng xếp hạng theo thời gian thực.',
+      'Tích hợp Kahoot Live Studio đa năng (và mở miễn phí tại /kahoot cho cả nhóm sinh viên thuyết trình): soạn trực tiếp từng slide kèm ảnh/giải thích, dán đề nhanh từ Word/ChatGPT, nhập Excel hoặc bốc câu hỏi từ Ngân hàng môn học.',
     actions: [
-      'Bấm vào thẻ "7. Live Game (Kahoot)" (hoặc bấm nút "Mở Live Game" ngay trong Tab 2 Ngân hàng câu hỏi).',
-      'Chọn bộ câu hỏi cần ôn tập và khởi tạo phòng chơi để lấy Mã PIN Game.',
-      'Chiếu màn hình Host lên máy chiếu và cho sinh viên vào mục "Vào Game Live" (/play) trên điện thoại để nhập PIN.',
-      'Kết thúc game, hệ thống tự vinh danh Top 3 (Podium) và cho phép thầy/cô bấm "Xem Podium & Xuất Excel" lưu điểm cộng chuyên cần.',
+      'Bấm vào thẻ "7. Live Game" (hoặc truy cập trực tiếp trang /kahoot không cần tạo Học phần trước).',
+      'Soạn câu hỏi trực quan trên 4 ô màu, bấm "Dán nhanh (Word / AI)", "Nhập Excel" hoặc "Lấy từ Ngân hàng" để nạp bộ đề trong vài giây.',
+      'Chọn chế độ Cá nhân hoặc Theo Đội (đặt tên đội tùy ý), chọn Nhạc nền sân khấu rồi bấm "Mở Phòng Kahoot" để chiếu Mã PIN & QR lên màn hình lớp.',
+      'Trong trận đấu có thể Tạm dừng, cộng thêm +10s; cuối trận xem Bục Podium 3-2-1, bảng phân tích câu cả lớp sai nhiều nhất, Xuất Excel hoặc Cộng điểm thẳng vào Sổ Điểm Lớp.',
     ],
     exampleTitle: 'Ví dụ minh họa — Ôn tập 10 phút cuối giờ môn Kinh tế Vi mô',
     exampleLines: [
-      '• Thầy/cô vào Tab 2 → lọc Chương 2: Cung - Cầu → bấm "Mở Live Game".',
-      '• Cả lớp mở điện thoại vào trang /play nhập mã PIN 6 số → thi đua trả lời nhanh 5 câu trắc nghiệm và xuất Excel cộng điểm cho Top 5.',
+      '• Thầy/cô dán nhanh 10 câu hỏi từ Word vào Kahoot Studio (hoặc lọc Chương 2 từ Ngân hàng đề) → bấm "Mở Phòng Kahoot".',
+      '• Cả lớp mở điện thoại vào trang /play nhập mã PIN 6 số (có trợ giúp 50:50 & Power-up giữ chuỗi) → cuối giờ cộng điểm thưởng trực tiếp cho Top 5 vào Sổ Điểm Lớp.',
     ],
   },
   {

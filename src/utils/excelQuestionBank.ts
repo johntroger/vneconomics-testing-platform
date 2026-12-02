@@ -1,5 +1,5 @@
 import * as XLSX from 'xlsx';
-import { shouldAutoPinLastOption } from './dynamicQuestionEngine';
+import { shouldAutoPinLastOption } from './dynamicQuestionEngine.ts';
 import type {
   DifficultyLevel,
   DynamicVarSpec,

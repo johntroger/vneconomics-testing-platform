@@ -6,6 +6,9 @@ import {
   CheckCircle2,
   Clock,
   Flame,
+  Lightbulb,
+  PauseCircle,
+  Scissors,
   Send,
   Shield,
   TrendingUp,
@@ -23,6 +26,7 @@ import {
   sendGameReaction,
   submitGameAnswer,
   subscribeLocalGameUpdates,
+  useGameFiftyFifty,
 } from '../services/gameApi';
 import {
   GAME_OPTION_STYLES,
@@ -32,6 +36,7 @@ import {
 } from '../types/game';
 import {
   playCorrectSound,
+  playFiftyFiftySound,
   playPodiumSound,
   playPowerUpSound,
   playStreakSound,
@@ -46,13 +51,17 @@ function getQuestionTypeBadge(q: GameQuestionSnapshot | null): string {
     return (q.trueFalseItems?.length ?? 0) > 1 ? 'ĐÚNG / SAI (NHIỀU Ý)' : 'ĐÚNG HAY SAI';
   }
   if (q.type === 'NUMERICAL') return 'NHẬP ĐÁP ÁN SỐ';
+  if (q.type === 'FILL_IN_BLANK') return 'ĐIỀN TỪ KHÓA';
   if (q.type === 'ESSAY') return 'GÕ TỪ KHÓA NHANH';
   return q.type;
 }
 
 export const GamePlayPage: React.FC = () => {
   const { sessionId } = useParams<{ sessionId: string }>();
-  const playerId = sessionId ? sessionStorage.getItem(`vne_game_player_${sessionId}`) : null;
+  const playerId = sessionId
+    ? sessionStorage.getItem(`vne_game_player_${sessionId}`) ??
+      localStorage.getItem(`vne_game_player_${sessionId}`)
+    : null;
 
   const [view, setView] = useState<GamePlayerView | null>(null);
   const [error, setError] = useState('');
@@ -64,6 +73,8 @@ export const GamePlayPage: React.FC = () => {
   const [tfSelected, setTfSelected] = useState<Record<string, boolean>>({});
   const [textAnswer, setTextAnswer] = useState('');
   const [armedPowerup, setArmedPowerup] = useState<PowerupType>('');
+  const [hiddenFiftyIds, setHiddenFiftyIds] = useState<string[]>([]);
+  const [usingFifty, setUsingFifty] = useState(false);
   const [muted, setMuted] = useState(false);
   const [rxCooldown, setRxCooldown] = useState(false);
   const [nowMs, setNowMs] = useState(Date.now());
@@ -96,6 +107,7 @@ export const GamePlayPage: React.FC = () => {
       setTfSelected({});
       setTextAnswer('');
       setArmedPowerup('');
+      setHiddenFiftyIds([]);
     }
     if (res.data.myAnswer) {
       setSubmittedLocal(true);
@@ -125,7 +137,7 @@ export const GamePlayPage: React.FC = () => {
       if (cancelled) return;
       const state = view?.session.state;
       const baseMs =
-        state === 'QUESTION_ACTIVE' ? (submittedLocal ? 1200 : 2000) : 900;
+        state === 'QUESTION_ACTIVE' ? (submittedLocal ? 1200 : 1600) : 900;
       const jitter = Math.floor(Math.random() * 300) - 150;
       timer = window.setTimeout(async () => {
         if (view?.session.gamePin) {
@@ -147,7 +159,14 @@ export const GamePlayPage: React.FC = () => {
       unsub();
       window.clearTimeout(timer);
     };
-  }, [sessionId, playerId, view?.session.gamePin, view?.session.state, submittedLocal, loadPlayerView]);
+  }, [
+    sessionId,
+    playerId,
+    view?.session.gamePin,
+    view?.session.state,
+    submittedLocal,
+    loadPlayerView,
+  ]);
 
   useEffect(() => {
     const tick = window.setInterval(() => {
@@ -181,8 +200,32 @@ export const GamePlayPage: React.FC = () => {
     await sendGameReaction(view.session.gamePin, emoji);
   };
 
+  const handleActivateFiftyFifty = async () => {
+    if (!sessionId || !playerId || !view || usingFifty || hiddenFiftyIds.length > 0) return;
+    setUsingFifty(true);
+    const res = await useGameFiftyFifty({
+      sessionId,
+      playerId,
+      questionIndex: view.session.currentQIndex,
+    });
+    setUsingFifty(false);
+    if (res.ok && res.hiddenOptionIds) {
+      setHiddenFiftyIds(res.hiddenOptionIds);
+      if (!muted) playFiftyFiftySound();
+      void loadPlayerView();
+    } else if (res.error) {
+      setSubmitNotice(res.error);
+      window.setTimeout(() => setSubmitNotice(''), 2500);
+    }
+  };
+
   const handleSubmit = async (payload: string | string[] | Record<string, boolean>) => {
     if (!sessionId || !playerId || !view || submitting || submittedLocal) return;
+    if (view.session.isPaused) {
+      setSubmitNotice('Trò chơi đang tạm dừng, hãy chờ giảng viên bấm Tiếp tục!');
+      window.setTimeout(() => setSubmitNotice(''), 2500);
+      return;
+    }
     setSubmitting(true);
     setSubmittedLocal(true);
     setSubmitNotice('');
@@ -228,8 +271,17 @@ export const GamePlayPage: React.FC = () => {
   }
 
   const { session, player, question, myAnswer } = view;
-  const remainingSec = Math.max(0, Math.ceil((session.questionEndsAtMs - nowMs) / 1000));
+  const remainingMs = session.isPaused
+    ? Math.max(0, session.pausedRemainingMs ?? 0)
+    : Math.max(0, session.questionEndsAtMs - nowMs);
+  const remainingSec = Math.ceil(remainingMs / 1000);
   const rankDelta = player.prevRank > 0 && player.rank > 0 ? player.prevRank - player.rank : 0;
+  const canUseFiftyFifty =
+    !submittedLocal &&
+    !player.fiftyFiftyUsed &&
+    hiddenFiftyIds.length === 0 &&
+    question?.type === 'SINGLE_CHOICE' &&
+    (question.options?.length ?? 0) >= 3;
 
   return (
     <div className="min-h-[100dvh] bg-slate-950 text-white flex flex-col select-none">
@@ -316,7 +368,7 @@ export const GamePlayPage: React.FC = () => {
             </span>
             {question?.isDoublePoints && (
               <span className="px-4 py-1.5 rounded-full bg-amber-400 text-slate-950 font-black text-sm">
-                ★ x2 ĐIỂM CÂU CUỐI
+                ★ x2 ĐIỂM
               </span>
             )}
             <div className="text-6xl font-black text-amber-400">{remainingSec}</div>
@@ -328,15 +380,33 @@ export const GamePlayPage: React.FC = () => {
           <div className="flex-1 flex flex-col gap-3">
             {/* Timer Strip */}
             <div className="flex items-center justify-between text-xs font-bold text-slate-300 px-1">
-              <span>{getQuestionTypeBadge(question)}</span>
+              <span className="flex items-center gap-1.5">
+                <span>{getQuestionTypeBadge(question)}</span>
+                {question.isDoublePoints && (
+                  <span className="px-1.5 py-0.5 rounded bg-amber-400 text-slate-950 text-[10px] font-black">
+                    x2
+                  </span>
+                )}
+              </span>
               <span
                 className={`text-base font-black ${
-                  remainingSec <= 5 ? 'text-rose-400' : 'text-amber-300'
+                  session.isPaused
+                    ? 'text-amber-300'
+                    : remainingSec <= 5
+                      ? 'text-rose-400'
+                      : 'text-amber-300'
                 }`}
               >
-                {remainingSec}s
+                {session.isPaused ? `⏸ ${remainingSec}s` : `${remainingSec}s`}
               </span>
             </div>
+
+            {session.isPaused && (
+              <div className="px-3.5 py-2.5 rounded-2xl bg-amber-500/20 border border-amber-400/40 text-amber-200 text-xs font-bold flex items-center justify-center gap-2">
+                <PauseCircle className="w-4 h-4 shrink-0" />
+                <span>Giảng viên đang tạm dừng đồng hồ — hãy đọc kỹ câu hỏi!</span>
+              </div>
+            )}
 
             {submitNotice && (
               <div className="px-3 py-2 rounded-xl bg-rose-500/20 border border-rose-400/40 text-rose-200 text-xs font-bold text-center">
@@ -344,32 +414,49 @@ export const GamePlayPage: React.FC = () => {
               </div>
             )}
 
-            {!submittedLocal && player.powerupType && (
-              <button
-                type="button"
-                onClick={() => {
-                  const next = armedPowerup ? '' : (player.powerupType ?? '');
-                  setArmedPowerup(next);
-                  if (next && !muted) playPowerUpSound();
-                }}
-                className={`w-full py-2.5 px-4 rounded-2xl font-black text-xs flex items-center justify-center gap-2 border transition touch-manipulation ${
-                  armedPowerup
-                    ? 'bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 border-white shadow-lg shadow-amber-500/30'
-                    : 'bg-indigo-500/20 border-indigo-400/40 text-indigo-200 hover:bg-indigo-500/30'
-                }`}
-              >
-                {player.powerupType === 'DOUBLE_PTS' ? (
-                  <>
-                    <Zap className="w-4 h-4" />
-                    {armedPowerup ? 'ĐÃ BẬT: x2 ĐIỂM CÂU NÀY!' : 'Kích hoạt Power-up: ⚡ x2 Điểm câu này'}
-                  </>
-                ) : (
-                  <>
-                    <Shield className="w-4 h-4" />
-                    {armedPowerup ? 'ĐÃ BẬT: 🛡️ KHIÊN BẢO VỆ STREAK!' : 'Kích hoạt Power-up: 🛡️ Khiên giữ Streak'}
-                  </>
+            {/* Lifelines & Power-ups Strip */}
+            {!submittedLocal && (player.powerupType || canUseFiftyFifty) && (
+              <div className="flex flex-wrap gap-2">
+                {canUseFiftyFifty && (
+                  <button
+                    type="button"
+                    disabled={usingFifty}
+                    onClick={() => void handleActivateFiftyFifty()}
+                    className="flex-1 py-2.5 px-3 rounded-2xl font-black text-xs flex items-center justify-center gap-1.5 border bg-fuchsia-500/20 border-fuchsia-400/40 text-fuchsia-200 hover:bg-fuchsia-500/30 active:scale-95 transition touch-manipulation"
+                  >
+                    <Scissors className="w-4 h-4" />
+                    {usingFifty ? 'Đang lọc...' : 'Trợ giúp 50:50 (1 lần)'}
+                  </button>
                 )}
-              </button>
+
+                {player.powerupType && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = armedPowerup ? '' : (player.powerupType ?? '');
+                      setArmedPowerup(next);
+                      if (next && !muted) playPowerUpSound();
+                    }}
+                    className={`flex-1 py-2.5 px-3 rounded-2xl font-black text-xs flex items-center justify-center gap-1.5 border transition touch-manipulation ${
+                      armedPowerup
+                        ? 'bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 border-white shadow-lg shadow-amber-500/30'
+                        : 'bg-indigo-500/20 border-indigo-400/40 text-indigo-200 hover:bg-indigo-500/30'
+                    }`}
+                  >
+                    {player.powerupType === 'DOUBLE_PTS' ? (
+                      <>
+                        <Zap className="w-4 h-4" />
+                        {armedPowerup ? 'ĐÃ BẬT: x2 ĐIỂM!' : 'Power-up: ⚡ x2 Điểm'}
+                      </>
+                    ) : (
+                      <>
+                        <Shield className="w-4 h-4" />
+                        {armedPowerup ? 'ĐÃ BẬT: 🛡️ KHIÊN STREAK!' : 'Power-up: 🛡️ Giữ Streak'}
+                      </>
+                    )}
+                  </button>
+                )}
+              </div>
             )}
 
             {submittedLocal ? (
@@ -382,9 +469,16 @@ export const GamePlayPage: React.FC = () => {
               </div>
             ) : (
               <>
-                {session.showQuestionOnPlayer && question.content && (
-                  <div className="bg-white text-slate-900 rounded-2xl p-4 font-bold text-base leading-snug shadow-lg whitespace-pre-line">
-                    {question.content}
+                {question.content && (
+                  <div className="bg-white text-slate-900 rounded-2xl p-4 font-bold text-base leading-snug shadow-lg space-y-2.5">
+                    <div className="whitespace-pre-line">{question.content}</div>
+                    {question.imageUrl && (
+                      <img
+                        src={question.imageUrl}
+                        alt="Minh họa câu hỏi"
+                        className="max-h-40 mx-auto rounded-xl object-contain"
+                      />
+                    )}
                   </div>
                 )}
 
@@ -392,21 +486,21 @@ export const GamePlayPage: React.FC = () => {
                 {question.type === 'SINGLE_CHOICE' && question.options && (
                   <div
                     className={`flex-1 grid gap-3 ${
-                      question.options.length <= 2
-                        ? 'grid-cols-1'
-                        : question.options.length <= 4
-                          ? 'grid-cols-2'
-                          : 'grid-cols-2'
+                      question.options.length <= 2 ? 'grid-cols-1' : 'grid-cols-2'
                     }`}
                   >
                     {question.options.map((opt, idx) => {
                       const style = GAME_OPTION_STYLES[idx % GAME_OPTION_STYLES.length];
+                      const eliminated = hiddenFiftyIds.includes(opt.id);
                       return (
                         <button
                           key={opt.id}
                           type="button"
+                          disabled={eliminated || Boolean(session.isPaused)}
                           onClick={() => void handleSubmit(opt.id)}
-                          className={`${style.bg} ${style.hover} touch-manipulation rounded-2xl p-4 flex flex-col items-center justify-center gap-2 shadow-xl transition active:scale-95 min-h-[110px]`}
+                          className={`${style.bg} ${
+                            eliminated ? 'opacity-20 grayscale pointer-events-none' : style.hover
+                          } touch-manipulation rounded-2xl p-4 flex flex-col items-center justify-center gap-2 shadow-xl transition active:scale-95 min-h-[110px] disabled:cursor-not-allowed`}
                         >
                           <div className="flex items-center gap-2 text-3xl font-black">
                             <span>{style.shape}</span>
@@ -414,7 +508,7 @@ export const GamePlayPage: React.FC = () => {
                           </div>
                           {session.showQuestionOnPlayer && opt.text && (
                             <span className="text-sm font-bold text-center leading-tight line-clamp-3">
-                              {opt.text}
+                              {eliminated ? 'Đã loại (50:50)' : opt.text}
                             </span>
                           )}
                         </button>
@@ -434,6 +528,7 @@ export const GamePlayPage: React.FC = () => {
                           <button
                             key={opt.id}
                             type="button"
+                            disabled={Boolean(session.isPaused)}
                             onClick={() =>
                               setMultiSelected((prev) =>
                                 prev.includes(opt.id)
@@ -465,7 +560,7 @@ export const GamePlayPage: React.FC = () => {
                     </div>
                     <button
                       type="button"
-                      disabled={multiSelected.length === 0}
+                      disabled={multiSelected.length === 0 || Boolean(session.isPaused)}
                       onClick={() => void handleSubmit(multiSelected)}
                       className="w-full py-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-lg flex items-center justify-center gap-2 disabled:opacity-40 touch-manipulation"
                     >
@@ -481,24 +576,26 @@ export const GamePlayPage: React.FC = () => {
                       <div className="flex-1 grid grid-cols-2 gap-3">
                         <button
                           type="button"
+                          disabled={Boolean(session.isPaused)}
                           onClick={() =>
                             void handleSubmit({
                               [question.trueFalseItems![0].id]: true,
                             })
                           }
-                          className="bg-blue-600 hover:bg-blue-500 touch-manipulation rounded-3xl flex flex-col items-center justify-center gap-2 text-3xl font-black shadow-xl active:scale-95"
+                          className="bg-blue-600 hover:bg-blue-500 touch-manipulation rounded-3xl flex flex-col items-center justify-center gap-2 text-3xl font-black shadow-xl active:scale-95 disabled:opacity-50"
                         >
                           <span>◆</span>
                           <span>ĐÚNG</span>
                         </button>
                         <button
                           type="button"
+                          disabled={Boolean(session.isPaused)}
                           onClick={() =>
                             void handleSubmit({
                               [question.trueFalseItems![0].id]: false,
                             })
                           }
-                          className="bg-rose-600 hover:bg-rose-500 touch-manipulation rounded-3xl flex flex-col items-center justify-center gap-2 text-3xl font-black shadow-xl active:scale-95"
+                          className="bg-rose-600 hover:bg-rose-500 touch-manipulation rounded-3xl flex flex-col items-center justify-center gap-2 text-3xl font-black shadow-xl active:scale-95 disabled:opacity-50"
                         >
                           <span>▲</span>
                           <span>SAI</span>
@@ -555,7 +652,8 @@ export const GamePlayPage: React.FC = () => {
                         <button
                           type="button"
                           disabled={
-                            Object.keys(tfSelected).length < question.trueFalseItems.length
+                            Object.keys(tfSelected).length < question.trueFalseItems.length ||
+                            Boolean(session.isPaused)
                           }
                           onClick={() => void handleSubmit(tfSelected)}
                           className="w-full py-4 rounded-2xl bg-emerald-500 text-slate-950 font-black text-lg flex items-center justify-center gap-2 disabled:opacity-40 touch-manipulation"
@@ -567,7 +665,7 @@ export const GamePlayPage: React.FC = () => {
                   </>
                 )}
 
-                {/* NUMERICAL (Always show unit + inline Submit for mobile keyboard safety) */}
+                {/* NUMERICAL */}
                 {question.type === 'NUMERICAL' && (
                   <form
                     onSubmit={(e) => {
@@ -599,7 +697,40 @@ export const GamePlayPage: React.FC = () => {
                     </div>
                     <button
                       type="submit"
-                      disabled={!textAnswer.trim()}
+                      disabled={!textAnswer.trim() || Boolean(session.isPaused)}
+                      className="w-full py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-lg flex items-center justify-center gap-2 disabled:opacity-40 touch-manipulation"
+                    >
+                      <Send className="w-5 h-5" /> Gửi đáp án
+                    </button>
+                  </form>
+                )}
+
+                {/* FILL_IN_BLANK */}
+                {question.type === 'FILL_IN_BLANK' && (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      if (textAnswer.trim()) void handleSubmit(textAnswer.trim());
+                    }}
+                    className="space-y-3 pt-2"
+                  >
+                    <div className="bg-slate-900 border border-slate-700 rounded-2xl p-4 space-y-2">
+                      <label className="block text-xs font-bold uppercase tracking-wider text-indigo-300">
+                        Nhập từ khóa điền vào chỗ trống
+                      </label>
+                      <input
+                        type="text"
+                        maxLength={200}
+                        value={textAnswer}
+                        onChange={(e) => setTextAnswer(e.target.value)}
+                        placeholder="Nhập từ hoặc cụm từ đáp án..."
+                        autoFocus
+                        className="w-full px-4 py-3.5 rounded-xl bg-white text-slate-900 text-lg font-extrabold focus:outline-none focus:ring-4 focus:ring-amber-400/50"
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      disabled={!textAnswer.trim() || Boolean(session.isPaused)}
                       className="w-full py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-lg flex items-center justify-center gap-2 disabled:opacity-40 touch-manipulation"
                     >
                       <Send className="w-5 h-5" /> Gửi đáp án
@@ -632,7 +763,7 @@ export const GamePlayPage: React.FC = () => {
                     </div>
                     <button
                       type="submit"
-                      disabled={!textAnswer.trim()}
+                      disabled={!textAnswer.trim() || Boolean(session.isPaused)}
                       className="w-full py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-lg flex items-center justify-center gap-2 disabled:opacity-40 touch-manipulation"
                     >
                       <Send className="w-5 h-5" /> Gửi đáp án
@@ -645,7 +776,7 @@ export const GamePlayPage: React.FC = () => {
         )}
 
         {(session.state === 'QUESTION_RESULT' || session.state === 'LEADERBOARD') && (
-          <div className="flex-1 flex flex-col items-center justify-center text-center gap-5">
+          <div className="flex-1 flex flex-col items-center justify-center text-center gap-4">
             {myAnswer ? (
               myAnswer.isCorrect ? (
                 <div className="w-full rounded-3xl bg-emerald-600/25 border border-emerald-400/50 p-6 space-y-2">
@@ -677,6 +808,16 @@ export const GamePlayPage: React.FC = () => {
                 <Clock className="w-14 h-14 text-slate-400 mx-auto" />
                 <h2 className="text-2xl font-black text-slate-300">Hết giờ!</h2>
                 <div className="text-sm text-slate-400">Bạn chưa kịp gửi đáp án ở lượt này.</div>
+              </div>
+            )}
+
+            {question?.explanation && (
+              <div className="w-full rounded-2xl bg-indigo-500/15 border border-indigo-400/30 p-4 text-left flex items-start gap-2.5">
+                <Lightbulb className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />
+                <div className="text-xs text-indigo-100 leading-relaxed">
+                  <span className="font-black text-amber-300 mr-1">Giải thích:</span>
+                  {question.explanation}
+                </div>
               </div>
             )}
 

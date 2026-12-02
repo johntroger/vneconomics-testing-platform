@@ -1,9 +1,13 @@
-import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
-import { BarChart3, Gamepad2, RefreshCw, Search } from 'lucide-react';
-import { fetchInstructorGames, type GameListItem } from '../../services/gameApi';
+import React, { Suspense, lazy, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { BarChart3, BookOpen, Edit3, Gamepad2, Play } from 'lucide-react';
 import type { Course, Exam, InstructorUser, Question } from '../../types/exam';
-import { PaginationBar, paginateSlice } from '../common/PaginationBar';
+import type { GameQuestionSnapshot } from '../../types/game';
+import {
+  buildGameQuestionsSnapshot,
+  selectQuestionsForExam,
+} from '../../utils/gameSnapshotBuilder';
+import { KahootStudioPanel } from '../game/KahootStudioPanel';
 
 const ClassPointsTabPanel = lazy(() =>
   import('./ClassPointsTabPanel').then((m) => ({
@@ -22,7 +26,9 @@ const QuickPollHubPanel = lazy(() =>
 );
 
 interface LiveGameHubTabPanelProps {
+  courses?: Course[];
   exams: Exam[];
+  allQuestions?: Question[];
   selectedCourse?: Course;
   selectedExam?: Exam;
   courseQuestions: Question[];
@@ -34,10 +40,24 @@ interface LiveGameHubTabPanelProps {
     courseId?: string;
     questions: Question[];
   }) => void;
+  onSaveToCourseBank?: (
+    courseId: string,
+    chapterName: string,
+    questions: Question[],
+  ) => void;
+  onCreateCourseQuick?: (code: string, name: string) => Promise<Course | null>;
+  onToast?: (msg: string) => void;
+  studioInitialDeck?: {
+    title: string;
+    courseId?: string;
+    questions: GameQuestionSnapshot[];
+  } | null;
 }
 
 export const LiveGameHubTabPanel: React.FC<LiveGameHubTabPanelProps> = ({
+  courses = [],
   exams,
+  allQuestions = [],
   selectedCourse,
   selectedExam,
   courseQuestions,
@@ -45,10 +65,12 @@ export const LiveGameHubTabPanel: React.FC<LiveGameHubTabPanelProps> = ({
   instructorUser,
   onRequireOfficialLogin,
   onOpenGameModal,
+  onSaveToCourseBank,
+  onCreateCourseQuick,
+  onToast,
+  studioInitialDeck,
 }) => {
   const [searchParams] = useSearchParams();
-  const [instructorGames, setInstructorGames] = useState<GameListItem[]>([]);
-  const [loadingGames, setLoadingGames] = useState(false);
   const [liveGameSubTab, setLiveGameSubTab] = useState<
     'KAHOOT' | 'MINIGAME' | 'POLL' | 'CLASS_POINTS'
   >(() => {
@@ -59,42 +81,24 @@ export const LiveGameHubTabPanel: React.FC<LiveGameHubTabPanelProps> = ({
     return 'KAHOOT';
   });
 
-  const [gameSearch, setGameSearch] = useState('');
-  const [gameStateFilter, setGameStateFilter] = useState<'ALL' | 'ACTIVE' | 'ENDED'>('ALL');
-  const [gamePage, setGamePage] = useState(1);
-  const [gamePageSize, setGamePageSize] = useState(8);
+  const [localStudioDeck, setLocalStudioDeck] = useState<{
+    title: string;
+    courseId?: string;
+    questions: GameQuestionSnapshot[];
+  } | null>(null);
 
-  const loadInstructorGames = async () => {
-    setLoadingGames(true);
-    const list = await fetchInstructorGames();
-    setInstructorGames(list);
-    setLoadingGames(false);
-  };
-
-  useEffect(() => {
-    void loadInstructorGames();
-  }, []);
-
-  const filteredInstructorGames = useMemo(() => {
-    const term = gameSearch.trim().toLowerCase();
-    return instructorGames.filter((g) => {
-      if (gameStateFilter === 'ACTIVE' && g.state === 'ENDED') return false;
-      if (gameStateFilter === 'ENDED' && g.state !== 'ENDED') return false;
-      if (term) {
-        const hay = `${g.title} ${g.gamePin} ${g.gameMode}`.toLowerCase();
-        if (!hay.includes(term)) return false;
-      }
-      return true;
-    });
-  }, [gameSearch, gameStateFilter, instructorGames]);
-
-  const pagedInstructorGames = useMemo(
-    () => paginateSlice(filteredInstructorGames, gamePage, gamePageSize),
-    [filteredInstructorGames, gamePage, gamePageSize],
+  const examScopedQuestions = useMemo(
+    () =>
+      selectedExam
+        ? selectQuestionsForExam(selectedExam, courseQuestions)
+        : [],
+    [selectedExam, courseQuestions],
   );
 
+  const effectiveStudioDeck = localStudioDeck ?? studioInitialDeck ?? null;
+
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 shadow-card p-5 sm:p-6 space-y-5">
+    <div className="bg-white rounded-2xl border border-slate-200 shadow-card p-4 sm:p-6 space-y-5">
       {/* 4 Sub-tabs inside Tab 7 */}
       <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3">
         <button
@@ -107,7 +111,7 @@ export const LiveGameHubTabPanel: React.FC<LiveGameHubTabPanelProps> = ({
           }`}
         >
           <Gamepad2 className="w-4 h-4" />
-          1. Kahoot Live Arena (Thi trắc nghiệm)
+          1. Kahoot Live Arena (Soạn đề &amp; Thi đua)
         </button>
         <button
           type="button"
@@ -182,208 +186,116 @@ export const LiveGameHubTabPanel: React.FC<LiveGameHubTabPanelProps> = ({
           />
         </Suspense>
       ) : (
-        <>
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <h2 className="text-base font-extrabold text-ink-900 flex items-center gap-2">
-                <Gamepad2 className="w-5 h-5 text-indigo-600" />
-                Tổ chức Live Game (Kahoot-style)
-              </h2>
-              <p className="text-xs text-ink-500 mt-1">
-                Tạo phòng chơi tương tác trực tiếp trên lớp hoặc học Online từ ngân hàng câu hỏi của học phần đang chọn.
-              </p>
-            </div>
-            <Link
-              to="/play"
-              target="_blank"
-              rel="noreferrer"
-              className="px-4 py-2 rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-700 text-xs font-bold hover:bg-indigo-100 transition"
-            >
-              Mở trang vào PIN cho Sinh viên (/play) ↗
-            </Link>
-          </div>
-
-          {!selectedCourse ? (
-            <div className="p-6 rounded-2xl bg-slate-50 border border-dashed border-slate-200 text-center text-sm text-ink-600">
-              Vui lòng chọn hoặc tạo Học phần trước để lấy câu hỏi cho Live Game.
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="p-5 rounded-2xl border border-indigo-200 bg-gradient-to-br from-indigo-50/70 to-white space-y-3">
-                <div className="text-xs font-bold uppercase tracking-wider text-indigo-600">
-                  Từ Ngân hàng câu hỏi Học phần
+        <div className="space-y-5">
+          {/* Quick-Launch Shortcuts from Current Course / Exam when available */}
+          {selectedCourse && courseQuestions.length > 0 && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div className="p-4 rounded-2xl border border-indigo-200 bg-gradient-to-br from-indigo-50/80 to-white flex flex-col justify-between gap-3">
+                <div>
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-indigo-600 flex items-center gap-1">
+                    <BookOpen className="w-3.5 h-3.5" /> Mở nhanh từ Học phần đang chọn
+                  </div>
+                  <div className="font-extrabold text-sm text-ink-900 mt-0.5">
+                    {selectedCourse.code} — {selectedCourse.name} ({courseQuestions.length} câu)
+                  </div>
                 </div>
-                <div className="font-extrabold text-ink-900">
-                  {selectedCourse.code} — {selectedCourse.name}
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onOpenGameModal({
+                        title: `Live Game: ${selectedCourse.name}`,
+                        courseId: selectedCourse.id,
+                        questions: courseQuestions,
+                      })
+                    }
+                    className="flex-1 py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm"
+                  >
+                    <Play className="w-3.5 h-3.5 fill-current" /> Bốc nhanh &amp; Mở phòng
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setLocalStudioDeck({
+                        title: `Kahoot: ${selectedCourse.name}`,
+                        courseId: selectedCourse.id,
+                        questions: buildGameQuestionsSnapshot(courseQuestions, {
+                          flattenTrueFalse: true,
+                          defaultTimeSec: 20,
+                          doubleFinalQuestion: false,
+                          maxQuestions: 20,
+                        }),
+                      })
+                    }
+                    className="py-2 px-3 rounded-xl border border-indigo-200 bg-white hover:bg-indigo-50 text-indigo-700 font-bold text-xs flex items-center gap-1"
+                  >
+                    <Edit3 className="w-3.5 h-3.5" /> Nạp vào Studio
+                  </button>
                 </div>
-                <div className="text-xs text-ink-600">
-                  Hiện có <strong>{courseQuestions.length}</strong> câu hỏi trong học phần này (tự động lọc câu Trắc nghiệm 1 đáp án, Nhiều đáp án &amp; Đúng/Sai).
-                </div>
-                <button
-                  type="button"
-                  disabled={courseQuestions.length === 0}
-                  onClick={() =>
-                    onOpenGameModal({
-                      title: `Live Game: ${selectedCourse.name}`,
-                      courseId: selectedCourse.id,
-                      questions: courseQuestions,
-                    })
-                  }
-                  className="w-full py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm disabled:opacity-40"
-                >
-                  <Gamepad2 className="w-4 h-4" />
-                  Mở Live Game từ Ngân hàng ({courseQuestions.length} câu)
-                </button>
               </div>
 
-              <div className="p-5 rounded-2xl border border-slate-200 bg-slate-50/60 space-y-3">
-                <div className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                  Từ Đề thi đang chọn
+              {selectedExam && examScopedQuestions.length > 0 && (
+                <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50/70 flex flex-col justify-between gap-3">
+                  <div>
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                      Ôn tập theo Ma trận Đề thi đang chọn
+                    </div>
+                    <div className="font-extrabold text-sm text-ink-900 mt-0.5">
+                      {selectedExam.title} ({examScopedQuestions.length} câu theo ma trận)
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onOpenGameModal({
+                          title: `Ôn tập: ${selectedExam.title}`,
+                          courseId: selectedExam.courseId,
+                          questions: examScopedQuestions,
+                        })
+                      }
+                      className="flex-1 py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs flex items-center justify-center gap-1.5"
+                    >
+                      <Play className="w-3.5 h-3.5 fill-current" /> Mở Game theo Đề thi
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setLocalStudioDeck({
+                          title: `Ôn tập: ${selectedExam.title}`,
+                          courseId: selectedExam.courseId,
+                          questions: buildGameQuestionsSnapshot(examScopedQuestions, {
+                            flattenTrueFalse: true,
+                            defaultTimeSec: 20,
+                            doubleFinalQuestion: false,
+                          }),
+                        })
+                      }
+                      className="py-2 px-3 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-ink-700 font-bold text-xs flex items-center gap-1"
+                    >
+                      <Edit3 className="w-3.5 h-3.5" /> Nạp vào Studio
+                    </button>
+                  </div>
                 </div>
-                <div className="font-extrabold text-ink-900">
-                  {selectedExam ? `${selectedExam.title} (PIN ${selectedExam.roomPin})` : 'Chưa chọn đề thi'}
-                </div>
-                <div className="text-xs text-ink-600">
-                  Sử dụng bộ câu hỏi của học phần gắn với đề thi này để tổ chức ôn tập nhanh trước hoặc sau giờ kiểm tra.
-                </div>
-                <button
-                  type="button"
-                  disabled={!selectedExam || courseQuestions.length === 0}
-                  onClick={() => {
-                    if (!selectedExam) return;
-                    onOpenGameModal({
-                      title: `Ôn tập: ${selectedExam.title}`,
-                      courseId: selectedExam.courseId,
-                      questions: courseQuestions,
-                    });
-                  }}
-                  className="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs flex items-center justify-center gap-2 disabled:opacity-40"
-                >
-                  <Gamepad2 className="w-4 h-4" />
-                  Mở Live Game theo Đề thi
-                </button>
-              </div>
+              )}
             </div>
           )}
 
-          {/* Recent / Active Game Sessions */}
-          <div className="pt-3 border-t border-slate-100 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-sm font-extrabold text-ink-900">
-                Danh sách phòng Game đã tạo ({instructorGames.length})
-              </h3>
-              <button
-                type="button"
-                onClick={() => void loadInstructorGames()}
-                disabled={loadingGames}
-                className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-ink-700 hover:bg-slate-50 flex items-center gap-1.5"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 ${loadingGames ? 'animate-spin' : ''}`} />
-                Làm mới
-              </button>
-            </div>
-
-            {instructorGames.length > 0 && (
-              <div className="flex flex-wrap items-center gap-2 text-xs">
-                <div className="relative flex-1 min-w-[200px]">
-                  <Search className="w-3.5 h-3.5 text-ink-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                  <input
-                    value={gameSearch}
-                    onChange={(e) => {
-                      setGameSearch(e.target.value);
-                      setGamePage(1);
-                    }}
-                    placeholder="Tìm theo tên phòng game hoặc mã PIN..."
-                    className="w-full h-9 pl-8 pr-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs"
-                  />
-                </div>
-                <select
-                  value={gameStateFilter}
-                  onChange={(e) => {
-                    setGameStateFilter(e.target.value as 'ALL' | 'ACTIVE' | 'ENDED');
-                    setGamePage(1);
-                  }}
-                  className="h-9 px-3 rounded-xl border border-slate-200 bg-white font-semibold"
-                >
-                  <option value="ALL">Tất cả trạng thái ({instructorGames.length})</option>
-                  <option value="ACTIVE">Đang chờ / Đang diễn ra</option>
-                  <option value="ENDED">Đã kết thúc</option>
-                </select>
-              </div>
-            )}
-
-            {instructorGames.length === 0 ? (
-              <div className="p-5 rounded-2xl bg-slate-50 border border-dashed border-slate-200 text-center text-xs text-ink-500">
-                Chưa có phòng Game nào được tạo. Hãy bấm nút phía trên để mở phòng đầu tiên.
-              </div>
-            ) : filteredInstructorGames.length === 0 ? (
-              <div className="p-5 rounded-2xl bg-slate-50 border border-dashed border-slate-200 text-center text-xs text-ink-500">
-                Không có phòng Game nào khớp điều kiện lọc.
-              </div>
-            ) : (
-              <div className="space-y-2">
-                {pagedInstructorGames.pageItems.map((g) => (
-                  <div
-                    key={g.id}
-                    className="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/50 flex flex-wrap items-center justify-between gap-3"
-                  >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-extrabold text-sm text-ink-900 truncate">
-                          {g.title}
-                        </span>
-                        <span className="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 font-mono font-bold text-[11px]">
-                          PIN: {g.gamePin}
-                        </span>
-                        <span className="px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-700 font-bold text-[11px]">
-                          {g.gameMode === 'TEAM' ? 'Theo Nhóm' : 'Cá nhân'}
-                        </span>
-                        <span
-                          className={`px-2 py-0.5 rounded-md font-bold text-[11px] ${
-                            g.state === 'ENDED'
-                              ? 'bg-slate-200 text-slate-700'
-                              : g.state === 'LOBBY'
-                                ? 'bg-emerald-100 text-emerald-700'
-                                : 'bg-violet-100 text-violet-700'
-                          }`}
-                        >
-                          {g.state === 'ENDED'
-                            ? 'Đã kết thúc'
-                            : g.state === 'LOBBY'
-                              ? 'Đang chờ (Lobby)'
-                              : 'Đang diễn ra'}
-                        </span>
-                      </div>
-                      <div className="text-[11px] text-ink-500 mt-1">
-                        {g.totalQuestions} câu hỏi • {g.playerCount} người chơi •{' '}
-                        {new Date(g.createdAt).toLocaleString('vi-VN')}
-                      </div>
-                    </div>
-
-                    <Link
-                      to={`/game/host/${g.id}`}
-                      className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shrink-0"
-                    >
-                      {g.state === 'ENDED' ? 'Xem Podium & Xuất Excel' : 'Vào lại màn hình Host'}
-                    </Link>
-                  </div>
-                ))}
-                <PaginationBar
-                  currentPage={pagedInstructorGames.safePage}
-                  totalItems={filteredInstructorGames.length}
-                  pageSize={gamePageSize}
-                  onPageChange={setGamePage}
-                  onPageSizeChange={(size) => {
-                    setGamePageSize(size);
-                    setGamePage(1);
-                  }}
-                  pageSizeOptions={[8, 16, 32]}
-                  itemLabel="phòng game"
-                />
-              </div>
-            )}
-          </div>
-        </>
+          {/* Full Standalone & Integrated Kahoot Studio */}
+          <KahootStudioPanel
+            courses={courses}
+            exams={exams}
+            allQuestions={allQuestions}
+            selectedCourse={selectedCourse}
+            selectedExam={selectedExam}
+            isOfficialInstructor={!isDemoMode}
+            onRequireOfficialLogin={onRequireOfficialLogin}
+            onSaveToCourseBank={onSaveToCourseBank}
+            onCreateCourseQuick={onCreateCourseQuick}
+            onToast={onToast}
+            initialDeck={effectiveStudioDeck}
+          />
+        </div>
       )}
     </div>
   );

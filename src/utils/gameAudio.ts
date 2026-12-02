@@ -1,7 +1,9 @@
+import type { GameMusicTheme } from '../types/game';
+
 let sharedAudioCtx: AudioContext | null = null;
 let noiseBuffer: AudioBuffer | null = null;
 let musicTimer: number | null = null;
-let currentTrack: 'NONE' | 'LOBBY' | 'COUNTDOWN' | 'CHASE' | 'FOLK' | 'DRAGON' = 'NONE';
+let currentTrack: 'NONE' | 'LOBBY' | 'COUNTDOWN' | 'CHASE' | 'FOLK' | 'DRAGON' | 'TENSE_LOBBY' | 'TENSE_ACTIVE' = 'NONE';
 let stepIndex = 0;
 
 function getAudioCtx(): AudioContext | null {
@@ -456,4 +458,91 @@ export function playCatchSound(): void {
   playTone(659.25, 0.07, 'triangle', 0.11, 0);
   playTone(987.77, 0.09, 'triangle', 0.12, 0.06);
   playTone(1318.5, 0.22, 'triangle', 0.13, 0.12);
+}
+
+// Dramatic Esport / Millionaire-style Tense Lobby & Active synth
+export function startTenseLobbyMusic(): void {
+  if (currentTrack === 'TENSE_LOBBY') return;
+  stopBackgroundMusic();
+  currentTrack = 'TENSE_LOBBY';
+  const bassNotes = [110.0, 0, 110.0, 0, 130.81, 0, 98.0, 0];
+  const arp = [220.0, 261.63, 329.63, 440.0, 329.63, 261.63, 246.94, 196.0];
+
+  musicTimer = window.setInterval(() => {
+    try {
+      const ctx = getAudioCtx();
+      if (!ctx || ctx.state !== 'running') return;
+      const t = ctx.currentTime + 0.02;
+      const step = stepIndex % 8;
+      if (step % 4 === 0) playKick(ctx, t, 0.18);
+      if (step % 2 === 1) playHiHat(ctx, t, 0.025);
+      const b = bassNotes[step];
+      if (b > 0) playSynthNote(ctx, b, t, 0.28, 'sawtooth', 0.045);
+      playSynthNote(ctx, arp[step], t, 0.18, 'triangle', 0.048);
+      stepIndex++;
+    } catch {
+      // Ignore
+    }
+  }, 290);
+}
+
+export function startTenseActiveMusic(): void {
+  if (currentTrack === 'TENSE_ACTIVE') return;
+  stopBackgroundMusic();
+  currentTrack = 'TENSE_ACTIVE';
+  const pulse = [110.0, 110.0, 130.81, 110.0, 146.83, 130.81, 123.47, 98.0];
+  const high = [440.0, 0, 523.25, 0, 587.33, 0, 493.88, 392.0];
+
+  musicTimer = window.setInterval(() => {
+    try {
+      const ctx = getAudioCtx();
+      if (!ctx || ctx.state !== 'running') return;
+      const t = ctx.currentTime + 0.02;
+      const step = stepIndex % 8;
+      if (step % 2 === 0) playKick(ctx, t, step % 4 === 0 ? 0.2 : 0.12);
+      playHiHat(ctx, t, step % 2 === 1 ? 0.045 : 0.02);
+      playSynthNote(ctx, pulse[step], t, 0.15, 'sawtooth', 0.042);
+      if (high[step] > 0) playSynthNote(ctx, high[step], t, 0.12, 'triangle', 0.045);
+      stepIndex++;
+    } catch {
+      // Ignore
+    }
+  }, 205);
+}
+
+export function startGameMusicByTheme(
+  theme: GameMusicTheme = 'ENERGETIC',
+  phase: 'LOBBY' | 'ACTIVE',
+): void {
+  if (theme === 'TENSE') {
+    if (phase === 'LOBBY') startTenseLobbyMusic();
+    else startTenseActiveMusic();
+    return;
+  }
+  if (theme === 'VIET_FOLK') {
+    if (phase === 'LOBBY') startMangoFolkMusic();
+    else startDragonSnakeMusic();
+    return;
+  }
+  if (phase === 'LOBBY') startLobbyMusic();
+  else startCountdownMusic();
+}
+
+export function playFiftyFiftySound(): void {
+  playTone(783.99, 0.07, 'sine', 0.09, 0);
+  playTone(587.33, 0.07, 'sine', 0.09, 0.06);
+  playTone(1046.5, 0.18, 'triangle', 0.1, 0.13);
+}
+
+export function playPodiumStepSound(place: 3 | 2 | 1): void {
+  if (place === 3) {
+    playTone(392.0, 0.15, 'triangle', 0.09, 0);
+    playTone(523.25, 0.25, 'triangle', 0.1, 0.12);
+  } else if (place === 2) {
+    playTone(440.0, 0.15, 'triangle', 0.09, 0);
+    playTone(587.33, 0.15, 'triangle', 0.1, 0.12);
+    playTone(698.46, 0.28, 'triangle', 0.11, 0.24);
+  } else {
+    playPodiumSound();
+  }
 }
