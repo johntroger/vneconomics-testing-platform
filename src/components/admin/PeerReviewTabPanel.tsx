@@ -59,6 +59,11 @@ export const PeerReviewTabPanel: React.FC = () => {
   const [newGroupName, setNewGroupName] = useState('');
   const [newGroupTopic, setNewGroupTopic] = useState('');
   const [newGroupMembersRaw, setNewGroupMembersRaw] = useState('');
+  const [createModalOpen, setCreateModalOpen] = useState(false);
+  const [createTitle, setCreateTitle] = useState('');
+  const [createClassId, setCreateClassId] = useState('');
+  const [createGroupName, setCreateGroupName] = useState('Nhóm 1');
+  const [createGroupTopic, setCreateGroupTopic] = useState('Chủ đề 1');
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -114,18 +119,30 @@ export const PeerReviewTabPanel: React.FC = () => {
       .catch(() => setQrDataUrl(''));
   }, [peerUrl]);
 
-  const handleCreateSession = async () => {
+  const openCreateModal = () => {
+    setCreateTitle(`Thuyết trình nhóm (${new Date().toLocaleDateString('vi-VN')})`);
+    setCreateClassId((prev) => prev || classes[0]?.id || '');
+    setCreateGroupName('Nhóm 1');
+    setCreateGroupTopic('Chủ đề 1');
+    setCreateModalOpen(true);
+  };
+
+  const handleCreateSession = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    const finalTitle =
+      createTitle.trim() || `Buổi Thuyết Trình Nhóm (${new Date().toLocaleDateString('vi-VN')})`;
+    const chosenClass = classes.find((c) => c.id === createClassId);
     setSaving(true);
     setMessage('');
     const payload = {
-      title: `Buổi Thuyết Trình Nhóm (${new Date().toLocaleDateString('vi-VN')})`,
-      classId: classes[0]?.id ?? '',
+      title: finalTitle,
+      classId: createClassId,
       rubric: DEFAULT_RUBRIC,
       groups: [
         {
           id: `grp_${Date.now().toString(36)}`,
-          name: 'Nhóm 1',
-          topic: 'Chủ đề 1',
+          name: createGroupName.trim() || 'Nhóm 1',
+          topic: createGroupTopic.trim() || 'Chủ đề 1',
           members: [],
           teacherScores: {},
         },
@@ -141,9 +158,12 @@ export const PeerReviewTabPanel: React.FC = () => {
     );
     setSaving(false);
     if (res.ok && res.data?.id) {
+      setCreateModalOpen(false);
       setSelectedId(res.data.id);
       await loadAll();
-      setMessage('Đã tạo phiên chấm thuyết trình mới!');
+      setMessage(
+        `Đã tạo phiên "${finalTitle}"${chosenClass ? ` — Môn/Lớp: ${chosenClass.classCode} (${chosenClass.title})` : ''}!`,
+      );
     } else {
       setMessage(res.error ?? 'Không thể tạo phiên.');
     }
@@ -334,7 +354,7 @@ export const PeerReviewTabPanel: React.FC = () => {
           </button>
           <button
             type="button"
-            onClick={() => void handleCreateSession()}
+            onClick={openCreateModal}
             disabled={saving}
             className="h-9 px-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold inline-flex items-center gap-1.5"
           >
@@ -366,11 +386,15 @@ export const PeerReviewTabPanel: React.FC = () => {
                 onChange={(e) => setSelectedId(e.target.value)}
                 className="w-full h-9 px-2.5 rounded-xl border border-slate-300 bg-white font-semibold"
               >
-                {sessions.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.title} (PIN: {s.roomPin})
-                  </option>
-                ))}
+                {sessions.map((s) => {
+                  const cls = classes.find((c) => c.id === s.classId);
+                  return (
+                    <option key={s.id} value={s.id}>
+                      {s.title}
+                      {cls ? ` [${cls.classCode} — ${cls.title}]` : ''} (PIN: {s.roomPin})
+                    </option>
+                  );
+                })}
               </select>
 
               {draft && (
@@ -823,6 +847,97 @@ export const PeerReviewTabPanel: React.FC = () => {
               )}
             </div>
           )}
+        </div>
+      )}
+
+      {createModalOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <form
+            onSubmit={(e) => void handleCreateSession(e)}
+            className="w-full max-w-md bg-white rounded-3xl border border-slate-200 shadow-2xl p-5 sm:p-6 space-y-4 text-xs"
+          >
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h3 className="text-base font-extrabold text-ink-900">
+                Tạo Phiên Chấm Thuyết Trình Mới
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCreateModalOpen(false)}
+                className="px-2 py-1 rounded-lg text-ink-500 hover:bg-slate-100 font-bold"
+              >
+                Đóng
+              </button>
+            </div>
+
+            <div className="space-y-1">
+              <label className="block font-bold text-ink-800">
+                Tên phiên / Buổi thuyết trình *
+              </label>
+              <input
+                required
+                value={createTitle}
+                onChange={(e) => setCreateTitle(e.target.value)}
+                placeholder="VD: Thuyết trình Chương 3 — Chính sách tiền tệ"
+                className="w-full h-9 px-3 rounded-xl border border-slate-300 bg-white font-semibold"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className="block font-bold text-ink-800">
+                Môn học / Lớp học phần
+              </label>
+              <select
+                value={createClassId}
+                onChange={(e) => setCreateClassId(e.target.value)}
+                className="w-full h-9 px-3 rounded-xl border border-slate-300 bg-white font-semibold"
+              >
+                <option value="">— Chưa chọn môn / lớp —</option>
+                {classes.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.classCode} — {c.title}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              <div className="space-y-1">
+                <label className="block font-bold text-ink-800">Tên nhóm đầu tiên</label>
+                <input
+                  value={createGroupName}
+                  onChange={(e) => setCreateGroupName(e.target.value)}
+                  placeholder="Nhóm 1"
+                  className="w-full h-9 px-3 rounded-xl border border-slate-300 bg-white"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="block font-bold text-ink-800">Chủ đề nhóm 1</label>
+                <input
+                  value={createGroupTopic}
+                  onChange={(e) => setCreateGroupTopic(e.target.value)}
+                  placeholder="Chủ đề 1"
+                  className="w-full h-9 px-3 rounded-xl border border-slate-300 bg-white"
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setCreateModalOpen(false)}
+                className="h-9 px-4 rounded-xl border border-slate-200 font-bold text-ink-700"
+              >
+                Hủy
+              </button>
+              <button
+                type="submit"
+                disabled={saving}
+                className="h-9 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold"
+              >
+                {saving ? 'Đang tạo...' : 'Tạo phiên (Rubric 4)'}
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </div>
