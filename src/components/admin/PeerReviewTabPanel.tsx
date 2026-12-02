@@ -572,13 +572,45 @@ export const PeerReviewTabPanel: React.FC = () => {
               {/* Active Group Rubric Grading + Live Class Median */}
               {selectedGroup && selectedGroupSummary && (
                 <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-4 text-xs">
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
-                    <div>
-                      <h3 className="text-sm font-extrabold text-ink-900">
-                        {selectedGroup.name} — {selectedGroup.topic}
-                      </h3>
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+                    <div className="flex-1 min-w-[240px] space-y-1.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <input
+                          type="text"
+                          value={selectedGroup.name}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setDraft({
+                              ...draft,
+                              groups: draft.groups.map((g) =>
+                                g.id === selectedGroup.id ? { ...g, name: val } : g,
+                              ),
+                            });
+                          }}
+                          placeholder="Tên nhóm (VD: Nhóm 1)"
+                          aria-label="Tên nhóm"
+                          className="h-8 px-2.5 rounded-lg border border-slate-300 bg-white text-sm font-extrabold text-ink-900 w-40 focus:border-indigo-500 focus:outline-none"
+                        />
+                        <span className="text-slate-400 font-bold">—</span>
+                        <input
+                          type="text"
+                          value={selectedGroup.topic}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setDraft({
+                              ...draft,
+                              groups: draft.groups.map((g) =>
+                                g.id === selectedGroup.id ? { ...g, topic: val } : g,
+                              ),
+                            });
+                          }}
+                          placeholder="Chủ đề thuyết trình"
+                          aria-label="Chủ đề thuyết trình"
+                          className="h-8 px-2.5 rounded-lg border border-slate-300 bg-white text-sm font-bold text-ink-800 flex-1 min-w-[180px] focus:border-indigo-500 focus:outline-none"
+                        />
+                      </div>
                       <p className="text-[11px] text-ink-500">
-                        {selectedGroupSummary.voteCount} lượt sinh viên cả lớp đã chấm điểm
+                        {selectedGroupSummary.voteCount} lượt sinh viên cả lớp đã chấm điểm • Sửa tên nhóm/chủ đề trực tiếp rồi bấm Lưu
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
