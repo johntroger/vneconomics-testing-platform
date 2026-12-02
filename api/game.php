@@ -614,12 +614,12 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
             $ownerId = (string) ($optionalAuth['instructorId'] ?? '');
             if ($ownerId !== '') {
                 $stmt = $pdo->prepare(
-                    'SELECT gs.id, gs.course_id, gs.title, gs.game_pin, gs.game_mode, gs.music_theme, gs.state, gs.questions_snapshot_json, gs.created_at,
+                    'SELECT gs.id, gs.course_id, gs.class_id, gs.quiz_id, gs.title, gs.game_pin, gs.game_mode, gs.music_theme, gs.state, gs.questions_snapshot_json, gs.created_at,
                             (SELECT COUNT(*) FROM game_players gp WHERE gp.session_id = gs.id AND gp.is_kicked = 0) AS player_count
                      FROM game_sessions gs
                      WHERE gs.owner_id = :owner
                      ORDER BY gs.created_at DESC
-                     LIMIT 35'
+                     LIMIT 50'
                 );
                 $stmt->execute([':owner' => $ownerId]);
                 foreach ($stmt->fetchAll() as $r) {
@@ -632,7 +632,7 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
             $keyIds = array_slice(array_keys($hostKeysMap), 0, 35);
             $placeholders = implode(',', array_fill(0, count($keyIds), '?'));
             $kStmt = $pdo->prepare(
-                "SELECT gs.id, gs.owner_id, gs.host_key_hash, gs.course_id, gs.title, gs.game_pin, gs.game_mode, gs.music_theme, gs.state, gs.questions_snapshot_json, gs.created_at,
+                "SELECT gs.id, gs.owner_id, gs.host_key_hash, gs.course_id, gs.class_id, gs.quiz_id, gs.title, gs.game_pin, gs.game_mode, gs.music_theme, gs.state, gs.questions_snapshot_json, gs.created_at,
                         (SELECT COUNT(*) FROM game_players gp WHERE gp.session_id = gs.id AND gp.is_kicked = 0) AS player_count
                  FROM game_sessions gs
                  WHERE gs.id IN ($placeholders)"
@@ -660,6 +660,8 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
             $items[] = [
                 'id' => (string) $r['id'],
                 'courseId' => (string) ($r['course_id'] ?? ''),
+                'classId' => (string) ($r['class_id'] ?? ''),
+                'quizId' => (string) ($r['quiz_id'] ?? ''),
                 'title' => (string) $r['title'],
                 'gamePin' => (string) $r['game_pin'],
                 'gameMode' => (string) ($r['game_mode'] ?? 'CLASSIC'),
@@ -671,6 +673,520 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
             ];
         }
         jsonResponse(['ok' => true, 'games' => $items]);
+    }
+
+    // ==================== KAHOOT CLASSES & MULTI-QUIZ MANAGEMENT ====================
+    if ($action === 'list_classes') {
+        $admin = requireAdminAuth();
+        $ownerId = (string) ($admin['instructorId'] ?? 'DEMO_INSTRUCTOR');
+        $stmt = $pdo->prepare(
+            'SELECT kc.*,
+                    (SELECT COUNT(*) FROM kahoot_quizzes kq WHERE kq.class_id = kc.id) AS quiz_count,
+                    (SELECT COUNT(*) FROM game_sessions gs WHERE gs.class_id = kc.id) AS session_count
+             FROM kahoot_classes kc
+             WHERE kc.owner_id = :owner
+             ORDER BY kc.updated_at DESC, kc.created_at DESC'
+        );
+        $stmt->execute([':owner' => $ownerId]);
+        $classes = [];
+        foreach ($stmt->fetchAll() as $r) {
+            $classes[] = [
+                'id' => (string) $r['id'],
+                'ownerId' => (string) $r['owner_id'],
+                'name' => (string) $r['name'],
+                'classCode' => (string) ($r['class_code'] ?? ''),
+                'semester' => (string) ($r['semester'] ?? ''),
+                'colorTheme' => (string) ($r['color_theme'] ?? 'indigo'),
+                'description' => (string) ($r['description'] ?? ''),
+                'quizCount' => (int) ($r['quiz_count'] ?? 0),
+                'sessionCount' => (int) ($r['session_count'] ?? 0),
+                'createdAt' => (string) $r['created_at'],
+                'updatedAt' => (string) $r['updated_at'],
+            ];
+        }
+        jsonResponse(['ok' => true, 'classes' => $classes]);
+    }
+
+    if ($action === 'save_class') {
+        $admin = requireAdminAuth();
+        $ownerId = (string) ($admin['instructorId'] ?? 'DEMO_INSTRUCTOR');
+        $id = trim((string) ($body['id'] ?? ''));
+        $name = mb_substr(trim((string) ($body['name'] ?? '')), 0, 180, 'UTF-8');
+        if ($name === '') {
+            jsonError('Vui lòng nhập tên lớp học.', 400);
+        }
+        $classCode = mb_substr(trim((string) ($body['classCode'] ?? '')), 0, 64, 'UTF-8');
+        $semester = mb_substr(trim((string) ($body['semester'] ?? '')), 0, 64, 'UTF-8');
+        $allowedColors = ['indigo', 'emerald', 'amber', 'rose', 'violet', 'cyan'];
+        $colorTheme = in_array((string) ($body['colorTheme'] ?? ''), $allowedColors, true)
+            ? (string) $body['colorTheme']
+            : 'indigo';
+        $description = mb_substr(trim((string) ($body['description'] ?? '')), 0, 500, 'UTF-8');
+        $now = nowIso();
+
+        if ($id !== '') {
+            $chk = $pdo->prepare('SELECT owner_id, created_at FROM kahoot_classes WHERE id = :id LIMIT 1');
+            $chk->execute([':id' => $id]);
+            $existing = $chk->fetch();
+            if (!$existing) {
+                jsonError('Không tìm thấy lớp học.', 404);
+            }
+            if ((string) $existing['owner_id'] !== $ownerId && $ownerId !== 'MASTER_ADMIN') {
+                jsonError('Bạn không có quyền sửa lớp học này.', 403);
+            }
+            $pdo->prepare(
+                'UPDATE kahoot_classes
+                 SET name = :name, class_code = :code, semester = :sem, color_theme = :col, description = :desc, updated_at = :uat
+                 WHERE id = :id'
+            )->execute([
+                ':name' => $name,
+                ':code' => $classCode,
+                ':sem' => $semester,
+                ':col' => $colorTheme,
+                ':desc' => $description,
+                ':uat' => $now,
+                ':id' => $id,
+            ]);
+            $createdAt = (string) $existing['created_at'];
+        } else {
+            $id = generateId('kcls');
+            $createdAt = $now;
+            $pdo->prepare(
+                'INSERT INTO kahoot_classes (id, owner_id, name, class_code, semester, color_theme, description, created_at, updated_at)
+                 VALUES (:id, :owner, :name, :code, :sem, :col, :desc, :cat, :uat)'
+            )->execute([
+                ':id' => $id,
+                ':owner' => $ownerId,
+                ':name' => $name,
+                ':code' => $classCode,
+                ':sem' => $semester,
+                ':col' => $colorTheme,
+                ':desc' => $description,
+                ':cat' => $createdAt,
+                ':uat' => $now,
+            ]);
+        }
+
+        $qCntStmt = $pdo->prepare('SELECT COUNT(*) FROM kahoot_quizzes WHERE class_id = :cid');
+        $qCntStmt->execute([':cid' => $id]);
+        $sCntStmt = $pdo->prepare('SELECT COUNT(*) FROM game_sessions WHERE class_id = :cid');
+        $sCntStmt->execute([':cid' => $id]);
+
+        jsonResponse([
+            'ok' => true,
+            'classItem' => [
+                'id' => $id,
+                'ownerId' => $ownerId,
+                'name' => $name,
+                'classCode' => $classCode,
+                'semester' => $semester,
+                'colorTheme' => $colorTheme,
+                'description' => $description,
+                'quizCount' => (int) $qCntStmt->fetchColumn(),
+                'sessionCount' => (int) $sCntStmt->fetchColumn(),
+                'createdAt' => $createdAt,
+                'updatedAt' => $now,
+            ],
+        ]);
+    }
+
+    if ($action === 'delete_class') {
+        $admin = requireAdminAuth();
+        $ownerId = (string) ($admin['instructorId'] ?? 'DEMO_INSTRUCTOR');
+        $classId = trim((string) ($body['classId'] ?? ''));
+        if ($classId === '') {
+            jsonError('Thiếu mã lớp.', 400);
+        }
+        $chk = $pdo->prepare('SELECT owner_id FROM kahoot_classes WHERE id = :id LIMIT 1');
+        $chk->execute([':id' => $classId]);
+        $owner = $chk->fetchColumn();
+        if ($owner === false) {
+            jsonError('Không tìm thấy lớp học.', 404);
+        }
+        if ((string) $owner !== $ownerId && $ownerId !== 'MASTER_ADMIN') {
+            jsonError('Bạn không có quyền xóa lớp học này.', 403);
+        }
+        $pdo->prepare('DELETE FROM kahoot_quizzes WHERE class_id = :cid')->execute([':cid' => $classId]);
+        $pdo->prepare('DELETE FROM kahoot_classes WHERE id = :cid')->execute([':cid' => $classId]);
+        jsonResponse(['ok' => true]);
+    }
+
+    if ($action === 'list_quizzes') {
+        $admin = requireAdminAuth();
+        $ownerId = (string) ($admin['instructorId'] ?? 'DEMO_INSTRUCTOR');
+        $classId = trim((string) ($_GET['classId'] ?? ($body['classId'] ?? '')));
+
+        if ($classId !== '') {
+            $stmt = $pdo->prepare(
+                'SELECT * FROM kahoot_quizzes WHERE owner_id = :owner AND class_id = :cid ORDER BY updated_at DESC, created_at DESC'
+            );
+            $stmt->execute([':owner' => $ownerId, ':cid' => $classId]);
+        } else {
+            $stmt = $pdo->prepare(
+                'SELECT * FROM kahoot_quizzes WHERE owner_id = :owner ORDER BY updated_at DESC, created_at DESC LIMIT 120'
+            );
+            $stmt->execute([':owner' => $ownerId]);
+        }
+
+        $quizzes = [];
+        foreach ($stmt->fetchAll() as $r) {
+            $qs = json_decode((string) $r['questions_json'], true);
+            $tn = json_decode((string) ($r['team_names_json'] ?? '[]'), true);
+            $quizzes[] = [
+                'id' => (string) $r['id'],
+                'classId' => (string) $r['class_id'],
+                'ownerId' => (string) $r['owner_id'],
+                'title' => (string) $r['title'],
+                'description' => (string) ($r['description'] ?? ''),
+                'gameMode' => (string) ($r['game_mode'] ?? 'CLASSIC'),
+                'teamNames' => is_array($tn) ? $tn : [],
+                'musicTheme' => sanitizeGameMusicTheme($r['music_theme'] ?? 'ENERGETIC'),
+                'showQuestionOnPlayer' => (bool) $r['show_question_on_player'],
+                'requireStudentCode' => (bool) $r['require_student_code'],
+                'doubleFinalQuestion' => (bool) $r['double_final_question'],
+                'defaultTimeSec' => (int) ($r['default_time_sec'] ?? 20),
+                'questionCount' => is_array($qs) ? count($qs) : 0,
+                'playCount' => (int) ($r['play_count'] ?? 0),
+                'lastPlayedAt' => $r['last_played_at'] ? (string) $r['last_played_at'] : null,
+                'createdAt' => (string) $r['created_at'],
+                'updatedAt' => (string) $r['updated_at'],
+            ];
+        }
+        jsonResponse(['ok' => true, 'quizzes' => $quizzes]);
+    }
+
+    if ($action === 'get_quiz') {
+        $admin = requireAdminAuth();
+        $ownerId = (string) ($admin['instructorId'] ?? 'DEMO_INSTRUCTOR');
+        $quizId = trim((string) ($_GET['quizId'] ?? ($body['quizId'] ?? '')));
+        $stmt = $pdo->prepare('SELECT * FROM kahoot_quizzes WHERE id = :id LIMIT 1');
+        $stmt->execute([':id' => $quizId]);
+        $r = $stmt->fetch();
+        if (!$r) {
+            jsonError('Không tìm thấy bài thi Kahoot.', 404);
+        }
+        if ((string) $r['owner_id'] !== $ownerId && $ownerId !== 'MASTER_ADMIN') {
+            jsonError('Bạn không có quyền xem bài thi này.', 403);
+        }
+        $qs = json_decode((string) $r['questions_json'], true);
+        $tn = json_decode((string) ($r['team_names_json'] ?? '[]'), true);
+        jsonResponse([
+            'ok' => true,
+            'quiz' => [
+                'id' => (string) $r['id'],
+                'classId' => (string) $r['class_id'],
+                'ownerId' => (string) $r['owner_id'],
+                'title' => (string) $r['title'],
+                'description' => (string) ($r['description'] ?? ''),
+                'gameMode' => (string) ($r['game_mode'] ?? 'CLASSIC'),
+                'teamNames' => is_array($tn) ? $tn : [],
+                'musicTheme' => sanitizeGameMusicTheme($r['music_theme'] ?? 'ENERGETIC'),
+                'showQuestionOnPlayer' => (bool) $r['show_question_on_player'],
+                'requireStudentCode' => (bool) $r['require_student_code'],
+                'doubleFinalQuestion' => (bool) $r['double_final_question'],
+                'defaultTimeSec' => (int) ($r['default_time_sec'] ?? 20),
+                'questionsSnapshot' => is_array($qs) ? $qs : [],
+                'questionCount' => is_array($qs) ? count($qs) : 0,
+                'playCount' => (int) ($r['play_count'] ?? 0),
+                'lastPlayedAt' => $r['last_played_at'] ? (string) $r['last_played_at'] : null,
+                'createdAt' => (string) $r['created_at'],
+                'updatedAt' => (string) $r['updated_at'],
+            ],
+        ]);
+    }
+
+    if ($action === 'save_quiz') {
+        $admin = requireAdminAuth();
+        $ownerId = (string) ($admin['instructorId'] ?? 'DEMO_INSTRUCTOR');
+        $id = trim((string) ($body['id'] ?? ''));
+        $classId = trim((string) ($body['classId'] ?? ''));
+        $title = mb_substr(trim((string) ($body['title'] ?? '')), 0, 220, 'UTF-8');
+        if ($classId === '') {
+            jsonError('Vui lòng chọn lớp học cho bài thi.', 400);
+        }
+        if ($title === '') {
+            jsonError('Vui lòng nhập tên bài thi Kahoot.', 400);
+        }
+
+        // Verify class belongs to owner
+        $clsChk = $pdo->prepare('SELECT owner_id FROM kahoot_classes WHERE id = :cid LIMIT 1');
+        $clsChk->execute([':cid' => $classId]);
+        $clsOwner = $clsChk->fetchColumn();
+        if ($clsOwner === false) {
+            jsonError('Lớp học không tồn tại.', 404);
+        }
+        if ((string) $clsOwner !== $ownerId && $ownerId !== 'MASTER_ADMIN') {
+            jsonError('Bạn không có quyền thêm bài thi vào lớp này.', 403);
+        }
+
+        $description = mb_substr(trim((string) ($body['description'] ?? '')), 0, 500, 'UTF-8');
+        $gameMode = strtoupper(trim((string) ($body['gameMode'] ?? 'CLASSIC'))) === 'TEAM' ? 'TEAM' : 'CLASSIC';
+        $rawTeamNames = is_array($body['teamNames'] ?? null) ? $body['teamNames'] : [];
+        $teamNames = array_values(array_filter(array_map(static fn ($t) => mb_substr(trim((string) $t), 0, 40, 'UTF-8'), $rawTeamNames)));
+        $musicTheme = sanitizeGameMusicTheme($body['musicTheme'] ?? 'ENERGETIC');
+        $showQuestionOnPlayer = !empty($body['showQuestionOnPlayer']) ? 1 : 0;
+        $requireStudentCode = !empty($body['requireStudentCode']) ? 1 : 0;
+        $doubleFinalQuestion = array_key_exists('doubleFinalQuestion', $body) ? (!empty($body['doubleFinalQuestion']) ? 1 : 0) : 1;
+        $defaultTimeSec = max(5, min(180, (int) ($body['defaultTimeSec'] ?? 20)));
+        $rawQs = is_array($body['questionsSnapshot'] ?? null) ? $body['questionsSnapshot'] : [];
+        $questionsSnapshot = sanitizeIncomingGameQuestions($rawQs, $defaultTimeSec);
+        if (count($questionsSnapshot) === 0) {
+            jsonError('Bài thi cần ít nhất 1 câu hỏi hợp lệ.', 400);
+        }
+
+        $now = nowIso();
+        $playCount = 0;
+        $lastPlayedAt = null;
+        $createdAt = $now;
+
+        if ($id !== '') {
+            $chk = $pdo->prepare('SELECT owner_id, play_count, last_played_at, created_at FROM kahoot_quizzes WHERE id = :id LIMIT 1');
+            $chk->execute([':id' => $id]);
+            $existing = $chk->fetch();
+            if (!$existing) {
+                jsonError('Không tìm thấy bài thi cần cập nhật.', 404);
+            }
+            if ((string) $existing['owner_id'] !== $ownerId && $ownerId !== 'MASTER_ADMIN') {
+                jsonError('Bạn không có quyền sửa bài thi này.', 403);
+            }
+            $playCount = (int) ($existing['play_count'] ?? 0);
+            $lastPlayedAt = $existing['last_played_at'] ? (string) $existing['last_played_at'] : null;
+            $createdAt = (string) $existing['created_at'];
+
+            $pdo->prepare(
+                'UPDATE kahoot_quizzes
+                 SET class_id = :cid, title = :title, description = :desc, game_mode = :gm, team_names_json = :tn,
+                     music_theme = :mt, show_question_on_player = :sqp, require_student_code = :rsc,
+                     double_final_question = :dfq, default_time_sec = :dts, questions_json = :qs, updated_at = :uat
+                 WHERE id = :id'
+            )->execute([
+                ':cid' => $classId,
+                ':title' => $title,
+                ':desc' => $description,
+                ':gm' => $gameMode,
+                ':tn' => json_encode($teamNames, JSON_UNESCAPED_UNICODE),
+                ':mt' => $musicTheme,
+                ':sqp' => $showQuestionOnPlayer,
+                ':rsc' => $requireStudentCode,
+                ':dfq' => $doubleFinalQuestion,
+                ':dts' => $defaultTimeSec,
+                ':qs' => json_encode($questionsSnapshot, JSON_UNESCAPED_UNICODE),
+                ':uat' => $now,
+                ':id' => $id,
+            ]);
+        } else {
+            $id = generateId('kquiz');
+            $pdo->prepare(
+                'INSERT INTO kahoot_quizzes (
+                    id, class_id, owner_id, title, description, game_mode, team_names_json,
+                    music_theme, show_question_on_player, require_student_code, double_final_question,
+                    default_time_sec, questions_json, play_count, last_played_at, created_at, updated_at
+                 ) VALUES (
+                    :id, :cid, :owner, :title, :desc, :gm, :tn,
+                    :mt, :sqp, :rsc, :dfq,
+                    :dts, :qs, 0, NULL, :cat, :uat
+                 )'
+            )->execute([
+                ':id' => $id,
+                ':cid' => $classId,
+                ':owner' => $ownerId,
+                ':title' => $title,
+                ':desc' => $description,
+                ':gm' => $gameMode,
+                ':tn' => json_encode($teamNames, JSON_UNESCAPED_UNICODE),
+                ':mt' => $musicTheme,
+                ':sqp' => $showQuestionOnPlayer,
+                ':rsc' => $requireStudentCode,
+                ':dfq' => $doubleFinalQuestion,
+                ':dts' => $defaultTimeSec,
+                ':qs' => json_encode($questionsSnapshot, JSON_UNESCAPED_UNICODE),
+                ':cat' => $createdAt,
+                ':uat' => $now,
+            ]);
+        }
+
+        $pdo->prepare('UPDATE kahoot_classes SET updated_at = :uat WHERE id = :cid')->execute([':uat' => $now, ':cid' => $classId]);
+
+        jsonResponse([
+            'ok' => true,
+            'quiz' => [
+                'id' => $id,
+                'classId' => $classId,
+                'ownerId' => $ownerId,
+                'title' => $title,
+                'description' => $description,
+                'gameMode' => $gameMode,
+                'teamNames' => $teamNames,
+                'musicTheme' => $musicTheme,
+                'showQuestionOnPlayer' => (bool) $showQuestionOnPlayer,
+                'requireStudentCode' => (bool) $requireStudentCode,
+                'doubleFinalQuestion' => (bool) $doubleFinalQuestion,
+                'defaultTimeSec' => $defaultTimeSec,
+                'questionsSnapshot' => $questionsSnapshot,
+                'questionCount' => count($questionsSnapshot),
+                'playCount' => $playCount,
+                'lastPlayedAt' => $lastPlayedAt,
+                'createdAt' => $createdAt,
+                'updatedAt' => $now,
+            ],
+        ]);
+    }
+
+    if ($action === 'duplicate_quiz') {
+        $admin = requireAdminAuth();
+        $ownerId = (string) ($admin['instructorId'] ?? 'DEMO_INSTRUCTOR');
+        $quizId = trim((string) ($body['quizId'] ?? ''));
+        $targetClassId = trim((string) ($body['targetClassId'] ?? ''));
+        $stmt = $pdo->prepare('SELECT * FROM kahoot_quizzes WHERE id = :id LIMIT 1');
+        $stmt->execute([':id' => $quizId]);
+        $src = $stmt->fetch();
+        if (!$src) {
+            jsonError('Không tìm thấy bài thi gốc.', 404);
+        }
+        if ((string) $src['owner_id'] !== $ownerId && $ownerId !== 'MASTER_ADMIN') {
+            jsonError('Bạn không có quyền nhân bản bài thi này.', 403);
+        }
+        $destClassId = $targetClassId !== '' ? $targetClassId : (string) $src['class_id'];
+        $clsChk = $pdo->prepare('SELECT owner_id FROM kahoot_classes WHERE id = :cid LIMIT 1');
+        $clsChk->execute([':cid' => $destClassId]);
+        $clsOwner = $clsChk->fetchColumn();
+        if ($clsOwner === false || ((string) $clsOwner !== $ownerId && $ownerId !== 'MASTER_ADMIN')) {
+            jsonError('Lớp học đích không hợp lệ.', 403);
+        }
+
+        $newId = generateId('kquiz');
+        $newTitle = trim((string) ($body['title'] ?? ''));
+        if ($newTitle === '') {
+            $newTitle = $destClassId === (string) $src['class_id']
+                ? ((string) $src['title'] . ' (bản sao)')
+                : (string) $src['title'];
+        }
+        $now = nowIso();
+        $pdo->prepare(
+            'INSERT INTO kahoot_quizzes (
+                id, class_id, owner_id, title, description, game_mode, team_names_json,
+                music_theme, show_question_on_player, require_student_code, double_final_question,
+                default_time_sec, questions_json, play_count, last_played_at, created_at, updated_at
+             ) VALUES (
+                :id, :cid, :owner, :title, :desc, :gm, :tn,
+                :mt, :sqp, :rsc, :dfq,
+                :dts, :qs, 0, NULL, :cat, :uat
+             )'
+        )->execute([
+            ':id' => $newId,
+            ':cid' => $destClassId,
+            ':owner' => $ownerId,
+            ':title' => mb_substr($newTitle, 0, 220, 'UTF-8'),
+            ':desc' => (string) ($src['description'] ?? ''),
+            ':gm' => (string) ($src['game_mode'] ?? 'CLASSIC'),
+            ':tn' => (string) ($src['team_names_json'] ?? '[]'),
+            ':mt' => sanitizeGameMusicTheme($src['music_theme'] ?? 'ENERGETIC'),
+            ':sqp' => (int) ($src['show_question_on_player'] ?? 1),
+            ':rsc' => (int) ($src['require_student_code'] ?? 0),
+            ':dfq' => (int) ($src['double_final_question'] ?? 1),
+            ':dts' => (int) ($src['default_time_sec'] ?? 20),
+            ':qs' => (string) $src['questions_json'],
+            ':cat' => $now,
+            ':uat' => $now,
+        ]);
+
+        jsonResponse(['ok' => true, 'quizId' => $newId, 'classId' => $destClassId]);
+    }
+
+    if ($action === 'delete_quiz') {
+        $admin = requireAdminAuth();
+        $ownerId = (string) ($admin['instructorId'] ?? 'DEMO_INSTRUCTOR');
+        $quizId = trim((string) ($body['quizId'] ?? ''));
+        $chk = $pdo->prepare('SELECT owner_id FROM kahoot_quizzes WHERE id = :id LIMIT 1');
+        $chk->execute([':id' => $quizId]);
+        $owner = $chk->fetchColumn();
+        if ($owner === false) {
+            jsonError('Không tìm thấy bài thi.', 404);
+        }
+        if ((string) $owner !== $ownerId && $ownerId !== 'MASTER_ADMIN') {
+            jsonError('Bạn không có quyền xóa bài thi này.', 403);
+        }
+        $pdo->prepare('DELETE FROM kahoot_quizzes WHERE id = :id')->execute([':id' => $quizId]);
+        jsonResponse(['ok' => true]);
+    }
+
+    if ($action === 'launch_quiz') {
+        $admin = requireAdminAuth();
+        $ownerId = (string) ($admin['instructorId'] ?? 'DEMO_INSTRUCTOR');
+        $quizId = trim((string) ($body['quizId'] ?? ''));
+        $stmt = $pdo->prepare('SELECT * FROM kahoot_quizzes WHERE id = :id LIMIT 1');
+        $stmt->execute([':id' => $quizId]);
+        $quiz = $stmt->fetch();
+        if (!$quiz) {
+            jsonError('Không tìm thấy bài thi Kahoot.', 404);
+        }
+        if ((string) $quiz['owner_id'] !== $ownerId && $ownerId !== 'MASTER_ADMIN') {
+            jsonError('Bạn không có quyền mở phòng từ bài thi này.', 403);
+        }
+        $questions = json_decode((string) $quiz['questions_json'], true) ?: [];
+        if (count($questions) === 0) {
+            jsonError('Bài thi chưa có câu hỏi nào.', 400);
+        }
+        if (!empty($body['shuffleQuestions'])) {
+            shuffle($questions);
+        }
+        if ((int) ($quiz['double_final_question'] ?? 1) === 1) {
+            $questions[count($questions) - 1]['isDoublePoints'] = true;
+        }
+
+        $pin = generateUniqueGamePin($pdo);
+        $newId = generateId('game');
+        $newHostKey = 'ghk_' . bin2hex(random_bytes(16));
+        $now = nowIso();
+
+        $pdo->prepare(
+            'INSERT INTO game_sessions (
+                id, owner_id, host_key_hash, course_id, class_id, quiz_id, title, game_pin, game_mode, team_names_json,
+                music_theme, show_question_on_player, require_student_code, is_locked, is_paused, paused_remaining_ms,
+                double_final_question, default_time_sec, questions_snapshot_json, state, current_q_index,
+                question_started_at_ms, question_ends_at_ms, state_version, created_at
+            ) VALUES (
+                :id, :owner, :hkh, \'\', :clid, :qzid, :title, :pin, :gm, :tn,
+                :mt, :sqp, :rsc, 0, 0, 0,
+                :dfq, :dts, :qs, :st, 0,
+                0, 0, 1, :cat
+            )'
+        )->execute([
+            ':id' => $newId,
+            ':owner' => $ownerId,
+            ':hkh' => hash('sha256', $newHostKey),
+            ':clid' => (string) $quiz['class_id'],
+            ':qzid' => (string) $quiz['id'],
+            ':title' => (string) $quiz['title'],
+            ':pin' => $pin,
+            ':gm' => (string) ($quiz['game_mode'] ?? 'CLASSIC'),
+            ':tn' => (string) ($quiz['team_names_json'] ?? '[]'),
+            ':mt' => sanitizeGameMusicTheme($quiz['music_theme'] ?? 'ENERGETIC'),
+            ':sqp' => (int) ($quiz['show_question_on_player'] ?? 1),
+            ':rsc' => (int) ($quiz['require_student_code'] ?? 0),
+            ':dfq' => (int) ($quiz['double_final_question'] ?? 1),
+            ':dts' => (int) ($quiz['default_time_sec'] ?? 20),
+            ':qs' => json_encode($questions, JSON_UNESCAPED_UNICODE),
+            ':st' => 'LOBBY',
+            ':cat' => $now,
+        ]);
+
+        $pdo->prepare('UPDATE kahoot_quizzes SET play_count = play_count + 1, last_played_at = :lpa WHERE id = :id')
+            ->execute([':lpa' => $now, ':id' => $quizId]);
+
+        $rowStmt = $pdo->prepare('SELECT * FROM game_sessions WHERE id = :id LIMIT 1');
+        $rowStmt->execute([':id' => $newId]);
+        $newRow = $rowStmt->fetch();
+        if ($newRow) {
+            writeGamePollCache($pdo, $newRow);
+        }
+
+        jsonResponse([
+            'ok' => true,
+            'sessionId' => $newId,
+            'gamePin' => $pin,
+            'hostKey' => $newHostKey,
+        ]);
     }
 
     if ($action === 'lookup_pin') {
@@ -714,6 +1230,8 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
 
         $title = mb_substr(trim((string) ($body['title'] ?? 'Live Quiz Game')), 0, 200, 'UTF-8') ?: 'Live Quiz Game';
         $courseId = mb_substr(trim((string) ($body['courseId'] ?? '')), 0, 64, 'UTF-8');
+        $classId = mb_substr(trim((string) ($body['classId'] ?? '')), 0, 64, 'UTF-8');
+        $quizId = mb_substr(trim((string) ($body['quizId'] ?? '')), 0, 64, 'UTF-8');
         $gameMode = strtoupper(trim((string) ($body['gameMode'] ?? 'CLASSIC'))) === 'TEAM' ? 'TEAM' : 'CLASSIC';
         $musicTheme = sanitizeGameMusicTheme($body['musicTheme'] ?? 'ENERGETIC');
         $rawTeamNames = is_array($body['teamNames'] ?? null) ? $body['teamNames'] : [];
@@ -753,12 +1271,12 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
 
         $stmt = $pdo->prepare(
             'INSERT INTO game_sessions (
-                id, owner_id, host_key_hash, course_id, title, game_pin, game_mode, team_names_json,
+                id, owner_id, host_key_hash, course_id, class_id, quiz_id, title, game_pin, game_mode, team_names_json,
                 music_theme, show_question_on_player, require_student_code, is_locked, is_paused, paused_remaining_ms,
                 double_final_question, default_time_sec, questions_snapshot_json, state, current_q_index,
                 question_started_at_ms, question_ends_at_ms, state_version, created_at
             ) VALUES (
-                :id, :owner, :hkh, :cid, :title, :pin, :gm, :tn,
+                :id, :owner, :hkh, :cid, :clid, :qzid, :title, :pin, :gm, :tn,
                 :mt, :sqp, :rsc, 0, 0, 0,
                 :dfq, :dts, :qs, :st, 0,
                 0, 0, 1, :cat
@@ -769,6 +1287,8 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
             ':owner' => $ownerId,
             ':hkh' => $hostKeyHash,
             ':cid' => $courseId,
+            ':clid' => $classId,
+            ':qzid' => $quizId,
             ':title' => $title,
             ':pin' => $pin,
             ':gm' => $gameMode,
@@ -782,6 +1302,15 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
             ':st' => 'LOBBY',
             ':cat' => $now,
         ]);
+
+        if ($quizId !== '') {
+            try {
+                $pdo->prepare('UPDATE kahoot_quizzes SET play_count = play_count + 1, last_played_at = :lpa WHERE id = :qid')
+                    ->execute([':lpa' => $now, ':qid' => $quizId]);
+            } catch (Throwable) {
+                // Non-critical
+            }
+        }
 
         $rowStmt = $pdo->prepare('SELECT * FROM game_sessions WHERE id = :id LIMIT 1');
         $rowStmt->execute([':id' => $id]);
@@ -837,12 +1366,12 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
 
         $ins = $pdo->prepare(
             'INSERT INTO game_sessions (
-                id, owner_id, host_key_hash, course_id, title, game_pin, game_mode, team_names_json,
+                id, owner_id, host_key_hash, course_id, class_id, quiz_id, title, game_pin, game_mode, team_names_json,
                 music_theme, show_question_on_player, require_student_code, is_locked, is_paused, paused_remaining_ms,
                 double_final_question, default_time_sec, questions_snapshot_json, state, current_q_index,
                 question_started_at_ms, question_ends_at_ms, state_version, created_at
             ) VALUES (
-                :id, :owner, :hkh, :cid, :title, :pin, :gm, :tn,
+                :id, :owner, :hkh, :cid, :clid, :qzid, :title, :pin, :gm, :tn,
                 :mt, :sqp, :rsc, 0, 0, 0,
                 :dfq, :dts, :qs, :st, 0,
                 0, 0, 1, :cat
@@ -853,6 +1382,8 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
             ':owner' => $ownerId,
             ':hkh' => hash('sha256', $newHostKey),
             ':cid' => (string) ($src['course_id'] ?? ''),
+            ':clid' => (string) ($src['class_id'] ?? ''),
+            ':qzid' => (string) ($src['quiz_id'] ?? ''),
             ':title' => mb_substr($newTitle, 0, 200, 'UTF-8'),
             ':pin' => $pin,
             ':gm' => (string) ($src['game_mode'] ?? 'CLASSIC'),

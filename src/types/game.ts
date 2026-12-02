@@ -153,6 +153,8 @@ export interface GamePlayerView {
 export interface CreateGamePayload {
   title: string;
   courseId?: string;
+  classId?: string;
+  quizId?: string;
   gameMode?: GameMode;
   teamNames?: string[];
   musicTheme?: GameMusicTheme;
@@ -160,6 +162,52 @@ export interface CreateGamePayload {
   requireStudentCode: boolean;
   doubleFinalQuestion: boolean;
   defaultTimeSec: number;
+  questionsSnapshot: GameQuestionSnapshot[];
+}
+
+export type KahootClassColor =
+  | 'indigo'
+  | 'emerald'
+  | 'amber'
+  | 'rose'
+  | 'violet'
+  | 'cyan';
+
+export interface KahootClassItem {
+  id: string;
+  ownerId: string;
+  name: string;
+  classCode: string;
+  semester: string;
+  colorTheme: KahootClassColor;
+  description: string;
+  quizCount: number;
+  sessionCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface KahootQuizSummary {
+  id: string;
+  classId: string;
+  ownerId: string;
+  title: string;
+  description: string;
+  gameMode: GameMode;
+  teamNames: string[];
+  musicTheme: GameMusicTheme;
+  showQuestionOnPlayer: boolean;
+  requireStudentCode: boolean;
+  doubleFinalQuestion: boolean;
+  defaultTimeSec: number;
+  questionCount: number;
+  playCount: number;
+  lastPlayedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface KahootQuizDetail extends KahootQuizSummary {
   questionsSnapshot: GameQuestionSnapshot[];
 }
 

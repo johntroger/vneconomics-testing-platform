@@ -1,4 +1,5 @@
 import {
+  ADMIN_TOKEN_KEY,
   apiRequestDetailed,
   getOrCreateDeviceToken,
   pingPhpApi,
@@ -21,6 +22,10 @@ import type {
   GameQuestionStat,
   GameReaction,
   GameState,
+  KahootClassColor,
+  KahootClassItem,
+  KahootQuizDetail,
+  KahootQuizSummary,
   PowerupType,
   TeamStanding,
 } from '../types/game';
@@ -28,6 +33,8 @@ import type {
 const LOCAL_GAMES_KEY = 'vne_live_games_demo_v1';
 const GAME_HOST_KEYS_STORAGE = 'vne_game_host_keys_v1';
 const GAME_DECKS_STORAGE = 'vne_kahoot_saved_decks_v1';
+const LOCAL_KAHOOT_CLASSES_KEY = 'vne_kahoot_classes_v1';
+const LOCAL_KAHOOT_QUIZZES_KEY = 'vne_kahoot_quizzes_v1';
 const GAME_SYNC_CHANNEL = 'vne_game_sync_channel';
 
 interface LocalAnswerRecord {
@@ -43,6 +50,8 @@ interface LocalAnswerRecord {
 interface LocalGameRecord {
   id: string;
   courseId?: string;
+  classId?: string;
+  quizId?: string;
   title: string;
   gamePin: string;
   hostKey?: string;
@@ -427,6 +436,8 @@ function sanitizeLocalQuestion(
 export interface GameListItem {
   id: string;
   courseId?: string;
+  classId?: string;
+  quizId?: string;
   title: string;
   gamePin: string;
   gameMode: GameMode;
@@ -457,6 +468,8 @@ export async function fetchInstructorGames(): Promise<GameListItem[]> {
     .map((g) => ({
       id: g.id,
       courseId: g.courseId ?? '',
+      classId: g.classId ?? '',
+      quizId: g.quizId ?? '',
       title: g.title,
       gamePin: g.gamePin,
       gameMode: g.gameMode ?? ('CLASSIC' as GameMode),
@@ -517,6 +530,8 @@ export async function createLiveGame(
   games[id] = {
     id,
     courseId: payload.courseId ?? '',
+    classId: payload.classId ?? '',
+    quizId: payload.quizId ?? '',
     title: payload.title,
     gamePin,
     hostKey,
@@ -1410,4 +1425,385 @@ export async function submitGameAnswer(params: {
   writeLocalGames(games);
   broadcastGameUpdate(game.id);
   return { ok: true };
+}
+
+// ==================== KAHOOT CLASSES & MULTI-QUIZ API ====================
+
+function hasInstructorToken(): boolean {
+  return typeof window !== 'undefined' && Boolean(sessionStorage.getItem(ADMIN_TOKEN_KEY));
+}
+
+function readLocalKahootClasses(): KahootClassItem[] {
+  try {
+    const raw = localStorage.getItem(LOCAL_KAHOOT_CLASSES_KEY);
+    const parsed = raw ? (JSON.parse(raw) as KahootClassItem[]) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeLocalKahootClasses(list: KahootClassItem[]): void {
+  try {
+    localStorage.setItem(LOCAL_KAHOOT_CLASSES_KEY, JSON.stringify(list));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function readLocalKahootQuizzes(): KahootQuizDetail[] {
+  try {
+    const raw = localStorage.getItem(LOCAL_KAHOOT_QUIZZES_KEY);
+    const parsed = raw ? (JSON.parse(raw) as KahootQuizDetail[]) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeLocalKahootQuizzes(list: KahootQuizDetail[]): void {
+  try {
+    localStorage.setItem(LOCAL_KAHOOT_QUIZZES_KEY, JSON.stringify(list));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export async function fetchKahootClasses(): Promise<KahootClassItem[]> {
+  if (hasInstructorToken() && (await isPhpGameAvailable())) {
+    const res = await apiRequestDetailed<{ ok: boolean; classes: KahootClassItem[] }>(
+      '/api/game.php?action=list_classes',
+      { method: 'GET' },
+    );
+    if (res.reachedJson && res.ok && res.data?.classes) {
+      return res.data.classes;
+    }
+  }
+
+  const classes = readLocalKahootClasses();
+  const quizzes = readLocalKahootQuizzes();
+  const games = Object.values(readLocalGames());
+  return classes
+    .map((c) => ({
+      ...c,
+      quizCount: quizzes.filter((q) => q.classId === c.id).length,
+      sessionCount: games.filter((g) => g.classId === c.id).length,
+    }))
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+}
+
+export async function saveKahootClass(payload: {
+  id?: string;
+  name: string;
+  classCode?: string;
+  semester?: string;
+  colorTheme?: KahootClassColor;
+  description?: string;
+}): Promise<{ ok: boolean; classItem?: KahootClassItem; error?: string }> {
+  if (hasInstructorToken() && (await isPhpGameAvailable())) {
+    const res = await apiRequestDetailed<{
+      ok: boolean;
+      classItem: KahootClassItem;
+      error?: string;
+    }>('/api/game.php?action=save_class', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    if (res.reachedJson) {
+      return res.ok && res.data?.classItem
+        ? { ok: true, classItem: res.data.classItem }
+        : { ok: false, error: res.error ?? 'Không thể lưu lớp học.' };
+    }
+  }
+
+  const name = payload.name.trim();
+  if (!name) return { ok: false, error: 'Vui lòng nhập tên lớp học.' };
+  const now = new Date().toISOString();
+  const list = readLocalKahootClasses();
+  const existingIdx = payload.id ? list.findIndex((c) => c.id === payload.id) : -1;
+  const item: KahootClassItem =
+    existingIdx >= 0
+      ? {
+          ...list[existingIdx],
+          name,
+          classCode: (payload.classCode ?? '').trim(),
+          semester: (payload.semester ?? '').trim(),
+          colorTheme: payload.colorTheme ?? list[existingIdx].colorTheme ?? 'indigo',
+          description: (payload.description ?? '').trim(),
+          updatedAt: now,
+        }
+      : {
+          id: `kcls_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+          ownerId: 'LOCAL_USER',
+          name,
+          classCode: (payload.classCode ?? '').trim(),
+          semester: (payload.semester ?? '').trim(),
+          colorTheme: payload.colorTheme ?? 'indigo',
+          description: (payload.description ?? '').trim(),
+          quizCount: 0,
+          sessionCount: 0,
+          createdAt: now,
+          updatedAt: now,
+        };
+  const next =
+    existingIdx >= 0
+      ? list.map((c, i) => (i === existingIdx ? item : c))
+      : [item, ...list];
+  writeLocalKahootClasses(next);
+  return { ok: true, classItem: item };
+}
+
+export async function deleteKahootClass(classId: string): Promise<boolean> {
+  if (hasInstructorToken() && (await isPhpGameAvailable())) {
+    const res = await apiRequestDetailed<{ ok: boolean }>('/api/game.php?action=delete_class', {
+      method: 'POST',
+      body: JSON.stringify({ classId }),
+    });
+    if (res.reachedJson) return res.ok;
+  }
+
+  writeLocalKahootClasses(readLocalKahootClasses().filter((c) => c.id !== classId));
+  writeLocalKahootQuizzes(readLocalKahootQuizzes().filter((q) => q.classId !== classId));
+  return true;
+}
+
+export async function fetchKahootQuizzes(classId?: string): Promise<KahootQuizSummary[]> {
+  if (hasInstructorToken() && (await isPhpGameAvailable())) {
+    const qs = classId ? `&classId=${encodeURIComponent(classId)}` : '';
+    const res = await apiRequestDetailed<{ ok: boolean; quizzes: KahootQuizSummary[] }>(
+      `/api/game.php?action=list_quizzes${qs}`,
+      { method: 'GET' },
+    );
+    if (res.reachedJson && res.ok && res.data?.quizzes) {
+      return res.data.quizzes;
+    }
+  }
+
+  const list = readLocalKahootQuizzes();
+  return list
+    .filter((q) => (!classId ? true : q.classId === classId))
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+    .map(({ questionsSnapshot, ...summary }) => ({
+      ...summary,
+      questionCount: questionsSnapshot.length,
+    }));
+}
+
+export async function fetchKahootQuizDetail(
+  quizId: string,
+): Promise<{ ok: boolean; quiz?: KahootQuizDetail; error?: string }> {
+  if (hasInstructorToken() && (await isPhpGameAvailable())) {
+    const res = await apiRequestDetailed<{ ok: boolean; quiz: KahootQuizDetail }>(
+      `/api/game.php?action=get_quiz&quizId=${encodeURIComponent(quizId)}`,
+      { method: 'GET' },
+    );
+    if (res.reachedJson) {
+      return res.ok && res.data?.quiz
+        ? { ok: true, quiz: res.data.quiz }
+        : { ok: false, error: res.error ?? 'Không tải được bài thi.' };
+    }
+  }
+
+  const found = readLocalKahootQuizzes().find((q) => q.id === quizId);
+  return found
+    ? { ok: true, quiz: found }
+    : { ok: false, error: 'Không tìm thấy bài thi.' };
+}
+
+export async function saveKahootQuiz(payload: {
+  id?: string;
+  classId: string;
+  title: string;
+  description?: string;
+  gameMode: GameMode;
+  teamNames: string[];
+  musicTheme: GameMusicTheme;
+  showQuestionOnPlayer: boolean;
+  requireStudentCode: boolean;
+  doubleFinalQuestion: boolean;
+  defaultTimeSec: number;
+  questionsSnapshot: GameQuestionSnapshot[];
+}): Promise<{ ok: boolean; quiz?: KahootQuizDetail; error?: string }> {
+  if (hasInstructorToken() && (await isPhpGameAvailable())) {
+    const res = await apiRequestDetailed<{
+      ok: boolean;
+      quiz: KahootQuizDetail;
+      error?: string;
+    }>('/api/game.php?action=save_quiz', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    if (res.reachedJson) {
+      return res.ok && res.data?.quiz
+        ? { ok: true, quiz: res.data.quiz }
+        : { ok: false, error: res.error ?? 'Không thể lưu bài thi.' };
+    }
+  }
+
+  if (!payload.classId) return { ok: false, error: 'Vui lòng chọn lớp học.' };
+  if (!payload.title.trim()) return { ok: false, error: 'Vui lòng nhập tên bài thi.' };
+  if (payload.questionsSnapshot.length === 0) {
+    return { ok: false, error: 'Bài thi cần ít nhất 1 câu hỏi.' };
+  }
+
+  const now = new Date().toISOString();
+  const list = readLocalKahootQuizzes();
+  const existingIdx = payload.id ? list.findIndex((q) => q.id === payload.id) : -1;
+  const item: KahootQuizDetail =
+    existingIdx >= 0
+      ? {
+          ...list[existingIdx],
+          classId: payload.classId,
+          title: payload.title.trim(),
+          description: (payload.description ?? '').trim(),
+          gameMode: payload.gameMode,
+          teamNames: payload.teamNames,
+          musicTheme: payload.musicTheme,
+          showQuestionOnPlayer: payload.showQuestionOnPlayer,
+          requireStudentCode: payload.requireStudentCode,
+          doubleFinalQuestion: payload.doubleFinalQuestion,
+          defaultTimeSec: payload.defaultTimeSec,
+          questionsSnapshot: payload.questionsSnapshot,
+          questionCount: payload.questionsSnapshot.length,
+          updatedAt: now,
+        }
+      : {
+          id: `kquiz_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+          classId: payload.classId,
+          ownerId: 'LOCAL_USER',
+          title: payload.title.trim(),
+          description: (payload.description ?? '').trim(),
+          gameMode: payload.gameMode,
+          teamNames: payload.teamNames,
+          musicTheme: payload.musicTheme,
+          showQuestionOnPlayer: payload.showQuestionOnPlayer,
+          requireStudentCode: payload.requireStudentCode,
+          doubleFinalQuestion: payload.doubleFinalQuestion,
+          defaultTimeSec: payload.defaultTimeSec,
+          questionsSnapshot: payload.questionsSnapshot,
+          questionCount: payload.questionsSnapshot.length,
+          playCount: 0,
+          lastPlayedAt: null,
+          createdAt: now,
+          updatedAt: now,
+        };
+
+  const next =
+    existingIdx >= 0
+      ? list.map((q, i) => (i === existingIdx ? item : q))
+      : [item, ...list];
+  writeLocalKahootQuizzes(next);
+  return { ok: true, quiz: item };
+}
+
+export async function duplicateKahootQuiz(
+  quizId: string,
+  targetClassId?: string,
+  title?: string,
+): Promise<{ ok: boolean; quizId?: string; error?: string }> {
+  if (hasInstructorToken() && (await isPhpGameAvailable())) {
+    const res = await apiRequestDetailed<{
+      ok: boolean;
+      quizId: string;
+      error?: string;
+    }>('/api/game.php?action=duplicate_quiz', {
+      method: 'POST',
+      body: JSON.stringify({ quizId, targetClassId, title }),
+    });
+    if (res.reachedJson) {
+      return res.ok && res.data?.quizId
+        ? { ok: true, quizId: res.data.quizId }
+        : { ok: false, error: res.error ?? 'Không thể nhân bản bài thi.' };
+    }
+  }
+
+  const list = readLocalKahootQuizzes();
+  const src = list.find((q) => q.id === quizId);
+  if (!src) return { ok: false, error: 'Không tìm thấy bài thi gốc.' };
+  const destClassId = targetClassId || src.classId;
+  const now = new Date().toISOString();
+  const newId = `kquiz_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+  const copy: KahootQuizDetail = {
+    ...src,
+    id: newId,
+    classId: destClassId,
+    title:
+      title?.trim() ||
+      (destClassId === src.classId ? `${src.title} (bản sao)` : src.title),
+    playCount: 0,
+    lastPlayedAt: null,
+    createdAt: now,
+    updatedAt: now,
+  };
+  writeLocalKahootQuizzes([copy, ...list]);
+  return { ok: true, quizId: newId };
+}
+
+export async function deleteKahootQuiz(quizId: string): Promise<boolean> {
+  if (hasInstructorToken() && (await isPhpGameAvailable())) {
+    const res = await apiRequestDetailed<{ ok: boolean }>('/api/game.php?action=delete_quiz', {
+      method: 'POST',
+      body: JSON.stringify({ quizId }),
+    });
+    if (res.reachedJson) return res.ok;
+  }
+
+  writeLocalKahootQuizzes(readLocalKahootQuizzes().filter((q) => q.id !== quizId));
+  return true;
+}
+
+export async function launchKahootQuiz(
+  quizId: string,
+  opts?: { shuffleQuestions?: boolean },
+): Promise<{ ok: boolean; sessionId?: string; gamePin?: string; error?: string }> {
+  if (hasInstructorToken() && (await isPhpGameAvailable())) {
+    const res = await apiRequestDetailed<{
+      ok: boolean;
+      sessionId: string;
+      gamePin: string;
+      hostKey?: string;
+    }>('/api/game.php?action=launch_quiz', {
+      method: 'POST',
+      body: JSON.stringify({ quizId, shuffleQuestions: opts?.shuffleQuestions }),
+    });
+    if (res.reachedJson) {
+      if (res.ok && res.data?.sessionId) {
+        if (res.data.hostKey) saveGameHostKey(res.data.sessionId, res.data.hostKey);
+        return { ok: true, sessionId: res.data.sessionId, gamePin: res.data.gamePin };
+      }
+      return { ok: false, error: res.error ?? 'Không thể mở phòng thi từ bài này.' };
+    }
+  }
+
+  const list = readLocalKahootQuizzes();
+  const quiz = list.find((q) => q.id === quizId);
+  if (!quiz) return { ok: false, error: 'Không tìm thấy bài thi.' };
+  const qs = opts?.shuffleQuestions
+    ? [...quiz.questionsSnapshot].sort(() => Math.random() - 0.5)
+    : quiz.questionsSnapshot;
+
+  const created = await createLiveGame({
+    title: quiz.title,
+    classId: quiz.classId,
+    quizId: quiz.id,
+    gameMode: quiz.gameMode,
+    teamNames: quiz.teamNames,
+    musicTheme: quiz.musicTheme,
+    showQuestionOnPlayer: quiz.showQuestionOnPlayer,
+    requireStudentCode: quiz.requireStudentCode,
+    doubleFinalQuestion: quiz.doubleFinalQuestion,
+    defaultTimeSec: quiz.defaultTimeSec,
+    questionsSnapshot: qs,
+  });
+  if (created.ok) {
+    const now = new Date().toISOString();
+    writeLocalKahootQuizzes(
+      list.map((q) =>
+        q.id === quizId
+          ? { ...q, playCount: q.playCount + 1, lastPlayedAt: now }
+          : q,
+      ),
+    );
+  }
+  return created;
 }

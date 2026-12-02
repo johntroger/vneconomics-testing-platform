@@ -35,9 +35,12 @@ import {
   deleteLiveGame,
   fetchGameSessionDeck,
   fetchInstructorGames,
+  fetchKahootClasses,
+  fetchKahootQuizzes,
   readSavedGameDecks,
   replayLiveGame,
   saveGameDeckTemplate,
+  saveKahootQuiz,
   type GameListItem,
 } from '../../services/gameApi';
 import type { Course, DifficultyLevel, Exam, Question, QuestionType } from '../../types/exam';
@@ -47,7 +50,11 @@ import {
   type GameMode,
   type GameMusicTheme,
   type GameQuestionSnapshot,
+  type KahootClassItem,
+  type KahootQuizDetail,
+  type KahootQuizSummary,
 } from '../../types/game';
+import { KahootClassWorkspace } from './KahootClassWorkspace';
 import {
   startGameMusicByTheme,
   stopBackgroundMusic,
@@ -306,6 +313,18 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
   const [saveBankCourseId, setSaveBankCourseId] = useState(selectedCourse?.id ?? courses[0]?.id ?? '');
   const [saveBankChapter, setSaveBankChapter] = useState('Kahoot Ôn Tập');
 
+  // Kahoot Classes & Multi-Quiz Management
+  const [kahootClasses, setKahootClasses] = useState<KahootClassItem[]>([]);
+  const [kahootQuizzes, setKahootQuizzes] = useState<KahootQuizSummary[]>([]);
+  const [selectedClassId, setSelectedClassId] = useState<string>('');
+  const [activeQuizId, setActiveQuizId] = useState<string>('');
+  const [loadingClasses, setLoadingClasses] = useState(false);
+  const [savingQuiz, setSavingQuiz] = useState(false);
+  const [createClassPromptOpen, setCreateClassPromptOpen] = useState(false);
+  const [pendingSaveAfterClass, setPendingSaveAfterClass] = useState(false);
+  const [gameClassFilter, setGameClassFilter] = useState<'ALL' | 'SELECTED_CLASS'>('ALL');
+  const studioSectionRef = useRef<HTMLDivElement | null>(null);
+
   // Past / Active Game Sessions list
   const [instructorGames, setInstructorGames] = useState<GameListItem[]>([]);
   const [loadingGames, setLoadingGames] = useState(false);
@@ -350,6 +369,24 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
     [onToast],
   );
 
+  const loadClassesAndQuizzes = useCallback(async (preferredClassId?: string) => {
+    setLoadingClasses(true);
+    const [clsList, quizList] = await Promise.all([
+      fetchKahootClasses(),
+      fetchKahootQuizzes(),
+    ]);
+    setKahootClasses(clsList);
+    setKahootQuizzes(quizList);
+    setSelectedClassId((prev) => {
+      if (preferredClassId && clsList.some((c) => c.id === preferredClassId)) {
+        return preferredClassId;
+      }
+      if (prev && clsList.some((c) => c.id === prev)) return prev;
+      return clsList[0]?.id ?? '';
+    });
+    setLoadingClasses(false);
+  }, []);
+
   const loadInstructorGames = useCallback(async () => {
     setLoadingGames(true);
     const list = await fetchInstructorGames();
@@ -359,7 +396,8 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
 
   useEffect(() => {
     void loadInstructorGames();
-  }, [loadInstructorGames]);
+    void loadClassesAndQuizzes();
+  }, [loadInstructorGames, loadClassesAndQuizzes]);
 
   const safeIdx = Math.min(activeIdx, Math.max(0, slides.length - 1));
   const currentQ = slides[safeIdx] ?? slides[0];
@@ -732,6 +770,88 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
     return cleaned;
   };
 
+  const handleSaveQuizToClass = async (explicitClassId?: string): Promise<string | null> => {
+    const cleaned = validateSlides();
+    if (!cleaned) return null;
+    const targetClassId = explicitClassId || selectedClassId;
+    if (!targetClassId) {
+      setPendingSaveAfterClass(true);
+      setCreateClassPromptOpen(true);
+      return null;
+    }
+
+    const validTeams = teamNames.map((t) => t.trim()).filter(Boolean);
+    setSavingQuiz(true);
+    const res = await saveKahootQuiz({
+      id: activeQuizId || undefined,
+      classId: targetClassId,
+      title: gameTitle.trim() || 'Bài thi Kahoot mới',
+      gameMode,
+      teamNames: gameMode === 'TEAM' ? validTeams : [],
+      musicTheme,
+      showQuestionOnPlayer,
+      requireStudentCode,
+      doubleFinalQuestion,
+      defaultTimeSec: 20,
+      questionsSnapshot: cleaned,
+    });
+    setSavingQuiz(false);
+
+    if (!res.ok || !res.quiz) {
+      setError(res.error ?? 'Không thể lưu bài thi vào lớp.');
+      return null;
+    }
+
+    setActiveQuizId(res.quiz.id);
+    setSelectedClassId(targetClassId);
+    await loadClassesAndQuizzes(targetClassId);
+    const clsName = kahootClasses.find((c) => c.id === targetClassId)?.name;
+    notify(
+      activeQuizId
+        ? `Đã cập nhật bài thi "${res.quiz.title}" (${cleaned.length} câu)!`
+        : `Đã lưu bài thi "${res.quiz.title}" vào lớp${clsName ? ` "${clsName}"` : ''}!`,
+    );
+    return res.quiz.id;
+  };
+
+  const handleCreateNewQuizInClass = (classId: string) => {
+    setSelectedClassId(classId);
+    setActiveQuizId('');
+    const cls = kahootClasses.find((c) => c.id === classId);
+    const existingCount = kahootQuizzes.filter((q) => q.classId === classId).length;
+    setGameTitle(
+      cls ? `Bài ${existingCount + 1} — ${cls.name}` : `Bài thi Kahoot #${existingCount + 1}`,
+    );
+    setSlides([createStarterQuestion('SINGLE_CHOICE', 1)]);
+    setActiveIdx(0);
+    setError('');
+    notify('Đã tạo khung bài thi mới! Hãy soạn câu hỏi rồi bấm "Lưu bài thi vào lớp".');
+    studioSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const handleLoadQuizIntoStudio = (quiz: KahootQuizDetail) => {
+    setSelectedClassId(quiz.classId);
+    setActiveQuizId(quiz.id);
+    setGameTitle(quiz.title);
+    setGameMode(quiz.gameMode ?? 'CLASSIC');
+    if (quiz.teamNames && quiz.teamNames.length >= 2) {
+      setTeamNames(quiz.teamNames);
+    }
+    setMusicTheme(quiz.musicTheme ?? 'ENERGETIC');
+    setShowQuestionOnPlayer(quiz.showQuestionOnPlayer);
+    setRequireStudentCode(quiz.requireStudentCode);
+    setDoubleFinalQuestion(quiz.doubleFinalQuestion);
+    setSlides(
+      quiz.questionsSnapshot.length > 0
+        ? quiz.questionsSnapshot
+        : [createStarterQuestion('SINGLE_CHOICE', 1)],
+    );
+    setActiveIdx(0);
+    setError('');
+    notify(`Đang mở bài thi "${quiz.title}" (${quiz.questionsSnapshot.length} câu) trong Studio.`);
+    studioSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
   const handleLaunchGame = async () => {
     stopBackgroundMusic();
     setPreviewingMusic(false);
@@ -749,10 +869,18 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
       return;
     }
 
+    let linkedQuizId = activeQuizId;
+    if (selectedClassId && activeQuizId) {
+      const savedId = await handleSaveQuizToClass(selectedClassId);
+      if (savedId) linkedQuizId = savedId;
+    }
+
     setLaunching(true);
     const res = await createLiveGame({
       title: gameTitle.trim() || 'Đấu trường Kahoot Live',
       courseId: selectedCourse?.id || bankCourseId || undefined,
+      classId: selectedClassId || undefined,
+      quizId: linkedQuizId || undefined,
       gameMode,
       teamNames: gameMode === 'TEAM' ? validTeams : [],
       musicTheme,
@@ -829,6 +957,9 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
   const filteredInstructorGames = useMemo(() => {
     const term = gameSearch.trim().toLowerCase();
     return instructorGames.filter((g) => {
+      if (gameClassFilter === 'SELECTED_CLASS' && selectedClassId && g.classId !== selectedClassId) {
+        return false;
+      }
       if (gameStateFilter === 'ACTIVE' && g.state === 'ENDED') return false;
       if (gameStateFilter === 'ENDED' && g.state !== 'ENDED') return false;
       if (term) {
@@ -837,7 +968,12 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
       }
       return true;
     });
-  }, [gameSearch, gameStateFilter, instructorGames]);
+  }, [gameSearch, gameStateFilter, gameClassFilter, selectedClassId, instructorGames]);
+
+  const activeClassObj = useMemo(
+    () => kahootClasses.find((c) => c.id === selectedClassId) ?? null,
+    [kahootClasses, selectedClassId],
+  );
 
   const pagedInstructorGames = useMemo(
     () => paginateSlice(filteredInstructorGames, gamePage, gamePageSize),
@@ -846,11 +982,48 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
 
   return (
     <div className="space-y-6">
+      {/* MULTI-CLASS & MULTI-QUIZ WORKSPACE */}
+      <KahootClassWorkspace
+        classes={kahootClasses}
+        quizzes={kahootQuizzes}
+        selectedClassId={selectedClassId}
+        activeQuizId={activeQuizId}
+        loading={loadingClasses}
+        onSelectClass={(cid) => {
+          setSelectedClassId(cid);
+          setGamePage(1);
+        }}
+        onRefresh={loadClassesAndQuizzes}
+        onCreateNewQuizInClass={handleCreateNewQuizInClass}
+        onEditQuiz={handleLoadQuizIntoStudio}
+        onNotify={notify}
+        onError={setError}
+        classModalExternalOpen={createClassPromptOpen}
+        onCloseExternalClassModal={() => {
+          setCreateClassPromptOpen(false);
+          setPendingSaveAfterClass(false);
+        }}
+        onAfterCreateClass={(created) => {
+          if (pendingSaveAfterClass) {
+            setPendingSaveAfterClass(false);
+            void handleSaveQuizToClass(created.id);
+          }
+        }}
+      />
+
       {/* Top Studio Header & Fast Import Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-gradient-to-r from-indigo-950 via-violet-950 to-slate-900 text-white rounded-3xl p-4 sm:p-5 shadow-xl">
+      <div
+        ref={studioSectionRef}
+        className="flex flex-wrap items-center justify-between gap-3 bg-gradient-to-r from-indigo-950 via-violet-950 to-slate-900 text-white rounded-3xl p-4 sm:p-5 shadow-xl"
+      >
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2 text-[11px] font-black uppercase tracking-widest text-amber-300">
-            <Gamepad2 className="w-4 h-4" /> VNE Kahoot Live Studio • Trình soạn &amp; Tổ chức Đấu trường
+          <div className="flex flex-wrap items-center gap-2 text-[11px] font-black uppercase tracking-widest text-amber-300">
+            <Gamepad2 className="w-4 h-4" /> VNE Kahoot Live Studio
+            {activeClassObj && (
+              <span className="px-2 py-0.5 rounded-md bg-white/15 text-white normal-case tracking-normal font-bold">
+                🏫 {activeClassObj.name} • {activeQuizId ? 'Đang sửa bài thi' : 'Bài thi mới'}
+              </span>
+            )}
           </div>
           <div className="mt-2 flex flex-wrap items-center gap-2.5">
             <input
@@ -1684,15 +1857,33 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
             </label>
           </div>
 
-          <button
-            type="button"
-            disabled={launching || slides.length === 0}
-            onClick={() => void handleLaunchGame()}
-            className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 hover:from-indigo-500 hover:to-fuchsia-500 text-white font-black text-sm shadow-lg shadow-indigo-500/25 flex items-center justify-center gap-2 transition active:scale-[0.99] disabled:opacity-50"
-          >
-            <Play className="w-4 h-4 fill-current" />
-            {launching ? 'Đang mở phòng...' : `Mở Phòng Kahoot (${slides.length} câu)`}
-          </button>
+          <div className="space-y-2">
+            <button
+              type="button"
+              disabled={savingQuiz || slides.length === 0}
+              onClick={() => void handleSaveQuizToClass()}
+              className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-sm flex items-center justify-center gap-1.5 transition disabled:opacity-50"
+            >
+              <Save className="w-4 h-4" />
+              {savingQuiz
+                ? 'Đang lưu bài thi...'
+                : activeQuizId
+                  ? 'Cập nhật bài thi trong lớp'
+                  : activeClassObj
+                    ? `Lưu bài thi vào "${activeClassObj.name}"`
+                    : 'Lưu bài thi vào Lớp học'}
+            </button>
+
+            <button
+              type="button"
+              disabled={launching || slides.length === 0}
+              onClick={() => void handleLaunchGame()}
+              className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 hover:from-indigo-500 hover:to-fuchsia-500 text-white font-black text-sm shadow-lg shadow-indigo-500/25 flex items-center justify-center gap-2 transition active:scale-[0.99] disabled:opacity-50"
+            >
+              <Play className="w-4 h-4 fill-current" />
+              {launching ? 'Đang mở phòng...' : `Mở Phòng Kahoot (${slides.length} câu)`}
+            </button>
+          </div>
         </div>
       </div>
 
@@ -1732,6 +1923,21 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
                 className="w-full h-9 pl-8 pr-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs"
               />
             </div>
+            {selectedClassId && (
+              <select
+                value={gameClassFilter}
+                onChange={(e) => {
+                  setGameClassFilter(e.target.value as 'ALL' | 'SELECTED_CLASS');
+                  setGamePage(1);
+                }}
+                className="h-9 px-3 rounded-xl border border-slate-200 bg-white font-semibold"
+              >
+                <option value="ALL">Mọi lớp học</option>
+                <option value="SELECTED_CLASS">
+                  Chỉ lớp đang chọn ({activeClassObj?.name ?? ''})
+                </option>
+              </select>
+            )}
             <select
               value={gameStateFilter}
               onChange={(e) => {

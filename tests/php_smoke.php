@@ -75,6 +75,14 @@ try {
         exit(1);
     }
 
+    // Verify kahoot_classes & kahoot_quizzes tables exist
+    $pdo->exec("INSERT INTO kahoot_classes (id, owner_id, name, class_code, semester, color_theme, description, created_at, updated_at) VALUES ('kcls_smoke', 'DEMO_INSTRUCTOR', 'Lớp Smoke', 'SMK101', 'HK1', 'indigo', '', '2026-12-02T00:00:00Z', '2026-12-02T00:00:00Z')");
+    $pdo->exec("INSERT INTO kahoot_quizzes (id, class_id, owner_id, title, description, game_mode, team_names_json, music_theme, show_question_on_player, require_student_code, double_final_question, default_time_sec, questions_json, play_count, last_played_at, created_at, updated_at) VALUES ('kquiz_smoke', 'kcls_smoke', 'DEMO_INSTRUCTOR', 'Bài 1', '', 'CLASSIC', '[]', 'ENERGETIC', 1, 0, 1, 20, '[]', 0, NULL, '2026-12-02T00:00:00Z', '2026-12-02T00:00:00Z')");
+    if ((int) $pdo->query("SELECT COUNT(*) FROM kahoot_quizzes WHERE class_id = 'kcls_smoke'")->fetchColumn() !== 1) {
+        fwrite(STDERR, "kahoot_classes / kahoot_quizzes smoke insert failed.\n");
+        exit(1);
+    }
+
     echo "PHP runtime smoke test passed (courses={$courseCount}).\n";
 } finally {
     @unlink($tmpDb);
