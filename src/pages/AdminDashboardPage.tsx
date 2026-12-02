@@ -17,6 +17,7 @@ import {
   LogOut,
   Mail,
   Plus,
+  Printer,
   QrCode,
   RefreshCw,
   Save,
@@ -74,6 +75,11 @@ import { LiveProctorTable } from '../components/admin/LiveProctorTable';
 const QuestionEditorModal = lazy(() =>
   import('../components/admin/QuestionEditorModal').then((m) => ({
     default: m.QuestionEditorModal,
+  })),
+);
+const PaperExamExportModal = lazy(() =>
+  import('../components/admin/PaperExamExportModal').then((m) => ({
+    default: m.PaperExamExportModal,
   })),
 );
 import { CaptchaField } from '../components/common/CaptchaField';
@@ -241,6 +247,7 @@ export const AdminDashboardPage: React.FC = () => {
     null,
   );
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [paperExportOpen, setPaperExportOpen] = useState(false);
   const [gameModalConfig, setGameModalConfig] = useState<{
     title: string;
     courseId?: string;
@@ -1491,6 +1498,20 @@ export const AdminDashboardPage: React.FC = () => {
                     title="Xem thử đề thi trên màn hình Điện thoại"
                     text={
                       '• Mở màn hình mô phỏng để thầy/cô xem trước đề thi thực tế trông như thế nào trên điện thoại sinh viên.\n• Có thể gõ thử các MSSV khác nhau để kiểm tra biến số động {a}, {b} có nhảy số đúng chưa.'
+                    }
+                  />
+                </button>
+                <button
+                  type="button"
+                  disabled={!selectedExam}
+                  onClick={() => setPaperExportOpen(true)}
+                  className="h-9 px-3 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700 text-xs font-bold flex items-center gap-1.5 hover:border-emerald-300 disabled:opacity-40"
+                >
+                  <Printer className="w-3.5 h-3.5" /> Xuất Đề Giấy (.docx)
+                  <InfoHint
+                    title="Trộn & Xuất Đề Thi Giấy Đa Mã (.docx)"
+                    text={
+                      '• Trộn tự động 2–8 mã đề thi giấy (101, 102, 103, 104...) từ ngân hàng câu hỏi & ma trận chương.\n• Kèm trang Bảng Đáp Án Tổng Hợp và Phiếu tô trắc nghiệm OMR chuẩn A4/A5 có 4 ô định vị góc + QR.'
                     }
                   />
                 </button>
@@ -3622,6 +3643,20 @@ export const AdminDashboardPage: React.FC = () => {
             onClose={() => setEssayModalAttemptId(null)}
             onOverrideScore={overrideEssayScore}
             onEnrichRubricAndRegrade={enrichRubricAndRegradeExam}
+          />
+        </Suspense>
+      )}
+
+      {/* Paper Exam (.docx + OMR) Export Modal */}
+      {paperExportOpen && selectedExam && (
+        <Suspense fallback={null}>
+          <PaperExamExportModal
+            open={paperExportOpen}
+            exam={selectedExam}
+            course={selectedCourse}
+            allQuestions={questions}
+            onClose={() => setPaperExportOpen(false)}
+            onSuccessToast={(msg) => showToast(msg)}
           />
         </Suspense>
       )}
