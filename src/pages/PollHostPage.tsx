@@ -5,10 +5,16 @@ const TeacherStageToolbar = lazy(() =>
     default: m.TeacherStageToolbar,
   })),
 );
+const QrVotingScannerModal = lazy(() =>
+  import('../components/camera/QrVotingScannerModal').then((m) => ({
+    default: m.QrVotingScannerModal,
+  })),
+);
 import { Link, useParams } from 'react-router-dom';
 import QRCode from 'qrcode';
 import {
   ArrowLeft,
+  Camera,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -30,6 +36,7 @@ import {
 } from 'lucide-react';
 import {
   fetchPollHostView,
+  submitPollVote,
   subscribeLocalPollUpdates,
   updatePollState,
 } from '../services/pollApi';
@@ -73,6 +80,7 @@ export const PollHostPage: React.FC = () => {
   const [error, setError] = useState('');
   const [qrDataUrl, setQrDataUrl] = useState('');
   const [showQrModal, setShowQrModal] = useState(false);
+  const [showQrCardScanner, setShowQrCardScanner] = useState(false);
   const [showThemePicker, setShowThemePicker] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(false);
@@ -417,6 +425,16 @@ export const PollHostPage: React.FC = () => {
             </button>
           )}
 
+          <button
+            type="button"
+            onClick={() => setShowQrCardScanner(true)}
+            className="px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold flex items-center gap-1.5 shadow-sm"
+            title="Quét thẻ giấy QR 4 hướng cho lớp không điện thoại"
+          >
+            <Camera className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Quét Thẻ QR</span>
+          </button>
+
           <div className="px-3 py-2 rounded-xl bg-slate-950/90 text-white border border-white/15 font-mono text-xs font-extrabold flex items-center gap-1.5">
             <Users className="w-3.5 h-3.5 text-cyan-400" />
             {totalVotesCurrent} phiếu
@@ -688,6 +706,49 @@ export const PollHostPage: React.FC = () => {
             </div>
           </div>
         </div>
+      )}
+
+      {showQrCardScanner && currentQuestion && (
+        <Suspense fallback={null}>
+          <QrVotingScannerModal
+            open={showQrCardScanner}
+            onClose={() => setShowQrCardScanner(false)}
+            mode="POLL"
+            questionTitle={currentQuestion.title}
+            optionLabels={(['A', 'B', 'C', 'D'] as const).map((ltr, idx) => ({
+              key: ltr,
+              id: currentQuestion.options?.[idx]?.id ?? ltr,
+              text: currentQuestion.options?.[idx]?.text ?? `Phương án ${ltr}`,
+            }))}
+            onSubmitBatch={async (cards) => {
+              const opts = currentQuestion.options ?? [];
+              let submitted = 0;
+              for (const c of cards) {
+                const idx = ['A', 'B', 'C', 'D'].indexOf(c.choice);
+                const targetOpt = opts[idx];
+                if (!targetOpt) continue;
+                const res = await submitPollVote({
+                  sessionId: session.id,
+                  pollPin: session.pollPin,
+                  questionIndex: session.currentQIndex,
+                  voterName: c.studentName,
+                  deviceToken: `qr_card_${c.cardNumber}`,
+                  payload: { optionIds: [targetOpt.id] },
+                });
+                if (res.ok) submitted += 1;
+              }
+              await refresh();
+              return {
+                ok: submitted > 0,
+                submittedCount: submitted,
+                message:
+                  submitted > 0
+                    ? `Đã ghi nhận ${submitted} phiếu thẻ QR lên màn chiếu!`
+                    : 'Chưa ghi nhận được phiếu hợp lệ (kiểm tra lại số phương án câu hỏi hoặc trạng thái khóa vote).',
+              };
+            }}
+          />
+        </Suspense>
       )}
 
       <Suspense fallback={null}>

@@ -1367,5 +1367,91 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
         exit;
     }
 
+    if ($action === 'import_omr_attempt' && $method === 'POST') {
+        requireAdmin($pdo);
+        $examId = trim((string) ($body['examId'] ?? ''));
+        $studentCode = trim((string) ($body['studentCode'] ?? ''));
+        $studentName = trim((string) ($body['studentName'] ?? ''));
+        $className = trim((string) ($body['className'] ?? ''));
+        $examCode = trim((string) ($body['examCode'] ?? '101'));
+        $items = is_array($body['items'] ?? null) ? $body['items'] : [];
+        if ($examId === '' || $studentCode === '' || count($items) === 0) {
+            jsonError('Thiếu examId, studentCode hoặc danh sách câu trả lời OMR.', 400);
+        }
+
+        $examStmt = $pdo->prepare('SELECT id, title FROM exams WHERE id = :id LIMIT 1');
+        $examStmt->execute([':id' => $examId]);
+        if (!$examStmt->fetch()) {
+            jsonError('Không tìm thấy đề thi.', 404);
+        }
+
+        $correctCount = 0;
+        $totalCount = count($items);
+        $assignedIds = [];
+        foreach ($items as $it) {
+            if (!empty($it['isCorrect'])) {
+                $correctCount++;
+            }
+            $assignedIds[] = (string) ($it['questionId'] ?? ('omr_q_' . (string) ($it['questionNumber'] ?? '0')));
+        }
+        $scale10 = $totalCount > 0 ? round(($correctCount / $totalCount) * 10, 2) : 0.0;
+        $attemptId = generateId('att_omr');
+        $now = nowIso();
+
+        $pdo->prepare(
+            'INSERT INTO exam_attempts (id, exam_id, student_code, student_name, student_email, class_name, device_token, device_label, assigned_questions_json, status, integrity_score, auto_score, essay_score, total_score, max_total_score, scale10_score, email_sent_status, started_at, submitted_at)
+             VALUES (:id, :eid, :sc, :sn, :se, :cn, :dt, :dl, :aq, :st, 100, :au, 0, :ts, :mts, :s10, :es, :sa, :sb)'
+        )->execute([
+            ':id' => $attemptId,
+            ':eid' => $examId,
+            ':sc' => $studentCode,
+            ':sn' => $studentName !== '' ? $studentName : ('Thí sinh OMR ' . $studentCode),
+            ':se' => '',
+            ':cn' => $className,
+            ':dt' => 'omr_' . $examCode . '_' . $studentCode,
+            ':dl' => 'Phiếu giấy OMR (Mã đề ' . $examCode . ')',
+            ':aq' => json_encode($assignedIds, JSON_UNESCAPED_UNICODE),
+            ':st' => 'SUBMITTED',
+            ':au' => (float) $correctCount,
+            ':ts' => (float) $correctCount,
+            ':mts' => (float) $totalCount,
+            ':s10' => $scale10,
+            ':es' => 'OMR_IMPORTED',
+            ':sa' => $now,
+            ':sb' => $now,
+        ]);
+
+        $ansStmt = $pdo->prepare(
+            'INSERT INTO attempt_answers (id, attempt_id, question_id, chapter_category, answer_payload, is_correct, max_points, earned_points, grading_feedback, grading_status)
+             VALUES (:id, :aid, :qid, :cc, :ap, :ic, 1.0, :ep, :gf, :gs)'
+        );
+        foreach ($items as $idx => $it) {
+            $qid = (string) ($it['questionId'] ?? ('omr_q_' . ($idx + 1)));
+            $isCorr = !empty($it['isCorrect']) ? 1 : 0;
+            $sel = (string) ($it['selectedLetter'] ?? '');
+            $corr = (string) ($it['correctLetter'] ?? '');
+            $ansStmt->execute([
+                ':id' => generateId('ans_omr'),
+                ':aid' => $attemptId,
+                ':qid' => $qid,
+                ':cc' => (string) ($it['chapterCategory'] ?? ''),
+                ':ap' => json_encode(['omrLetter' => $sel, 'examCode' => $examCode], JSON_UNESCAPED_UNICODE),
+                ':ic' => $isCorr,
+                ':ep' => $isCorr ? 1.0 : 0.0,
+                ':gf' => $isCorr ? 'OMR: Đúng (' . $sel . ')' : 'OMR: Chọn ' . ($sel !== '' ? $sel : 'Trống') . ' / Đáp án ' . $corr,
+                ':gs' => 'AUTO',
+            ]);
+        }
+
+        jsonOk([
+            'attemptId' => $attemptId,
+            'studentCode' => $studentCode,
+            'examCode' => $examCode,
+            'correctCount' => $correctCount,
+            'totalQuestions' => $totalCount,
+            'scale10Score' => $scale10,
+        ]);
+    }
+
     jsonError('Action attempts không hợp lệ.', 400);
 }

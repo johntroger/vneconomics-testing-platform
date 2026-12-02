@@ -5,6 +5,11 @@ const TeacherStageToolbar = lazy(() =>
     default: m.TeacherStageToolbar,
   })),
 );
+const QrVotingScannerModal = lazy(() =>
+  import('../components/camera/QrVotingScannerModal').then((m) => ({
+    default: m.QrVotingScannerModal,
+  })),
+);
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -12,6 +17,7 @@ import {
   ArrowRight,
   Award,
   BarChart3,
+  Camera,
   CheckCircle2,
   Clock,
   Copy,
@@ -41,9 +47,11 @@ import {
   adjustGameTimer,
   advanceGameState,
   fetchGameHostView,
+  joinLiveGame,
   kickGamePlayer,
   pollGameStatus,
   replayLiveGame,
+  submitGameAnswer,
   subscribeLocalGameUpdates,
   toggleGameLock,
   updateGameMusicTheme,
@@ -125,6 +133,8 @@ export const GameHostPage: React.FC = () => {
   const [awardBasePoints, setAwardBasePoints] = useState<number>(1);
   const [awardReason, setAwardReason] = useState('');
   const [awardSubmitting, setAwardSubmitting] = useState(false);
+  const [showQrCardScanner, setShowQrCardScanner] = useState(false);
+  const qrCardPlayersRef = useRef<Record<number, string>>({});
   const [awardResultMsg, setAwardResultMsg] = useState('');
 
   const loadHostView = useCallback(async () => {
@@ -648,6 +658,18 @@ export const GameHostPage: React.FC = () => {
               <option value="VIET_FOLK" className="bg-slate-900">Nhạc Dân gian Việt</option>
             </select>
           </div>
+
+          {session.state !== 'ENDED' && (
+            <button
+              type="button"
+              onClick={() => setShowQrCardScanner(true)}
+              className="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold flex items-center gap-1.5 shadow"
+              title="Quét thẻ giấy QR 4 hướng cho lớp không điện thoại"
+            >
+              <Camera className="w-3.5 h-3.5" />
+              <span className="hidden md:inline">Quét Thẻ QR</span>
+            </button>
+          )}
 
           <button
             type="button"
@@ -1689,6 +1711,65 @@ export const GameHostPage: React.FC = () => {
             </div>
           </div>
         </div>
+      )}
+
+      {showQrCardScanner && (
+        <Suspense fallback={null}>
+          <QrVotingScannerModal
+            open={showQrCardScanner}
+            onClose={() => setShowQrCardScanner(false)}
+            mode="GAME"
+            questionTitle={
+              view.currentQuestion?.content?.replace(/<[^>]+>/g, ' ') ||
+              `Câu ${session.currentQIndex + 1} — ${session.title}`
+            }
+            optionLabels={(['A', 'B', 'C', 'D'] as const).map((ltr, idx) => ({
+              key: ltr,
+              id: view.currentQuestion?.options?.[idx]?.id ?? ltr,
+              text:
+                view.currentQuestion?.options?.[idx]?.text?.replace(/<[^>]+>/g, ' ') ??
+                `Phương án ${ltr}`,
+            }))}
+            onSubmitBatch={async (cards) => {
+              const opts = view.currentQuestion?.options ?? [];
+              let submitted = 0;
+              for (const c of cards) {
+                const idx = ['A', 'B', 'C', 'D'].indexOf(c.choice);
+                const targetOpt = opts[idx];
+                if (!targetOpt) continue;
+                let playerId = qrCardPlayersRef.current[c.cardNumber];
+                if (!playerId) {
+                  const joined = await joinLiveGame({
+                    gamePin: session.gamePin,
+                    nickname: c.studentName,
+                    studentCode: `QR${String(c.cardNumber).padStart(2, '0')}`,
+                  });
+                  if (joined.ok && joined.playerId) {
+                    playerId = joined.playerId;
+                    qrCardPlayersRef.current[c.cardNumber] = playerId;
+                  }
+                }
+                if (!playerId) continue;
+                const ans = await submitGameAnswer({
+                  sessionId: session.id,
+                  playerId,
+                  questionIndex: session.currentQIndex,
+                  answerPayload: targetOpt.id,
+                });
+                if (ans.ok) submitted += 1;
+              }
+              await loadHostView();
+              return {
+                ok: submitted > 0,
+                submittedCount: submitted,
+                message:
+                  submitted > 0
+                    ? `Đã ghi nhận ${submitted} đáp án thẻ QR vào Live Game!`
+                    : 'Chưa ghi nhận được đáp án (đảm bảo game đang ở trạng thái Câu hỏi đang mở).',
+              };
+            }}
+          />
+        </Suspense>
       )}
 
       <Suspense fallback={null}>

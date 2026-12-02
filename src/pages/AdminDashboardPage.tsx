@@ -85,6 +85,11 @@ const PaperExamExportModal = lazy(() =>
     default: m.PaperExamExportModal,
   })),
 );
+const OmrSheetScannerModal = lazy(() =>
+  import('../components/camera/OmrSheetScannerModal').then((m) => ({
+    default: m.OmrSheetScannerModal,
+  })),
+);
 const UnifiedGradebookPanel = lazy(() =>
   import('../components/admin/UnifiedGradebookPanel').then((m) => ({
     default: m.UnifiedGradebookPanel,
@@ -273,6 +278,7 @@ export const AdminDashboardPage: React.FC = () => {
   );
   const [previewOpen, setPreviewOpen] = useState(false);
   const [paperExportOpen, setPaperExportOpen] = useState(false);
+  const [omrScannerOpen, setOmrScannerOpen] = useState(false);
   const [aiAuthoringOpen, setAiAuthoringOpen] = useState(false);
   const [gameModalConfig, setGameModalConfig] = useState<{
     title: string;
@@ -1542,6 +1548,14 @@ export const AdminDashboardPage: React.FC = () => {
                       '• Trộn tự động 2–8 mã đề thi giấy (101, 102, 103, 104...) từ ngân hàng câu hỏi & ma trận chương.\n• Kèm trang Bảng Đáp Án Tổng Hợp và Phiếu tô trắc nghiệm OMR chuẩn A4/A5 có 4 ô định vị góc + QR.'
                     }
                   />
+                </button>
+                <button
+                  type="button"
+                  disabled={!selectedExam}
+                  onClick={() => setOmrScannerOpen(true)}
+                  className="h-9 px-3 rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-700 text-xs font-bold flex items-center gap-1.5 hover:border-indigo-300 disabled:opacity-40"
+                >
+                  <QrCode className="w-3.5 h-3.5" /> Chấm Phiếu OMR (Camera)
                 </button>
                 <button
                   type="button"
@@ -3863,6 +3877,21 @@ export const AdminDashboardPage: React.FC = () => {
             allQuestions={questions}
             onClose={() => setPaperExportOpen(false)}
             onSuccessToast={(msg) => showToast(msg)}
+          />
+        </Suspense>
+      )}
+
+      {/* Camera OMR Sheet Scanner Modal (Batch 6) */}
+      {omrScannerOpen && selectedExam && (
+        <Suspense fallback={null}>
+          <OmrSheetScannerModal
+            open={omrScannerOpen}
+            exam={selectedExam}
+            questions={questions}
+            onClose={() => setOmrScannerOpen(false)}
+            onSavedSuccess={(msg) => {
+              showToast(msg);
+            }}
           />
         </Suspense>
       )}

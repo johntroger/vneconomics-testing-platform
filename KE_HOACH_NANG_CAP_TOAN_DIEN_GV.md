@@ -15,7 +15,7 @@
 | **Đợt 3** | **Sổ Điểm Tổng Hợp Quá Trình & Cổng Tra Cứu SV** | **#1** Sổ điểm quá trình tự động (Chuyên cần + Điểm cộng Game + Bài thi) + Cảnh báo cấm thi; **#10** Hộ chiếu học tập `/tra-cuu` cho SV/Phụ huynh | ~5–6 files | `[x] Hoàn thành` |
 | **Đợt 4** | **Bài Tập Tự Luyện (Homework) & Thanh Công Cụ Bục Giảng** | **#6** Chế độ Homework theo Deadline, làm nhiều lần, xem lời giải & Ôn câu hay sai; **#9** Thanh Widget màn chiếu (Timer, Đo độ ồn Micro, Bảng nháp) | ~5–6 files | `[x] Hoàn thành` |
 | **Đợt 5** | **Chấm Thuyết Trình Nhóm, Peer Review & Trợ Lý AI** | **#7** Chấm thuyết trình Live bằng QR + Đánh giá % đóng góp nhóm; **#8** AI Co-pilot (BYOK Gemini) sinh câu hỏi từ tài liệu & tự tạo Rubric tự luận | ~6 files | `[x] Hoàn thành` |
-| **Đợt 6** | **Lớp Học Không Điện Thoại — Camera QR Cards & Web OMR** | **#4a** Thẻ giấy QR xoay 4 hướng kiểu Plickers quét cả lớp 3 giây; **#4b** Chấm phiếu tô trắc nghiệm giấy bằng Camera điện thoại (`@mediapipe/tasks-vision`) | ~5–6 files | `[ ] Chờ cấp phép` |
+| **Đợt 6** | **Lớp Học Không Điện Thoại — Camera QR Cards & Web OMR** | **#4a** Thẻ giấy QR xoay 4 hướng kiểu Plickers quét cả lớp 3 giây; **#4b** Chấm phiếu tô trắc nghiệm giấy bằng Camera điện thoại (`jsqr` + 4-point Homography AR) | ~6 files | `[x] Hoàn thành` |
 
 ---
 

@@ -587,8 +587,9 @@ export async function submitPollVote(params: {
   questionIndex: number;
   payload: PollVotePayload;
   voterName?: string;
+  deviceToken?: string;
 }): Promise<{ ok: boolean; snapshot?: PollLiveSnapshot; error?: string }> {
-  const deviceToken = getOrCreateDeviceToken();
+  const deviceToken = params.deviceToken?.trim() || getOrCreateDeviceToken();
   if (await isPhpPollAvailable()) {
     const res = await apiRequestDetailed<{
       ok: boolean;
