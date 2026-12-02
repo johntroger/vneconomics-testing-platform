@@ -79,7 +79,7 @@ function prFormatSession(array $row, array $votes = [], array $contributions = [
 }
 
 try {
-    $pdo = getDbConnection();
+    $pdo = getDb();
     $action = $_GET['action'] ?? '';
     $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
