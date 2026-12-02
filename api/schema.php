@@ -15,7 +15,7 @@ function ensureExamSchema(PDO $pdo, string $driver): void
 
     // Fast single-query schema version check (eliminates 16+ metadata queries per request)
     try {
-        if ($pdo->query("SELECT 1 FROM schema_migrations WHERE version = 'v2026_12_02_02_bank_clo_bloom_media' LIMIT 1")->fetchColumn()) {
+        if ($pdo->query("SELECT 1 FROM schema_migrations WHERE version = 'v2026_12_02_03_gradebook_passport' LIMIT 1")->fetchColumn()) {
             $checked = true;
             return;
         }
@@ -547,6 +547,15 @@ function ensureExamSchema(PDO $pdo, string $driver): void
                     INDEX idx_cpl_owner_cls (owner_id, class_id),
                     INDEX idx_cpl_cls_date (class_id, occurred_date),
                     INDEX idx_cpl_cls_stu (class_id, student_code)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+                "CREATE TABLE IF NOT EXISTS gradebook_configs (
+                    id VARCHAR(64) PRIMARY KEY,
+                    owner_id VARCHAR(64) NOT NULL DEFAULT 'SYSTEM_DEMO',
+                    class_id VARCHAR(64) NOT NULL,
+                    config_json LONGTEXT NOT NULL,
+                    updated_at VARCHAR(40) NOT NULL,
+                    UNIQUE KEY uq_gb_owner_cls (owner_id, class_id),
+                    INDEX idx_gb_class (class_id)
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
             ]
             : [
@@ -634,7 +643,16 @@ function ensureExamSchema(PDO $pdo, string $driver): void
                 )",
                 "CREATE INDEX IF NOT EXISTS idx_cpl_owner_cls ON class_point_ledger(owner_id, class_id)",
                 "CREATE INDEX IF NOT EXISTS idx_cpl_cls_date ON class_point_ledger(class_id, occurred_date)",
-                "CREATE INDEX IF NOT EXISTS idx_cpl_cls_stu ON class_point_ledger(class_id, student_code)"
+                "CREATE INDEX IF NOT EXISTS idx_cpl_cls_stu ON class_point_ledger(class_id, student_code)",
+                "CREATE TABLE IF NOT EXISTS gradebook_configs (
+                    id TEXT PRIMARY KEY,
+                    owner_id TEXT NOT NULL DEFAULT 'SYSTEM_DEMO',
+                    class_id TEXT NOT NULL,
+                    config_json TEXT NOT NULL,
+                    updated_at TEXT NOT NULL,
+                    UNIQUE(owner_id, class_id)
+                )",
+                "CREATE INDEX IF NOT EXISTS idx_gb_class ON gradebook_configs(class_id)"
             ];
         foreach ($attendanceTables as $sql) {
             $pdo->exec($sql);
@@ -848,7 +866,7 @@ function ensureExamSchema(PDO $pdo, string $driver): void
             ? 'INSERT IGNORE INTO schema_migrations (version, applied_at) VALUES (:v, :at)'
             : 'INSERT OR IGNORE INTO schema_migrations (version, applied_at) VALUES (:v, :at)';
         $pdo->prepare($markSql)->execute([
-            ':v' => 'v2026_12_02_02_bank_clo_bloom_media',
+            ':v' => 'v2026_12_02_03_gradebook_passport',
             ':at' => nowIso(),
         ]);
     } catch (Throwable) {

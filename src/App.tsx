@@ -50,6 +50,9 @@ const PollHostPage = lazy(() =>
 const PollVotePage = lazy(() =>
   import('./pages/PollVotePage').then((m) => ({ default: m.PollVotePage })),
 );
+const StudentPassportPage = lazy(() =>
+  import('./pages/StudentPassportPage').then((m) => ({ default: m.StudentPassportPage })),
+);
 
 const RouteLoadingFallback: React.FC = () => (
   <div className="min-h-screen bg-surface-100 flex items-center justify-center p-6">
@@ -96,6 +99,8 @@ export const App: React.FC = () => {
               <Route path="/vote" element={<PollVotePage />} />
               <Route path="/vote/:pin" element={<PollVotePage />} />
               <Route path="/admin" element={<AdminDashboardPage />} />
+              <Route path="/tra-cuu" element={<StudentPassportPage />} />
+              <Route path="/passport" element={<Navigate to="/tra-cuu" replace />} />
               <Route path="/huong-dan" element={<InstructorGuidePage />} />
               <Route path="/guide" element={<Navigate to="/huong-dan" replace />} />
               <Route path="*" element={<Navigate to="/" replace />} />

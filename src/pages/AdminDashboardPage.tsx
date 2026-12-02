@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import {
   Activity,
   AlertTriangle,
+  Award,
   BarChart3,
   BookOpen,
   CheckCircle2,
@@ -82,6 +83,11 @@ const PaperExamExportModal = lazy(() =>
     default: m.PaperExamExportModal,
   })),
 );
+const UnifiedGradebookPanel = lazy(() =>
+  import('../components/admin/UnifiedGradebookPanel').then((m) => ({
+    default: m.UnifiedGradebookPanel,
+  })),
+);
 import { CaptchaField } from '../components/common/CaptchaField';
 import { InfoHint } from '../components/common/InfoHint';
 import { PaginationBar, paginateSlice } from '../components/common/PaginationBar';
@@ -116,7 +122,8 @@ type AdminTab =
   | 'ANALYTICS_ESSAY'
   | 'EMAILS'
   | 'LIVE_GAME'
-  | 'ATTENDANCE';
+  | 'ATTENDANCE'
+  | 'GRADEBOOK';
 
 const BANK_TEMPLATE_TYPE_OPTIONS: { type: QuestionType; label: string }[] = [
   { type: 'SINGLE_CHOICE', label: 'Trắc nghiệm 4 phương án (1 đáp án)' },
@@ -1044,7 +1051,7 @@ export const AdminDashboardPage: React.FC = () => {
         </div>
 
         {/* Navigation Tabs (synced from ADMIN_TAB_REGISTRY — 1 single row on desktop) */}
-        <div className="w-full px-3 sm:px-6 lg:px-8 flex lg:grid lg:grid-cols-8 gap-1 overflow-x-auto lg:overflow-visible no-scrollbar border-t border-slate-100">
+        <div className="w-full px-3 sm:px-6 lg:px-8 flex lg:grid lg:grid-cols-9 gap-1 overflow-x-auto lg:overflow-visible no-scrollbar border-t border-slate-100">
           {ADMIN_TAB_REGISTRY.map((spec) => {
             const iconMap: Record<AdminTabId, typeof BookOpen> = {
               COURSES: BookOpen,
@@ -1055,6 +1062,7 @@ export const AdminDashboardPage: React.FC = () => {
               EMAILS: Mail,
               LIVE_GAME: Gamepad2,
               ATTENDANCE: QrCode,
+              GRADEBOOK: Award,
             };
             const countMap: Partial<Record<AdminTabId, number>> = {
               COURSES: courses.length,
@@ -3567,6 +3575,13 @@ export const AdminDashboardPage: React.FC = () => {
               defaultInstructorName={instructorUser?.name ?? ''}
               onToast={showToast}
             />
+          </Suspense>
+        )}
+
+        {/* TAB 9: UNIFIED GRADEBOOK */}
+        {activeTab === 'GRADEBOOK' && (
+          <Suspense fallback={<div className="p-6 text-center text-xs text-ink-500">Đang tải Sổ điểm tổng hợp...</div>}>
+            <UnifiedGradebookPanel onToast={showToast} />
           </Suspense>
         )}
       </main>

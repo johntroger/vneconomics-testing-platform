@@ -6,7 +6,8 @@ export type AdminTabId =
   | 'ANALYTICS_ESSAY'
   | 'EMAILS'
   | 'LIVE_GAME'
-  | 'ATTENDANCE';
+  | 'ATTENDANCE'
+  | 'GRADEBOOK';
 
 export interface AdminTabGuideSpec {
   id: AdminTabId;
@@ -220,6 +221,27 @@ export const ADMIN_TAB_REGISTRY: AdminTabGuideSpec[] = [
     exampleLines: [
       '• Upload file Excel danh sách lớp từ cổng đào tạo → hệ thống tự điền tên môn, học kỳ và 72 sinh viên.',
       '• Mở buổi điểm danh, đọc Passcode trên lớp → cuối giờ xuất lại đúng mẫu Excel điểm danh của trường hoặc bảng tổng hợp chuyên cần cả kỳ.',
+    ],
+  },
+  {
+    id: 'GRADEBOOK',
+    stepNumber: 9,
+    guideAnchor: 'buoc-9',
+    baseLabel: '9. Sổ điểm',
+    title: 'Sổ điểm tổng hợp quá trình & Cổng tra cứu /tra-cuu',
+    frequency: 'Cuối học kỳ hoặc sau mỗi cột điểm',
+    summary:
+      'Tự động gom Điểm danh QR, Sổ điểm cộng/trừ Minigame và điểm các bài thi thành bảng điểm quá trình theo trọng số tùy chỉnh, cảnh báo cấm thi khi vắng quá ngưỡng và xuất Excel chuẩn.',
+    actions: [
+      'Chọn Lớp học phần cần tổng hợp ở góc trên bên phải.',
+      'Mở mục "Công thức & Trọng số" để gắn bài thi Giữa kỳ / Cuối kỳ, chỉnh trọng số chuyên cần, tỷ lệ quy đổi điểm Minigame và ngưỡng cấm thi (>20%).',
+      'Bấm "Lưu công thức lớp này", lọc danh sách Đủ điều kiện / Cấm thi, hoặc bấm "Xuất Excel (.xlsx)".',
+      'Chia sẻ link "/tra-cuu?class=..." để sinh viên hoặc phụ huynh tự tra cứu điểm và mức độ làm chủ CLO/Chương.',
+    ],
+    exampleTitle: 'Ví dụ minh họa — Sổ điểm lớp ECO101',
+    exampleLines: [
+      '• Trọng số: Chuyên cần 10% + Giữa kỳ 30% + Cuối kỳ 60%, cộng tối đa +2đ từ Minigame.',
+      '• Sinh viên vắng quá 20% số buổi tự động hiện nhãn đỏ CẤM THI.',
     ],
   },
 ];

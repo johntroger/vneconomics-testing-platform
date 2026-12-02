@@ -10,6 +10,7 @@ import {
   ExternalLink,
   Gamepad2,
   Globe,
+  GraduationCap,
   Leaf,
   Lock,
   Mail,
@@ -444,6 +445,14 @@ export const HomePortalPage: React.FC = () => {
               <QrCode className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
               <span className="hidden sm:inline">Điểm danh QR</span>
               <span className="sm:hidden truncate">Điểm danh</span>
+            </Link>
+            <Link
+              to="/tra-cuu"
+              className="text-[11px] sm:text-xs font-bold px-2 sm:px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 flex items-center justify-center gap-1 sm:gap-1.5 transition whitespace-nowrap"
+            >
+              <GraduationCap className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+              <span className="hidden sm:inline">Tra cứu điểm</span>
+              <span className="sm:hidden truncate">Tra cứu</span>
             </Link>
             <Link
               to="/play"
