@@ -31,9 +31,12 @@ try {
         exit(1);
     }
 
-    // Verify Batch 3 & 4 schema additions (gradebook_configs + exams homework columns)
+    // Verify Batch 3, 4 & 5 schema additions (gradebook_configs, exams homework, peer_review)
     $pdo->query('SELECT COUNT(*) FROM gradebook_configs')->fetchColumn();
     $pdo->query('SELECT exam_mode, max_attempts, score_policy, pass_score, disable_anti_cheat FROM exams LIMIT 1')->fetchAll();
+    $pdo->query('SELECT COUNT(*) FROM peer_sessions')->fetchColumn();
+    $pdo->query('SELECT COUNT(*) FROM peer_votes')->fetchColumn();
+    $pdo->query('SELECT COUNT(*) FROM peer_contributions')->fetchColumn();
 
     $courseCount = (int) $pdo->query('SELECT COUNT(*) FROM courses')->fetchColumn();
     if ($courseCount < 1) {

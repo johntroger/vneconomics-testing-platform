@@ -18,6 +18,7 @@ import {
   LogOut,
   Mail,
   Plus,
+  Presentation,
   Printer,
   QrCode,
   RefreshCw,
@@ -25,6 +26,7 @@ import {
   Search,
   SlidersHorizontal,
   Smartphone,
+  Sparkles,
   Trash2,
   Upload,
   X,
@@ -88,6 +90,16 @@ const UnifiedGradebookPanel = lazy(() =>
     default: m.UnifiedGradebookPanel,
   })),
 );
+const PeerReviewTabPanel = lazy(() =>
+  import('../components/admin/PeerReviewTabPanel').then((m) => ({
+    default: m.PeerReviewTabPanel,
+  })),
+);
+const AiAuthoringModal = lazy(() =>
+  import('../components/admin/AiAuthoringModal').then((m) => ({
+    default: m.AiAuthoringModal,
+  })),
+);
 const TeacherStageToolbar = lazy(() =>
   import('../components/common/TeacherStageToolbar').then((m) => ({
     default: m.TeacherStageToolbar,
@@ -128,7 +140,8 @@ type AdminTab =
   | 'EMAILS'
   | 'LIVE_GAME'
   | 'ATTENDANCE'
-  | 'GRADEBOOK';
+  | 'GRADEBOOK'
+  | 'PEER_REVIEW';
 
 const BANK_TEMPLATE_TYPE_OPTIONS: { type: QuestionType; label: string }[] = [
   { type: 'SINGLE_CHOICE', label: 'Trắc nghiệm 4 phương án (1 đáp án)' },
@@ -260,6 +273,7 @@ export const AdminDashboardPage: React.FC = () => {
   );
   const [previewOpen, setPreviewOpen] = useState(false);
   const [paperExportOpen, setPaperExportOpen] = useState(false);
+  const [aiAuthoringOpen, setAiAuthoringOpen] = useState(false);
   const [gameModalConfig, setGameModalConfig] = useState<{
     title: string;
     courseId?: string;
@@ -1056,7 +1070,7 @@ export const AdminDashboardPage: React.FC = () => {
         </div>
 
         {/* Navigation Tabs (synced from ADMIN_TAB_REGISTRY — 1 single row on desktop) */}
-        <div className="w-full px-3 sm:px-6 lg:px-8 flex lg:grid lg:grid-cols-9 gap-1 overflow-x-auto lg:overflow-visible no-scrollbar border-t border-slate-100">
+        <div className="w-full px-3 sm:px-6 lg:px-8 flex lg:grid lg:grid-cols-10 gap-1 overflow-x-auto lg:overflow-visible no-scrollbar border-t border-slate-100">
           {ADMIN_TAB_REGISTRY.map((spec) => {
             const iconMap: Record<AdminTabId, typeof BookOpen> = {
               COURSES: BookOpen,
@@ -1068,6 +1082,7 @@ export const AdminDashboardPage: React.FC = () => {
               LIVE_GAME: Gamepad2,
               ATTENDANCE: QrCode,
               GRADEBOOK: Award,
+              PEER_REVIEW: Presentation,
             };
             const countMap: Partial<Record<AdminTabId, number>> = {
               COURSES: courses.length,
@@ -2752,6 +2767,16 @@ export const AdminDashboardPage: React.FC = () => {
                     </div>
                     <button
                       type="button"
+                      onClick={() => {
+                        if (!requireOfficialOrPrompt()) return;
+                        setAiAuthoringOpen(true);
+                      }}
+                      className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold flex items-center gap-1 shadow-xs"
+                    >
+                      <Sparkles className="w-3.5 h-3.5" /> Trợ lý AI
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => setExcelModalOpen(true)}
                       className="px-3 py-1.5 rounded-xl bg-support-600 hover:bg-support-700 text-white font-bold flex items-center gap-1 shadow-xs"
                     >
@@ -3728,7 +3753,29 @@ export const AdminDashboardPage: React.FC = () => {
             <UnifiedGradebookPanel onToast={showToast} />
           </Suspense>
         )}
+
+        {/* TAB 10: PEER REVIEW & PRESENTATION */}
+        {activeTab === 'PEER_REVIEW' && (
+          <Suspense fallback={<div className="p-6 text-center text-xs text-ink-500">Đang tải Chấm thuyết trình nhóm...</div>}>
+            <PeerReviewTabPanel />
+          </Suspense>
+        )}
       </main>
+
+      {selectedCourse && aiAuthoringOpen && (
+        <Suspense fallback={null}>
+          <AiAuthoringModal
+            isOpen={aiAuthoringOpen}
+            courseId={selectedCourse.id}
+            existingChapters={chapterGroups.map(([name]) => name)}
+            onClose={() => setAiAuthoringOpen(false)}
+            onImportQuestions={async (qs) => {
+              importQuestionsBulk(qs, { mode: 'APPEND', courseId: selectedCourse.id });
+              showToast(`Đã nạp ${qs.length} câu hỏi AI vào Ngân hàng!`);
+            }}
+          />
+        </Suspense>
+      )}
 
       {selectedCourse && questionModalOpen && (
         <Suspense fallback={null}>

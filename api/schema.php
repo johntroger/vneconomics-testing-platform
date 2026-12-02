@@ -15,7 +15,7 @@ function ensureExamSchema(PDO $pdo, string $driver): void
 
     // Fast single-query schema version check (eliminates 16+ metadata queries per request)
     try {
-        if ($pdo->query("SELECT 1 FROM schema_migrations WHERE version = 'v2026_12_02_04_homework_mode' LIMIT 1")->fetchColumn()) {
+        if ($pdo->query("SELECT 1 FROM schema_migrations WHERE version = 'v2026_12_02_05_peer_review' LIMIT 1")->fetchColumn()) {
             $checked = true;
             return;
         }
@@ -556,6 +556,45 @@ function ensureExamSchema(PDO $pdo, string $driver): void
                     updated_at VARCHAR(40) NOT NULL,
                     UNIQUE KEY uq_gb_owner_cls (owner_id, class_id),
                     INDEX idx_gb_class (class_id)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+                "CREATE TABLE IF NOT EXISTS peer_sessions (
+                    id VARCHAR(64) PRIMARY KEY,
+                    owner_id VARCHAR(64) NOT NULL DEFAULT 'SYSTEM_DEMO',
+                    class_id VARCHAR(64) NULL,
+                    title VARCHAR(255) NOT NULL,
+                    room_pin VARCHAR(16) NOT NULL,
+                    rubric_json LONGTEXT NOT NULL,
+                    groups_json LONGTEXT NOT NULL,
+                    teacher_weight INT NOT NULL DEFAULT 70,
+                    outlier_trim TINYINT(1) NOT NULL DEFAULT 1,
+                    active_group_id VARCHAR(64) NULL,
+                    status VARCHAR(24) NOT NULL DEFAULT 'OPEN',
+                    created_at VARCHAR(40) NOT NULL,
+                    updated_at VARCHAR(40) NOT NULL,
+                    INDEX idx_peer_pin (room_pin),
+                    INDEX idx_peer_owner (owner_id)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+                "CREATE TABLE IF NOT EXISTS peer_votes (
+                    id VARCHAR(64) PRIMARY KEY,
+                    session_id VARCHAR(64) NOT NULL,
+                    group_id VARCHAR(64) NOT NULL,
+                    voter_code VARCHAR(64) NOT NULL,
+                    voter_name VARCHAR(160) NOT NULL DEFAULT '',
+                    device_token VARCHAR(128) NOT NULL,
+                    scores_json LONGTEXT NOT NULL,
+                    question_text TEXT NULL,
+                    created_at VARCHAR(40) NOT NULL,
+                    INDEX idx_pv2_sess_grp (session_id, group_id)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+                "CREATE TABLE IF NOT EXISTS peer_contributions (
+                    id VARCHAR(64) PRIMARY KEY,
+                    session_id VARCHAR(64) NOT NULL,
+                    group_id VARCHAR(64) NOT NULL,
+                    rater_code VARCHAR(64) NOT NULL,
+                    allocations_json LONGTEXT NOT NULL,
+                    note TEXT NULL,
+                    created_at VARCHAR(40) NOT NULL,
+                    INDEX idx_pc_sess_grp (session_id, group_id)
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
             ]
             : [
@@ -652,7 +691,46 @@ function ensureExamSchema(PDO $pdo, string $driver): void
                     updated_at TEXT NOT NULL,
                     UNIQUE(owner_id, class_id)
                 )",
-                "CREATE INDEX IF NOT EXISTS idx_gb_class ON gradebook_configs(class_id)"
+                "CREATE INDEX IF NOT EXISTS idx_gb_class ON gradebook_configs(class_id)",
+                "CREATE TABLE IF NOT EXISTS peer_sessions (
+                    id TEXT PRIMARY KEY,
+                    owner_id TEXT NOT NULL DEFAULT 'SYSTEM_DEMO',
+                    class_id TEXT NULL,
+                    title TEXT NOT NULL,
+                    room_pin TEXT NOT NULL,
+                    rubric_json TEXT NOT NULL,
+                    groups_json TEXT NOT NULL,
+                    teacher_weight INTEGER NOT NULL DEFAULT 70,
+                    outlier_trim INTEGER NOT NULL DEFAULT 1,
+                    active_group_id TEXT NULL,
+                    status TEXT NOT NULL DEFAULT 'OPEN',
+                    created_at TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                )",
+                "CREATE INDEX IF NOT EXISTS idx_peer_pin ON peer_sessions(room_pin)",
+                "CREATE INDEX IF NOT EXISTS idx_peer_owner ON peer_sessions(owner_id)",
+                "CREATE TABLE IF NOT EXISTS peer_votes (
+                    id TEXT PRIMARY KEY,
+                    session_id TEXT NOT NULL,
+                    group_id TEXT NOT NULL,
+                    voter_code TEXT NOT NULL,
+                    voter_name TEXT NOT NULL DEFAULT '',
+                    device_token TEXT NOT NULL,
+                    scores_json TEXT NOT NULL,
+                    question_text TEXT NULL,
+                    created_at TEXT NOT NULL
+                )",
+                "CREATE INDEX IF NOT EXISTS idx_pv2_sess_grp ON peer_votes(session_id, group_id)",
+                "CREATE TABLE IF NOT EXISTS peer_contributions (
+                    id TEXT PRIMARY KEY,
+                    session_id TEXT NOT NULL,
+                    group_id TEXT NOT NULL,
+                    rater_code TEXT NOT NULL,
+                    allocations_json TEXT NOT NULL,
+                    note TEXT NULL,
+                    created_at TEXT NOT NULL
+                )",
+                "CREATE INDEX IF NOT EXISTS idx_pc_sess_grp ON peer_contributions(session_id, group_id)"
             ];
         foreach ($attendanceTables as $sql) {
             $pdo->exec($sql);
@@ -876,7 +954,7 @@ function ensureExamSchema(PDO $pdo, string $driver): void
             ? 'INSERT IGNORE INTO schema_migrations (version, applied_at) VALUES (:v, :at)'
             : 'INSERT OR IGNORE INTO schema_migrations (version, applied_at) VALUES (:v, :at)';
         $pdo->prepare($markSql)->execute([
-            ':v' => 'v2026_12_02_04_homework_mode',
+            ':v' => 'v2026_12_02_05_peer_review',
             ':at' => nowIso(),
         ]);
     } catch (Throwable) {

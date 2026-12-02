@@ -7,7 +7,8 @@ export type AdminTabId =
   | 'EMAILS'
   | 'LIVE_GAME'
   | 'ATTENDANCE'
-  | 'GRADEBOOK';
+  | 'GRADEBOOK'
+  | 'PEER_REVIEW';
 
 export interface AdminTabGuideSpec {
   id: AdminTabId;
@@ -242,6 +243,26 @@ export const ADMIN_TAB_REGISTRY: AdminTabGuideSpec[] = [
     exampleLines: [
       '• Trọng số: Chuyên cần 10% + Giữa kỳ 30% + Cuối kỳ 60%, cộng tối đa +2đ từ Minigame.',
       '• Sinh viên vắng quá 20% số buổi tự động hiện nhãn đỏ CẤM THI.',
+    ],
+  },
+  {
+    id: 'PEER_REVIEW',
+    stepNumber: 10,
+    guideAnchor: 'buoc-10',
+    baseLabel: '10. Thuyết trình',
+    title: 'Chấm Thuyết trình Nhóm Live & Đánh giá Đồng đẳng (/peer)',
+    frequency: 'Trong buổi báo cáo nhóm trên lớp',
+    summary:
+      'Kết hợp điểm Rubric của Giảng viên với Trung vị điểm của cả lớp (tự động loại bỏ phiếu ngoại lai) và quy đổi ra điểm cá nhân dựa trên % đóng góp ẩn danh nội bộ nhóm.',
+    actions: [
+      'Bấm "Tạo phiên thuyết trình", liên kết Lớp học phần và thêm các Nhóm cùng danh sách thành viên.',
+      'Chiếu mã PIN / QR trang "/peer" để sinh viên cả lớp chấm nhóm đang trình bày và gửi câu hỏi phản biện.',
+      'Nhập điểm Rubric của Giảng viên, xem điểm cá nhân sau quy đổi % đóng góp và bấm "Đẩy điểm cá nhân vào Sổ điểm lớp".',
+    ],
+    exampleTitle: 'Ví dụ minh họa — Báo cáo đồ án Kinh tế Vi mô',
+    exampleLines: [
+      '• Tỷ trọng: 70% Điểm Giảng viên + 30% Trung vị Cả lớp (tự loại 10% cao/thấp bất thường).',
+      '• Thành viên đóng góp 35% trong nhóm 4 người sẽ nhận hệ số thưởng công bằng so với bạn 15%.',
     ],
   },
 ];
