@@ -47,10 +47,19 @@ function prGeneratePin(PDO $pdo): string
     return strtoupper(substr(bin2hex(random_bytes(4)), 0, 6));
 }
 
+function prDecodeJsonSafe(?string $raw, array $fallback = []): array
+{
+    if ($raw === null || $raw === '') {
+        return $fallback;
+    }
+    $decoded = json_decode($raw, true);
+    return is_array($decoded) ? $decoded : $fallback;
+}
+
 function prFormatSession(array $row, array $votes = [], array $contributions = [], bool $isPublic = false): array
 {
-    $rubric = decodeJsonSafe($row['rubric_json'] ?? null, []);
-    $groups = decodeJsonSafe($row['groups_json'] ?? null, []);
+    $rubric = prDecodeJsonSafe($row['rubric_json'] ?? null, []);
+    $groups = prDecodeJsonSafe($row['groups_json'] ?? null, []);
     if ($isPublic && is_array($groups)) {
         $groups = array_map(static function ($g) {
             if (!is_array($g)) return $g;
@@ -263,7 +272,7 @@ try {
                     'groupId' => (string) $v['group_id'],
                     'voterCode' => (string) $v['voter_code'],
                     'voterName' => (string) $v['voter_name'],
-                    'scores' => decodeJsonSafe($v['scores_json'] ?? null, []),
+                    'scores' => prDecodeJsonSafe($v['scores_json'] ?? null, []),
                     'questionText' => (string) ($v['question_text'] ?? ''),
                     'createdAt' => (string) $v['created_at'],
                 ];
@@ -276,7 +285,7 @@ try {
                     'id' => (string) $c['id'],
                     'groupId' => (string) $c['group_id'],
                     'raterCode' => (string) $c['rater_code'],
-                    'allocations' => decodeJsonSafe($c['allocations_json'] ?? null, []),
+                    'allocations' => prDecodeJsonSafe($c['allocations_json'] ?? null, []),
                     'note' => (string) ($c['note'] ?? ''),
                     'createdAt' => (string) $c['created_at'],
                 ];
