@@ -25,6 +25,7 @@ import {
   type PeerGroup,
   type PeerVoteRecord,
 } from '../../utils/peerReviewEngine';
+import { InfoHint } from '../common/InfoHint';
 
 interface PeerSessionItem {
   id: string;
@@ -329,6 +330,12 @@ export const PeerReviewTabPanel: React.FC = () => {
           <h2 className="text-base sm:text-lg font-extrabold text-ink-900 flex items-center gap-2">
             <Presentation className="w-5 h-5 text-indigo-600" />
             Chấm Thuyết Trình Nhóm Live &amp; Đánh Giá Đồng Đẳng (Peer Review)
+            <InfoHint
+              title="Cách chấm Thuyết trình & Đánh giá đồng đẳng"
+              text={
+                '• Điểm nhóm kết hợp giữa Rubric Giảng viên và Trung vị điểm cả lớp chấm qua /peer (tùy chọn tự động loại bỏ 10% phiếu quá cao/quá thấp).\n• Điểm cá nhân tự động quy đổi theo % đóng góp ẩn danh nội bộ nhóm và có thể đẩy thẳng vào Sổ điểm lớp (Tab 9).'
+              }
+            />
           </h2>
           <p className="text-xs text-ink-600 mt-0.5">
             Rubric 4 (15/35/15/25/10%) + Trung vị cả lớp + % đóng góp nội bộ nhóm.{' '}
@@ -427,8 +434,14 @@ export const PeerReviewTabPanel: React.FC = () => {
 
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="block font-semibold text-ink-700 mb-1">
-                        Trọng số GV ({draft.teacherWeight}%)
+                      <label className="flex items-center gap-1 font-semibold text-ink-700 mb-1">
+                        <span>Trọng số GV ({draft.teacherWeight}%)</span>
+                        <InfoHint
+                          title="Tỷ trọng Điểm Giảng viên vs Cả lớp"
+                          text={
+                            '• Ví dụ 70%: Điểm nhóm = 70% điểm Rubric của Giảng viên + 30% trung vị điểm các bạn trong lớp chấm qua /peer.'
+                          }
+                        />
                       </label>
                       <input
                         type="range"
@@ -452,6 +465,12 @@ export const PeerReviewTabPanel: React.FC = () => {
                           }
                         />
                         <span>Loại ngoại lai</span>
+                        <InfoHint
+                          title="Tự động loại bỏ phiếu chấm lệch chuẩn"
+                          text={
+                            '• Khi bật, hệ thống bỏ qua 10% phiếu chấm cao nhất và 10% phiếu thấp nhất từ sinh viên (trimmed mean / trung vị) để tránh chấm cảm tính hoặc phá điểm.'
+                          }
+                        />
                       </label>
                     </div>
                   </div>

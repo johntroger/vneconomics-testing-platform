@@ -72,6 +72,7 @@ import {
   parseKahootSmartText,
 } from '../../utils/kahootQuestionParser';
 import { PaginationBar, paginateSlice } from '../common/PaginationBar';
+import { InfoHint } from '../common/InfoHint';
 
 const DEFAULT_TEAM_PRESET = [
   'Đội Đỏ',
@@ -1019,6 +1020,12 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2 text-[11px] font-black uppercase tracking-widest text-amber-300">
             <Gamepad2 className="w-4 h-4" /> VNE Kahoot Live Studio
+            <InfoHint
+              title="Cách tổ chức Đấu trường Kahoot Live"
+              text={
+                '• Soạn câu hỏi trực tiếp, dán nhanh từ Word/ChatGPT, nhập Excel hoặc bốc từ Ngân hàng môn học.\n• Chọn chế độ Cá nhân hoặc Theo Đội, bấm "Mở Phòng Kahoot" để chiếu mã PIN & QR cho sinh viên vào /play thi đua.'
+              }
+            />
             {activeClassObj && (
               <span className="px-2 py-0.5 rounded-md bg-white/15 text-white normal-case tracking-normal font-bold">
                 🏫 {activeClassObj.name} • {activeQuizId ? 'Đang sửa bài thi' : 'Bài thi mới'}

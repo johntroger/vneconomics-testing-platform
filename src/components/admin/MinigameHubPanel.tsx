@@ -15,6 +15,7 @@ import {
   Upload,
   Users,
 } from 'lucide-react';
+import { InfoHint } from '../common/InfoHint';
 import { MINIGAME_REGISTRY } from '../../minigames/registry';
 import {
   buildMinigameStoreFromFixedClass,
@@ -227,6 +228,12 @@ export const MinigameHubPanel: React.FC<MinigameHubPanelProps> = ({
             <div className="min-w-0">
               <div className="text-xs font-extrabold text-ink-900 flex items-center gap-2 flex-wrap">
                 <span>Tích điểm theo Lớp cố định</span>
+                <InfoHint
+                  title="Tự động lưu điểm cộng/trừ từ Minigame"
+                  text={
+                    '• Khi chọn một Lớp cố định, mọi điểm thưởng/phạt trong lúc gọi tên, chia nhóm hay chơi Game Việt trên máy chiếu đều được ghi nhận thẳng vào Sổ Điểm Lớp.\n• Nếu chọn "Chơi tự do", điểm chỉ hiển thị trong buổi chơi và không lưu vào sổ lớp.'
+                  }
+                />
                 {isOfficial && store.activeFixedClassId ? (
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-600 text-white">
                     🏫 Đang tích điểm: {store.activeFixedClassTitle || store.activePresetName}

@@ -1556,6 +1556,12 @@ export const AdminDashboardPage: React.FC = () => {
                   className="h-9 px-3 rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-700 text-xs font-bold flex items-center gap-1.5 hover:border-indigo-300 disabled:opacity-40"
                 >
                   <QrCode className="w-3.5 h-3.5" /> Chấm Phiếu OMR (Camera)
+                  <InfoHint
+                    title="Chấm phiếu trắc nghiệm giấy bằng Camera"
+                    text={
+                      '• Dùng camera laptop hoặc điện thoại quét trực tiếp phiếu tô OMR do hệ thống xuất ra.\n• Tự động nhận diện 4 ô định vị góc, mã đề, MSSV và chấm điểm tức thì vào bảng điểm ca thi.'
+                    }
+                  />
                 </button>
                 <button
                   type="button"
@@ -1571,6 +1577,12 @@ export const AdminDashboardPage: React.FC = () => {
                   className="h-9 px-3 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm disabled:opacity-40"
                 >
                   <Gamepad2 className="w-3.5 h-3.5" /> Mở Live Game (Kahoot)
+                  <InfoHint
+                    title="Đưa đề thi sang đấu trường Kahoot Live"
+                    text={
+                      '• Bốc nhanh câu hỏi của đề thi hiện tại sang Tab 7 (Live Game) để tổ chức thi đua trực tiếp trên lớp.\n• Sinh viên dùng điện thoại vào /play nhập mã PIN để trả lời nhanh và xếp hạng.'
+                    }
+                  />
                 </button>
                 {selectedExam && (
                   <button
@@ -2788,6 +2800,12 @@ export const AdminDashboardPage: React.FC = () => {
                       className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold flex items-center gap-1 shadow-xs"
                     >
                       <Sparkles className="w-3.5 h-3.5" /> Trợ lý AI
+                      <InfoHint
+                        title="Trợ lý AI soạn & rà soát câu hỏi"
+                        text={
+                          '• Nhập chủ đề, dán đoạn giáo trình hoặc đề cương để AI tự sinh bộ câu hỏi trắc nghiệm / điền khuyết / tự luận theo mức độ Dễ–TB–Khó.\n• Có thể xem trước, chỉnh sửa rồi lưu thẳng vào Ngân hàng câu hỏi của Học phần.'
+                        }
+                      />
                     </button>
                     <button
                       type="button"

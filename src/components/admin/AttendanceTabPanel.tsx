@@ -51,6 +51,7 @@ import {
   parseAttendanceRosterFile,
 } from '../../utils/attendanceXlsx';
 import { PaginationBar, paginateSlice } from '../common/PaginationBar';
+import { InfoHint } from '../common/InfoHint';
 
 interface AttendanceTabPanelProps {
   defaultInstructorName?: string;
@@ -509,6 +510,12 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
             <h2 className="text-base font-extrabold text-ink-900 flex items-center gap-2">
               <QrCode className="w-5 h-5 text-emerald-600" />
               Điểm danh Lớp học bằng QR Code (Thiết bị + GPS + Excel)
+              <InfoHint
+                title="Quy trình Điểm danh QR 3 bước"
+                text={
+                  '• Bước 1: Tạo Lớp & nhập danh sách sinh viên từ file Excel của trường (làm 1 lần đầu kỳ).\n• Bước 2: Mỗi buổi học bấm "+ Tạo Buổi Điểm Danh" để chiếu mã QR động + Passcode 4 số lên máy chiếu.\n• Bước 3: Hậu kiểm vắng có phép / không phép, lưu thay đổi và xuất file Excel chuẩn.'
+                }
+              />
             </h2>
             <p className="text-xs text-ink-500 mt-0.5">
               Nhập danh sách sinh viên 1 lần từ Excel, tạo buổi điểm danh chiếu QR, hậu kiểm vắng có phép / không phép và xuất Excel chuẩn mẫu.
@@ -565,6 +572,12 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
                 >
                   <QrCode className="w-3.5 h-3.5" />
                   + Tạo Buổi Điểm Danh
+                  <InfoHint
+                    title="Mở buổi điểm danh QR chống quét hộ"
+                    text={
+                      '• Hỗ trợ QR tự đổi mã theo giây, Passcode 4 số đọc trên lớp, khóa theo danh sách lớp và kiểm tra định vị GPS (sai số < 200m).\n• Chặn quét hộ nhiều MSSV trên cùng 1 điện thoại.'
+                    }
+                  />
                 </button>
                 {sessions.length > 0 && (
                   <button
@@ -574,6 +587,12 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
                   >
                     <FileSpreadsheet className="w-3.5 h-3.5" />
                     Xuất Tổng hợp ({sessions.length} buổi)
+                    <InfoHint
+                      title="Xuất bảng chuyên cần tổng hợp cả kỳ (.xlsx)"
+                      text={
+                        '• Tổng hợp toàn bộ các buổi điểm danh của lớp thành 1 bảng ma trận (Có mặt / Đi muộn / Vắng CP / Vắng KP) kèm tỷ lệ % chuyên cần.'
+                      }
+                    />
                   </button>
                 )}
                 <button

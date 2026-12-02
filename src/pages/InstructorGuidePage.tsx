@@ -19,6 +19,7 @@ import {
   GUIDE_VERSION,
   INSTRUCTOR_FAQ_ITEMS,
   PRE_EXAM_CHECKLIST,
+  STANDALONE_TOOLS,
 } from '../data/adminGuideRegistry';
 
 export const InstructorGuidePage: React.FC = () => {
@@ -83,12 +84,12 @@ export const InstructorGuidePage: React.FC = () => {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-brand-700 bg-brand-100 px-3 py-1 rounded-full">
               <Sparkles className="w-3.5 h-3.5" />
-              Dành cho Giảng viên — Đủ 7 Tab từ trái sang phải
+              Dành cho Giảng viên — Đủ {ADMIN_TAB_REGISTRY.length} Tab từ trái sang phải
             </span>
           </div>
           <div>
             <h1 className="text-xl sm:text-2xl font-extrabold text-ink-900">
-              Hướng dẫn Tổ chức Kiểm tra &amp; Coi thi Trực tuyến VNEconomics
+              Hướng dẫn Giảng dạy, Điểm danh &amp; Tổ chức Thi VNEconomics
             </h1>
             <p className="text-sm text-ink-600 mt-1.5 leading-relaxed">
               Thầy/cô không cần rành kỹ thuật: để tổ chức một buổi thi, chỉ cần đi lần lượt từ trái sang phải{' '}
@@ -96,7 +97,11 @@ export const InstructorGuidePage: React.FC = () => {
               <Link to="/admin" className="text-brand-700 font-bold underline">
                 Cổng Giảng viên (/admin)
               </Link>
-              . Hai thẻ bổ sung (<strong>Tab 6: Nhật ký Email</strong> &amp; <strong>Tab 7: Live Game</strong>) giúp đối soát thư báo điểm và tổ chức trò chơi ôn tập trên lớp.
+              . Các thẻ tiếp theo gồm <strong>Tab 6 (Nhật ký Email)</strong>,{' '}
+              <strong>Tab 7 (Live Game, Minigame, Quick Poll &amp; Sổ Điểm Lớp)</strong>,{' '}
+              <strong>Tab 8 (Điểm danh QR)</strong>, <strong>Tab 9 (Sổ điểm tổng hợp)</strong> và{' '}
+              <strong>Tab 10 (Thuyết trình Nhóm)</strong>. Ở mỗi nút đều có biểu tượng{' '}
+              <strong className="text-brand-700">(i)</strong> — thầy/cô rê chuột hoặc bấm vào để xem giải thích ngay tại chỗ.
             </p>
           </div>
 
@@ -123,6 +128,12 @@ export const InstructorGuidePage: React.FC = () => {
                 {step.baseLabel}
               </a>
             ))}
+            <a
+              href="#cong-cu-doc-lap"
+              className="px-3 py-1.5 rounded-lg bg-indigo-50 border border-indigo-200 hover:border-indigo-400 text-xs font-bold text-indigo-800"
+            >
+              Công cụ URL riêng
+            </a>
             <a
               href="#checklist"
               className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-brand-300 text-xs font-bold text-ink-700"
@@ -169,7 +180,7 @@ export const InstructorGuidePage: React.FC = () => {
         <section className="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-3">
           <h2 className="text-base font-extrabold text-ink-900 flex items-center gap-2">
             <BookOpen className="w-4 h-4 text-brand-600" />
-            Tóm tắt nhanh toàn bộ 7 thẻ (Tab) trong Cổng Giảng viên
+            Tóm tắt nhanh toàn bộ {ADMIN_TAB_REGISTRY.length} thẻ (Tab) trong Cổng Giảng viên
           </h2>
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs sm:text-sm">
@@ -311,6 +322,42 @@ export const InstructorGuidePage: React.FC = () => {
             )}
           </section>
         ))}
+
+        {/* Standalone Tools / Direct URLs */}
+        <section
+          id="cong-cu-doc-lap"
+          className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs space-y-3 scroll-mt-20"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-extrabold text-ink-900 flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-indigo-600" />
+              Các công cụ mở nhanh bằng URL riêng (không cần vào /admin)
+            </h2>
+          </div>
+          <p className="text-xs text-ink-500">
+            Thầy/cô hoặc nhóm sinh viên thuyết trình có thể mở trực tiếp các đường dẫn dưới đây trên trình duyệt:
+          </p>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            {STANDALONE_TOOLS.map((tool) => (
+              <Link
+                key={tool.path}
+                to={tool.path}
+                className="group rounded-xl border border-slate-200 hover:border-indigo-300 bg-slate-50/70 hover:bg-indigo-50/40 p-3.5 transition space-y-1.5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <code className="text-xs font-extrabold text-indigo-700 bg-indigo-100/80 px-2 py-0.5 rounded-md">
+                    {tool.path}
+                  </code>
+                  <span className="text-[10px] font-bold text-ink-500">{tool.audience}</span>
+                </div>
+                <p className="text-xs font-extrabold text-ink-900 group-hover:text-indigo-700">
+                  {tool.name}
+                </p>
+                <p className="text-[11px] text-ink-600 leading-relaxed">{tool.description}</p>
+              </Link>
+            ))}
+          </div>
+        </section>
 
         {/* Interactive 5-minute Pre-Exam Checklist */}
         <section

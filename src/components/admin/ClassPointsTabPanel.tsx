@@ -20,6 +20,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import { InfoHint } from '../common/InfoHint';
 import { getTodayVnDateKey } from '../../services/apiClient';
 import {
   deleteClassPointEntry,
@@ -459,6 +460,12 @@ export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
             <h3 className="text-sm font-extrabold text-ink-900 flex items-center gap-2">
               <Trophy className="w-4 h-4 text-amber-500" />
               Kho Lớp Cố Định &amp; Sổ Điểm Tích Lũy
+              <InfoHint
+                title="Sổ Điểm Lớp Cố Định dùng để làm gì?"
+                text={
+                  '• Lưu danh sách lớp xuyên suốt cả học kỳ để cộng/trừ điểm phát biểu, thưởng Top Kahoot hoặc thưởng thắng Minigame.\n• Dữ liệu điểm cộng tại đây tự động liên kết sang Tab 9 (Sổ điểm tổng hợp) và trang tra cứu /tra-cuu.'
+                }
+              />
             </h3>
             <p className="text-xs text-ink-500 mt-0.5">
               Dùng chung danh sách lớp với Điểm danh QR và 40+ Minigame. Điểm được lưu vĩnh viễn trên máy chủ.

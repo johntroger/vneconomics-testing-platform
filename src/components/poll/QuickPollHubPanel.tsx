@@ -21,6 +21,7 @@ import {
   Sparkles,
   Trash2,
 } from 'lucide-react';
+import { InfoHint } from '../common/InfoHint';
 import {
   POLL_COLORS,
   type PollChartType,
@@ -499,6 +500,12 @@ export const QuickPollHubPanel: React.FC<QuickPollHubPanelProps> = ({
           </div>
           <h2 className="text-lg sm:text-xl font-black text-ink-900 flex items-center gap-2">
             Quick Poll Studio (Kiểu Mentimeter Pro)
+            <InfoHint
+              title="Khảo sát trực tiếp & Đám mây từ trên lớp"
+              text={
+                '• Tạo nhanh slide Trắc nghiệm, Đám mây từ (Word Cloud), Thang điểm, Xếp hạng hoặc Câu hỏi mở.\n• Bấm "Tạo phòng & Chiếu Live" để lấy mã PIN + QR cho sinh viên quét bằng điện thoại tại /vote và xem biểu đồ nhảy theo thời gian thực.'
+              }
+            />
           </h2>
           <p className="text-xs text-ink-500 mt-0.5">
             Thiết kế slide khảo sát trên nền sân khấu 2K, trình chiếu cho sinh viên quét QR tại{' '}

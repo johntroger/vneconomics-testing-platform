@@ -31,18 +31,17 @@ export interface GuideReleaseNote {
   highlights: string[];
 }
 
-export const GUIDE_VERSION = '2026.11.18';
+export const GUIDE_VERSION = '2026.12.02';
 
 export const GUIDE_RELEASE_NOTES: GuideReleaseNote[] = [
   {
-    date: '18/11/2026',
-    title: 'Cập nhật mới nhất trên hệ thống VNEconomics Testing',
+    date: '02/12/2026',
+    title: 'Cập nhật mới nhất trên hệ thống VNEconomics Teaching & Testing',
     highlights: [
-      'Ma trận Đề thi hỗ trợ chia rõ số câu Dễ / Trung bình / Khó trong từng chương, kèm hẹn giờ Mở/Đóng tự động và khóa vào phòng muộn sau X phút.',
-      'Tab 4 Giám sát bổ sung Mở khóa tất cả (1 chạm), +2p/+5p cả ca khi rớt mạng, Chiếu Mã PIN & QR phóng to, và In Biên bản Coi thi & Điểm danh Vắng thi (A4).',
-      'Tab 5 Thống kê tự động cảnh báo câu hỏi nghi sai đáp án (p < 20% hoặc D < 0) và cho phép "Sửa & Chấm lại" toàn bộ ca thi ngay lập tức.',
-      'Tab 3 thêm 3 gói Cài đặt nhanh 1-chạm (Kiểm tra chuẩn / Thi nghiêm ngặt / Ôn tập mở) và thu gọn phần tùy chỉnh kỹ thuật.',
-      'Trang chủ ưu tiên Form vào thi thật, thu gọn Demo và có hướng dẫn mở Vị trí (GPS) riêng cho iPhone/Android; phòng thi luôn hiện nút Nộp bài khi rà soát.',
+      'Cổng Giảng viên mở rộng lên 10 Tab khép kín: bổ sung Tab 8 (Điểm danh QR + GPS), Tab 9 (Sổ điểm tổng hợp & Cảnh báo cấm thi + Cổng /tra-cuu) và Tab 10 (Chấm Thuyết trình Nhóm & Đánh giá đồng đẳng /peer).',
+      'Tab 2 tích hợp Trợ lý AI sinh câu hỏi tự động từ chủ đề/giáo trình; Tab 3 bổ sung Xuất Đề Giấy đa mã (.docx) kèm phiếu tô OMR và Chấm Phiếu OMR trực tiếp bằng Camera.',
+      'Tab 7 (Live Game) trở thành Trung tâm Tương tác 4 trong 1: Kahoot Live Arena (/kahoot), Gọi tên & Chia nhóm + Game Việt (/minigame), Quick Poll Studio (/poll, /vote) và Sổ Điểm Lớp cố định.',
+      'Rà soát và bổ sung đầy đủ biểu tượng hướng dẫn chữ (i) ở toàn bộ các chức năng mới (AI, OMR, Điểm danh QR, Sổ điểm, Thuyết trình, Quick Poll, Minigame, Kahoot).',
     ],
   },
 ];
@@ -78,12 +77,12 @@ export const ADMIN_TAB_REGISTRY: AdminTabGuideSpec[] = [
     title: 'Nhập câu hỏi bằng Excel (hoặc dán bảng / gõ trực tiếp)',
     frequency: 'Làm 1 lần, tái sử dụng nhiều kỳ',
     summary:
-      'Hỗ trợ 6 dạng câu hỏi: Trắc nghiệm 1 đáp án, Nhiều đáp án, Đúng/Sai, Điền khuyết (___), Tính toán số biến động ({a}) và Tự luận ngắn. Thầy/cô có thể tải Excel mẫu để nhập hàng loạt hoặc dán trực tiếp từ Excel.',
+      'Hỗ trợ 6 dạng câu hỏi: Trắc nghiệm 1 đáp án, Nhiều đáp án, Đúng/Sai, Điền khuyết (___), Tính toán số biến động ({a}) và Tự luận ngắn. Thầy/cô có thể dùng Trợ lý AI tạo câu hỏi nhanh, tải Excel mẫu để nhập hàng loạt hoặc dán trực tiếp từ Excel.',
     actions: [
       'Bấm vào thẻ "2. Ngân hàng câu hỏi" (kiểm tra phía trên đang chọn đúng môn học của mình).',
-      'Bấm nút "Nhập / Xuất Excel" (hoặc bấm "+ Thêm Chương" / "+ Thêm Câu hỏi" nếu muốn nhập tay từng câu).',
-      'Bấm "Tải file Excel mẫu (.xlsx)" về máy tính, điền câu hỏi theo các cột có sẵn rồi lưu lại (hoặc copy vùng bảng Excel và dán vào thẻ Dán bảng).',
-      'Tải file Excel lên → hệ thống tự kiểm tra dòng hợp lệ / dòng lỗi → bấm "Xác nhận nhập câu hỏi".',
+      'Bấm nút "Trợ lý AI" để nhập chủ đề/giáo trình cho AI tự sinh câu hỏi theo mức độ Dễ–TB–Khó, hoặc bấm "Import Excel" để nạp hàng loạt.',
+      'Nếu nhập bằng Excel: tải file Excel mẫu (.xlsx), điền câu hỏi rồi tải lên (hoặc copy-paste trực tiếp từ Excel/Google Sheets).',
+      'Kiểm tra danh sách câu hỏi vừa nạp theo từng Chương trước khi chuyển sang Tab 3 tạo đề.',
     ],
     exampleTitle: 'Ví dụ minh họa — Bảng nhập 3 câu hỏi mẫu trong Excel',
     exampleLines: [
@@ -101,9 +100,9 @@ export const ADMIN_TAB_REGISTRY: AdminTabGuideSpec[] = [
     title: 'Chọn Ma trận Chương, Thời gian & Bảo mật',
     frequency: 'Làm 1 lần cho mỗi bài kiểm tra',
     summary:
-      'Hệ thống tự động bốc ngẫu nhiên câu hỏi từ Ngân hàng theo số lượng thầy/cô quy định cho từng Chương, giúp mỗi sinh viên có một mã đề riêng. Hỗ trợ "Nhân bản đề" nếu cần tạo biến thể đề khác.',
+      'Hệ thống tự động bốc ngẫu nhiên câu hỏi từ Ngân hàng theo số lượng thầy/cô quy định cho từng Chương, giúp mỗi sinh viên có một mã đề riêng. Hỗ trợ "Nhân bản đề", "Xuất Đề Giấy (.docx)" đa mã kèm phiếu tô OMR và "Chấm Phiếu OMR (Camera)".',
     actions: [
-      'Bấm vào thẻ "3. Tạo & Cấu hình Đề thi" → bấm "Tạo Đề thi mới".',
+      'Bấm vào thẻ "3. Tạo Đề thi" → bấm "Tạo Đề thi mới" (hoặc dùng "Xuất Đề Giấy (.docx)" nếu tổ chức thi trên giấy và chấm lại bằng "Chấm Phiếu OMR (Camera)").',
       'Đặt tên đề thi (ví dụ: Kiểm tra Giữa kỳ — Kinh tế Vi mô). Hệ thống tự cấp Mã PIN 6 số (thầy/cô có thể sửa lại cho dễ nhớ).',
       'Ở bảng Ma trận Chương, nhập số lượng câu cần lấy từ mỗi chương (có thể chia chi tiết số câu Dễ / Trung bình / Khó nếu muốn).',
       'Chọn nhanh 1 trong 3 gói mẫu 1-chạm ("Kiểm tra chuẩn", "Thi nghiêm ngặt", hoặc "Ôn tập / Luyện tập"), chỉnh Thời lượng & Trạng thái ĐANG MỞ. Nếu cần hẹn giờ mở/đóng tự động hoặc khóa vào thi muộn mới bấm mở "Tùy chỉnh bảo mật & trộn đề nâng cao".',
@@ -187,15 +186,15 @@ export const ADMIN_TAB_REGISTRY: AdminTabGuideSpec[] = [
     stepNumber: 7,
     guideAnchor: 'buoc-7',
     baseLabel: '7. Live Game',
-    title: 'Soạn câu hỏi & Tổ chức đấu trường Kahoot Live trực tiếp trên lớp',
+    title: 'Trung tâm Tương tác Lớp học 4 trong 1 (Kahoot, Minigame, Quick Poll & Sổ Điểm Lớp)',
     frequency: 'Dùng khi ôn tập / khuấy động lớp',
     summary:
-      'Tích hợp Kahoot Live Studio đa năng (và mở miễn phí tại /kahoot cho cả nhóm sinh viên thuyết trình): soạn trực tiếp từng slide kèm ảnh/giải thích, dán đề nhanh từ Word/ChatGPT, nhập Excel hoặc bốc câu hỏi từ Ngân hàng môn học.',
+      'Gồm 4 thẻ con chuyên biệt: (1) Kahoot Live Arena (/kahoot), (2) Gọi tên & Chia nhóm + Game Việt (/minigame), (3) Quick Poll Studio kiểu Mentimeter (/poll, /vote), và (4) Sổ Điểm Lớp cố định tích lũy xuyên suốt học kỳ.',
     actions: [
-      'Bấm vào thẻ "7. Live Game" (hoặc truy cập trực tiếp trang /kahoot không cần tạo Học phần trước).',
-      'Soạn câu hỏi trực quan trên 4 ô màu, bấm "Dán nhanh (Word / AI)", "Nhập Excel" hoặc "Lấy từ Ngân hàng" để nạp bộ đề trong vài giây.',
-      'Chọn chế độ Cá nhân hoặc Theo Đội (đặt tên đội tùy ý), chọn Nhạc nền sân khấu rồi bấm "Mở Phòng Kahoot" để chiếu Mã PIN & QR lên màn hình lớp.',
-      'Trong trận đấu có thể Tạm dừng, cộng thêm +10s; cuối trận xem Bục Podium 3-2-1, bảng phân tích câu cả lớp sai nhiều nhất, Xuất Excel hoặc Cộng điểm thẳng vào Sổ Điểm Lớp.',
+      'Thẻ 1 — Kahoot Live Arena: Soạn trực tiếp trên 4 ô màu, bấm "Dán nhanh (Word / AI)", "Nhập Excel" hoặc "Lấy từ Ngân hàng" → chọn Cá nhân/Theo Đội → bấm "Mở Phòng Kahoot" chiếu PIN & QR cho lớp vào /play.',
+      'Thẻ 2 — Gọi tên & Chia nhóm (Minigame): Chọn Lớp cố định (nếu muốn tự động cộng điểm) rồi quay số, bốc thăm ngẫu nhiên, chia nhóm hoặc chơi các Game Việt (Kéo co, Rồng rắn, Đua xe...).',
+      'Thẻ 3 — Quick Poll Studio: Tạo slide khảo sát (Trắc nghiệm, Word Cloud, Thang điểm, Xếp hạng, Câu hỏi mở) và chiếu Live để sinh viên quét QR tại /vote.',
+      'Thẻ 4 — Sổ Điểm Lớp: Quản lý lớp cố định, cộng/trừ điểm phát biểu và tự động đồng bộ sang Tab 9 (Sổ điểm tổng hợp).',
     ],
     exampleTitle: 'Ví dụ minh họa — Ôn tập 10 phút cuối giờ môn Kinh tế Vi mô',
     exampleLines: [
@@ -294,5 +293,53 @@ export const INSTRUCTOR_FAQ_ITEMS: { q: string; a: string }[] = [
   {
     q: 'Sinh viên thi xong có xem được điểm luôn không?',
     a: 'Có (nếu thầy/cô bật tùy chọn cho xem điểm/đáp án ở Tab 3). Điểm sẽ hiển thị ngay trên màn hình sau khi nộp bài và hệ thống tự động gửi bản tổng hợp về Email sinh viên đã nhập.',
+  },
+  {
+    q: 'Làm sao để sinh viên tự tra cứu điểm chuyên cần, điểm cộng Minigame và cảnh báo cấm thi?',
+    a: 'Thầy/cô vào Tab 9 (Sổ điểm), chọn đúng lớp rồi bấm nút "Link /tra-cuu SV" để chép đường dẫn gửi cho lớp. Sinh viên chỉ cần nhập MSSV là xem được toàn bộ bảng điểm quá trình của mình.',
+  },
+  {
+    q: 'Khi chấm thi giấy bằng Camera (OMR), cần lưu ý gì để nhận diện chính xác?',
+    a: 'Thầy/cô sử dụng đúng mẫu Phiếu tô OMR xuất ra từ nút "Xuất Đề Giấy (.docx)" ở Tab 3 (có 4 ô vuông định vị góc), đặt phiếu trên mặt phẳng đủ sáng và canh 4 góc nằm gọn trong khung camera.',
+  },
+];
+
+export interface StandaloneToolLink {
+  path: string;
+  name: string;
+  audience: string;
+  description: string;
+}
+
+export const STANDALONE_TOOLS: StandaloneToolLink[] = [
+  {
+    path: '/kahoot',
+    name: 'Kahoot Live Studio độc lập',
+    audience: 'Giảng viên & Nhóm thuyết trình',
+    description: 'Mở phòng thi đua Kahoot Live ngay mà không cần vào /admin hay tạo Học phần trước.',
+  },
+  {
+    path: '/minigame',
+    name: 'Minigame Gọi tên, Chia nhóm & Game Việt',
+    audience: 'Giảng viên trên lớp',
+    description: 'Quay số gọi tên, chia nhóm ngẫu nhiên và tổ chức các trò chơi dân gian/học đường trên máy chiếu.',
+  },
+  {
+    path: '/poll',
+    name: 'Quick Poll Studio (Mentimeter Pro)',
+    audience: 'Giảng viên & Diễn giả',
+    description: 'Tạo slide khảo sát, Word Cloud, thang điểm, xếp hạng và chiếu Live cho lớp quét QR tại /vote.',
+  },
+  {
+    path: '/cham-thuyet-trinh',
+    name: 'Chấm Thuyết Trình Nhóm (Rubric 4)',
+    audience: 'Giảng viên & Hội đồng',
+    description: 'Mở nhanh bảng chấm Rubric 4 kết hợp đánh giá đồng đẳng của sinh viên qua /peer.',
+  },
+  {
+    path: '/tra-cuu',
+    name: 'Cổng Tra Cứu Học Tập Sinh Viên',
+    audience: 'Sinh viên & Phụ huynh',
+    description: 'Sinh viên nhập MSSV để xem điểm chuyên cần, điểm cộng Minigame, điểm thi và cảnh báo cấm thi.',
   },
 ];

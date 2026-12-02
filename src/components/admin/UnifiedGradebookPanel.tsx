@@ -27,6 +27,7 @@ import {
   type StudentAttendanceAgg,
   type StudentPointsAgg,
 } from '../../utils/gradebookEngine';
+import { InfoHint } from '../common/InfoHint';
 
 interface AvailableExamMeta {
   id: string;
@@ -306,8 +307,14 @@ export const UnifiedGradebookPanel: React.FC<UnifiedGradebookPanelProps> = ({ on
             <Award className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-base font-extrabold text-ink-900">
+            <h2 className="text-base font-extrabold text-ink-900 flex items-center gap-2">
               Sổ Điểm Tổng Hợp Quá Trình &amp; Cảnh Báo Cấm Thi
+              <InfoHint
+                title="Cách hoạt động của Sổ Điểm Tổng Hợp"
+                text={
+                  '• Tự động đồng bộ dữ liệu từ 3 nguồn: Điểm danh QR (Tab 8), Điểm cộng/trừ Minigame (Tab 7) và Điểm các bài thi / thuyết trình.\n• Tự động tính điểm quá trình theo trọng số và gắn cờ CẤM THI nếu sinh viên vắng quá ngưỡng quy định.'
+                }
+              />
             </h2>
             <p className="text-xs text-ink-500">
               Tự động gom Điểm danh QR + Sổ điểm cộng Minigame + Điểm các bài thi theo trọng số linh hoạt.
@@ -362,6 +369,12 @@ export const UnifiedGradebookPanel: React.FC<UnifiedGradebookPanelProps> = ({ on
           >
             <Copy className="w-3.5 h-3.5" />
             Link /tra-cuu SV
+            <InfoHint
+              title="Cổng Tra Cứu Học Tập cho Sinh viên (/tra-cuu)"
+              text={
+                '• Chép đường dẫn này gửi cho lớp để từng sinh viên tự nhập MSSV tra cứu điểm chuyên cần, điểm cộng Minigame, điểm thi và cảnh báo cấm thi.'
+              }
+            />
           </button>
 
           <a
@@ -442,7 +455,15 @@ export const UnifiedGradebookPanel: React.FC<UnifiedGradebookPanelProps> = ({ on
                   />
                 </label>
                 <label className="space-y-1">
-                  <span className="text-[11px] font-semibold text-ink-600">Ngưỡng cấm thi (% vắng)</span>
+                  <span className="text-[11px] font-semibold text-ink-600 inline-flex items-center gap-1">
+                    Ngưỡng cấm thi (% vắng)
+                    <InfoHint
+                      title="Quy tắc cảnh báo Cấm thi"
+                      text={
+                        '• Mặc định 20%: Nếu tỷ lệ buổi vắng vượt quá ngưỡng này, hệ thống tự động gắn nhãn đỏ CẤM THI cho sinh viên.\n• Có thể chọn có tính buổi Vắng có phép vào tỷ lệ cấm thi hay không ở ô bên dưới.'
+                      }
+                    />
+                  </span>
                   <input
                     type="number"
                     min={1}
@@ -498,7 +519,15 @@ export const UnifiedGradebookPanel: React.FC<UnifiedGradebookPanelProps> = ({ on
               <div className="text-xs font-extrabold text-ink-800">2. Điểm cộng Game &amp; Làm tròn</div>
               <div className="grid grid-cols-2 gap-2 text-xs">
                 <label className="space-y-1 col-span-2">
-                  <span className="text-[11px] font-semibold text-ink-600">Cách tính điểm cộng Minigame</span>
+                  <span className="text-[11px] font-semibold text-ink-600 inline-flex items-center gap-1">
+                    Cách tính điểm cộng Minigame
+                    <InfoHint
+                      title="Quy đổi điểm cộng từ Minigame / Kahoot"
+                      text={
+                        '• Cộng thẳng vào điểm tổng kết: Quy đổi điểm tích lũy trong Sổ Điểm Lớp (ví dụ 10đ Game = +1đ) và cộng trực tiếp vào điểm tổng kết, không vượt quá trần tối đa.\n• Cột điểm riêng: Tính thành 1 cột điểm thành phần độc lập theo trọng số (%).'
+                      }
+                    />
+                  </span>
                   <select
                     value={config.bonusMode}
                     onChange={(e) =>
