@@ -354,22 +354,64 @@ export const PeerReviewPage: React.FC = () => {
                 <div className="space-y-3">
                   {session.rubric.map((crit) => {
                     const val = scores[crit.id] ?? 0;
+                    const activeLevel = crit.levels?.find(
+                      (lvl) =>
+                        Math.abs(val - Number(((crit.maxPoints * lvl.percent) / 100).toFixed(2))) < 0.05,
+                    );
                     return (
                       <div
                         key={crit.id}
-                        className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5"
+                        className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2"
                       >
                         <div className="flex items-center justify-between font-bold">
-                          <span>{crit.label}</span>
+                          <span>
+                            {crit.label}
+                            {crit.weightPct ? (
+                              <span className="text-ink-500 font-semibold"> ({crit.weightPct}%)</span>
+                            ) : null}
+                          </span>
                           <span className="font-mono text-indigo-700">
                             {val} / {crit.maxPoints}đ
                           </span>
                         </div>
+                        {crit.levels && crit.levels.length > 0 && (
+                          <>
+                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                              {crit.levels.map((lvl) => {
+                                const targetScore = Number(
+                                  ((crit.maxPoints * lvl.percent) / 100).toFixed(2),
+                                );
+                                const isSel = Math.abs(val - targetScore) < 0.05;
+                                return (
+                                  <button
+                                    key={lvl.label}
+                                    type="button"
+                                    onClick={() =>
+                                      setScores((prev) => ({ ...prev, [crit.id]: targetScore }))
+                                    }
+                                    className={`px-2 py-1.5 rounded-lg border text-xs font-bold transition ${
+                                      isSel
+                                        ? 'bg-indigo-600 text-white border-indigo-700'
+                                        : 'bg-white text-ink-700 border-slate-200 hover:border-indigo-300'
+                                    }`}
+                                  >
+                                    {lvl.label} ({lvl.percent}%)
+                                  </button>
+                                );
+                              })}
+                            </div>
+                            {activeLevel && (
+                              <p className="text-[11px] text-ink-600 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5">
+                                {activeLevel.description}
+                              </p>
+                            )}
+                          </>
+                        )}
                         <input
                           type="range"
                           min={0}
                           max={crit.maxPoints}
-                          step={0.25}
+                          step={0.05}
                           value={val}
                           onChange={(e) =>
                             setScores((prev) => ({

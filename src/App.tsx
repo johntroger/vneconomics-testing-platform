@@ -56,6 +56,11 @@ const StudentPassportPage = lazy(() =>
 const PeerReviewPage = lazy(() =>
   import('./pages/PeerReviewPage').then((m) => ({ default: m.PeerReviewPage })),
 );
+const PresentationGradingPage = lazy(() =>
+  import('./pages/PresentationGradingPage').then((m) => ({
+    default: m.PresentationGradingPage,
+  })),
+);
 
 const RouteLoadingFallback: React.FC = () => (
   <div className="min-h-screen bg-surface-100 flex items-center justify-center p-6">
@@ -98,6 +103,7 @@ export const App: React.FC = () => {
               <Route path="/minigame" element={<MinigameHubPage />} />
               <Route path="/peer" element={<PeerReviewPage />} />
               <Route path="/peer/:pin" element={<PeerReviewPage />} />
+              <Route path="/cham-thuyet-trinh" element={<PresentationGradingPage />} />
               <Route path="/minigame/:gameId" element={<MinigameStageLayout />} />
               <Route path="/poll" element={<QuickPollHubPage />} />
               <Route path="/poll/host/:sessionId" element={<PollHostPage />} />

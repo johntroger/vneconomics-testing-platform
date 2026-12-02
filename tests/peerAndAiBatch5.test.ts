@@ -4,12 +4,28 @@ import {
   computeGroupScoreBreakdown,
   computeIndividualPeerScores,
   computeTrimmedMedian,
+  RUBRIC_4_PRESENTATION,
 } from '../src/utils/peerReviewEngine.ts';
 import {
   extractJsonFromAiText,
   normalizeAiGeneratedQuestions,
   normalizeAiRubricSlots,
 } from '../src/utils/aiAuthoringHelpers.ts';
+
+test('RUBRIC_4_PRESENTATION has 5 criteria totaling 100% (10.0 pts) with 4 levels each', () => {
+  assert.equal(RUBRIC_4_PRESENTATION.length, 5);
+  const totalWeight = RUBRIC_4_PRESENTATION.reduce((s, c) => s + (c.weightPct ?? 0), 0);
+  const totalPoints = RUBRIC_4_PRESENTATION.reduce((s, c) => s + c.maxPoints, 0);
+  assert.equal(totalWeight, 100);
+  assert.equal(totalPoints, 10);
+  for (const c of RUBRIC_4_PRESENTATION) {
+    assert.equal(c.levels?.length, 4);
+    assert.deepEqual(
+      c.levels?.map((l) => l.percent),
+      [100, 75, 50, 0],
+    );
+  }
+});
 
 test('computeTrimmedMedian trims outliers when >= 5 votes', () => {
   // 10 and 0 are outliers; remaining [6, 7, 8] -> median 7

@@ -19,6 +19,7 @@ import type { AttendanceClass } from '../../types/attendance';
 import {
   computeGroupScoreBreakdown,
   computeIndividualPeerScores,
+  RUBRIC_4_PRESENTATION,
   type PeerContributionRecord,
   type PeerCriterion,
   type PeerGroup,
@@ -40,12 +41,7 @@ interface PeerSessionItem {
   contributions: PeerContributionRecord[];
 }
 
-const DEFAULT_RUBRIC: PeerCriterion[] = [
-  { id: 'c_content', label: 'Nội dung & Lập luận', maxPoints: 4 },
-  { id: 'c_slide', label: 'Thiết kế Slide / Trực quan', maxPoints: 2 },
-  { id: 'c_delivery', label: 'Kỹ năng thuyết trình', maxPoints: 2 },
-  { id: 'c_qa', label: 'Trả lời phản biện', maxPoints: 2 },
-];
+const DEFAULT_RUBRIC: PeerCriterion[] = RUBRIC_4_PRESENTATION;
 
 export const PeerReviewTabPanel: React.FC = () => {
   const [sessions, setSessions] = useState<PeerSessionItem[]>([]);
@@ -315,7 +311,15 @@ export const PeerReviewTabPanel: React.FC = () => {
             Chấm Thuyết Trình Nhóm Live &amp; Đánh Giá Đồng Đẳng (Peer Review)
           </h2>
           <p className="text-xs text-ink-600 mt-0.5">
-            Kết hợp điểm Giảng viên + Trung vị cả lớp (tự loại ngoại lai) + % đóng góp nội bộ nhóm (Anti Free-rider).
+            Rubric 4 (15/35/15/25/10%) + Trung vị cả lớp + % đóng góp nội bộ nhóm.{' '}
+            <a
+              href="/cham-thuyet-trinh"
+              target="_blank"
+              rel="noreferrer"
+              className="font-bold text-indigo-600 hover:underline"
+            >
+              Mở URL riêng /cham-thuyet-trinh ↗
+            </a>
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -588,6 +592,18 @@ export const PeerReviewTabPanel: React.FC = () => {
                       </div>
                       <button
                         type="button"
+                        onClick={() => {
+                          if (!draft) return;
+                          setDraft({ ...draft, rubric: RUBRIC_4_PRESENTATION });
+                          setMessage('Đã áp dụng Rubric 4 (5 tiêu chí 15/35/15/25/10%). Bấm "Lưu điểm GV" để lưu phiên.');
+                        }}
+                        className="h-9 px-3 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs"
+                        title="Cập nhật phiên hiện tại sang Rubric 4 chuẩn (5 tiêu chí)"
+                      >
+                        Áp dụng Rubric 4
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => void handleSaveDraft()}
                         disabled={saving}
                         className="h-9 px-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold inline-flex items-center gap-1.5"
@@ -598,55 +614,109 @@ export const PeerReviewTabPanel: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="space-y-2">
-                    {selectedGroupSummary.criteriaBreakdown.map((crit) => (
-                      <div
-                        key={crit.criterionId}
-                        className="grid grid-cols-1 sm:grid-cols-12 items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200/80"
-                      >
-                        <div className="sm:col-span-5 font-bold text-ink-800">
-                          {crit.label}{' '}
-                          <span className="text-ink-400 font-normal">(tối đa {crit.maxPoints}đ)</span>
+                  <div className="space-y-2.5">
+                    {selectedGroupSummary.criteriaBreakdown.map((crit) => {
+                      const currentVal = selectedGroup.teacherScores?.[crit.criterionId];
+                      const setCritScore = (val: number) => {
+                        setDraft({
+                          ...draft,
+                          groups: draft.groups.map((g) =>
+                            g.id === selectedGroup.id
+                              ? {
+                                  ...g,
+                                  teacherScores: {
+                                    ...(g.teacherScores ?? {}),
+                                    [crit.criterionId]: val,
+                                  },
+                                }
+                              : g,
+                          ),
+                        });
+                      };
+                      const activeLevel = crit.levels?.find(
+                        (lvl) =>
+                          typeof currentVal === 'number' &&
+                          Math.abs(currentVal - Number(((crit.maxPoints * lvl.percent) / 100).toFixed(2))) < 0.05,
+                      );
+                      return (
+                        <div
+                          key={crit.criterionId}
+                          className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2"
+                        >
+                          <div className="grid grid-cols-1 sm:grid-cols-12 items-center gap-2">
+                            <div className="sm:col-span-5 font-bold text-ink-800">
+                              {crit.label}{' '}
+                              <span className="text-ink-500 font-semibold">
+                                ({crit.weightPct ? `${crit.weightPct}% • ` : ''}tối đa {crit.maxPoints}đ)
+                              </span>
+                            </div>
+                            <div className="sm:col-span-3 flex items-center gap-1.5">
+                              <span className="text-[11px] text-ink-600">GV:</span>
+                              <input
+                                type="number"
+                                min={0}
+                                max={crit.maxPoints}
+                                step={0.05}
+                                value={currentVal ?? ''}
+                                onChange={(e) => {
+                                  const val = Math.max(
+                                    0,
+                                    Math.min(crit.maxPoints, Number(e.target.value) || 0),
+                                  );
+                                  setCritScore(val);
+                                }}
+                                className="w-20 h-8 px-2 rounded-lg border border-slate-300 bg-white font-mono font-bold"
+                              />
+                            </div>
+                            <div className="sm:col-span-2 text-[11px] text-ink-600">
+                              Lớp TV: <strong className="font-mono">{crit.classMedian}</strong>
+                            </div>
+                            <div className="sm:col-span-2 text-right font-mono font-bold text-indigo-700">
+                              Gộp: {crit.combinedScore}
+                            </div>
+                          </div>
+
+                          {crit.levels && crit.levels.length > 0 && (
+                            <div className="space-y-1.5">
+                              <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                                {crit.levels.map((lvl) => {
+                                  const targetScore = Number(
+                                    ((crit.maxPoints * lvl.percent) / 100).toFixed(2),
+                                  );
+                                  const isSelected =
+                                    typeof currentVal === 'number' &&
+                                    Math.abs(currentVal - targetScore) < 0.05;
+                                  return (
+                                    <button
+                                      key={lvl.label}
+                                      type="button"
+                                      title={lvl.description}
+                                      onClick={() => setCritScore(targetScore)}
+                                      className={`px-2.5 py-1.5 rounded-lg border text-left text-[11px] transition ${
+                                        isSelected
+                                          ? 'bg-indigo-600 text-white border-indigo-700 font-bold shadow-xs'
+                                          : 'bg-white text-ink-700 border-slate-200 hover:border-indigo-300'
+                                      }`}
+                                    >
+                                      <div className="flex items-center justify-between gap-1 font-bold">
+                                        <span>{lvl.label} ({lvl.percent}%)</span>
+                                        <span className="font-mono">{targetScore}đ</span>
+                                      </div>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                              {activeLevel && (
+                                <div className="text-[11px] text-ink-600 bg-white/80 border border-slate-200 rounded-lg px-2.5 py-1.5">
+                                  <strong className="text-indigo-700">{activeLevel.label} ({activeLevel.percent}%):</strong>{' '}
+                                  {activeLevel.description}
+                                </div>
+                              )}
+                            </div>
+                          )}
                         </div>
-                        <div className="sm:col-span-3 flex items-center gap-1.5">
-                          <span className="text-[11px] text-ink-600">GV:</span>
-                          <input
-                            type="number"
-                            min={0}
-                            max={crit.maxPoints}
-                            step={0.25}
-                            value={selectedGroup.teacherScores?.[crit.criterionId] ?? ''}
-                            onChange={(e) => {
-                              const val = Math.max(
-                                0,
-                                Math.min(crit.maxPoints, Number(e.target.value) || 0),
-                              );
-                              setDraft({
-                                ...draft,
-                                groups: draft.groups.map((g) =>
-                                  g.id === selectedGroup.id
-                                    ? {
-                                        ...g,
-                                        teacherScores: {
-                                          ...(g.teacherScores ?? {}),
-                                          [crit.criterionId]: val,
-                                        },
-                                      }
-                                    : g,
-                                ),
-                              });
-                            }}
-                            className="w-20 h-8 px-2 rounded-lg border border-slate-300 bg-white font-mono font-bold"
-                          />
-                        </div>
-                        <div className="sm:col-span-2 text-[11px] text-ink-600">
-                          Lớp TV: <strong className="font-mono">{crit.classMedian}</strong>
-                        </div>
-                        <div className="sm:col-span-2 text-right font-mono font-bold text-indigo-700">
-                          Gộp: {crit.combinedScore}
-                        </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
 
                   {/* Individual Scores (Anti Free-rider) */}

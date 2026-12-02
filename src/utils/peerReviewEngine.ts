@@ -1,8 +1,157 @@
+export interface PeerRubricLevel {
+  label: string;
+  percent: number;
+  description: string;
+}
+
 export interface PeerCriterion {
   id: string;
   label: string;
   maxPoints: number;
+  weightPct?: number;
+  levels?: PeerRubricLevel[];
 }
+
+export const RUBRIC_4_PRESENTATION: PeerCriterion[] = [
+  {
+    id: 'r4_format',
+    label: 'Hình thức trình bày thuyết trình',
+    weightPct: 15,
+    maxPoints: 1.5,
+    levels: [
+      {
+        label: 'Tốt',
+        percent: 100,
+        description:
+          'Font chữ, màu sắc sáng rõ. Kết cấu nội dung trình bày logic. Kết hợp chữ, hình ảnh minh họa và thông tin thể hiện qua bảng – biểu đồ hợp lý.',
+      },
+      {
+        label: 'Khá',
+        percent: 75,
+        description:
+          'Font chữ, màu sắc sáng rõ. Kết cấu nội dung trình bày logic. Kết hợp chữ, hình ảnh minh họa và thông tin thể hiện qua bảng – biểu đồ chưa hợp lý.',
+      },
+      {
+        label: 'Trung bình',
+        percent: 50,
+        description:
+          'Font chữ, màu sắc không rõ. Kết cấu nội dung chưa trình bày logic. Chưa có nhiều thông tin thể hiện qua bảng – biểu đồ hợp lý.',
+      },
+      {
+        label: 'Kém',
+        percent: 0,
+        description:
+          'Font chữ, màu sắc không rõ. Kết cấu nội dung trình bày không logic. Không có nhiều thông tin thể hiện qua bảng – biểu đồ hợp lý.',
+      },
+    ],
+  },
+  {
+    id: 'r4_content',
+    label: 'Nội dung trình bày',
+    weightPct: 35,
+    maxPoints: 3.5,
+    levels: [
+      {
+        label: 'Tốt',
+        percent: 100,
+        description:
+          'Có thông tin, số liệu minh họa cập nhật. Có nhận định riêng của nhóm. Đề xuất kế hoạch.',
+      },
+      {
+        label: 'Khá',
+        percent: 75,
+        description:
+          'Có thông tin, số liệu minh họa nhưng chưa cập nhật. Có nhận định riêng của nhóm nhưng chưa rõ, chưa đúng trọng tâm.',
+      },
+      {
+        label: 'Trung bình',
+        percent: 50,
+        description:
+          'Có thông tin, số liệu minh họa nhưng chưa cập nhật. Không có nhận định riêng của nhóm.',
+      },
+      {
+        label: 'Kém',
+        percent: 0,
+        description:
+          'Không có thông tin, số liệu minh họa nhưng chưa cập nhật. Không có nhận định riêng của nhóm.',
+      },
+    ],
+  },
+  {
+    id: 'r4_tech',
+    label: 'Hỗ trợ kĩ thuật',
+    weightPct: 15,
+    maxPoints: 1.5,
+    levels: [
+      {
+        label: 'Tốt',
+        percent: 100,
+        description:
+          'PowerPoint, phim, ảnh, mô hình, nhạc... Phối hợp tốt và ấn tượng các công cụ hỗ trợ.',
+      },
+      {
+        label: 'Khá',
+        percent: 75,
+        description:
+          'PowerPoint, phim, ảnh, mô hình, nhạc... Phối hợp khá tốt và ấn tượng các công cụ hỗ trợ.',
+      },
+      {
+        label: 'Trung bình',
+        percent: 50,
+        description: 'Chỉ trình chiếu PowerPoint.',
+      },
+      {
+        label: 'Kém',
+        percent: 0,
+        description: 'Không có bất kì thiết bị hỗ trợ nào.',
+      },
+    ],
+  },
+  {
+    id: 'r4_delivery',
+    label: 'Kỹ năng thuyết trình',
+    weightPct: 25,
+    maxPoints: 2.5,
+    levels: [
+      {
+        label: 'Tốt',
+        percent: 100,
+        description:
+          'Trình bày rất thuyết phục (rõ ràng, rành mạch, đi vào trọng tâm). Phân bố thời gian và nội dung thuyết trình hợp lý. Có sự giao lưu và tương tác với lớp. Lắng nghe và trả lời câu hỏi thấu đáo. Phối hợp nhóm tốt.',
+      },
+      {
+        label: 'Khá',
+        percent: 75,
+        description:
+          'Trình bày rất thuyết phục (rõ ràng, rành mạch, đi vào trọng tâm). Phân bố thời gian và nội dung thuyết trình hợp lý. Có sự giao lưu và tương tác với lớp. Lắng nghe và trả lời câu hỏi nhưng chưa thấu đáo. Phối hợp nhóm khá tốt.',
+      },
+      {
+        label: 'Trung bình',
+        percent: 50,
+        description:
+          'Trình bày thuyết phục (rõ ràng, rành mạch, đi vào trọng tâm). Phân bố thời gian và nội dung thuyết trình chưa hợp lý. Có sự giao lưu và tương tác với lớp. Lắng nghe và trả lời câu hỏi chưa thấu đáo. Phối hợp nhóm chưa tốt.',
+      },
+      {
+        label: 'Kém',
+        percent: 0,
+        description:
+          'Trình bày không rõ ràng, rành mạch, chưa đi vào trọng tâm. Không phân bố thời gian và nội dung thuyết trình. Không có sự giao lưu và tương tác với lớp. Không lắng nghe, trả lời câu hỏi sai và lấp liếm. Các thành viên không phối hợp.',
+      },
+    ],
+  },
+  {
+    id: 'r4_time',
+    label: 'Thời gian',
+    weightPct: 10,
+    maxPoints: 1.0,
+    levels: [
+      { label: 'Tốt', percent: 100, description: 'Đúng giờ.' },
+      { label: 'Khá', percent: 75, description: 'Quá thời gian gần 3 phút.' },
+      { label: 'Trung bình', percent: 50, description: 'Quá thời gian từ 3–5 phút.' },
+      { label: 'Kém', percent: 0, description: 'Quá thời gian gần 10 phút.' },
+    ],
+  },
+];
 
 export interface PeerGroupMember {
   studentCode: string;
@@ -59,6 +208,8 @@ export interface CriterionBreakdown {
   criterionId: string;
   label: string;
   maxPoints: number;
+  weightPct?: number;
+  levels?: PeerRubricLevel[];
   teacherScore: number;
   classMedian: number;
   combinedScore: number;
@@ -109,6 +260,8 @@ export function computeGroupScoreBreakdown(
       criterionId: crit.id,
       label: crit.label,
       maxPoints: maxP,
+      weightPct: crit.weightPct,
+      levels: crit.levels,
       teacherScore: Number(tVal.toFixed(2)),
       classMedian: cMed,
       combinedScore: combined,
