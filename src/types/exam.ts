@@ -15,6 +15,9 @@ export type ShuffleMode = ShuffleModeOption | (string & {});
 
 export type EmailDeliveryMode = 'DELAYED_BATCH' | 'IMMEDIATE';
 
+export type ExamMode = 'PROCTORED' | 'HOMEWORK';
+export type HomeworkScorePolicy = 'HIGHEST' | 'LATEST' | 'AVERAGE';
+
 export type AttemptStatus =
   | 'IN_PROGRESS'
   | 'PAUSED'
@@ -153,6 +156,11 @@ export interface Exam {
   canvasAntiOcr: boolean;
   requireFullscreen?: boolean;
   allowReviewAfterSubmit?: boolean;
+  examMode?: ExamMode;
+  maxAttempts?: number;
+  scorePolicy?: HomeworkScorePolicy;
+  passScore?: number;
+  disableAntiCheat?: boolean;
   emailDeliveryMode: EmailDeliveryMode;
   rosterWhitelist: string[];
   rosterEntries?: StudentRosterEntry[];

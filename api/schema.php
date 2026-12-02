@@ -15,7 +15,7 @@ function ensureExamSchema(PDO $pdo, string $driver): void
 
     // Fast single-query schema version check (eliminates 16+ metadata queries per request)
     try {
-        if ($pdo->query("SELECT 1 FROM schema_migrations WHERE version = 'v2026_12_02_03_gradebook_passport' LIMIT 1")->fetchColumn()) {
+        if ($pdo->query("SELECT 1 FROM schema_migrations WHERE version = 'v2026_12_02_04_homework_mode' LIMIT 1")->fetchColumn()) {
             $checked = true;
             return;
         }
@@ -689,6 +689,11 @@ function ensureExamSchema(PDO $pdo, string $driver): void
             "ALTER TABLE questions ADD COLUMN explanation TEXT NULL",
             "ALTER TABLE questions ADD COLUMN clo_code VARCHAR(32) NOT NULL DEFAULT ''",
             "ALTER TABLE questions ADD COLUMN bloom_level VARCHAR(24) NOT NULL DEFAULT ''",
+            "ALTER TABLE exams ADD COLUMN exam_mode VARCHAR(24) NOT NULL DEFAULT 'PROCTORED'",
+            "ALTER TABLE exams ADD COLUMN max_attempts INT NOT NULL DEFAULT 1",
+            "ALTER TABLE exams ADD COLUMN score_policy VARCHAR(24) NOT NULL DEFAULT 'HIGHEST'",
+            "ALTER TABLE exams ADD COLUMN pass_score DOUBLE NOT NULL DEFAULT 5.0",
+            "ALTER TABLE exams ADD COLUMN disable_anti_cheat TINYINT(1) NOT NULL DEFAULT 0",
         ]
         : [
             "ALTER TABLE courses ADD COLUMN owner_id TEXT NOT NULL DEFAULT 'SYSTEM_DEMO'",
@@ -716,6 +721,11 @@ function ensureExamSchema(PDO $pdo, string $driver): void
             "ALTER TABLE questions ADD COLUMN explanation TEXT NULL",
             "ALTER TABLE questions ADD COLUMN clo_code TEXT NOT NULL DEFAULT ''",
             "ALTER TABLE questions ADD COLUMN bloom_level TEXT NOT NULL DEFAULT ''",
+            "ALTER TABLE exams ADD COLUMN exam_mode TEXT NOT NULL DEFAULT 'PROCTORED'",
+            "ALTER TABLE exams ADD COLUMN max_attempts INTEGER NOT NULL DEFAULT 1",
+            "ALTER TABLE exams ADD COLUMN score_policy TEXT NOT NULL DEFAULT 'HIGHEST'",
+            "ALTER TABLE exams ADD COLUMN pass_score REAL NOT NULL DEFAULT 5.0",
+            "ALTER TABLE exams ADD COLUMN disable_anti_cheat INTEGER NOT NULL DEFAULT 0",
         ];
     foreach ($ownerMigrations as $alterSql) {
         try {
@@ -866,7 +876,7 @@ function ensureExamSchema(PDO $pdo, string $driver): void
             ? 'INSERT IGNORE INTO schema_migrations (version, applied_at) VALUES (:v, :at)'
             : 'INSERT OR IGNORE INTO schema_migrations (version, applied_at) VALUES (:v, :at)';
         $pdo->prepare($markSql)->execute([
-            ':v' => 'v2026_12_02_03_gradebook_passport',
+            ':v' => 'v2026_12_02_04_homework_mode',
             ':at' => nowIso(),
         ]);
     } catch (Throwable) {

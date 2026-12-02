@@ -324,11 +324,17 @@ export const ExamTakePage: React.FC = () => {
       />
 
       <AntiCheatGuard
-        enabled={!isLocked}
+        enabled={!isLocked && !(exam.examMode === 'HOMEWORK' && exam.disableAntiCheat)}
         gracePeriodMs={exam.gracePeriodMs}
         isLocked={isLocked}
-        requireFullscreen={Boolean(exam.requireFullscreen)}
-        antiCameraIdleShield={Boolean(exam.canvasAntiOcr)}
+        requireFullscreen={
+          Boolean(exam.requireFullscreen) &&
+          !(exam.examMode === 'HOMEWORK' && exam.disableAntiCheat)
+        }
+        antiCameraIdleShield={
+          Boolean(exam.canvasAntiOcr) &&
+          !(exam.examMode === 'HOMEWORK' && exam.disableAntiCheat)
+        }
         onPauseChange={handlePauseChange}
         onViolation={handleViolation}
       />

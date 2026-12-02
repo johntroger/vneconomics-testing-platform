@@ -811,13 +811,37 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
         }
 
         if ($resolvedShiftId !== null) {
-            $existingStmt = $pdo->prepare('SELECT * FROM exam_attempts WHERE shift_id = :sid AND UPPER(student_code) = :sc LIMIT 1');
+            $existingStmt = $pdo->prepare('SELECT * FROM exam_attempts WHERE shift_id = :sid AND UPPER(student_code) = :sc ORDER BY started_at DESC');
             $existingStmt->execute([':sid' => $resolvedShiftId, ':sc' => $studentCode]);
         } else {
-            $existingStmt = $pdo->prepare('SELECT * FROM exam_attempts WHERE exam_id = :eid AND UPPER(student_code) = :sc LIMIT 1');
+            $existingStmt = $pdo->prepare('SELECT * FROM exam_attempts WHERE exam_id = :eid AND UPPER(student_code) = :sc ORDER BY started_at DESC');
             $existingStmt->execute([':eid' => $exam['id'], ':sc' => $studentCode]);
         }
-        $existing = $existingStmt->fetch();
+        $allStudentAttempts = $existingStmt->fetchAll();
+        $activeAttempt = null;
+        $submittedAttempts = [];
+        foreach ($allStudentAttempts as $rowAtt) {
+            if (in_array($rowAtt['status'], ['SUBMITTED', 'AUTO_SUBMITTED'], true)) {
+                $submittedAttempts[] = $rowAtt;
+            } else {
+                if ($activeAttempt === null) {
+                    $activeAttempt = $rowAtt;
+                }
+            }
+        }
+        $submittedCount = count($submittedAttempts);
+        $isHomeworkMode = ($exam['examMode'] ?? 'PROCTORED') === 'HOMEWORK';
+        $maxHomeworkAttempts = isset($exam['maxAttempts']) ? (int) $exam['maxAttempts'] : 1;
+        $canRetakeHomework = $isHomeworkMode && ($maxHomeworkAttempts === 0 || $submittedCount < $maxHomeworkAttempts);
+        $wantsRetake = !empty($body['retake']);
+
+        if ($activeAttempt !== null) {
+            $existing = $activeAttempt;
+        } elseif ($submittedCount > 0 && !($wantsRetake && $canRetakeHomework)) {
+            $existing = $submittedAttempts[0];
+        } else {
+            $existing = null;
+        }
 
         if (!$existing && $exam['status'] === 'OPEN' && ((int) ($exam['lateEntryMinutes'] ?? 0)) > 0) {
             $lateLimitSec = ((int) $exam['lateEntryMinutes']) * 60;
@@ -847,6 +871,9 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
                     'ok' => true,
                     'resumed' => true,
                     'alreadySubmitted' => true,
+                    'canRetake' => $canRetakeHomework,
+                    'attemptsUsed' => $submittedCount,
+                    'maxAttempts' => $maxHomeworkAttempts,
                     'attemptId' => $existing['id'],
                     'examId' => $exam['id'],
                     'shiftId' => !empty($existing['shift_id']) ? (string) $existing['shift_id'] : $resolvedShiftId,

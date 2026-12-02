@@ -88,6 +88,11 @@ const UnifiedGradebookPanel = lazy(() =>
     default: m.UnifiedGradebookPanel,
   })),
 );
+const TeacherStageToolbar = lazy(() =>
+  import('../components/common/TeacherStageToolbar').then((m) => ({
+    default: m.TeacherStageToolbar,
+  })),
+);
 import { CaptchaField } from '../components/common/CaptchaField';
 import { InfoHint } from '../components/common/InfoHint';
 import { PaginationBar, paginateSlice } from '../components/common/PaginationBar';
@@ -2316,6 +2321,145 @@ export const AdminDashboardPage: React.FC = () => {
                     </div>
                   </div>
 
+                  {/* Chế độ Thi giám sát vs Bài tập tự luyện (Homework) */}
+                  <div className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-3 space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-bold text-indigo-950 flex items-center gap-1.5">
+                        Chế độ tổ chức bài
+                        <InfoHint
+                          title="Thi giám sát (Proctored) vs Bài tập tự luyện (Homework)"
+                          text={
+                            '• Thi giám sát: Làm 1 lần, bật chống gian lận chuyển tab/toàn màn hình.\n• Bài tập tự luyện (Homework): Làm theo hạn chót, cho phép làm nhiều lần theo cách tính điểm (Cao nhất/Cuối/TB) và có thể tắt khóa rời màn hình để tự luyện tại nhà.'
+                          }
+                        />
+                      </span>
+                      <div className="inline-flex rounded-lg bg-white border border-indigo-200 p-0.5">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            saveExamSetting({
+                              ...selectedExam,
+                              examMode: 'PROCTORED',
+                              disableAntiCheat: false,
+                            })
+                          }
+                          className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition ${
+                            (selectedExam.examMode ?? 'PROCTORED') === 'PROCTORED'
+                              ? 'bg-brand-600 text-white'
+                              : 'text-ink-700 hover:bg-slate-50'
+                          }`}
+                        >
+                          Thi giám sát
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            saveExamSetting({
+                              ...selectedExam,
+                              examMode: 'HOMEWORK',
+                              allowReviewAfterSubmit: true,
+                              disableAntiCheat: true,
+                              maxAttempts:
+                                selectedExam.maxAttempts === undefined ||
+                                selectedExam.maxAttempts === 1
+                                  ? 3
+                                  : selectedExam.maxAttempts,
+                            })
+                          }
+                          className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition ${
+                            selectedExam.examMode === 'HOMEWORK'
+                              ? 'bg-indigo-600 text-white'
+                              : 'text-ink-700 hover:bg-slate-50'
+                          }`}
+                        >
+                          Bài tập tự luyện (Homework)
+                        </button>
+                      </div>
+                    </div>
+
+                    {selectedExam.examMode === 'HOMEWORK' && (
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
+                        <div>
+                          <label className="block font-semibold text-indigo-950 mb-1">
+                            Số lần làm tối đa
+                          </label>
+                          <select
+                            value={selectedExam.maxAttempts ?? 3}
+                            onChange={(e) =>
+                              saveExamSetting({
+                                ...selectedExam,
+                                maxAttempts: Number(e.target.value),
+                              })
+                            }
+                            className="w-full h-9 px-2 rounded-lg border border-indigo-200 bg-white text-xs font-semibold"
+                          >
+                            <option value={1}>1 lần</option>
+                            <option value={2}>2 lần</option>
+                            <option value={3}>3 lần</option>
+                            <option value={5}>5 lần</option>
+                            <option value={0}>Không giới hạn</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block font-semibold text-indigo-950 mb-1">
+                            Cách tính điểm
+                          </label>
+                          <select
+                            value={selectedExam.scorePolicy ?? 'HIGHEST'}
+                            onChange={(e) =>
+                              saveExamSetting({
+                                ...selectedExam,
+                                scorePolicy: e.target.value as 'HIGHEST' | 'LATEST' | 'AVERAGE',
+                              })
+                            }
+                            className="w-full h-9 px-2 rounded-lg border border-indigo-200 bg-white text-xs font-semibold"
+                          >
+                            <option value="HIGHEST">Điểm cao nhất</option>
+                            <option value="LATEST">Lần nộp cuối</option>
+                            <option value="AVERAGE">Trung bình các lần</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block font-semibold text-indigo-950 mb-1">
+                            Ngưỡng đạt (Hệ 10)
+                          </label>
+                          <input
+                            type="number"
+                            min={0}
+                            max={10}
+                            step={0.5}
+                            value={selectedExam.passScore ?? 5}
+                            onChange={(e) =>
+                              saveExamSetting({
+                                ...selectedExam,
+                                passScore: Math.max(
+                                  0,
+                                  Math.min(10, Number(e.target.value) || 0),
+                                ),
+                              })
+                            }
+                            className="w-full h-9 px-2.5 rounded-lg border border-indigo-200 bg-white font-mono text-xs"
+                          />
+                        </div>
+                        <label className="sm:col-span-3 flex items-center gap-2 font-semibold text-indigo-950 pt-0.5">
+                          <input
+                            type="checkbox"
+                            checked={Boolean(selectedExam.disableAntiCheat)}
+                            onChange={(e) =>
+                              saveExamSetting({
+                                ...selectedExam,
+                                disableAntiCheat: e.target.checked,
+                              })
+                            }
+                          />
+                          <span>
+                            Tắt giám sát rời màn hình &amp; Fullscreen (cho phép tự luyện thoải mái tại nhà)
+                          </span>
+                        </label>
+                      </div>
+                    )}
+                  </div>
+
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <label className="flex items-center gap-2 font-semibold">
                       <input
@@ -4310,6 +4454,10 @@ export const AdminDashboardPage: React.FC = () => {
           />
         </Suspense>
       )}
+
+      <Suspense fallback={null}>
+        <TeacherStageToolbar />
+      </Suspense>
     </div>
   );
 };

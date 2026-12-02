@@ -1,5 +1,11 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { Link } from 'react-router-dom';
+
+const TeacherStageToolbar = lazy(() =>
+  import('../components/common/TeacherStageToolbar').then((m) => ({
+    default: m.TeacherStageToolbar,
+  })),
+);
 import { ArrowLeft, Gamepad2, GraduationCap, Lock, Sparkles } from 'lucide-react';
 import { MinigameHubPanel } from '../components/admin/MinigameHubPanel';
 import { useExamPlatform } from '../context/ExamContext';
@@ -65,6 +71,10 @@ export const MinigameHubPage: React.FC = () => {
           <MinigameHubPanel exams={isLoggedIn ? exams : []} isPublicPage={!isLoggedIn} />
         </div>
       </main>
+
+      <Suspense fallback={null}>
+        <TeacherStageToolbar />
+      </Suspense>
     </div>
   );
 };

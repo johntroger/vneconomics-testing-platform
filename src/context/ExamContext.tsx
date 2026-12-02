@@ -81,6 +81,7 @@ interface StartAttemptInput {
   locationLat?: number | null;
   locationLng?: number | null;
   locationAccuracy?: number | null;
+  retake?: boolean;
 }
 
 interface StartAttemptResult {
@@ -90,6 +91,9 @@ interface StartAttemptResult {
   examId?: string;
   resumed?: boolean;
   alreadySubmitted?: boolean;
+  canRetake?: boolean;
+  attemptsUsed?: number;
+  maxAttempts?: number;
   needsExamChoice?: boolean;
   matches?: RoomMatchOption[];
 }
@@ -1068,6 +1072,9 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
             ok: boolean;
             resumed?: boolean;
             alreadySubmitted?: boolean;
+            canRetake?: boolean;
+            attemptsUsed?: number;
+            maxAttempts?: number;
             attemptId?: string;
             examId?: string;
             shiftId?: string | null;
@@ -1111,6 +1118,7 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
               locationAccuracy: input.locationAccuracy ?? null,
               assignedQuestions: assigned,
               startedAt: clientStartedAt,
+              retake: Boolean(input.retake),
             }),
           });
 
@@ -1179,6 +1187,9 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
                 examId: serverExam.id,
                 resumed: true,
                 alreadySubmitted: true,
+                canRetake: Boolean(payload.canRetake),
+                attemptsUsed: payload.attemptsUsed,
+                maxAttempts: payload.maxAttempts,
               };
             }
 

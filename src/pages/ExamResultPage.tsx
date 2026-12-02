@@ -1,23 +1,38 @@
-import React, { useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import React, { useMemo, useState } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   Award,
+  BookOpenCheck,
   CheckCircle2,
   Clock,
   Home,
   Mail,
+  RotateCcw,
   ShieldCheck,
   Sparkles,
 } from 'lucide-react';
 import { useExamPlatform } from '../context/ExamContext';
 import { generateClientReceiptId } from '../services/apiClient';
+import {
+  canRetakeHomework,
+  computePolicyScore,
+} from '../utils/homeworkPolicy';
+import { WrongQuestionPracticePanel } from '../components/exam/WrongQuestionPracticePanel';
 
 export const ExamResultPage: React.FC = () => {
+  const navigate = useNavigate();
   const { examId } = useParams<{ examId: string }>();
   const [searchParams] = useSearchParams();
   const attemptId = searchParams.get('attempt') ?? '';
 
-  const { exams, courses, questions, attempts, correctStudentEmail } = useExamPlatform();
+  const {
+    exams,
+    courses,
+    questions,
+    attempts,
+    correctStudentEmail,
+    startOrResumeAttempt,
+  } = useExamPlatform();
   const exam = exams.find((e) => e.id === examId);
   const course = courses.find((c) => c.id === exam?.courseId);
   const attempt = attempts.find((a) => a.id === attemptId);
@@ -25,6 +40,34 @@ export const ExamResultPage: React.FC = () => {
   const [editEmailOpen, setEditEmailOpen] = useState(false);
   const [emailDraft, setEmailDraft] = useState(attempt?.studentEmail ?? '');
   const [emailMsg, setEmailMsg] = useState('');
+  const [practiceWrongOpen, setPracticeWrongOpen] = useState(false);
+  const [retaking, setRetaking] = useState(false);
+  const [retakeError, setRetakeError] = useState('');
+
+  const studentSubmittedAttempts = useMemo(() => {
+    if (!exam || !attempt) return [];
+    return attempts.filter(
+      (a) =>
+        a.examId === exam.id &&
+        a.studentCode.toUpperCase() === attempt.studentCode.toUpperCase() &&
+        (a.status === 'SUBMITTED' || a.status === 'AUTO_SUBMITTED'),
+    );
+  }, [attempt, attempts, exam]);
+
+  const wrongItems = useMemo(() => {
+    if (!attempt) return [];
+    return attempt.assignedQuestions
+      .map((snap) => {
+        const ans = attempt.answers[snap.questionId];
+        const earned = ans ? ans.earnedPoints : 0;
+        const question = questions.find((q) => q.id === snap.questionId);
+        return { snap, earned, question };
+      })
+      .filter(
+        (item): item is { snap: (typeof attempt.assignedQuestions)[number]; earned: number; question: NonNullable<typeof item.question> } =>
+          Boolean(item.question) && item.earned < item.snap.maxPoints,
+      );
+  }, [attempt, questions]);
 
   if (!exam || !attempt) {
     return (
@@ -178,6 +221,113 @@ export const ExamResultPage: React.FC = () => {
               <p className="text-[11px] font-semibold text-support-700">{emailMsg}</p>
             )}
           </div>
+
+          {/* Homework Actions: Retake + Practice Wrong Questions */}
+          {!hideScoreUntilClose && (exam.examMode === 'HOMEWORK' || wrongItems.length > 0) && (
+            <div className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-3.5 space-y-2.5">
+              {exam.examMode === 'HOMEWORK' && (
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="px-2 py-0.5 rounded-full bg-indigo-600 text-white font-bold text-[11px]">
+                      Bài tập tự luyện
+                    </span>
+                    <span className="font-semibold text-ink-800">
+                      Đã nộp: {Math.max(1, studentSubmittedAttempts.length)}
+                      {exam.maxAttempts && exam.maxAttempts > 0
+                        ? `/${exam.maxAttempts} lần`
+                        : ' lần (Không giới hạn)'}
+                    </span>
+                    <span className="font-mono font-bold text-indigo-800">
+                      Điểm tổng kết (
+                      {exam.scorePolicy === 'LATEST'
+                        ? 'Lần cuối'
+                        : exam.scorePolicy === 'AVERAGE'
+                          ? 'Trung bình'
+                          : 'Cao nhất'}
+                      ):{' '}
+                      {computePolicyScore(
+                        studentSubmittedAttempts.length > 0
+                          ? studentSubmittedAttempts.map((a) => a.scale10Score)
+                          : [attempt.scale10Score],
+                        exam.scorePolicy ?? 'HIGHEST',
+                      ).toFixed(2)}
+                    </span>
+                  </div>
+                  {(() => {
+                    const effScore = computePolicyScore(
+                      studentSubmittedAttempts.length > 0
+                        ? studentSubmittedAttempts.map((a) => a.scale10Score)
+                        : [attempt.scale10Score],
+                      exam.scorePolicy ?? 'HIGHEST',
+                    );
+                    const passThreshold = exam.passScore ?? 5;
+                    return effScore >= passThreshold ? (
+                      <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[11px]">
+                        Đạt (≥ {passThreshold}đ)
+                      </span>
+                    ) : (
+                      <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[11px]">
+                        Chưa đạt (&lt; {passThreshold}đ)
+                      </span>
+                    );
+                  })()}
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center gap-2">
+                {wrongItems.length > 0 && (exam.allowReviewAfterSubmit || exam.examMode === 'HOMEWORK') && (
+                  <button
+                    type="button"
+                    onClick={() => setPracticeWrongOpen((prev) => !prev)}
+                    className="h-9 px-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold inline-flex items-center gap-1.5 transition"
+                  >
+                    <BookOpenCheck className="w-4 h-4" />
+                    Luyện lại các câu làm sai ({wrongItems.length} câu)
+                  </button>
+                )}
+
+                {canRetakeHomework(exam, Math.max(1, studentSubmittedAttempts.length)) && (
+                  <button
+                    type="button"
+                    disabled={retaking}
+                    onClick={async () => {
+                      setRetaking(true);
+                      setRetakeError('');
+                      const res = await startOrResumeAttempt({
+                        pin: exam.roomPin,
+                        examId: exam.id,
+                        studentCode: attempt.studentCode,
+                        studentName: attempt.studentName,
+                        className: attempt.className,
+                        studentEmail: attempt.studentEmail,
+                        retake: true,
+                      });
+                      setRetaking(false);
+                      if (res.ok && res.attemptId) {
+                        navigate(`/exam/${exam.id}/lobby?attempt=${res.attemptId}`);
+                      } else {
+                        setRetakeError(res.error ?? 'Không thể tạo lượt làm bài mới.');
+                      }
+                    }}
+                    className="h-9 px-3.5 rounded-xl border border-indigo-300 bg-white hover:bg-indigo-50 text-indigo-800 text-xs font-bold inline-flex items-center gap-1.5 transition disabled:opacity-50"
+                  >
+                    <RotateCcw className="w-4 h-4" />
+                    {retaking ? 'Đang tạo lượt mới...' : 'Làm lại toàn bộ bài'}
+                  </button>
+                )}
+              </div>
+              {retakeError && (
+                <p className="text-[11px] font-semibold text-rose-700">{retakeError}</p>
+              )}
+            </div>
+          )}
+
+          {practiceWrongOpen && wrongItems.length > 0 && (
+            <WrongQuestionPracticePanel
+              wrongItems={wrongItems}
+              onClose={() => setPracticeWrongOpen(false)}
+            />
+          )}
 
           {/* Per-question Rubric breakdown (when immediate score visible) */}
           {!hideScoreUntilClose && (

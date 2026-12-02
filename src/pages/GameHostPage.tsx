@@ -1,4 +1,10 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+
+const TeacherStageToolbar = lazy(() =>
+  import('../components/common/TeacherStageToolbar').then((m) => ({
+    default: m.TeacherStageToolbar,
+  })),
+);
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -1684,6 +1690,10 @@ export const GameHostPage: React.FC = () => {
           </div>
         </div>
       )}
+
+      <Suspense fallback={null}>
+        <TeacherStageToolbar />
+      </Suspense>
     </div>
   );
 };

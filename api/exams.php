@@ -116,6 +116,13 @@ function formatExamRow(array $r, bool $stripSecrets = false): array
         'canvasAntiOcr' => (bool) ($r['canvas_anti_ocr'] ?? true),
         'requireFullscreen' => (bool) ($r['require_fullscreen'] ?? false),
         'allowReviewAfterSubmit' => (bool) ($r['allow_review_after_submit'] ?? false),
+        'examMode' => strtoupper((string) ($r['exam_mode'] ?? 'PROCTORED')) === 'HOMEWORK' ? 'HOMEWORK' : 'PROCTORED',
+        'maxAttempts' => isset($r['max_attempts']) ? max(0, (int) $r['max_attempts']) : 1,
+        'scorePolicy' => in_array(strtoupper((string) ($r['score_policy'] ?? 'HIGHEST')), ['HIGHEST', 'LATEST', 'AVERAGE'], true)
+            ? strtoupper((string) $r['score_policy'])
+            : 'HIGHEST',
+        'passScore' => isset($r['pass_score']) ? max(0.0, min(10.0, (float) $r['pass_score'])) : 5.0,
+        'disableAntiCheat' => (bool) ($r['disable_anti_cheat'] ?? false),
         'emailDeliveryMode' => (string) ($r['email_delivery_mode'] ?? 'IMMEDIATE'),
         'requiresWhitelist' => is_array($whitelist) && count($whitelist) > 0,
         'requiresRosterVerification' => is_array($rosterEntries) && count($rosterEntries) > 0,
@@ -694,6 +701,13 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
             ':canvas_anti_ocr' => !empty($body['canvasAntiOcr']) ? 1 : 0,
             ':require_fullscreen' => !empty($body['requireFullscreen']) ? 1 : 0,
             ':allow_review_after_submit' => !empty($body['allowReviewAfterSubmit']) ? 1 : 0,
+            ':exam_mode' => strtoupper((string) ($body['examMode'] ?? 'PROCTORED')) === 'HOMEWORK' ? 'HOMEWORK' : 'PROCTORED',
+            ':max_attempts' => max(0, (int) ($body['maxAttempts'] ?? 1)),
+            ':score_policy' => in_array(strtoupper((string) ($body['scorePolicy'] ?? 'HIGHEST')), ['HIGHEST', 'LATEST', 'AVERAGE'], true)
+                ? strtoupper((string) $body['scorePolicy'])
+                : 'HIGHEST',
+            ':pass_score' => max(0.0, min(10.0, (float) ($body['passScore'] ?? 5.0))),
+            ':disable_anti_cheat' => !empty($body['disableAntiCheat']) ? 1 : 0,
             ':email_delivery_mode' => (string) ($body['emailDeliveryMode'] ?? 'IMMEDIATE'),
             ':roster_whitelist_json' => json_encode($body['rosterWhitelist'] ?? [], JSON_UNESCAPED_UNICODE),
             ':roster_entries_json' => json_encode($body['rosterEntries'] ?? [], JSON_UNESCAPED_UNICODE),
@@ -704,13 +718,13 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
         ];
 
         if ($isUpdate) {
-            $sql = 'UPDATE exams SET course_id=:course_id, title=:title, room_pin=:room_pin, unlock_pin=:unlock_pin, instructor_email=:instructor_email, duration_minutes=:duration_minutes, chapter_matrix_json=:chapter_matrix_json, pinned_question_ids_json=:pinned_question_ids_json, shuffle_questions=:shuffle_questions, shuffle_mode=:shuffle_mode, shuffle_options=:shuffle_options, max_leave_count=:max_leave_count, max_away_seconds=:max_away_seconds, grace_period_ms=:grace_period_ms, one_way_mode=:one_way_mode, per_question_seconds=:per_question_seconds, canvas_anti_ocr=:canvas_anti_ocr, require_fullscreen=:require_fullscreen, allow_review_after_submit=:allow_review_after_submit, email_delivery_mode=:email_delivery_mode, roster_whitelist_json=:roster_whitelist_json, roster_entries_json=:roster_entries_json, status=:status, late_entry_minutes=:late_entry_minutes, scheduled_start_at=:scheduled_start_at, scheduled_end_at=:scheduled_end_at WHERE id=:id';
+            $sql = 'UPDATE exams SET course_id=:course_id, title=:title, room_pin=:room_pin, unlock_pin=:unlock_pin, instructor_email=:instructor_email, duration_minutes=:duration_minutes, chapter_matrix_json=:chapter_matrix_json, pinned_question_ids_json=:pinned_question_ids_json, shuffle_questions=:shuffle_questions, shuffle_mode=:shuffle_mode, shuffle_options=:shuffle_options, max_leave_count=:max_leave_count, max_away_seconds=:max_away_seconds, grace_period_ms=:grace_period_ms, one_way_mode=:one_way_mode, per_question_seconds=:per_question_seconds, canvas_anti_ocr=:canvas_anti_ocr, require_fullscreen=:require_fullscreen, allow_review_after_submit=:allow_review_after_submit, exam_mode=:exam_mode, max_attempts=:max_attempts, score_policy=:score_policy, pass_score=:pass_score, disable_anti_cheat=:disable_anti_cheat, email_delivery_mode=:email_delivery_mode, roster_whitelist_json=:roster_whitelist_json, roster_entries_json=:roster_entries_json, status=:status, late_entry_minutes=:late_entry_minutes, scheduled_start_at=:scheduled_start_at, scheduled_end_at=:scheduled_end_at WHERE id=:id';
         } else {
             $params[':owner_id'] = $actorId;
             $params[':report_sent_status'] = 'PENDING';
             $params[':created_at'] = nowIso();
-            $sql = 'INSERT INTO exams (id, course_id, owner_id, title, room_pin, unlock_pin, instructor_email, duration_minutes, chapter_matrix_json, pinned_question_ids_json, shuffle_questions, shuffle_mode, shuffle_options, max_leave_count, max_away_seconds, grace_period_ms, one_way_mode, per_question_seconds, canvas_anti_ocr, require_fullscreen, allow_review_after_submit, email_delivery_mode, roster_whitelist_json, roster_entries_json, status, late_entry_minutes, scheduled_start_at, scheduled_end_at, report_sent_status, created_at)
-                    VALUES (:id, :course_id, :owner_id, :title, :room_pin, :unlock_pin, :instructor_email, :duration_minutes, :chapter_matrix_json, :pinned_question_ids_json, :shuffle_questions, :shuffle_mode, :shuffle_options, :max_leave_count, :max_away_seconds, :grace_period_ms, :one_way_mode, :per_question_seconds, :canvas_anti_ocr, :require_fullscreen, :allow_review_after_submit, :email_delivery_mode, :roster_whitelist_json, :roster_entries_json, :status, :late_entry_minutes, :scheduled_start_at, :scheduled_end_at, :report_sent_status, :created_at)';
+            $sql = 'INSERT INTO exams (id, course_id, owner_id, title, room_pin, unlock_pin, instructor_email, duration_minutes, chapter_matrix_json, pinned_question_ids_json, shuffle_questions, shuffle_mode, shuffle_options, max_leave_count, max_away_seconds, grace_period_ms, one_way_mode, per_question_seconds, canvas_anti_ocr, require_fullscreen, allow_review_after_submit, exam_mode, max_attempts, score_policy, pass_score, disable_anti_cheat, email_delivery_mode, roster_whitelist_json, roster_entries_json, status, late_entry_minutes, scheduled_start_at, scheduled_end_at, report_sent_status, created_at)
+                    VALUES (:id, :course_id, :owner_id, :title, :room_pin, :unlock_pin, :instructor_email, :duration_minutes, :chapter_matrix_json, :pinned_question_ids_json, :shuffle_questions, :shuffle_mode, :shuffle_options, :max_leave_count, :max_away_seconds, :grace_period_ms, :one_way_mode, :per_question_seconds, :canvas_anti_ocr, :require_fullscreen, :allow_review_after_submit, :exam_mode, :max_attempts, :score_policy, :pass_score, :disable_anti_cheat, :email_delivery_mode, :roster_whitelist_json, :roster_entries_json, :status, :late_entry_minutes, :scheduled_start_at, :scheduled_end_at, :report_sent_status, :created_at)';
         }
         try {
             $pdo->prepare($sql)->execute($params);
