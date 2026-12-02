@@ -6,6 +6,7 @@ import type {
   Question,
 } from '../../types/exam';
 import { CanvasQuestionView } from './CanvasQuestionView';
+import { MathText } from '../common/MathText';
 import { splitFillInBlankSegments } from '../../utils/dynamicQuestionEngine';
 
 interface QuestionRendererProps {
@@ -115,7 +116,11 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
               <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-2">
                 {segments.map((seg, idx) => (
                   <React.Fragment key={idx}>
-                    {seg && <span className="whitespace-pre-wrap">{seg}</span>}
+                    {seg && (
+                      <span className="whitespace-pre-wrap">
+                        <MathText text={seg} />
+                      </span>
+                    )}
                     {idx < totalBlanks && (
                       <input
                         type="text"
@@ -148,7 +153,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
             </div>
           )}
         </div>
-      ) : canvasAntiOcr ? (
+      ) : canvasAntiOcr && !snapshot.renderedContent.includes('$') ? (
         <CanvasQuestionView
           text={snapshot.renderedContent}
           watermark={inlineWatermark}
@@ -159,7 +164,22 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
           style={{ fontSize: `${fontSizePx}px` }}
           className="relative font-semibold text-ink-900 leading-relaxed select-none"
         >
-          {snapshot.renderedContent}
+          <MathText text={snapshot.renderedContent} />
+        </div>
+      )}
+
+      {/* Question Embedded Image / Graph */}
+      {question.imageUrl && (
+        <div
+          onContextMenu={(e) => e.preventDefault()}
+          className="rounded-xl border border-slate-200 bg-white p-2.5 flex justify-center select-none"
+        >
+          <img
+            src={question.imageUrl}
+            alt="Hình minh họa câu hỏi"
+            draggable={false}
+            className="max-h-72 w-auto rounded-lg object-contain pointer-events-none"
+          />
         </div>
       )}
 
@@ -203,7 +223,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                   {letter}
                 </span>
                 <div className="relative z-10 min-w-0 flex-1">
-                  {canvasAntiOcr ? (
+                  {canvasAntiOcr && !opt.text.includes('$') ? (
                     <CanvasQuestionView
                       text={opt.text}
                       watermark={inlineWatermark}
@@ -212,7 +232,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                     />
                   ) : (
                     <span className="block text-sm sm:text-[15px] leading-snug font-medium">
-                      {opt.text}
+                      <MathText text={opt.text} />
                     </span>
                   )}
                 </div>
@@ -260,7 +280,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                   <Square className="relative z-10 w-5 h-5 text-slate-400 shrink-0 mt-0.5" />
                 )}
                 <div className="relative z-10 min-w-0 flex-1">
-                  {canvasAntiOcr ? (
+                  {canvasAntiOcr && !opt.text.includes('$') ? (
                     <CanvasQuestionView
                       text={opt.text}
                       watermark={inlineWatermark}
@@ -269,7 +289,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                     />
                   ) : (
                     <span className="block text-sm sm:text-[15px] leading-snug font-medium">
-                      {opt.text}
+                      <MathText text={opt.text} />
                     </span>
                   )}
                 </div>
@@ -307,7 +327,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                     {String.fromCharCode(97 + idx)})
                   </span>
                   <div className="min-w-0 flex-1">
-                    {canvasAntiOcr ? (
+                    {canvasAntiOcr && !item.statement.includes('$') ? (
                       <CanvasQuestionView
                         text={item.statement}
                         watermark={inlineWatermark}
@@ -316,7 +336,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                       />
                     ) : (
                       <p className="text-sm font-medium text-ink-900 leading-snug">
-                        {item.statement}
+                        <MathText text={item.statement} />
                       </p>
                     )}
                   </div>

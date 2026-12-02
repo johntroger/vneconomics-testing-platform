@@ -56,7 +56,7 @@ test('AdminDashboardPage lazy-loads heavy tab panels and modals', () => {
 test('PHP backend uses single-query schema fast path and modular seed_demo.php', () => {
   const schemaCode = fs.readFileSync(path.resolve('api/schema.php'), 'utf8');
   const dbCode = fs.readFileSync(path.resolve('api/db.php'), 'utf8');
-  assert.match(schemaCode, /v2026_12_02_01_fast_schema/);
+  assert.match(schemaCode, /v2026_12_02_\d+_/);
   assert.match(schemaCode, /seed_demo\.php/);
   assert.equal(fs.existsSync(path.resolve('api/seed_demo.php')), true);
   assert.match(dbCode, /function atomicWriteFile\(/);

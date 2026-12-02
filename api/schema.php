@@ -15,7 +15,7 @@ function ensureExamSchema(PDO $pdo, string $driver): void
 
     // Fast single-query schema version check (eliminates 16+ metadata queries per request)
     try {
-        if ($pdo->query("SELECT 1 FROM schema_migrations WHERE version = 'v2026_12_02_01_fast_schema' LIMIT 1")->fetchColumn()) {
+        if ($pdo->query("SELECT 1 FROM schema_migrations WHERE version = 'v2026_12_02_02_bank_clo_bloom_media' LIMIT 1")->fetchColumn()) {
             $checked = true;
             return;
         }
@@ -69,6 +69,10 @@ function ensureExamSchema(PDO $pdo, string $driver): void
                 ai_honeypot_text TEXT NULL,
                 ai_honeypot_option_id VARCHAR(64) NULL,
                 ai_honeypot_keyword VARCHAR(255) NULL,
+                image_url MEDIUMTEXT NULL,
+                explanation TEXT NULL,
+                clo_code VARCHAR(32) NOT NULL DEFAULT '',
+                bloom_level VARCHAR(24) NOT NULL DEFAULT '',
                 points DOUBLE NOT NULL DEFAULT 1.0,
                 INDEX idx_q_course_cat (course_id, chapter_category(100))
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
@@ -239,6 +243,10 @@ function ensureExamSchema(PDO $pdo, string $driver): void
                 ai_honeypot_text TEXT NULL,
                 ai_honeypot_option_id TEXT NULL,
                 ai_honeypot_keyword TEXT NULL,
+                image_url TEXT NULL,
+                explanation TEXT NULL,
+                clo_code TEXT NOT NULL DEFAULT '',
+                bloom_level TEXT NOT NULL DEFAULT '',
                 points REAL NOT NULL DEFAULT 1.0
             )",
             "CREATE INDEX IF NOT EXISTS idx_q_course_cat ON questions(course_id, chapter_category)",
@@ -659,6 +667,10 @@ function ensureExamSchema(PDO $pdo, string $driver): void
             "ALTER TABLE exam_shifts ADD COLUMN late_entry_minutes INT NOT NULL DEFAULT 0",
             "ALTER TABLE exam_shifts ADD COLUMN scheduled_start_at VARCHAR(40) NULL",
             "ALTER TABLE exam_shifts ADD COLUMN scheduled_end_at VARCHAR(40) NULL",
+            "ALTER TABLE questions ADD COLUMN image_url MEDIUMTEXT NULL",
+            "ALTER TABLE questions ADD COLUMN explanation TEXT NULL",
+            "ALTER TABLE questions ADD COLUMN clo_code VARCHAR(32) NOT NULL DEFAULT ''",
+            "ALTER TABLE questions ADD COLUMN bloom_level VARCHAR(24) NOT NULL DEFAULT ''",
         ]
         : [
             "ALTER TABLE courses ADD COLUMN owner_id TEXT NOT NULL DEFAULT 'SYSTEM_DEMO'",
@@ -682,6 +694,10 @@ function ensureExamSchema(PDO $pdo, string $driver): void
             "ALTER TABLE exam_shifts ADD COLUMN late_entry_minutes INTEGER NOT NULL DEFAULT 0",
             "ALTER TABLE exam_shifts ADD COLUMN scheduled_start_at TEXT NULL",
             "ALTER TABLE exam_shifts ADD COLUMN scheduled_end_at TEXT NULL",
+            "ALTER TABLE questions ADD COLUMN image_url TEXT NULL",
+            "ALTER TABLE questions ADD COLUMN explanation TEXT NULL",
+            "ALTER TABLE questions ADD COLUMN clo_code TEXT NOT NULL DEFAULT ''",
+            "ALTER TABLE questions ADD COLUMN bloom_level TEXT NOT NULL DEFAULT ''",
         ];
     foreach ($ownerMigrations as $alterSql) {
         try {
@@ -832,7 +848,7 @@ function ensureExamSchema(PDO $pdo, string $driver): void
             ? 'INSERT IGNORE INTO schema_migrations (version, applied_at) VALUES (:v, :at)'
             : 'INSERT OR IGNORE INTO schema_migrations (version, applied_at) VALUES (:v, :at)';
         $pdo->prepare($markSql)->execute([
-            ':v' => 'v2026_12_02_01_fast_schema',
+            ':v' => 'v2026_12_02_02_bank_clo_bloom_media',
             ':at' => nowIso(),
         ]);
     } catch (Throwable) {

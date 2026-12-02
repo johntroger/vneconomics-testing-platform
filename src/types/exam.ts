@@ -8,6 +8,8 @@ export type QuestionType =
 
 export type DifficultyLevel = 'EASY' | 'MEDIUM' | 'HARD';
 
+export type BloomLevel = 'REMEMBER' | 'UNDERSTAND' | 'APPLY' | 'ANALYZE';
+
 export type ShuffleModeOption = 'NONE' | 'FULL_RANDOM' | 'BY_CHAPTER' | 'ESSAY_LAST';
 export type ShuffleMode = ShuffleModeOption | (string & {});
 
@@ -102,6 +104,10 @@ export interface Question {
   aiHoneypotText?: string;
   aiHoneypotOptionId?: string;
   aiHoneypotKeyword?: string;
+  imageUrl?: string | null;
+  explanation?: string | null;
+  cloCode?: string | null;
+  bloomLevel?: BloomLevel | '' | null;
   points: number;
 }
 

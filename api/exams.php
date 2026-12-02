@@ -72,6 +72,9 @@ function formatQuestionRow(array $r, bool $stripSecrets = false): array
         'tolerance' => (float) ($r['tolerance'] ?? 0.01),
         'maxChars' => $r['max_chars'] !== null ? (int) $r['max_chars'] : null,
         'aiHoneypotText' => $r['ai_honeypot_text'] !== null ? (string) $r['ai_honeypot_text'] : null,
+        'imageUrl' => !empty($r['image_url']) ? (string) $r['image_url'] : null,
+        'cloCode' => !empty($r['clo_code']) ? (string) $r['clo_code'] : '',
+        'bloomLevel' => !empty($r['bloom_level']) ? (string) $r['bloom_level'] : '',
         'points' => (float) ($r['points'] ?? 1.0),
     ];
 
@@ -82,6 +85,7 @@ function formatQuestionRow(array $r, bool $stripSecrets = false): array
         $q['gradingRubric'] = decodeJsonSafe($r['grading_rubric_json'] ?? null, null);
         $q['aiHoneypotOptionId'] = $r['ai_honeypot_option_id'] !== null ? (string) $r['ai_honeypot_option_id'] : null;
         $q['aiHoneypotKeyword'] = $r['ai_honeypot_keyword'] !== null ? (string) $r['ai_honeypot_keyword'] : null;
+        $q['explanation'] = ($r['explanation'] ?? null) !== null && $r['explanation'] !== '' ? (string) $r['explanation'] : null;
     }
 
     return $q;
@@ -195,6 +199,10 @@ function upsertQuestionRow(PDO $pdo, array $body, string $actorId = 'SYSTEM_DEMO
         ':ai_honeypot_text' => $body['aiHoneypotText'] ?? null,
         ':ai_honeypot_option_id' => $body['aiHoneypotOptionId'] ?? null,
         ':ai_honeypot_keyword' => $body['aiHoneypotKeyword'] ?? null,
+        ':image_url' => !empty($body['imageUrl']) ? trim((string) $body['imageUrl']) : null,
+        ':explanation' => isset($body['explanation']) && trim((string) $body['explanation']) !== '' ? trim((string) $body['explanation']) : null,
+        ':clo_code' => strtoupper(trim((string) ($body['cloCode'] ?? ''))),
+        ':bloom_level' => strtoupper(trim((string) ($body['bloomLevel'] ?? ''))),
         ':points' => (float) ($body['points'] ?? 1.0),
     ];
 
@@ -206,11 +214,11 @@ function upsertQuestionRow(PDO $pdo, array $body, string $actorId = 'SYSTEM_DEMO
         if (!$isMaster && (string) $existingOwner !== $actorId) {
             throw new InvalidArgumentException('Bạn chỉ được chỉnh sửa câu hỏi do tài khoản của mình tạo.');
         }
-        $sql = 'UPDATE questions SET course_id=:course_id, chapter_category=:chapter_category, difficulty=:difficulty, type=:type, content=:content, options_json=:options_json, correct_option_ids_json=:correct_option_ids_json, true_false_items_json=:true_false_items_json, blank_slots_json=:blank_slots_json, blank_all_or_nothing=:blank_all_or_nothing, variant_group=:variant_group, dynamic_vars_json=:dynamic_vars_json, numerical_formula=:numerical_formula, numerical_unit=:numerical_unit, tolerance=:tolerance, sample_answer=:sample_answer, grading_rubric_json=:grading_rubric_json, max_chars=:max_chars, ai_honeypot_text=:ai_honeypot_text, ai_honeypot_option_id=:ai_honeypot_option_id, ai_honeypot_keyword=:ai_honeypot_keyword, points=:points WHERE id=:id';
+        $sql = 'UPDATE questions SET course_id=:course_id, chapter_category=:chapter_category, difficulty=:difficulty, type=:type, content=:content, options_json=:options_json, correct_option_ids_json=:correct_option_ids_json, true_false_items_json=:true_false_items_json, blank_slots_json=:blank_slots_json, blank_all_or_nothing=:blank_all_or_nothing, variant_group=:variant_group, dynamic_vars_json=:dynamic_vars_json, numerical_formula=:numerical_formula, numerical_unit=:numerical_unit, tolerance=:tolerance, sample_answer=:sample_answer, grading_rubric_json=:grading_rubric_json, max_chars=:max_chars, ai_honeypot_text=:ai_honeypot_text, ai_honeypot_option_id=:ai_honeypot_option_id, ai_honeypot_keyword=:ai_honeypot_keyword, image_url=:image_url, explanation=:explanation, clo_code=:clo_code, bloom_level=:bloom_level, points=:points WHERE id=:id';
     } else {
         $params[':owner_id'] = $actorId;
-        $sql = 'INSERT INTO questions (id, course_id, owner_id, chapter_category, difficulty, type, content, options_json, correct_option_ids_json, true_false_items_json, blank_slots_json, blank_all_or_nothing, variant_group, dynamic_vars_json, numerical_formula, numerical_unit, tolerance, sample_answer, grading_rubric_json, max_chars, ai_honeypot_text, ai_honeypot_option_id, ai_honeypot_keyword, points)
-                VALUES (:id, :course_id, :owner_id, :chapter_category, :difficulty, :type, :content, :options_json, :correct_option_ids_json, :true_false_items_json, :blank_slots_json, :blank_all_or_nothing, :variant_group, :dynamic_vars_json, :numerical_formula, :numerical_unit, :tolerance, :sample_answer, :grading_rubric_json, :max_chars, :ai_honeypot_text, :ai_honeypot_option_id, :ai_honeypot_keyword, :points)';
+        $sql = 'INSERT INTO questions (id, course_id, owner_id, chapter_category, difficulty, type, content, options_json, correct_option_ids_json, true_false_items_json, blank_slots_json, blank_all_or_nothing, variant_group, dynamic_vars_json, numerical_formula, numerical_unit, tolerance, sample_answer, grading_rubric_json, max_chars, ai_honeypot_text, ai_honeypot_option_id, ai_honeypot_keyword, image_url, explanation, clo_code, bloom_level, points)
+                VALUES (:id, :course_id, :owner_id, :chapter_category, :difficulty, :type, :content, :options_json, :correct_option_ids_json, :true_false_items_json, :blank_slots_json, :blank_all_or_nothing, :variant_group, :dynamic_vars_json, :numerical_formula, :numerical_unit, :tolerance, :sample_answer, :grading_rubric_json, :max_chars, :ai_honeypot_text, :ai_honeypot_option_id, :ai_honeypot_keyword, :image_url, :explanation, :clo_code, :bloom_level, :points)';
     }
     $pdo->prepare($sql)->execute($params);
 

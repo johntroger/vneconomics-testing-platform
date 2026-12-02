@@ -5,6 +5,7 @@ import {
   ClipboardPaste,
   Download,
   FileSpreadsheet,
+  FileText,
   Upload,
   X,
 } from 'lucide-react';
@@ -18,8 +19,12 @@ import {
   parsePastedTableToQuestions,
   type ParsedQuestionRow,
 } from '../../utils/excelQuestionBank';
+import {
+  parseDocxFileToQuestions,
+  parseSmartQuestionText,
+} from '../../utils/wordQuestionParser';
 
-type ImportSourceTab = 'FILE' | 'PASTE';
+type ImportSourceTab = 'FILE' | 'PASTE' | 'WORD';
 type ImportMode = 'UPSERT' | 'APPEND' | 'REPLACE_COURSE';
 
 const TEMPLATE_TYPE_OPTIONS: { type: QuestionType; label: string; hint: string }[] = [
@@ -55,10 +60,13 @@ export const ExcelQuestionBankModal: React.FC<ExcelQuestionBankModalProps> = ({
   onConfirmImport,
 }) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const wordFileInputRef = useRef<HTMLInputElement | null>(null);
   const [sourceTab, setSourceTab] = useState<ImportSourceTab>('FILE');
   const [importMode, setImportMode] = useState<ImportMode>('UPSERT');
   const [syncChapters, setSyncChapters] = useState(true);
   const [pasteText, setPasteText] = useState('');
+  const [wordText, setWordText] = useState('');
+  const [wordChapter, setWordChapter] = useState('');
   const [fileName, setFileName] = useState('');
   const [dragging, setDragging] = useState(false);
   const [parsing, setParsing] = useState(false);
@@ -153,6 +161,43 @@ export const ExcelQuestionBankModal: React.FC<ExcelQuestionBankModalProps> = ({
       setParseError('Chưa phát hiện dòng hợp lệ. Hãy copy cả hàng từ Excel (Ctrl+C) rồi dán vào ô trên.');
     }
     setRows(parsed);
+  };
+
+  const handleWordFilePicked = async (file: File) => {
+    setParseError('');
+    setParsing(true);
+    setFileName(file.name);
+    try {
+      const { rows: parsed, extractedText } = await parseDocxFileToQuestions(file, {
+        courseId: course.id,
+        defaultChapter: wordChapter.trim() || existingChapters[0] || 'Chương 1: Tổng quan',
+      });
+      setWordText(extractedText);
+      if (parsed.length === 0) {
+        setParseError('Không nhận diện được câu hỏi nào trong file Word. Hãy kiểm tra định dạng "Câu 1: ... A. ... B. ...".');
+      }
+      setRows(parsed as ParsedQuestionRow[]);
+    } catch (err) {
+      setParseError(
+        err instanceof Error ? `Không đọc được file Word: ${err.message}` : 'Không thể đọc tệp .docx.',
+      );
+      setRows([]);
+    } finally {
+      setParsing(false);
+    }
+  };
+
+  const handleParseWordText = () => {
+    setParseError('');
+    setFileName('Văn bản Word / AI');
+    const parsed = parseSmartQuestionText(wordText, {
+      courseId: course.id,
+      defaultChapter: wordChapter.trim() || existingChapters[0] || 'Chương 1: Tổng quan',
+    });
+    if (parsed.length === 0) {
+      setParseError('Chưa nhận diện được câu hỏi nào. Hãy đảm bảo mỗi câu có dạng "Câu 1: ..." và các phương án A. B. C. D.');
+    }
+    setRows(parsed as ParsedQuestionRow[]);
   };
 
   const handleConfirm = () => {
@@ -363,7 +408,7 @@ export const ExcelQuestionBankModal: React.FC<ExcelQuestionBankModalProps> = ({
                   }
                 />
               </p>
-              <div className="flex gap-1.5 bg-slate-100 p-1 rounded-xl text-xs">
+              <div className="flex flex-wrap gap-1.5 bg-slate-100 p-1 rounded-xl text-xs">
                 <button
                   type="button"
                   onClick={() => setSourceTab('FILE')}
@@ -385,6 +430,17 @@ export const ExcelQuestionBankModal: React.FC<ExcelQuestionBankModalProps> = ({
                   }`}
                 >
                   <ClipboardPaste className="w-3.5 h-3.5" /> Dán Từ Excel (Ctrl+V)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSourceTab('WORD')}
+                  className={`px-3 py-1.5 rounded-lg font-bold flex items-center gap-1.5 transition ${
+                    sourceTab === 'WORD'
+                      ? 'bg-white text-indigo-700 shadow-xs'
+                      : 'text-ink-600 hover:text-ink-900'
+                  }`}
+                >
+                  <FileText className="w-3.5 h-3.5" /> Nhập Word (.docx / Văn bản)
                 </button>
               </div>
             </div>
@@ -454,6 +510,66 @@ export const ExcelQuestionBankModal: React.FC<ExcelQuestionBankModalProps> = ({
                     className="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white text-xs font-bold"
                   >
                     Phân tích & Kiểm tra Dữ liệu
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {sourceTab === 'WORD' && (
+              <div className="space-y-3 p-4 rounded-xl border border-indigo-200 bg-indigo-50/40">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="text-xs text-ink-700">
+                    <span className="font-bold text-indigo-900">Hỗ trợ file Word (.docx) hoặc văn bản dán từ Word / PDF / ChatGPT.</span>
+                    <p className="text-[11px] text-ink-500 mt-0.5">
+                      Tự động nhận đáp án có dấu <code className="font-mono font-bold">*A.</code>, gạch chân/tô màu trong .docx, ảnh đồ thị nhúng, công thức <code className="font-mono">$...$</code>, thẻ <code className="font-mono">[CLO1]</code>, <code className="font-mono">[Vận dụng]</code> và dòng <code className="font-mono">Lời giải:</code>.
+                    </p>
+                  </div>
+                  <div>
+                    <input
+                      ref={wordFileInputRef}
+                      type="file"
+                      accept=".docx"
+                      className="hidden"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) void handleWordFilePicked(f);
+                        e.target.value = '';
+                      }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => wordFileInputRef.current?.click()}
+                      className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs"
+                    >
+                      <Upload className="w-3.5 h-3.5" /> Chọn file Word (.docx)
+                    </button>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <label className="text-[11px] font-bold text-ink-700">Chương mặc định:</label>
+                  <input
+                    type="text"
+                    value={wordChapter}
+                    onChange={(e) => setWordChapter(e.target.value)}
+                    placeholder={existingChapters[0] || 'Chương 1: Tổng quan'}
+                    className="flex-1 min-w-[200px] h-8 px-2.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold"
+                  />
+                </div>
+                <textarea
+                  rows={6}
+                  value={wordText}
+                  onChange={(e) => setWordText(e.target.value)}
+                  placeholder={`Câu 1: [CLO1] [Vận dụng] Khi giá $P$ tăng làm lượng cầu $Q_d$ giảm theo quy luật nào?\n*A. Quy luật cầu\nB. Quy luật cung\nC. Hiệu ứng thu nhập tăng\nD. Cả B và C\nLời giải: Theo quy luật cầu, giá và lượng cầu có quan hệ nghịch biến.`}
+                  className="w-full p-3 rounded-xl border border-slate-300 bg-white font-mono text-[11px]"
+                />
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    disabled={!wordText.trim() || parsing}
+                    onClick={handleParseWordText}
+                    className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold"
+                  >
+                    {parsing ? 'Đang phân tích .docx...' : 'Phân tích văn bản Word'}
                   </button>
                 </div>
               </div>

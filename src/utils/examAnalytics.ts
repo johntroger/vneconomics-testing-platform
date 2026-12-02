@@ -1,4 +1,4 @@
-import type { Exam, ExamAttempt } from '../types/exam';
+import type { BloomLevel, Exam, ExamAttempt, Question } from '../types/exam';
 import type { ItemAnalysisRow } from './dynamicQuestionEngine';
 
 export interface ScoreBucket {
@@ -391,3 +391,140 @@ export const DEMO_SAMPLE_ITEMS: ItemAnalysisRow[] = [
     statusTag: 'Tốt',
   },
 ];
+
+export interface CloBloomStatRow {
+  key: string;
+  label: string;
+  questionCount: number;
+  answerCount: number;
+  earnedPoints: number;
+  maxPoints: number;
+  attainmentPercent: number;
+}
+
+export const BLOOM_LABELS: Record<BloomLevel | 'UNSET', string> = {
+  REMEMBER: '1. Nhận biết',
+  UNDERSTAND: '2. Thông hiểu',
+  APPLY: '3. Vận dụng',
+  ANALYZE: '4. Vận dụng cao',
+  UNSET: 'Chưa gắn bậc Bloom',
+};
+
+export function computeCloBloomAttainment(
+  exam: Exam,
+  attempts: ExamAttempt[],
+  questions: Question[],
+): { cloRows: CloBloomStatRow[]; bloomRows: CloBloomStatRow[] } {
+  const graded = attempts.filter(
+    (a) =>
+      a.examId === exam.id &&
+      (a.status === 'SUBMITTED' || a.status === 'AUTO_SUBMITTED'),
+  );
+  const qMap = new Map(questions.map((q) => [q.id, q]));
+
+  const cloAcc = new Map<string, { qIds: Set<string>; answers: number; earned: number; max: number }>();
+  const bloomAcc = new Map<string, { qIds: Set<string>; answers: number; earned: number; max: number }>();
+
+  for (const att of graded) {
+    for (const ans of Object.values(att.answers ?? {})) {
+      const q = qMap.get(ans.questionId);
+      const cloKey = q?.cloCode?.trim() || 'CHUA_GAN_CLO';
+      const bloomKey = (q?.bloomLevel as string)?.trim() || 'UNSET';
+
+      if (!cloAcc.has(cloKey)) {
+        cloAcc.set(cloKey, { qIds: new Set(), answers: 0, earned: 0, max: 0 });
+      }
+      const cEntry = cloAcc.get(cloKey)!;
+      cEntry.qIds.add(ans.questionId);
+      cEntry.answers += 1;
+      cEntry.earned += ans.earnedPoints || 0;
+      cEntry.max += ans.maxPoints || 0;
+
+      if (!bloomAcc.has(bloomKey)) {
+        bloomAcc.set(bloomKey, { qIds: new Set(), answers: 0, earned: 0, max: 0 });
+      }
+      const bEntry = bloomAcc.get(bloomKey)!;
+      bEntry.qIds.add(ans.questionId);
+      bEntry.answers += 1;
+      bEntry.earned += ans.earnedPoints || 0;
+      bEntry.max += ans.maxPoints || 0;
+    }
+  }
+
+  const cloRows: CloBloomStatRow[] = Array.from(cloAcc.entries())
+    .map(([key, v]) => ({
+      key,
+      label: key === 'CHUA_GAN_CLO' ? 'Chưa gắn CLO' : key,
+      questionCount: v.qIds.size,
+      answerCount: v.answers,
+      earnedPoints: Math.round(v.earned * 100) / 100,
+      maxPoints: Math.round(v.max * 100) / 100,
+      attainmentPercent: v.max > 0 ? Math.round((v.earned / v.max) * 1000) / 10 : 0,
+    }))
+    .sort((a, b) => a.key.localeCompare(b.key));
+
+  const bloomOrder = ['REMEMBER', 'UNDERSTAND', 'APPLY', 'ANALYZE', 'UNSET'];
+  const bloomRows: CloBloomStatRow[] = bloomOrder
+    .filter((k) => bloomAcc.has(k))
+    .map((key) => {
+      const v = bloomAcc.get(key)!;
+      return {
+        key,
+        label: BLOOM_LABELS[key as BloomLevel | 'UNSET'] ?? key,
+        questionCount: v.qIds.size,
+        answerCount: v.answers,
+        earnedPoints: Math.round(v.earned * 100) / 100,
+        maxPoints: Math.round(v.max * 100) / 100,
+        attainmentPercent: v.max > 0 ? Math.round((v.earned / v.max) * 1000) / 10 : 0,
+      };
+    });
+
+  return { cloRows, bloomRows };
+}
+
+export async function exportCloBloomSpecXlsx(
+  exam: Exam,
+  attempts: ExamAttempt[],
+  questions: Question[],
+): Promise<void> {
+  const XLSX = await import('xlsx');
+  const { cloRows, bloomRows } = computeCloBloomAttainment(exam, attempts, questions);
+  const courseQuestions = questions.filter((q) => q.courseId === exam.courseId);
+
+  const cloSheetRows = cloRows.map((r) => ({
+    'Chuẩn đầu ra (CLO)': r.label,
+    'Số câu xuất hiện': r.questionCount,
+    'Tổng lượt làm': r.answerCount,
+    'Tổng điểm đạt': r.earnedPoints,
+    'Tổng điểm tối đa': r.maxPoints,
+    'Tỷ lệ đạt (%)': r.attainmentPercent,
+  }));
+
+  const bloomSheetRows = bloomRows.map((r) => ({
+    'Mức độ Bloom': r.label,
+    'Số câu xuất hiện': r.questionCount,
+    'Tổng lượt làm': r.answerCount,
+    'Tổng điểm đạt': r.earnedPoints,
+    'Tổng điểm tối đa': r.maxPoints,
+    'Tỷ lệ đạt (%)': r.attainmentPercent,
+  }));
+
+  const specSheetRows = courseQuestions.map((q, idx) => ({
+    STT: idx + 1,
+    'Chương / Chủ đề': q.chapterCategory,
+    'CLO': q.cloCode || '',
+    'Mức Bloom': BLOOM_LABELS[(q.bloomLevel as BloomLevel) || 'UNSET'] ?? '',
+    'Độ khó': q.difficulty,
+    'Loại câu': q.type,
+    'Điểm': q.points,
+    'Nội dung câu hỏi': q.content.slice(0, 120),
+  }));
+
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(cloSheetRows.length ? cloSheetRows : [{ 'Thông báo': 'Chưa có dữ liệu CLO' }]), 'CLO_ATTAINMENT');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(bloomSheetRows.length ? bloomSheetRows : [{ 'Thông báo': 'Chưa có dữ liệu Bloom' }]), 'BLOOM_LEVELS');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(specSheetRows), 'BANG_DAC_TA_DE');
+
+  const safeTitle = (exam.title || 'bao_cao_clo').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 40);
+  XLSX.writeFile(wb, `CLO_Bloom_${safeTitle}.xlsx`);
+}

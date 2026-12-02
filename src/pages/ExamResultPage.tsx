@@ -240,14 +240,27 @@ export const ExamResultPage: React.FC = () => {
                         </span>
                       </div>
                       {exam.allowReviewAfterSubmit && (
-                        <div className="rounded-lg bg-slate-50 border border-slate-200/80 p-2.5 space-y-1 text-[11px]">
+                        <div className="rounded-lg bg-slate-50 border border-slate-200/80 p-2.5 space-y-1.5 text-[11px]">
                           <p className="font-semibold text-ink-800 whitespace-pre-wrap">
                             {snap.renderedContent}
                           </p>
+                          {qObj?.imageUrl && (
+                            <img
+                              src={qObj.imageUrl}
+                              alt="Hình minh họa"
+                              className="max-h-44 rounded border border-slate-200 bg-white object-contain"
+                            />
+                          )}
                           <p className="text-ink-600">
                             <span className="font-bold">Bài làm của bạn:</span>{' '}
                             <span className="font-mono text-brand-800">{formatStudentPayload()}</span>
                           </p>
+                          {qObj?.explanation && (
+                            <div className="rounded-md bg-emerald-50/80 border border-emerald-200 p-2 text-emerald-950">
+                              <span className="font-bold">Lời giải chi tiết:</span>{' '}
+                              <span className="whitespace-pre-wrap">{qObj.explanation}</span>
+                            </div>
+                          )}
                         </div>
                       )}
                       {ans?.gradingFeedback && (

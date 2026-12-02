@@ -3054,6 +3054,7 @@ export const AdminDashboardPage: React.FC = () => {
                 exam={shiftScopedExam ?? selectedExam}
                 attempts={shiftScopedAttempts}
                 itemAnalysisRows={itemAnalysisRows}
+                questions={questions}
               />
             </Suspense>
 

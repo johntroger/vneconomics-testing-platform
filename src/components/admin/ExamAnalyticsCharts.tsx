@@ -1,11 +1,13 @@
 import React, { useMemo, useState } from 'react';
-import { BarChart3, Eye, Sparkles } from 'lucide-react';
-import type { Exam, ExamAttempt } from '../../types/exam';
+import { BarChart3, Download, Eye, Sparkles } from 'lucide-react';
+import type { Exam, ExamAttempt, Question } from '../../types/exam';
 import type { ItemAnalysisRow } from '../../utils/dynamicQuestionEngine';
 import {
+  computeCloBloomAttainment,
   computeExamAnalytics,
   DEMO_SAMPLE_ANALYTICS,
   DEMO_SAMPLE_ITEMS,
+  exportCloBloomSpecXlsx,
 } from '../../utils/examAnalytics';
 import { InfoHint } from '../common/InfoHint';
 
@@ -13,16 +15,22 @@ interface ExamAnalyticsChartsProps {
   exam: Exam;
   attempts: ExamAttempt[];
   itemAnalysisRows: ItemAnalysisRow[];
+  questions?: Question[];
 }
 
 export const ExamAnalyticsCharts: React.FC<ExamAnalyticsChartsProps> = ({
   exam,
   attempts,
   itemAnalysisRows,
+  questions = [],
 }) => {
   const realSummary = useMemo(
     () => computeExamAnalytics(exam, attempts),
     [exam, attempts],
+  );
+  const cloBloomStats = useMemo(
+    () => computeCloBloomAttainment(exam, attempts, questions),
+    [exam, attempts, questions],
   );
   const hasRealData = realSummary.submittedCount > 0;
   const [forceSample, setForceSample] = useState(false);
@@ -471,6 +479,67 @@ export const ExamAnalyticsCharts: React.FC<ExamAnalyticsChartsProps> = ({
           </div>
         )}
       </div>
+
+      {/* Section 6: CLO & Bloom Attainment */}
+      {!showingSample && (cloBloomStats.cloRows.length > 0 || cloBloomStats.bloomRows.length > 0) && (
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-card p-4 sm:p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-extrabold text-ink-900">
+                6. Mức độ Đạt Chuẩn đầu ra (CLO) & Phân tầng Bloom
+              </h3>
+              <p className="text-[11px] text-ink-500">
+                Thống kê tỷ lệ điểm đạt được theo từng Chuẩn đầu ra và bậc nhận thức phục vụ kiểm định AUN-QA / Công văn 7991.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => void exportCloBloomSpecXlsx(exam, attempts, questions)}
+              className="px-3 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs"
+            >
+              <Download className="w-3.5 h-3.5" /> Xuất Bảng đặc tả & CLO (.xlsx)
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <p className="text-xs font-bold text-ink-700 uppercase tracking-wider">Theo Chuẩn đầu ra (CLO)</p>
+              {cloBloomStats.cloRows.map((row) => (
+                <div key={row.key} className="space-y-1">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-bold text-ink-800">{row.label} <span className="font-normal text-ink-500">({row.questionCount} câu)</span></span>
+                    <span className="font-mono font-bold text-brand-700">{row.attainmentPercent}%</span>
+                  </div>
+                  <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
+                    <div
+                      className={`h-full rounded-full ${row.attainmentPercent >= 70 ? 'bg-emerald-500' : row.attainmentPercent >= 50 ? 'bg-amber-500' : 'bg-rose-500'}`}
+                      style={{ width: `${Math.min(100, row.attainmentPercent)}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="space-y-2">
+              <p className="text-xs font-bold text-ink-700 uppercase tracking-wider">Theo Mức độ Bloom</p>
+              {cloBloomStats.bloomRows.map((row) => (
+                <div key={row.key} className="space-y-1">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-bold text-ink-800">{row.label} <span className="font-normal text-ink-500">({row.questionCount} câu)</span></span>
+                    <span className="font-mono font-bold text-indigo-700">{row.attainmentPercent}%</span>
+                  </div>
+                  <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-indigo-500"
+                      style={{ width: `${Math.min(100, row.attainmentPercent)}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
