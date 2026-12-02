@@ -74,7 +74,7 @@ function writeGamePollCache(PDO $pdo, array $sessionRow): void
         'lk' => (int) ($sessionRow['is_locked'] ?? 0),
     ];
 
-    @file_put_contents(gameCachePath($pin), json_encode($payload, JSON_UNESCAPED_UNICODE), LOCK_EX);
+    atomicWriteFile(gameCachePath($pin), (string) json_encode($payload, JSON_UNESCAPED_UNICODE));
 }
 
 function sanitizeQuestionForPlayer(array $q, bool $showQuestionOnPlayer, bool $revealAnswer): array
@@ -329,7 +329,7 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
         if (count($list) > 25) {
             $list = array_slice($list, -25);
         }
-        @file_put_contents(gameRxCachePath($pin), json_encode($list, JSON_UNESCAPED_UNICODE), LOCK_EX);
+        atomicWriteFile(gameRxCachePath($pin), (string) json_encode($list, JSON_UNESCAPED_UNICODE));
         jsonResponse(['ok' => true]);
     }
 
@@ -370,6 +370,7 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
     }
 
     if ($action === 'lookup_pin') {
+        checkIpRateLimit('game_lookup', 45, 60);
         $pin = trim((string) ($_GET['pin'] ?? ''));
         if ($pin === '') {
             jsonError('Vui lòng nhập mã PIN.', 400);

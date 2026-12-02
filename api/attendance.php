@@ -324,6 +324,7 @@ $action = (string) ($_GET['action'] ?? '');
 $pdo = getDb();
 
 if ($action === 'lookup_pin') {
+    checkIpRateLimit('att_lookup', 45, 60);
     $pin = preg_replace('/\D/', '', (string) ($_GET['pin'] ?? ''));
     if ($pin === '888999') {
         attEnsureDemoSeeded($pdo);

@@ -1,4 +1,3 @@
-import * as XLSX from 'xlsx';
 import type {
   AttendanceClass,
   AttendanceMatrixData,
@@ -202,6 +201,7 @@ export function parseAttendanceRosterRows(rawRows: unknown[][]): ParsedAttendanc
 }
 
 export async function parseAttendanceRosterFile(file: File): Promise<ParsedAttendanceRosterResult> {
+  const XLSX = await import('xlsx');
   const buffer = await file.arrayBuffer();
   const wb = XLSX.read(buffer, { type: 'array', cellDates: false });
   const sheetName = wb.SheetNames[0];
@@ -221,7 +221,8 @@ export async function parseAttendanceRosterFile(file: File): Promise<ParsedAtten
   return parseAttendanceRosterRows(rawRows);
 }
 
-export function downloadAttendanceTemplateXlsx(): void {
+export async function downloadAttendanceTemplateXlsx(): Promise<void> {
+  const XLSX = await import('xlsx');
   const wb = XLSX.utils.book_new();
   const rows: (string | number)[][] = [
     ['DANH SÁCH ĐIỂM DANH LỚP HỌC PHẦN'],
@@ -265,11 +266,12 @@ function statusLabelVi(status: AttendanceRecord['attendanceStatus']): string {
   }
 }
 
-export function exportAttendanceSessionXlsx(
+export async function exportAttendanceSessionXlsx(
   classInfo: AttendanceClass,
   session: AttendanceSession,
   records: AttendanceRecord[],
-): void {
+): Promise<void> {
+  const XLSX = await import('xlsx');
   const wb = XLSX.utils.book_new();
   const displayDate = session.sessionDate
     ? session.sessionDate.split('-').reverse().join('/')
@@ -406,7 +408,8 @@ function matrixSymbol(status: AttendanceRecord['attendanceStatus'] | undefined):
   }
 }
 
-export function exportAttendanceMatrixXlsx(matrix: AttendanceMatrixData): void {
+export async function exportAttendanceMatrixXlsx(matrix: AttendanceMatrixData): Promise<void> {
+  const XLSX = await import('xlsx');
   const wb = XLSX.utils.book_new();
   const { classInfo, sessions, recordsBySession } = matrix;
 

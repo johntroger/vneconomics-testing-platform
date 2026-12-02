@@ -193,10 +193,29 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
     if (!selectedSessionId || (!projectorOpen && activeSession?.status !== 'OPEN')) {
       return;
     }
+    let inFlight = false;
+    const tick = async () => {
+      if (inFlight || (typeof document !== 'undefined' && document.hidden)) return;
+      inFlight = true;
+      try {
+        await loadSessionDetail(selectedSessionId);
+      } finally {
+        inFlight = false;
+      }
+    };
     const id = window.setInterval(() => {
-      void loadSessionDetail(selectedSessionId);
+      void tick();
     }, projectorOpen ? 2500 : 6000);
-    return () => window.clearInterval(id);
+    const onVisibility = () => {
+      if (typeof document !== 'undefined' && !document.hidden) {
+        void tick();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
   }, [selectedSessionId, projectorOpen, activeSession?.status, loadSessionDetail]);
 
   const checkInUrl = useMemo(() => {

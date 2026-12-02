@@ -467,6 +467,7 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
     }
 
     if ($action === 'reset_demo') {
+        require_once __DIR__ . '/seed_demo.php';
         seedDefaultEconomicsData($pdo, true);
         $scoped = fetchScopedData($pdo, $auth);
 

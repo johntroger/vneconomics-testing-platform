@@ -496,7 +496,7 @@ function writePollLiveCache(PDO $pdo, array $sessionRow): array
     $snapshot = buildPollSnapshot($pdo, $sessionRow, false);
     $pin = (string) ($sessionRow['poll_pin'] ?? '');
     if ($pin !== '') {
-        @file_put_contents(pollCachePath($pin), json_encode($snapshot, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), LOCK_EX);
+        atomicWriteFile(pollCachePath($pin), (string) json_encode($snapshot, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
     }
     return $snapshot;
 }
@@ -546,6 +546,7 @@ if ($action === 'poll_live' && $method === 'GET') {
 }
 
 if ($action === 'lookup_pin' && $method === 'GET') {
+    checkIpRateLimit('poll_lookup', 45, 60);
     $pin = preg_replace('/[^0-9]/', '', (string) ($_GET['pin'] ?? ''));
     $deviceToken = trim((string) ($_GET['deviceToken'] ?? ''));
     if (strlen($pin) !== 6) {
@@ -1059,7 +1060,7 @@ if ($action === 'react' && $method === 'POST') {
         't' => (int) round(microtime(true) * 1000),
     ];
     $list = array_slice($list, -30);
-    @file_put_contents(pollRxCachePath($pin), json_encode($list, JSON_UNESCAPED_UNICODE), LOCK_EX);
+    atomicWriteFile(pollRxCachePath($pin), (string) json_encode($list, JSON_UNESCAPED_UNICODE));
     jsonResponse(['ok' => true]);
 }
 

@@ -1,4 +1,3 @@
-import * as XLSX from 'xlsx';
 import { GAME_AVATARS } from '../components/game/GameAvatarBadge';
 import type { Exam } from '../types/exam';
 import type {
@@ -191,6 +190,7 @@ export function parseRosterFromText(raw: string): RosterStudent[] {
 }
 
 export async function parseRosterFromExcelFile(file: File): Promise<RosterStudent[]> {
+  const XLSX = await import('xlsx');
   const buffer = await file.arrayBuffer();
   const wb = XLSX.read(buffer, { type: 'array' });
   const sheet = wb.Sheets[wb.SheetNames[0]];
@@ -283,11 +283,12 @@ export function savePresetToStore(
   return next;
 }
 
-export function exportMinigameHistoryXlsx(
+export async function exportMinigameHistoryXlsx(
   students: RosterStudent[],
   history: PickHistoryEntry[],
   presetName: string,
-): void {
+): Promise<void> {
+  const XLSX = await import('xlsx');
   const wb = XLSX.utils.book_new();
   const summaryRows = students.map((s, i) => ({
     STT: i + 1,

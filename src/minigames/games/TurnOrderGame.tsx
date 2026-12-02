@@ -1,5 +1,4 @@
 import React, { useMemo, useState } from 'react';
-import * as XLSX from 'xlsx';
 import { Download, Eye, ListOrdered, Shuffle } from 'lucide-react';
 import { GameAvatarBadge } from '../../components/game/GameAvatarBadge';
 import { ConfettiBurst } from '../../components/game/ConfettiBurst';
@@ -51,8 +50,9 @@ export const TurnOrderGame: React.FC<MinigameProps> = ({ allStudents, muted }) =
     }
   };
 
-  const handleExport = () => {
+  const handleExport = async () => {
     if (order.length === 0) return;
+    const XLSX = await import('xlsx');
     const rows = order.map((s, idx) => ({
       ThuTu: idx + 1,
       MSSV: s.studentCode || '',

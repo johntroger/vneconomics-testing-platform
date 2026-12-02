@@ -1,4 +1,3 @@
-import * as XLSX from 'xlsx';
 import { apiRequestDetailed, getTodayVnDateKey } from './apiClient';
 import type { AttendanceRosterStudent } from '../types/attendance';
 import type {
@@ -368,13 +367,14 @@ export function resolvePeriodRange(params: {
   };
 }
 
-export function exportClassPointsXlsx(
+export async function exportClassPointsXlsx(
   classItem: FixedClassSummary,
   students: StudentPointSummary[],
   entries: PointLedgerEntry[],
   periodLabel: string,
   fileSlug: string,
-): void {
+): Promise<void> {
+  const XLSX = await import('xlsx');
   const wb = XLSX.utils.book_new();
 
   const summaryRows = students.map((s, idx) => ({

@@ -89,15 +89,28 @@ export const PollVotePage: React.FC = () => {
   const activeSessionId = snapshot?.session.id ?? '';
   useEffect(() => {
     if (!activePin) return;
+    let inFlight = false;
     const sync = async () => {
-      const live = await pollLiveByPin(activePin);
-      if (live) {
-        setSnapshot(live);
+      if (inFlight || (typeof document !== 'undefined' && document.hidden)) return;
+      inFlight = true;
+      try {
+        const live = await pollLiveByPin(activePin);
+        if (live) {
+          setSnapshot(live);
+        }
+      } finally {
+        inFlight = false;
       }
     };
     const timer = window.setInterval(() => {
       void sync();
     }, 1500);
+    const onVisibility = () => {
+      if (typeof document !== 'undefined' && !document.hidden) {
+        void sync();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
     const unsub = subscribeLocalPollUpdates((sid, pin) => {
       if (sid === '*' || sid === activeSessionId || pin === activePin) {
         void sync();
@@ -105,6 +118,7 @@ export const PollVotePage: React.FC = () => {
     });
     return () => {
       window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibility);
       unsub();
     };
   }, [activePin, activeSessionId]);

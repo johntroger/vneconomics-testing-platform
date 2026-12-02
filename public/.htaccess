@@ -29,15 +29,18 @@ DirectoryIndex index.html index.php
   Deny from all
 </FilesMatch>
 
-# Nén Gzip cho SPA & API JSON
+# Nén Gzip cho SPA, API JSON & MediaPipe WASM (~29MB -> ~9MB trên đường truyền)
 <IfModule mod_deflate.c>
-  AddOutputFilterByType DEFLATE text/html text/plain text/css application/javascript application/json image/svg+xml
+  AddOutputFilterByType DEFLATE text/html text/plain text/css application/javascript application/json image/svg+xml application/wasm
 </IfModule>
 
-# Cache 1 năm cho file Vite có hash (/assets/*), không cache index.html để luôn nhận bản deploy mới
+# Cache 1 năm cho JS/CSS/font có hash của Vite; ảnh/âm thanh/WASM tĩnh cache 1 ngày (dễ cập nhật mà không kẹt cache)
 <IfModule mod_headers.c>
-  <FilesMatch "\.(js|css|woff2|svg|png|jpg|webp)$">
+  <FilesMatch "\.(js|css|woff2)$">
     Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+  <FilesMatch "\.(svg|png|jpg|jpeg|webp|mp3|wasm)$">
+    Header set Cache-Control "public, max-age=86400, stale-while-revalidate=604800"
   </FilesMatch>
   <FilesMatch "^(index\.html|build-info\.txt)$">
     Header set Cache-Control "no-cache, no-store, must-revalidate"

@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import QRCode from 'qrcode';
-import * as XLSX from 'xlsx';
 import {
   ArrowLeft,
   Check,
@@ -94,10 +93,26 @@ export const PollHostPage: React.FC = () => {
   }, [sessionId]);
 
   useEffect(() => {
-    void refresh();
+    let inFlight = false;
+    const tick = async () => {
+      if (inFlight || (typeof document !== 'undefined' && document.hidden)) return;
+      inFlight = true;
+      try {
+        await refresh();
+      } finally {
+        inFlight = false;
+      }
+    };
+    void tick();
     const timer = window.setInterval(() => {
-      void refresh();
+      void tick();
     }, 1500);
+    const onVisibility = () => {
+      if (typeof document !== 'undefined' && !document.hidden) {
+        void tick();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
     const unsub = subscribeLocalPollUpdates((sid) => {
       if (sid === '*' || sid === sessionId) {
         void refresh();
@@ -105,6 +120,7 @@ export const PollHostPage: React.FC = () => {
     });
     return () => {
       window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibility);
       unsub();
     };
   }, [refresh, sessionId]);
@@ -127,6 +143,15 @@ export const PollHostPage: React.FC = () => {
       if (!seenRxIdsRef.current.has(r.id)) {
         seenRxIdsRef.current.add(r.id);
         fresh.push({ ...r, leftPct: 12 + Math.random() * 76 });
+      }
+    }
+    if (seenRxIdsRef.current.size > 200) {
+      const trim = seenRxIdsRef.current.size - 200;
+      let removed = 0;
+      for (const oldId of seenRxIdsRef.current) {
+        seenRxIdsRef.current.delete(oldId);
+        removed += 1;
+        if (removed >= trim) break;
       }
     }
     if (fresh.length > 0) {
@@ -212,8 +237,9 @@ export const PollHostPage: React.FC = () => {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [snapshot, applyUpdate, toggleFullscreen]);
 
-  const handleExportExcel = () => {
+  const handleExportExcel = async () => {
     if (!snapshot || !snapshot.currentQuestion) return;
+    const XLSX = await import('xlsx');
     const q = snapshot.currentQuestion;
     const agg = snapshot.aggregation;
     const rows: Array<Record<string, string | number>> = [];

@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import * as XLSX from 'xlsx';
 import {
   ArrowLeft,
   ArrowRight,
@@ -273,8 +272,9 @@ export const GameHostPage: React.FC = () => {
     window.setTimeout(() => setCopied(false), 2000);
   };
 
-  const handleExportExcel = () => {
+  const handleExportExcel = async () => {
     if (!view) return;
+    const XLSX = await import('xlsx');
     const rows = view.players.map((p) => ({
       Hang: p.rank,
       Nickname: p.nickname,

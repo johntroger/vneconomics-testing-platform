@@ -162,6 +162,86 @@ function generateId(string $prefix = 'id'): string
     return $prefix . '_' . bin2hex(random_bytes(8));
 }
 
+function getClientIpAddress(): string
+{
+    $candidates = [
+        $_SERVER['HTTP_CF_CONNECTING_IP'] ?? '',
+        explode(',', (string) ($_SERVER['HTTP_X_FORWARDED_FOR'] ?? ''))[0] ?? '',
+        $_SERVER['REMOTE_ADDR'] ?? '',
+    ];
+    foreach ($candidates as $raw) {
+        $ip = trim((string) $raw);
+        if ($ip !== '' && filter_var($ip, FILTER_VALIDATE_IP)) {
+            return substr($ip, 0, 64);
+        }
+    }
+    return '0.0.0.0';
+}
+
+/**
+ * Write cache/state files atomically via temp file + rename so concurrent readers
+ * never observe a half-written or truncated 0-byte file.
+ */
+function atomicWriteFile(string $path, string $content): bool
+{
+    $dir = dirname($path);
+    $tmp = $dir . DIRECTORY_SEPARATOR . '.' . basename($path) . '.' . bin2hex(random_bytes(4)) . '.tmp';
+    if (@file_put_contents($tmp, $content, LOCK_EX) === false) {
+        return @file_put_contents($path, $content, LOCK_EX) !== false;
+    }
+    if (@rename($tmp, $path)) {
+        return true;
+    }
+    @unlink($tmp);
+    return @file_put_contents($path, $content, LOCK_EX) !== false;
+}
+
+/**
+ * Lightweight file-backed sliding window IP rate limiter for public PIN lookup / join endpoints.
+ */
+function checkIpRateLimit(string $bucket, int $maxHits = 45, int $windowSec = 60): void
+{
+    if ($maxHits <= 0 || $windowSec <= 0) {
+        return;
+    }
+    $ip = getClientIpAddress();
+    if ($ip === '127.0.0.1' || $ip === '::1') {
+        return;
+    }
+    $key = md5($bucket . '|' . $ip);
+    $file = rtrim(sys_get_temp_dir(), '/\\') . DIRECTORY_SEPARATOR . 'vne_rl_' . $key . '.json';
+    $now = time();
+    $hits = [];
+
+    $fp = @fopen($file, 'c+');
+    if ($fp) {
+        if (@flock($fp, LOCK_EX)) {
+            $raw = stream_get_contents($fp);
+            $decoded = is_string($raw) && $raw !== '' ? json_decode($raw, true) : null;
+            if (is_array($decoded)) {
+                foreach ($decoded as $ts) {
+                    $t = (int) $ts;
+                    if ($t >= $now - $windowSec) {
+                        $hits[] = $t;
+                    }
+                }
+            }
+            if (count($hits) >= $maxHits) {
+                @flock($fp, LOCK_UN);
+                @fclose($fp);
+                jsonError('Bạn thao tác quá nhanh. Vui lòng chờ vài giây rồi thử lại.', 429);
+            }
+            $hits[] = $now;
+            ftruncate($fp, 0);
+            rewind($fp);
+            fwrite($fp, json_encode($hits));
+            fflush($fp);
+            @flock($fp, LOCK_UN);
+        }
+        @fclose($fp);
+    }
+}
+
 /**
  * Resolve SQLite storage path outside webroot when writable, falling back to protected ./data/.
  */

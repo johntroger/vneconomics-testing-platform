@@ -117,7 +117,9 @@ export const AttendanceCheckInPage: React.FC = () => {
 
   useEffect(() => {
     const id = window.setInterval(() => {
-      setNowClock(new Date().toLocaleTimeString('vi-VN'));
+      if (typeof document === 'undefined' || !document.hidden) {
+        setNowClock(new Date().toLocaleTimeString('vi-VN'));
+      }
     }, 1000);
     return () => window.clearInterval(id);
   }, []);

@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import * as XLSX from 'xlsx';
 import { Crown, Download, Shuffle, Users } from 'lucide-react';
 import { GameAvatarBadge } from '../../components/game/GameAvatarBadge';
 import { ConfettiBurst } from '../../components/game/ConfettiBurst';
@@ -87,7 +86,7 @@ export const TeamDraftGame: React.FC<MinigameProps> = ({
     }, 1750);
   };
 
-  const handleExport = () => {
+  const handleExport = async () => {
     if (teams.length === 0) return;
     const rows: Array<Record<string, string | number>> = [];
     teams.forEach((t) => {
@@ -102,6 +101,7 @@ export const TeamDraftGame: React.FC<MinigameProps> = ({
         });
       });
     });
+    const XLSX = await import('xlsx');
     const ws = XLSX.utils.json_to_sheet(rows);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'DanhSachNhom');

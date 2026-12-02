@@ -1,5 +1,4 @@
 import React, { useMemo, useState } from 'react';
-import * as XLSX from 'xlsx';
 import { Download, Shuffle } from 'lucide-react';
 import { GameAvatarBadge } from '../../components/game/GameAvatarBadge';
 import { ConfettiBurst } from '../../components/game/ConfettiBurst';
@@ -39,8 +38,9 @@ export const PairMatchGame: React.FC<MinigameProps> = ({ allStudents, muted }) =
     }, 1450);
   };
 
-  const handleExport = () => {
+  const handleExport = async () => {
     if (pairs.length === 0) return;
+    const XLSX = await import('xlsx');
     const rows = pairs.map((g, idx) => ({
       Cap: `Cặp ${idx + 1}`,
       ThanhVien1: g[0]?.name ?? '',

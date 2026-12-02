@@ -661,6 +661,7 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
     $body = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' ? [] : readJsonBody();
 
     if ($action === 'start') {
+        checkIpRateLimit('exam_start', 30, 60);
         try {
         $pin = strtoupper(trim((string) ($body['pin'] ?? '')));
         $examIdParam = trim((string) ($body['examId'] ?? ''));
