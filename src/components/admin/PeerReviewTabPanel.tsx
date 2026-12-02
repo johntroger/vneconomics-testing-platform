@@ -979,6 +979,113 @@ export const PeerReviewTabPanel: React.FC = () => {
                     })}
                   </div>
 
+                  {/* Member Editor for Selected Group */}
+                  <details className="rounded-xl border border-slate-200 bg-slate-50/70 p-3" open={selectedGroup.members.length === 0}>
+                    <summary className="cursor-pointer font-bold text-indigo-700 flex items-center justify-between">
+                      <span>Thành viên {selectedGroup.name} ({selectedGroup.members.length} SV) — Bấm để thêm / sửa</span>
+                    </summary>
+                    <div className="mt-2.5 space-y-2">
+                      {selectedGroup.members.map((m, mIdx) => (
+                        <div key={`${selectedGroup.id}_m_${mIdx}`} className="flex flex-wrap items-center gap-2">
+                          <input
+                            type="text"
+                            value={m.studentCode}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setDraft({
+                                ...draft,
+                                groups: draft.groups.map((g) =>
+                                  g.id === selectedGroup.id
+                                    ? {
+                                        ...g,
+                                        members: g.members.map((item, idx) =>
+                                          idx === mIdx ? { ...item, studentCode: val } : item,
+                                        ),
+                                      }
+                                    : g,
+                                ),
+                              });
+                            }}
+                            placeholder="MSSV"
+                            className="h-8 px-2.5 rounded-lg border border-slate-300 bg-white font-mono text-xs w-32"
+                          />
+                          <input
+                            type="text"
+                            value={m.studentName}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setDraft({
+                                ...draft,
+                                groups: draft.groups.map((g) =>
+                                  g.id === selectedGroup.id
+                                    ? {
+                                        ...g,
+                                        members: g.members.map((item, idx) =>
+                                          idx === mIdx ? { ...item, studentName: val } : item,
+                                        ),
+                                      }
+                                    : g,
+                                ),
+                              });
+                            }}
+                            placeholder="Họ và Tên sinh viên"
+                            className="h-8 px-2.5 rounded-lg border border-slate-300 bg-white text-xs flex-1 min-w-[160px]"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setDraft({
+                                ...draft,
+                                groups: draft.groups.map((g) =>
+                                  g.id === selectedGroup.id
+                                    ? { ...g, members: g.members.filter((_, idx) => idx !== mIdx) }
+                                    : g,
+                                ),
+                              });
+                            }}
+                            className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50"
+                            title="Xóa thành viên"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      ))}
+
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDraft({
+                              ...draft,
+                              groups: draft.groups.map((g) =>
+                                g.id === selectedGroup.id
+                                  ? {
+                                      ...g,
+                                      members: [
+                                        ...g.members,
+                                        { studentCode: '', studentName: '' },
+                                      ],
+                                    }
+                                  : g,
+                              ),
+                            });
+                          }}
+                          className="h-8 px-3 rounded-lg border border-indigo-200 bg-white hover:bg-indigo-50 text-indigo-700 font-bold inline-flex items-center gap-1"
+                        >
+                          <Plus className="w-3.5 h-3.5" /> Thêm 1 thành viên
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handleSaveDraft()}
+                          disabled={saving}
+                          className="h-8 px-3 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-bold inline-flex items-center gap-1"
+                        >
+                          <Save className="w-3.5 h-3.5" /> Lưu thành viên
+                        </button>
+                      </div>
+                    </div>
+                  </details>
+
                   {/* Individual Scores (Anti Free-rider) */}
                   {selectedGroupIndividuals.length > 0 && (
                     <div className="space-y-2 pt-2 border-t border-slate-100">
