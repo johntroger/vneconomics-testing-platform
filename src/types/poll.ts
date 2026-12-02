@@ -3,11 +3,20 @@ export type PollQuestionType =
   | 'WORD_CLOUD'
   | 'OPEN_ENDED'
   | 'SCALES'
-  | 'RANKING';
+  | 'RANKING'
+  | 'MATRIX_2X2';
 
 export type PollChartType = 'BAR' | 'HORIZONTAL_BAR' | 'DONUT' | 'DOTS';
 
 export type OpenEndedLayout = 'GRID' | 'FLOW';
+
+export type PollThemeId =
+  | 'aurora-midnight'
+  | 'nordic-daylight'
+  | 'vne-sapphire'
+  | 'warm-editorial'
+  | 'emerald-glass'
+  | 'vibrant-pulse';
 
 export const POLL_COLORS = [
   '#4F46E5', // Indigo
@@ -40,6 +49,7 @@ export interface PollQuestion {
   type: PollQuestionType;
   title: string;
   description?: string;
+  imageUrl?: string;
   chartType?: PollChartType;
   openEndedLayout?: OpenEndedLayout;
   options?: PollOption[];
@@ -50,12 +60,27 @@ export interface PollQuestion {
   scaleMax?: number;
   scaleMinLabel?: string;
   scaleMaxLabel?: string;
+  // MATRIX_2X2 fields
+  xAxisLabel?: string;
+  yAxisLabel?: string;
+  xMinLabel?: string;
+  xMaxLabel?: string;
+  yMinLabel?: string;
+  yMaxLabel?: string;
+  quadrantLabels?: [string, string, string, string]; // [top-left, top-right, bottom-left, bottom-right]
+}
+
+export interface PollReaction {
+  id: string;
+  e: string;
+  t: number;
 }
 
 export interface PollSessionMeta {
   id: string;
   title: string;
   pollPin: string;
+  themeId: PollThemeId;
   status: 'ACTIVE' | 'ENDED' | 'DELETED' | string;
   currentQIndex: number;
   totalQuestions: number;
@@ -99,12 +124,29 @@ export interface PollRankingStat {
   firstPlaceCount: number;
 }
 
+export interface PollMatrixPoint {
+  x: number;
+  y: number;
+}
+
+export interface PollMatrixStat {
+  points: PollMatrixPoint[];
+  centroid: PollMatrixPoint | null;
+  quadrants: {
+    tl: number;
+    tr: number;
+    bl: number;
+    br: number;
+  };
+}
+
 export interface PollAggregation {
   optionCounts: Record<string, number>;
   wordCounts: PollWordCount[];
   openResponses: PollOpenResponse[];
   scaleStats: Record<string, PollScaleStat>;
   rankingStats: PollRankingStat[];
+  matrixStats?: PollMatrixStat;
 }
 
 export interface PollLiveSnapshot {
@@ -117,12 +159,14 @@ export interface PollLiveSnapshot {
   aggregation: PollAggregation;
   hiddenItems: string[];
   pinnedItems: string[];
+  reactions?: PollReaction[];
 }
 
 export interface PollListItem {
   id: string;
   title: string;
   pollPin: string;
+  themeId?: PollThemeId;
   status: string;
   totalQuestions: number;
   currentQIndex: number;
@@ -135,6 +179,7 @@ export interface PollListItem {
 
 export interface CreatePollPayload {
   title: string;
+  themeId?: PollThemeId;
   questions: PollQuestion[];
   allowMultipleVotes?: boolean;
   hideResults?: boolean;
@@ -146,4 +191,5 @@ export interface PollVotePayload {
   text?: string;
   ratings?: Record<string, number>;
   rankedOptionIds?: string[];
+  matrixPoint?: PollMatrixPoint;
 }

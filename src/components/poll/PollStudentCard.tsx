@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowDown, ArrowUp, CheckCircle2, Lock, Send } from 'lucide-react';
+import { ArrowDown, ArrowUp, CheckCircle2, Crosshair, Lock, Send } from 'lucide-react';
 import { POLL_COLORS, type PollQuestion, type PollVotePayload } from '../../types/poll';
+import { getPollTheme, type PollThemeConfig } from '../../data/pollThemes';
 
 interface PollStudentCardProps {
   question: PollQuestion;
@@ -10,6 +11,7 @@ interface PollStudentCardProps {
   submitting?: boolean;
   compact?: boolean;
   error?: string;
+  theme?: PollThemeConfig;
   onSubmit: (payload: PollVotePayload) => void | Promise<void>;
 }
 
@@ -21,13 +23,18 @@ export const PollStudentCard: React.FC<PollStudentCardProps> = ({
   submitting = false,
   compact = false,
   error = '',
+  theme,
   onSubmit,
 }) => {
+  const activeTheme = theme ?? getPollTheme('nordic-daylight');
+  const palette = activeTheme.chartPalette.length ? activeTheme.chartPalette : POLL_COLORS;
+
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [words, setWords] = useState<string[]>(['', '', '']);
   const [openText, setOpenText] = useState('');
   const [ratings, setRatings] = useState<Record<string, number>>({});
   const [rankedIds, setRankedIds] = useState<string[]>([]);
+  const [matrixPoint, setMatrixPoint] = useState<{ x: number; y: number } | null>(null);
   const [localError, setLocalError] = useState('');
 
   useEffect(() => {
@@ -37,6 +44,7 @@ export const PollStudentCard: React.FC<PollStudentCardProps> = ({
     setOpenText('');
     setRatings({});
     setRankedIds((question.options ?? []).map((o) => o.id));
+    setMatrixPoint(null);
     setLocalError('');
   }, [question.id, question.type, question.maxWordsPerVoter, question.options]);
 
@@ -62,6 +70,18 @@ export const PollStudentCard: React.FC<PollStudentCardProps> = ({
       copy.splice(nextIdx, 0, item);
       return copy;
     });
+  };
+
+  const handleMatrixClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (disabled || isLocked || submitted) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+    const y = Math.max(0, Math.min(100, 100 - ((e.clientY - rect.top) / rect.height) * 100));
+    setMatrixPoint({
+      x: Math.round(x * 10) / 10,
+      y: Math.round(y * 10) / 10,
+    });
+    setLocalError('');
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -112,20 +132,29 @@ export const PollStudentCard: React.FC<PollStudentCardProps> = ({
     if (question.type === 'RANKING') {
       if (rankedIds.length === 0) return;
       void onSubmit({ rankedOptionIds: rankedIds });
+      return;
+    }
+
+    if (question.type === 'MATRIX_2X2') {
+      if (!matrixPoint) {
+        setLocalError('Vui lòng chạm chọn một điểm trên ma trận 2 trục.');
+        return;
+      }
+      void onSubmit({ matrixPoint });
     }
   };
 
   if (submitted) {
     return (
       <div className="py-8 px-4 text-center space-y-2.5">
-        <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto">
+        <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto shadow-xs">
           <CheckCircle2 className="w-7 h-7" />
         </div>
         <h3 className={`${compact ? 'text-sm' : 'text-base'} font-extrabold text-ink-900`}>
           Đã ghi nhận phản hồi!
         </h3>
         <p className={`${compact ? 'text-[11px]' : 'text-xs'} text-ink-500`}>
-          Hãy nhìn lên màn hình chiếu hoặc chờ giảng viên chuyển sang câu hỏi tiếp theo.
+          Hãy nhìn lên màn hình chiếu hoặc thả cảm xúc bên dưới trong khi chờ câu tiếp theo.
         </p>
       </div>
     );
@@ -136,6 +165,12 @@ export const PollStudentCard: React.FC<PollStudentCardProps> = ({
   const maxScale = question.scaleMax ?? 5;
   const scaleSteps: number[] = [];
   for (let v = minScale; v <= maxScale; v += 1) scaleSteps.push(v);
+  const qLabels = question.quadrantLabels ?? [
+    'Góc trên trái',
+    'Góc trên phải',
+    'Góc dưới trái',
+    'Góc dưới phải',
+  ];
 
   return (
     <form onSubmit={handleSubmit} className={compact ? 'space-y-2.5' : 'space-y-4'}>
@@ -151,6 +186,15 @@ export const PollStudentCard: React.FC<PollStudentCardProps> = ({
           <p className={`text-ink-500 mt-1 ${compact ? 'text-[10px]' : 'text-xs'}`}>
             {question.description}
           </p>
+        )}
+        {question.imageUrl && (
+          <img
+            src={question.imageUrl}
+            alt={question.title}
+            className={`mt-2 rounded-xl border border-slate-200 object-contain w-full bg-slate-50 ${
+              compact ? 'max-h-20' : 'max-h-40'
+            }`}
+          />
         )}
       </div>
 
@@ -170,23 +214,23 @@ export const PollStudentCard: React.FC<PollStudentCardProps> = ({
           )}
           {(question.options ?? []).map((opt, idx) => {
             const active = selectedIds.includes(opt.id);
-            const color = opt.color || POLL_COLORS[idx % POLL_COLORS.length];
+            const color = opt.color || palette[idx % palette.length];
             return (
               <button
                 key={opt.id}
                 type="button"
                 disabled={disabled || isLocked}
                 onClick={() => toggleOption(opt.id)}
-                className={`w-full text-left rounded-xl border-2 transition flex items-center gap-2.5 ${
+                className={`w-full text-left rounded-xl border-2 transition-all active:scale-[0.98] flex items-center gap-2.5 ${
                   compact ? 'px-2.5 py-2 text-xs' : 'px-3.5 py-3 text-sm'
                 } ${
                   active
-                    ? 'border-indigo-600 bg-indigo-50/80 text-indigo-950 font-bold shadow-xs'
+                    ? 'border-indigo-600 bg-indigo-50/90 text-indigo-950 font-bold shadow-xs'
                     : 'border-slate-200 bg-white hover:border-slate-300 text-ink-800 font-semibold'
                 }`}
               >
                 <span
-                  className={`w-4 h-4 shrink-0 flex items-center justify-center border-2 ${
+                  className={`w-4 h-4 shrink-0 flex items-center justify-center border-2 transition-colors ${
                     question.allowMultipleSelections ? 'rounded' : 'rounded-full'
                   }`}
                   style={{
@@ -274,7 +318,7 @@ export const PollStudentCard: React.FC<PollStudentCardProps> = ({
                           setLocalError('');
                           setRatings((prev) => ({ ...prev, [st.id]: num }));
                         }}
-                        className={`rounded-lg font-mono font-bold border transition ${
+                        className={`rounded-lg font-mono font-bold border transition active:scale-95 ${
                           compact ? 'h-7 text-[11px]' : 'h-10 text-sm'
                         } ${
                           selected
@@ -344,6 +388,63 @@ export const PollStudentCard: React.FC<PollStudentCardProps> = ({
         </div>
       )}
 
+      {question.type === 'MATRIX_2X2' && (
+        <div className="space-y-1.5">
+          <div className="text-center text-[10px] font-bold text-ink-600">
+            ▲ {question.yMaxLabel || 'Cao'} ({question.yAxisLabel || 'Trục Y'})
+          </div>
+          <div
+            onClick={handleMatrixClick}
+            role="button"
+            tabIndex={0}
+            className={`relative w-full rounded-2xl border-2 border-slate-300 bg-slate-50 overflow-hidden cursor-crosshair select-none ${
+              compact ? 'aspect-[4/3]' : 'aspect-square'
+            }`}
+          >
+            <div className="absolute inset-0 grid grid-cols-2 grid-rows-2 pointer-events-none">
+              <div className="border-r border-b border-slate-300/80 p-1.5 text-[9px] font-semibold text-ink-400">
+                {qLabels[0]}
+              </div>
+              <div className="border-b border-slate-300/80 p-1.5 text-[9px] font-semibold text-ink-400 text-right">
+                {qLabels[1]}
+              </div>
+              <div className="border-r border-slate-300/80 p-1.5 text-[9px] font-semibold text-ink-400 flex items-end">
+                {qLabels[2]}
+              </div>
+              <div className="p-1.5 text-[9px] font-semibold text-ink-400 flex items-end justify-end">
+                {qLabels[3]}
+              </div>
+            </div>
+
+            {matrixPoint && (
+              <div
+                className="absolute -translate-x-1/2 -translate-y-1/2 pointer-events-none"
+                style={{
+                  left: `${matrixPoint.x}%`,
+                  top: `${100 - matrixPoint.y}%`,
+                }}
+              >
+                <div
+                  className="w-7 h-7 rounded-full border-2 border-white shadow-md flex items-center justify-center"
+                  style={{ backgroundColor: activeTheme.accentHex }}
+                >
+                  <Crosshair className="w-4 h-4 text-white" />
+                </div>
+              </div>
+            )}
+          </div>
+          <div className="flex items-center justify-between text-[10px] font-bold text-ink-500">
+            <span>◀ {question.xMinLabel || 'Thấp'}</span>
+            <span>
+              {matrixPoint
+                ? `Đã chọn: (${matrixPoint.x}, ${matrixPoint.y})`
+                : 'Chạm lên ô vuông để chọn vị trí'}
+            </span>
+            <span>{question.xMaxLabel || 'Cao'} ▶</span>
+          </div>
+        </div>
+      )}
+
       {displayError && (
         <p className="text-xs font-semibold text-rose-600">{displayError}</p>
       )}
@@ -351,9 +452,12 @@ export const PollStudentCard: React.FC<PollStudentCardProps> = ({
       <button
         type="submit"
         disabled={disabled || isLocked || submitting}
-        className={`w-full rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-bold flex items-center justify-center gap-2 shadow-sm transition ${
+        className={`w-full rounded-xl text-white font-bold flex items-center justify-center gap-2 shadow-sm transition active:scale-[0.98] disabled:opacity-50 ${
           compact ? 'h-9 text-xs' : 'h-12 text-sm'
         }`}
+        style={{
+          backgroundColor: activeTheme.isDark ? '#4F46E5' : activeTheme.accentHex,
+        }}
       >
         <Send className={compact ? 'w-3.5 h-3.5' : 'w-4 h-4'} />
         {submitting ? 'Đang gửi...' : 'Gửi bình chọn'}

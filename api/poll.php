@@ -16,6 +16,34 @@ function pollCachePath(string $pin): string
     return rtrim(sys_get_temp_dir(), '/\\') . DIRECTORY_SEPARATOR . 'vne_poll_' . $safePin . '.json';
 }
 
+function pollRxCachePath(string $pin): string
+{
+    $safePin = preg_replace('/[^a-zA-Z0-9_-]/', '', $pin);
+    return rtrim(sys_get_temp_dir(), '/\\') . DIRECTORY_SEPARATOR . 'vne_poll_' . $safePin . '_rx.json';
+}
+
+function readRecentPollReactions(string $pin): array
+{
+    $file = pollRxCachePath($pin);
+    if (!is_file($file)) {
+        return [];
+    }
+    $raw = @file_get_contents($file);
+    $list = is_string($raw) ? json_decode($raw, true) : null;
+    if (!is_array($list)) {
+        return [];
+    }
+    $cutoff = (int) round(microtime(true) * 1000) - 5000;
+    return array_values(array_filter($list, static fn (array $r): bool => ((int) ($r['t'] ?? 0)) >= $cutoff));
+}
+
+function sanitizePollThemeId(mixed $raw): string
+{
+    $valid = ['aurora-midnight', 'nordic-daylight', 'vne-sapphire', 'warm-editorial', 'emerald-glass', 'vibrant-pulse'];
+    $val = is_string($raw) ? trim($raw) : '';
+    return in_array($val, $valid, true) ? $val : 'aurora-midnight';
+}
+
 // Fast file-cache path before DB connection
 if (($_GET['action'] ?? '') === 'poll_live' && empty($_GET['includeHidden'])) {
     applyCorsHeaders();
@@ -25,10 +53,14 @@ if (($_GET['action'] ?? '') === 'poll_live' && empty($_GET['includeHidden'])) {
         if (is_file($cacheFile)) {
             $raw = @file_get_contents($cacheFile);
             if (is_string($raw) && $raw !== '') {
-                header('Content-Type: application/json; charset=utf-8');
-                header('Cache-Control: no-store, no-cache, must-revalidate');
-                echo $raw;
-                exit;
+                $decoded = json_decode($raw, true);
+                if (is_array($decoded)) {
+                    $decoded['reactions'] = readRecentPollReactions($pin);
+                    header('Content-Type: application/json; charset=utf-8');
+                    header('Cache-Control: no-store, no-cache, must-revalidate');
+                    echo json_encode($decoded, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                    exit;
+                }
             }
         }
     }
@@ -77,7 +109,7 @@ function normalizePollQuestions(mixed $rawQuestions): array
         jsonError('Bộ câu hỏi khảo sát phải có từ 1 đến 30 câu.', 400);
     }
 
-    $validTypes = ['MULTIPLE_CHOICE', 'WORD_CLOUD', 'OPEN_ENDED', 'SCALES', 'RANKING'];
+    $validTypes = ['MULTIPLE_CHOICE', 'WORD_CLOUD', 'OPEN_ENDED', 'SCALES', 'RANKING', 'MATRIX_2X2'];
     $validCharts = ['BAR', 'HORIZONTAL_BAR', 'DONUT', 'DOTS'];
     $normalized = [];
 
@@ -93,6 +125,11 @@ function normalizePollQuestions(mixed $rawQuestions): array
             $title = 'Câu hỏi khảo sát #' . ($idx + 1);
         }
         $description = mb_substr(trim((string) ($q['description'] ?? '')), 0, 500);
+        $rawImg = trim((string) ($q['imageUrl'] ?? ''));
+        $imageUrl = '';
+        if ($rawImg !== '' && strlen($rawImg) <= 260000 && (str_starts_with($rawImg, 'https://') || str_starts_with($rawImg, '/') || str_starts_with($rawImg, 'data:image/'))) {
+            $imageUrl = $rawImg;
+        }
         $chartType = in_array((string) ($q['chartType'] ?? ''), $validCharts, true)
             ? (string) $q['chartType']
             : 'BAR';
@@ -103,6 +140,7 @@ function normalizePollQuestions(mixed $rawQuestions): array
             'type' => $type,
             'title' => $title,
             'description' => $description,
+            'imageUrl' => $imageUrl,
             'chartType' => $chartType,
             'openEndedLayout' => $openEndedLayout,
             'allowMultipleSelections' => (bool) ($q['allowMultipleSelections'] ?? false),
@@ -112,6 +150,22 @@ function normalizePollQuestions(mixed $rawQuestions): array
             'scaleMinLabel' => mb_substr(trim((string) ($q['scaleMinLabel'] ?? 'Hoàn toàn không đồng ý')), 0, 80),
             'scaleMaxLabel' => mb_substr(trim((string) ($q['scaleMaxLabel'] ?? 'Hoàn toàn đồng ý')), 0, 80),
         ];
+
+        if ($type === 'MATRIX_2X2') {
+            $item['xAxisLabel'] = mb_substr(trim((string) ($q['xAxisLabel'] ?? 'Trục ngang (X)')), 0, 80);
+            $item['yAxisLabel'] = mb_substr(trim((string) ($q['yAxisLabel'] ?? 'Trục dọc (Y)')), 0, 80);
+            $item['xMinLabel'] = mb_substr(trim((string) ($q['xMinLabel'] ?? 'Thấp')), 0, 50);
+            $item['xMaxLabel'] = mb_substr(trim((string) ($q['xMaxLabel'] ?? 'Cao')), 0, 50);
+            $item['yMinLabel'] = mb_substr(trim((string) ($q['yMinLabel'] ?? 'Thấp')), 0, 50);
+            $item['yMaxLabel'] = mb_substr(trim((string) ($q['yMaxLabel'] ?? 'Cao')), 0, 50);
+            $qLabels = is_array($q['quadrantLabels'] ?? null) ? $q['quadrantLabels'] : [];
+            $item['quadrantLabels'] = [
+                mb_substr(trim((string) ($qLabels[0] ?? 'Góc trên trái')), 0, 60),
+                mb_substr(trim((string) ($qLabels[1] ?? 'Góc trên phải')), 0, 60),
+                mb_substr(trim((string) ($qLabels[2] ?? 'Góc dưới trái')), 0, 60),
+                mb_substr(trim((string) ($qLabels[3] ?? 'Góc dưới phải')), 0, 60),
+            ];
+        }
 
         if ($type === 'MULTIPLE_CHOICE' || $type === 'RANKING') {
             $opts = is_array($q['options'] ?? null) ? $q['options'] : [];
@@ -374,6 +428,36 @@ function buildPollSnapshot(PDO $pdo, array $sessionRow, bool $includeHidden = fa
             }, array_values($board));
             usort($list, static fn (array $a, array $b): int => $b['score'] <=> $a['score']);
             $aggregation['rankingStats'] = $list;
+        } elseif ($type === 'MATRIX_2X2') {
+            $points = [];
+            $sumX = 0.0;
+            $sumY = 0.0;
+            $quads = ['tl' => 0, 'tr' => 0, 'bl' => 0, 'br' => 0];
+            foreach ($voteRows as $vr) {
+                $p = json_decode((string) $vr['payload_json'], true);
+                $pt = is_array($p['matrixPoint'] ?? null) ? $p['matrixPoint'] : null;
+                if (!$pt || !isset($pt['x'], $pt['y'])) {
+                    continue;
+                }
+                $x = max(0.0, min(100.0, (float) $pt['x']));
+                $y = max(0.0, min(100.0, (float) $pt['y']));
+                $points[] = ['x' => round($x, 1), 'y' => round($y, 1)];
+                $sumX += $x;
+                $sumY += $y;
+                if ($y >= 50.0) {
+                    if ($x < 50.0) $quads['tl']++;
+                    else $quads['tr']++;
+                } else {
+                    if ($x < 50.0) $quads['bl']++;
+                    else $quads['br']++;
+                }
+            }
+            $cnt = count($points);
+            $aggregation['matrixStats'] = [
+                'points' => array_slice($points, -250),
+                'centroid' => $cnt > 0 ? ['x' => round($sumX / $cnt, 1), 'y' => round($sumY / $cnt, 1)] : null,
+                'quadrants' => $quads,
+            ];
         }
     }
 
@@ -383,6 +467,7 @@ function buildPollSnapshot(PDO $pdo, array $sessionRow, bool $includeHidden = fa
             'id' => $sid,
             'title' => (string) $sessionRow['title'],
             'pollPin' => (string) $sessionRow['poll_pin'],
+            'themeId' => sanitizePollThemeId($sessionRow['theme_id'] ?? 'aurora-midnight'),
             'status' => (string) $sessionRow['status'],
             'currentQIndex' => $qIdx,
             'totalQuestions' => $qCount,
@@ -402,6 +487,7 @@ function buildPollSnapshot(PDO $pdo, array $sessionRow, bool $includeHidden = fa
         'aggregation' => $aggregation,
         'hiddenItems' => $includeHidden ? $hiddenItems : [],
         'pinnedItems' => $pinnedItems,
+        'reactions' => readRecentPollReactions((string) $sessionRow['poll_pin']),
     ];
 }
 
@@ -529,10 +615,11 @@ if ($action === 'create' && $method === 'POST') {
     $id = generateId('poll');
     $now = nowIso();
     $expiresAt = $ownerId === 'PUBLIC_ANON' ? gmdate('Y-m-d\TH:i:s\Z', time() + 7 * 86400) : null;
+    $themeId = sanitizePollThemeId($body['themeId'] ?? 'aurora-midnight');
 
     $ins = $pdo->prepare(
-        'INSERT INTO poll_sessions (id, owner_id, host_key_hash, title, poll_pin, questions_json, current_q_index, is_locked, hide_results, allow_multiple_votes, hidden_items_json, pinned_items_json, state_version, status, created_at, updated_at, expires_at)
-         VALUES (:id, :owner_id, :host_key_hash, :title, :poll_pin, :questions_json, 0, 0, :hide_results, :allow_multiple_votes, :hidden, :pinned, 1, :status, :created_at, :updated_at, :expires_at)'
+        'INSERT INTO poll_sessions (id, owner_id, host_key_hash, title, poll_pin, theme_id, questions_json, current_q_index, is_locked, hide_results, allow_multiple_votes, hidden_items_json, pinned_items_json, state_version, status, created_at, updated_at, expires_at)
+         VALUES (:id, :owner_id, :host_key_hash, :title, :poll_pin, :theme_id, :questions_json, 0, 0, :hide_results, :allow_multiple_votes, :hidden, :pinned, 1, :status, :created_at, :updated_at, :expires_at)'
     );
     $ins->execute([
         ':id' => $id,
@@ -540,6 +627,7 @@ if ($action === 'create' && $method === 'POST') {
         ':host_key_hash' => $hostKeyHash,
         ':title' => $title,
         ':poll_pin' => $pollPin,
+        ':theme_id' => $themeId,
         ':questions_json' => json_encode($questions, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
         ':hide_results' => $hideResults,
         ':allow_multiple_votes' => $allowMultipleVotes,
@@ -744,12 +832,14 @@ if ($action === 'update_state' && $method === 'POST') {
 
     $newVersion = ((int) $row['state_version']) + 1;
     $now = nowIso();
+    $themeId = isset($body['themeId']) ? sanitizePollThemeId($body['themeId']) : sanitizePollThemeId($row['theme_id'] ?? 'aurora-midnight');
 
     $upd = $pdo->prepare(
-        'UPDATE poll_sessions SET title = :title, questions_json = :qs, current_q_index = :qi, is_locked = :lk, hide_results = :hr, allow_multiple_votes = :amv, hidden_items_json = :hi, pinned_items_json = :pi, state_version = :sv, status = :st, updated_at = :ua WHERE id = :id'
+        'UPDATE poll_sessions SET title = :title, theme_id = :theme_id, questions_json = :qs, current_q_index = :qi, is_locked = :lk, hide_results = :hr, allow_multiple_votes = :amv, hidden_items_json = :hi, pinned_items_json = :pi, state_version = :sv, status = :st, updated_at = :ua WHERE id = :id'
     );
     $upd->execute([
         ':title' => $title,
+        ':theme_id' => $themeId,
         ':qs' => json_encode($questions, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
         ':qi' => $qIdx,
         ':lk' => $isLocked,
@@ -888,6 +978,14 @@ if ($action === 'vote' && $method === 'POST') {
             jsonError('Vui lòng xếp hạng đầy đủ các lựa chọn.', 400);
         }
         $cleanPayload = ['rankedOptionIds' => $filtered];
+    } elseif ($type === 'MATRIX_2X2') {
+        $pt = is_array($rawPayload['matrixPoint'] ?? null) ? $rawPayload['matrixPoint'] : null;
+        if (!$pt || !isset($pt['x'], $pt['y']) || !is_numeric($pt['x']) || !is_numeric($pt['y'])) {
+            jsonError('Vui lòng chạm chọn một vị trí trên ma trận 2 trục.', 400);
+        }
+        $x = max(0.0, min(100.0, (float) $pt['x']));
+        $y = max(0.0, min(100.0, (float) $pt['y']));
+        $cleanPayload = ['matrixPoint' => ['x' => round($x, 1), 'y' => round($y, 1)]];
     }
 
     $voteId = generateId('pv');
@@ -943,6 +1041,25 @@ if ($action === 'delete' && $method === 'POST') {
         @unlink($cache);
     }
 
+    jsonResponse(['ok' => true]);
+}
+
+if ($action === 'react' && $method === 'POST') {
+    $body = readJsonBody();
+    $pin = preg_replace('/[^0-9]/', '', (string) ($body['pollPin'] ?? ''));
+    $emoji = mb_substr(trim((string) ($body['emoji'] ?? '')), 0, 12);
+    $allowed = ['❤️', '👍', '🔥', '👏', '🤯', '🎉'];
+    if ($pin === '' || !in_array($emoji, $allowed, true)) {
+        jsonError('Phản hồi cảm xúc không hợp lệ.', 400);
+    }
+    $list = readRecentPollReactions($pin);
+    $list[] = [
+        'id' => generateId('prx'),
+        'e' => $emoji,
+        't' => (int) round(microtime(true) * 1000),
+    ];
+    $list = array_slice($list, -30);
+    @file_put_contents(pollRxCachePath($pin), json_encode($list, JSON_UNESCAPED_UNICODE), LOCK_EX);
     jsonResponse(['ok' => true]);
 }
 

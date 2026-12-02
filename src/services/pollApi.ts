@@ -10,7 +10,10 @@ import type {
   PollChartType,
   PollListItem,
   PollLiveSnapshot,
+  PollMatrixPoint,
   PollQuestion,
+  PollReaction,
+  PollThemeId,
   PollVotePayload,
 } from '../types/poll';
 
@@ -31,6 +34,7 @@ interface LocalPollRecord {
   id: string;
   title: string;
   pollPin: string;
+  themeId: PollThemeId;
   hostKey: string;
   status: 'ACTIVE' | 'ENDED' | string;
   questions: PollQuestion[];
@@ -45,6 +49,7 @@ interface LocalPollRecord {
   updatedAt: string;
   expiresAt: string | null;
   votes: LocalPollVoteRecord[];
+  reactions?: PollReaction[];
 }
 
 let phpAvailableCache: boolean | null = null;
@@ -291,6 +296,39 @@ export function aggregatePollVotes(
         firstPlaceCount: r.firstPlaceCount,
       }))
       .sort((a, b) => b.score - a.score);
+  } else if (question.type === 'MATRIX_2X2') {
+    const points: PollMatrixPoint[] = [];
+    let sumX = 0;
+    let sumY = 0;
+    const quadrants = { tl: 0, tr: 0, bl: 0, br: 0 };
+    for (const vr of votes) {
+      const pt = vr.payload.matrixPoint;
+      if (!pt || !Number.isFinite(pt.x) || !Number.isFinite(pt.y)) continue;
+      const x = Math.max(0, Math.min(100, Math.round(pt.x * 10) / 10));
+      const y = Math.max(0, Math.min(100, Math.round(pt.y * 10) / 10));
+      points.push({ x, y });
+      sumX += x;
+      sumY += y;
+      if (y >= 50) {
+        if (x < 50) quadrants.tl += 1;
+        else quadrants.tr += 1;
+      } else {
+        if (x < 50) quadrants.bl += 1;
+        else quadrants.br += 1;
+      }
+    }
+    const cnt = points.length;
+    aggregation.matrixStats = {
+      points: points.slice(-250),
+      centroid:
+        cnt > 0
+          ? {
+              x: Math.round((sumX / cnt) * 10) / 10,
+              y: Math.round((sumY / cnt) * 10) / 10,
+            }
+          : null,
+      quadrants,
+    };
   }
 
   return aggregation;
@@ -301,6 +339,8 @@ function buildLocalSnapshot(poll: LocalPollRecord, includeHidden = false): PollL
   const currentQ = poll.questions[qIdx] ?? null;
   const qVotes = poll.votes.filter((v) => v.questionIndex === qIdx);
   const distinctVoters = new Set(poll.votes.map((v) => v.deviceToken)).size;
+  const cutoff = Date.now() - 5000;
+  const reactions = (poll.reactions ?? []).filter((r) => r.t >= cutoff);
 
   return {
     ok: true,
@@ -308,6 +348,7 @@ function buildLocalSnapshot(poll: LocalPollRecord, includeHidden = false): PollL
       id: poll.id,
       title: poll.title,
       pollPin: poll.pollPin,
+      themeId: poll.themeId ?? 'aurora-midnight',
       status: poll.status,
       currentQIndex: qIdx,
       totalQuestions: poll.questions.length,
@@ -334,6 +375,7 @@ function buildLocalSnapshot(poll: LocalPollRecord, includeHidden = false): PollL
     ),
     hiddenItems: includeHidden ? poll.hiddenItems : [],
     pinnedItems: poll.pinnedItems,
+    reactions,
   };
 }
 
@@ -382,6 +424,7 @@ export async function createQuickPoll(payload: CreatePollPayload): Promise<{
     id,
     title: payload.title.trim() || 'Khảo sát nhanh trên lớp',
     pollPin,
+    themeId: payload.themeId ?? 'aurora-midnight',
     hostKey,
     status: 'ACTIVE',
     questions: payload.questions,
@@ -599,6 +642,7 @@ export async function submitPollVote(params: {
 
 export async function updatePollState(params: {
   sessionId: string;
+  themeId?: PollThemeId;
   currentQIndex?: number;
   chartType?: PollChartType;
   openEndedLayout?: OpenEndedLayout;
@@ -631,6 +675,7 @@ export async function updatePollState(params: {
   if (!poll) return { ok: false, error: 'Không tìm thấy phòng khảo sát.' };
 
   if (typeof params.title === 'string' && params.title.trim()) poll.title = params.title.trim();
+  if (params.themeId) poll.themeId = params.themeId;
   if (params.questions) poll.questions = params.questions;
   if (typeof params.currentQIndex === 'number') {
     poll.currentQIndex = Math.max(0, Math.min(poll.questions.length - 1, params.currentQIndex));
@@ -690,4 +735,27 @@ export async function deleteQuickPoll(sessionId: string): Promise<boolean> {
   removeSavedPollHostKey(sessionId);
   broadcastPollUpdate(sessionId, target.pollPin);
   return true;
+}
+
+export async function sendPollReaction(pollPin: string, emoji: string): Promise<void> {
+  if (await isPhpPollAvailable()) {
+    await apiRequestDetailed('/api/poll.php?action=react', {
+      method: 'POST',
+      body: JSON.stringify({ pollPin, emoji }),
+    });
+    return;
+  }
+  const polls = readLocalPolls();
+  const poll = Object.values(polls).find((p) => p.pollPin === pollPin);
+  if (!poll) return;
+  const cutoff = Date.now() - 5000;
+  const next = (poll.reactions ?? []).filter((r) => r.t >= cutoff);
+  next.push({
+    id: `prx_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+    e: emoji,
+    t: Date.now(),
+  });
+  poll.reactions = next.slice(-30);
+  writeLocalPolls(polls);
+  broadcastPollUpdate(poll.id, poll.pollPin);
 }

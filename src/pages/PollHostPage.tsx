@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import QRCode from 'qrcode';
 import * as XLSX from 'xlsx';
@@ -14,10 +14,13 @@ import {
   Lock,
   Maximize2,
   Minimize2,
+  Palette,
   QrCode,
   RotateCcw,
   Unlock,
   Users,
+  Volume2,
+  VolumeX,
   X,
 } from 'lucide-react';
 import {
@@ -29,9 +32,35 @@ import type {
   OpenEndedLayout,
   PollChartType,
   PollLiveSnapshot,
+  PollReaction,
 } from '../types/poll';
+import { getPollTheme, POLL_THEME_LIST } from '../data/pollThemes';
 import { PollResultChart } from '../components/poll/PollResultChart';
 import { ADMIN_TOKEN_KEY } from '../services/apiClient';
+
+function playSoftPopChime(): void {
+  try {
+    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(520, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.08);
+    gain.gain.setValueAtTime(0.06, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.14);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.15);
+    window.setTimeout(() => {
+      ctx.close().catch(() => {});
+    }, 250);
+  } catch {
+    // Ignore audio blocked errors
+  }
+}
 
 export const PollHostPage: React.FC = () => {
   const { sessionId = '' } = useParams();
@@ -39,9 +68,15 @@ export const PollHostPage: React.FC = () => {
   const [error, setError] = useState('');
   const [qrDataUrl, setQrDataUrl] = useState('');
   const [showQrModal, setShowQrModal] = useState(false);
+  const [showThemePicker, setShowThemePicker] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(false);
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [floatingRx, setFloatingRx] = useState<Array<PollReaction & { leftPct: number }>>([]);
+
+  const prevVotesRef = useRef<number | null>(null);
+  const seenRxIdsRef = useRef<Set<string>>(new Set());
 
   const isLoggedIn = Boolean(
     typeof window !== 'undefined' && sessionStorage.getItem(ADMIN_TOKEN_KEY),
@@ -74,6 +109,35 @@ export const PollHostPage: React.FC = () => {
     };
   }, [refresh, sessionId]);
 
+  // Sound chime when new vote arrives
+  const totalVotesCurrent = snapshot?.totalVotesCurrent ?? 0;
+  useEffect(() => {
+    if (prevVotesRef.current !== null && totalVotesCurrent > prevVotesRef.current && soundEnabled) {
+      playSoftPopChime();
+    }
+    prevVotesRef.current = totalVotesCurrent;
+  }, [totalVotesCurrent, soundEnabled]);
+
+  // Live floating reactions
+  useEffect(() => {
+    const incoming = snapshot?.reactions ?? [];
+    if (incoming.length === 0) return;
+    const fresh: Array<PollReaction & { leftPct: number }> = [];
+    for (const r of incoming) {
+      if (!seenRxIdsRef.current.has(r.id)) {
+        seenRxIdsRef.current.add(r.id);
+        fresh.push({ ...r, leftPct: 12 + Math.random() * 76 });
+      }
+    }
+    if (fresh.length > 0) {
+      setFloatingRx((prev) => [...prev.slice(-24), ...fresh]);
+      window.setTimeout(() => {
+        const ids = new Set(fresh.map((f) => f.id));
+        setFloatingRx((prev) => prev.filter((p) => !ids.has(p.id)));
+      }, 2700);
+    }
+  }, [snapshot?.reactions]);
+
   const pollPin = snapshot?.session.pollPin ?? '';
   const voteUrl = useMemo(() => {
     if (!pollPin || typeof window === 'undefined') return '';
@@ -82,7 +146,7 @@ export const PollHostPage: React.FC = () => {
 
   useEffect(() => {
     if (!voteUrl) return;
-    QRCode.toDataURL(voteUrl, { width: 380, margin: 2 })
+    QRCode.toDataURL(voteUrl, { width: 420, margin: 2 })
       .then((url) => setQrDataUrl(url))
       .catch(() => {});
   }, [voteUrl]);
@@ -95,25 +159,58 @@ export const PollHostPage: React.FC = () => {
     return () => document.removeEventListener('fullscreenchange', onFsChange);
   }, []);
 
-  const toggleFullscreen = () => {
+  const toggleFullscreen = useCallback(() => {
     if (!document.fullscreenElement) {
       document.documentElement.requestFullscreen?.().catch(() => {});
     } else {
       document.exitFullscreen?.().catch(() => {});
     }
-  };
+  }, []);
 
-  const applyUpdate = async (
-    patch: Omit<Parameters<typeof updatePollState>[0], 'sessionId'>,
-  ) => {
-    if (!sessionId || busy) return;
-    setBusy(true);
-    const res = await updatePollState({ sessionId, ...patch });
-    setBusy(false);
-    if (res.ok && res.snapshot) {
-      setSnapshot(res.snapshot);
-    }
-  };
+  const applyUpdate = useCallback(
+    async (patch: Omit<Parameters<typeof updatePollState>[0], 'sessionId'>) => {
+      if (!sessionId || busy) return;
+      setBusy(true);
+      const res = await updatePollState({ sessionId, ...patch });
+      setBusy(false);
+      if (res.ok && res.snapshot) {
+        setSnapshot(res.snapshot);
+      }
+    },
+    [sessionId, busy],
+  );
+
+  // Presenter Clicker Keyboard Shortcuts
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!snapshot) return;
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+
+      if (e.key === 'ArrowRight' || e.key === 'PageDown') {
+        if (snapshot.session.currentQIndex < snapshot.session.totalQuestions - 1) {
+          void applyUpdate({ currentQIndex: snapshot.session.currentQIndex + 1 });
+        }
+      } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+        if (snapshot.session.currentQIndex > 0) {
+          void applyUpdate({ currentQIndex: snapshot.session.currentQIndex - 1 });
+        }
+      } else if (e.key === 'q' || e.key === 'Q') {
+        setShowQrModal((v) => !v);
+      } else if (e.key === 'h' || e.key === 'H') {
+        void applyUpdate({ hideResults: !snapshot.session.hideResults });
+      } else if (e.key === 'l' || e.key === 'L') {
+        void applyUpdate({ isLocked: !snapshot.session.isLocked });
+      } else if (e.key === 'f' || e.key === 'F') {
+        toggleFullscreen();
+      } else if (e.key === 'Escape') {
+        setShowQrModal(false);
+        setShowThemePicker(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [snapshot, applyUpdate, toggleFullscreen]);
 
   const handleExportExcel = () => {
     if (!snapshot || !snapshot.currentQuestion) return;
@@ -160,6 +257,14 @@ export const PollHostPage: React.FC = () => {
           'Số lần chọn #1': r.firstPlaceCount,
         });
       });
+    } else if (q.type === 'MATRIX_2X2') {
+      (agg.matrixStats?.points ?? []).forEach((pt, idx) => {
+        rows.push({
+          STT: idx + 1,
+          [q.xAxisLabel || 'Trục X']: pt.x,
+          [q.yAxisLabel || 'Trục Y']: pt.y,
+        });
+      });
     }
 
     const ws = XLSX.utils.json_to_sheet(rows.length ? rows : [{ GhiChu: 'Chưa có lượt bầu chọn' }]);
@@ -170,8 +275,8 @@ export const PollHostPage: React.FC = () => {
 
   if (error && !snapshot) {
     return (
-      <div className="min-h-screen bg-slate-900 text-white flex items-center justify-center p-6">
-        <div className="max-w-md w-full rounded-2xl bg-slate-800 border border-slate-700 p-6 text-center space-y-4">
+      <div className="min-h-screen bg-slate-950 text-white flex items-center justify-center p-6">
+        <div className="max-w-md w-full rounded-2xl bg-slate-900 border border-slate-800 p-6 text-center space-y-4">
           <h1 className="text-lg font-extrabold">Không thể mở màn hình trình chiếu</h1>
           <p className="text-sm text-slate-300">{error}</p>
           <Link
@@ -187,39 +292,66 @@ export const PollHostPage: React.FC = () => {
 
   if (!snapshot || !snapshot.currentQuestion) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
-        <div className="px-4 py-3 rounded-xl bg-white border border-slate-200 shadow-sm text-xs font-bold text-ink-700">
+      <div className="min-h-screen bg-slate-950 flex items-center justify-center p-6">
+        <div className="px-4 py-3 rounded-xl bg-slate-900 border border-slate-800 text-xs font-bold text-slate-200">
           Đang tải phòng khảo sát...
         </div>
       </div>
     );
   }
 
-  const { session, currentQuestion, totalVoters, totalVotesCurrent, aggregation } = snapshot;
+  const { session, currentQuestion, totalVoters, aggregation } = snapshot;
+  const theme = getPollTheme(session.themeId);
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-50 via-white to-indigo-50/40 text-ink-900 flex flex-col">
+    <div
+      className={`min-h-[100dvh] flex flex-col relative overflow-x-hidden bg-gradient-to-br ${theme.fallbackGradient}`}
+      style={{
+        backgroundImage: `url(${theme.backdropUrl})`,
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
+        backgroundAttachment: 'fixed',
+      }}
+    >
+      {/* Floating Live Reactions Overlay */}
+      <div className="fixed inset-0 pointer-events-none z-40 overflow-hidden">
+        {floatingRx.map((r) => (
+          <div
+            key={r.id}
+            className="absolute bottom-20 text-3xl sm:text-4xl animate-float-up select-none"
+            style={{ left: `${r.leftPct}%` }}
+          >
+            {r.e}
+          </div>
+        ))}
+      </div>
+
       {/* Top Projector Join Bar */}
-      <header className="bg-white border-b border-slate-200 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
+      <header
+        className={`sticky top-0 z-20 border-b px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 ${theme.headerClass}`}
+      >
         <div className="flex items-center gap-3 min-w-0">
           <Link
             to={isLoggedIn ? '/admin?tab=LIVE_GAME&sub=POLL' : '/poll'}
-            className="p-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-ink-700 shrink-0"
+            className={`p-2 rounded-xl border shrink-0 transition ${theme.pillClass}`}
             title="Quay lại"
           >
             <ArrowLeft className="w-4 h-4" />
           </Link>
           <div className="min-w-0">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-cyan-700 truncate">
+            <div
+              className="text-[11px] font-extrabold uppercase tracking-wider truncate"
+              style={{ color: theme.accentHex }}
+            >
               {session.title} • Câu {session.currentQIndex + 1}/{session.totalQuestions}
             </div>
-            <div className="text-xs sm:text-sm font-bold text-ink-700 flex flex-wrap items-center gap-1.5">
-              <span>Tham gia tại:</span>
-              <code className="px-2 py-0.5 rounded-lg bg-indigo-50 text-indigo-800 font-mono font-bold">
+            <div className="text-xs sm:text-sm font-bold flex flex-wrap items-center gap-1.5">
+              <span className={theme.textSecondaryClass}>Tham gia tại</span>
+              <code className={`px-2 py-0.5 rounded-lg font-mono font-bold border ${theme.pillClass}`}>
                 {typeof window !== 'undefined' ? `${window.location.host}/vote` : '/vote'}
               </code>
-              <span>• Mã PIN:</span>
-              <span className="px-2.5 py-0.5 rounded-lg bg-amber-100 text-amber-900 font-mono font-black text-sm sm:text-base tracking-widest">
+              <span className={theme.textSecondaryClass}>• PIN</span>
+              <span className="px-2.5 py-0.5 rounded-lg bg-amber-400 text-slate-950 font-mono font-black text-sm sm:text-base tracking-widest shadow-xs">
                 {session.pollPin}
               </span>
             </div>
@@ -234,35 +366,45 @@ export const PollHostPage: React.FC = () => {
               setCopied(true);
               window.setTimeout(() => setCopied(false), 1800);
             }}
-            className="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold flex items-center gap-1.5"
+            className={`px-3 py-2 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition ${theme.pillClass}`}
           >
-            {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
-            {copied ? 'Đã chép link' : 'Copy link SV'}
+            {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+            <span className="hidden md:inline">{copied ? 'Đã chép link' : 'Copy link SV'}</span>
           </button>
 
           {qrDataUrl && (
             <button
               type="button"
               onClick={() => setShowQrModal(true)}
-              className="px-3 py-1.5 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-xs font-bold flex items-center gap-2"
+              className="px-3 py-1.5 rounded-xl bg-white text-slate-900 hover:bg-slate-100 text-xs font-extrabold flex items-center gap-2 shadow-sm"
+              title="Phím tắt: Q"
             >
               <img src={qrDataUrl} alt="QR" className="w-6 h-6 rounded" />
-              <span className="hidden sm:inline">Phóng to QR</span>
+              <span className="hidden sm:inline">QR Lớp (Q)</span>
               <QrCode className="w-3.5 h-3.5 sm:hidden" />
             </button>
           )}
 
-          <div className="px-3 py-2 rounded-xl bg-slate-900 text-white font-mono text-xs font-extrabold flex items-center gap-1.5">
+          <div className="px-3 py-2 rounded-xl bg-slate-950/90 text-white border border-white/15 font-mono text-xs font-extrabold flex items-center gap-1.5">
             <Users className="w-3.5 h-3.5 text-cyan-400" />
             {totalVotesCurrent} phiếu
-            <span className="text-slate-400 font-normal">({totalVoters} SV)</span>
+            <span className="text-slate-400 font-normal hidden sm:inline">({totalVoters} SV)</span>
           </div>
 
           <button
             type="button"
+            onClick={() => setSoundEnabled((v) => !v)}
+            className={`p-2 rounded-xl border transition ${theme.pillClass}`}
+            title={soundEnabled ? 'Tắt âm thanh khi có phiếu mới' : 'Bật âm thanh nhẹ khi có phiếu mới'}
+          >
+            {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4 opacity-60" />}
+          </button>
+
+          <button
+            type="button"
             onClick={toggleFullscreen}
-            className="p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-ink-700"
-            title={isFullscreen ? 'Thoát toàn màn hình' : 'Toàn màn hình'}
+            className={`p-2 rounded-xl border transition ${theme.pillClass}`}
+            title="Toàn màn hình (F)"
           >
             {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
           </button>
@@ -270,39 +412,47 @@ export const PollHostPage: React.FC = () => {
       </header>
 
       {/* Main Projector Stage */}
-      <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-8 py-6 sm:py-10 flex flex-col justify-between gap-6">
+      <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-8 py-6 sm:py-8 flex flex-col justify-between gap-5">
         <div className="space-y-2 text-center sm:text-left">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-ink-900 leading-tight">
+            <h1 className={`text-2xl sm:text-3xl lg:text-4xl font-black leading-tight drop-shadow-xs ${theme.textPrimaryClass}`}>
               {currentQuestion.title}
             </h1>
             {session.isLocked && (
-              <span className="px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-extrabold inline-flex items-center gap-1">
+              <span className="px-3 py-1 rounded-full bg-amber-400 text-slate-950 text-xs font-extrabold inline-flex items-center gap-1">
                 <Lock className="w-3.5 h-3.5" /> Đang khóa vote
               </span>
             )}
           </div>
           {currentQuestion.description && (
-            <p className="text-sm sm:text-base text-ink-500">{currentQuestion.description}</p>
+            <p className={`text-sm sm:text-base ${theme.textSecondaryClass}`}>
+              {currentQuestion.description}
+            </p>
           )}
         </div>
 
-        <div className="flex-1 bg-white rounded-3xl border border-slate-200 shadow-card p-5 sm:p-8 flex flex-col justify-center">
-          <PollResultChart
-            question={currentQuestion}
-            questionIndex={session.currentQIndex}
-            aggregation={aggregation}
-            totalVotes={totalVotesCurrent}
-            hideResults={session.hideResults}
-            isHost
-            onToggleHideItem={(key) => void applyUpdate({ toggleHideItem: key })}
-            onTogglePinItem={(key) => void applyUpdate({ togglePinItem: key })}
-          />
+        {/* Double-Bezel Stage Card */}
+        <div className="rounded-[2rem] p-1.5 bg-white/10 ring-1 ring-white/15">
+          <div
+            className={`rounded-[calc(2rem-0.375rem)] border p-5 sm:p-8 flex flex-col justify-center ${theme.surfaceClass}`}
+          >
+            <PollResultChart
+              question={currentQuestion}
+              questionIndex={session.currentQIndex}
+              aggregation={aggregation}
+              totalVotes={totalVotesCurrent}
+              hideResults={session.hideResults}
+              isHost
+              theme={theme}
+              onToggleHideItem={(key) => void applyUpdate({ toggleHideItem: key })}
+              onTogglePinItem={(key) => void applyUpdate({ togglePinItem: key })}
+            />
+          </div>
         </div>
       </main>
 
       {/* Floating Bottom Control Dock */}
-      <footer className="sticky bottom-0 z-20 bg-white/95 backdrop-blur-md border-t border-slate-200 px-4 py-3">
+      <footer className={`sticky bottom-0 z-20 border-t px-4 py-3 ${theme.dockClass}`}>
         <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2.5">
           {/* Slide Navigation */}
           <div className="flex items-center gap-1.5">
@@ -310,18 +460,18 @@ export const PollHostPage: React.FC = () => {
               type="button"
               disabled={session.currentQIndex <= 0 || busy}
               onClick={() => void applyUpdate({ currentQIndex: session.currentQIndex - 1 })}
-              className="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40 text-xs font-bold flex items-center gap-1"
+              className={`px-3 py-2 rounded-xl border disabled:opacity-40 text-xs font-bold flex items-center gap-1 ${theme.pillClass}`}
             >
               <ChevronLeft className="w-4 h-4" /> Trước
             </button>
-            <span className="px-2.5 font-mono text-xs font-bold text-ink-700">
+            <span className="px-2.5 font-mono text-xs font-bold">
               {session.currentQIndex + 1} / {session.totalQuestions}
             </span>
             <button
               type="button"
               disabled={session.currentQIndex >= session.totalQuestions - 1 || busy}
               onClick={() => void applyUpdate({ currentQIndex: session.currentQIndex + 1 })}
-              className="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40 text-xs font-bold flex items-center gap-1"
+              className={`px-3 py-2 rounded-xl border disabled:opacity-40 text-xs font-bold flex items-center gap-1 ${theme.pillClass}`}
             >
               Tiếp <ChevronRight className="w-4 h-4" />
             </button>
@@ -329,7 +479,7 @@ export const PollHostPage: React.FC = () => {
 
           {/* Live Chart / Layout Switcher */}
           {currentQuestion.type === 'MULTIPLE_CHOICE' && (
-            <div className="flex flex-wrap items-center gap-1 bg-slate-100 p-1 rounded-xl">
+            <div className={`flex flex-wrap items-center gap-1 p-1 rounded-xl border ${theme.pillClass}`}>
               {(
                 [
                   ['BAR', 'Cột đứng'],
@@ -345,7 +495,7 @@ export const PollHostPage: React.FC = () => {
                   className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition ${
                     (currentQuestion.chartType ?? 'BAR') === ct
                       ? 'bg-indigo-600 text-white shadow-2xs'
-                      : 'text-ink-700 hover:bg-white/70'
+                      : 'opacity-80 hover:opacity-100'
                   }`}
                 >
                   {lbl}
@@ -355,7 +505,7 @@ export const PollHostPage: React.FC = () => {
           )}
 
           {currentQuestion.type === 'OPEN_ENDED' && (
-            <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
+            <div className={`flex items-center gap-1 p-1 rounded-xl border ${theme.pillClass}`}>
               {(
                 [
                   ['GRID', 'Lưới thẻ'],
@@ -369,7 +519,7 @@ export const PollHostPage: React.FC = () => {
                   className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition ${
                     (currentQuestion.openEndedLayout ?? 'GRID') === lo
                       ? 'bg-emerald-600 text-white shadow-2xs'
-                      : 'text-ink-700 hover:bg-white/70'
+                      : 'opacity-80 hover:opacity-100'
                   }`}
                 >
                   {lbl}
@@ -379,15 +529,51 @@ export const PollHostPage: React.FC = () => {
           )}
 
           {/* Presenter Controls */}
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5 relative">
+            <button
+              type="button"
+              onClick={() => setShowThemePicker((v) => !v)}
+              className={`px-3 py-2 rounded-xl text-xs font-bold border flex items-center gap-1.5 ${theme.pillClass}`}
+            >
+              <Palette className="w-3.5 h-3.5" /> Giao diện
+            </button>
+
+            {showThemePicker && (
+              <div className="absolute bottom-14 right-0 w-72 rounded-2xl bg-white text-ink-900 border border-slate-200 shadow-2xl p-3 grid grid-cols-2 gap-2 z-50">
+                {POLL_THEME_LIST.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => {
+                      void applyUpdate({ themeId: t.id });
+                      setShowThemePicker(false);
+                    }}
+                    className={`rounded-xl border p-1.5 text-left transition ${
+                      t.id === theme.id ? 'border-indigo-600 ring-2 ring-indigo-200' : 'border-slate-200'
+                    }`}
+                  >
+                    <div
+                      className="h-8 rounded-lg bg-cover bg-center mb-1"
+                      style={{
+                        backgroundImage: `url(${t.backdropUrl})`,
+                        backgroundColor: t.swatchColor,
+                      }}
+                    />
+                    <div className="text-[11px] font-bold truncate">{t.name}</div>
+                  </button>
+                ))}
+              </div>
+            )}
+
             <button
               type="button"
               onClick={() => void applyUpdate({ hideResults: !session.hideResults })}
               className={`px-3 py-2 rounded-xl text-xs font-bold border flex items-center gap-1.5 ${
                 session.hideResults
                   ? 'bg-indigo-600 text-white border-indigo-600'
-                  : 'bg-white text-ink-700 border-slate-200 hover:bg-slate-50'
+                  : theme.pillClass
               }`}
+              title="Phím tắt: H"
             >
               {session.hideResults ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
               {session.hideResults ? 'Hiện kết quả' : 'Ẩn kết quả'}
@@ -398,12 +584,13 @@ export const PollHostPage: React.FC = () => {
               onClick={() => void applyUpdate({ isLocked: !session.isLocked })}
               className={`px-3 py-2 rounded-xl text-xs font-bold border flex items-center gap-1.5 ${
                 session.isLocked
-                  ? 'bg-amber-500 text-white border-amber-500'
-                  : 'bg-white text-ink-700 border-slate-200 hover:bg-slate-50'
+                  ? 'bg-amber-400 text-slate-950 border-amber-400'
+                  : theme.pillClass
               }`}
+              title="Phím tắt: L"
             >
               {session.isLocked ? <Unlock className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
-              {session.isLocked ? 'Mở khóa vote' : 'Khóa vote'}
+              {session.isLocked ? 'Mở khóa' : 'Khóa vote'}
             </button>
 
             <button
@@ -413,30 +600,30 @@ export const PollHostPage: React.FC = () => {
                   void applyUpdate({ resetCurrentVotes: true });
                 }
               }}
-              className="px-3 py-2 rounded-xl text-xs font-bold border border-slate-200 bg-white hover:bg-rose-50 hover:text-rose-700 text-ink-700 flex items-center gap-1.5"
+              className={`px-3 py-2 rounded-xl text-xs font-bold border flex items-center gap-1.5 ${theme.pillClass}`}
             >
-              <RotateCcw className="w-3.5 h-3.5" /> Reset câu này
+              <RotateCcw className="w-3.5 h-3.5" /> Reset
             </button>
 
             <button
               type="button"
               onClick={handleExportExcel}
-              className="px-3 py-2 rounded-xl text-xs font-bold border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 flex items-center gap-1.5"
+              className="px-3 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white flex items-center gap-1.5 shadow-xs"
             >
-              <Download className="w-3.5 h-3.5" /> Xuất Excel
+              <Download className="w-3.5 h-3.5" /> Excel
             </button>
           </div>
         </div>
       </footer>
 
-      {/* Big QR Modal */}
+      {/* Big QR Lobby Curtain Modal */}
       {showQrModal && qrDataUrl && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4"
           onClick={() => setShowQrModal(false)}
         >
           <div
-            className="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full text-center space-y-4 shadow-2xl relative"
+            className="bg-white rounded-[2rem] p-6 sm:p-10 max-w-lg w-full text-center space-y-5 shadow-2xl relative"
             onClick={(e) => e.stopPropagation()}
           >
             <button
@@ -446,18 +633,26 @@ export const PollHostPage: React.FC = () => {
             >
               <X className="w-5 h-5" />
             </button>
-            <h2 className="text-lg font-black text-ink-900">Quét mã QR để bình chọn ngay</h2>
+            <div className="space-y-1">
+              <span className="inline-block px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-extrabold uppercase tracking-wider">
+                Mời cả lớp tham gia
+              </span>
+              <h2 className="text-xl sm:text-2xl font-black text-ink-900">
+                Quét mã QR để bình chọn ngay
+              </h2>
+            </div>
             <img
               src={qrDataUrl}
               alt="QR Code tham gia khảo sát"
-              className="w-64 h-64 mx-auto rounded-2xl border border-slate-200 p-2 bg-white"
+              className="w-72 h-72 mx-auto rounded-2xl border-2 border-slate-200 p-2 bg-white shadow-sm"
             />
-            <div className="space-y-1">
-              <div className="text-xs font-semibold text-ink-500">Hoặc vào trang /vote và nhập PIN</div>
-              <div className="text-3xl font-mono font-black tracking-[0.2em] text-indigo-700">
+            <div className="space-y-1.5">
+              <div className="text-xs font-semibold text-ink-500">
+                Hoặc truy cập <span className="font-mono font-bold text-ink-800">{window.location.host}/vote</span> và nhập mã PIN:
+              </div>
+              <div className="text-4xl font-mono font-black tracking-[0.22em] text-indigo-700">
                 {session.pollPin}
               </div>
-              <p className="text-xs font-mono text-ink-500 break-all">{voteUrl}</p>
             </div>
           </div>
         </div>

@@ -1859,7 +1859,7 @@ function ensurePollSchema(PDO $pdo, string $driver): void
     }
 
     try {
-        $pdo->query('SELECT id, poll_pin, state_version, host_key_hash, expires_at FROM poll_sessions LIMIT 1');
+        $pdo->query('SELECT id, poll_pin, theme_id, state_version, host_key_hash, expires_at FROM poll_sessions LIMIT 1');
         $pdo->query('SELECT id, session_id, question_index, device_token FROM poll_votes LIMIT 1');
         $checked = true;
         return;
@@ -1875,6 +1875,7 @@ function ensurePollSchema(PDO $pdo, string $driver): void
                 host_key_hash VARCHAR(64) NOT NULL,
                 title VARCHAR(255) NOT NULL,
                 poll_pin VARCHAR(16) NOT NULL,
+                theme_id VARCHAR(48) NOT NULL DEFAULT 'aurora-midnight',
                 questions_json LONGTEXT NOT NULL,
                 current_q_index INT NOT NULL DEFAULT 0,
                 is_locked TINYINT(1) NOT NULL DEFAULT 0,
@@ -1912,6 +1913,7 @@ function ensurePollSchema(PDO $pdo, string $driver): void
                 host_key_hash TEXT NOT NULL,
                 title TEXT NOT NULL,
                 poll_pin TEXT NOT NULL,
+                theme_id TEXT NOT NULL DEFAULT 'aurora-midnight',
                 questions_json TEXT NOT NULL,
                 current_q_index INTEGER NOT NULL DEFAULT 0,
                 is_locked INTEGER NOT NULL DEFAULT 0,
@@ -1945,6 +1947,18 @@ function ensurePollSchema(PDO $pdo, string $driver): void
 
     foreach ($statements as $sql) {
         $pdo->exec($sql);
+    }
+
+    // Safe idempotent column migration for existing poll_sessions tables
+    $pollAlters = $driver === 'mysql'
+        ? ["ALTER TABLE poll_sessions ADD COLUMN theme_id VARCHAR(48) NOT NULL DEFAULT 'aurora-midnight'"]
+        : ["ALTER TABLE poll_sessions ADD COLUMN theme_id TEXT NOT NULL DEFAULT 'aurora-midnight'"];
+    foreach ($pollAlters as $alter) {
+        try {
+            $pdo->exec($alter);
+        } catch (Throwable) {
+            // Column already exists
+        }
     }
 
     $checked = true;

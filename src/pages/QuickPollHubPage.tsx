@@ -17,7 +17,7 @@ export const QuickPollHubPage: React.FC = () => {
   );
 
   return (
-    <div className="min-h-screen bg-surface-100 text-ink-900 flex flex-col">
+    <div className="min-h-[100dvh] bg-surface-100 text-ink-900 flex flex-col">
       <header className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 sm:px-6 py-3.5">
         <div className="w-full lg:px-2 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
@@ -31,12 +31,12 @@ export const QuickPollHubPage: React.FC = () => {
             <div className="min-w-0">
               <h1 className="text-sm sm:text-base font-black text-ink-900 truncate flex items-center gap-1.5">
                 <BarChart3 className="w-4 h-4 text-cyan-600 shrink-0" />
-                VNE Quick Poll Tools — Khảo sát Live
+                VNE Quick Poll Studio — Khảo sát Tương tác Live
               </h1>
               <p className="text-[11px] text-ink-500 truncate">
                 {isLoggedIn
-                  ? 'Đã đăng nhập Giảng viên • Các phòng khảo sát đồng bộ theo tài khoản'
-                  : 'Tạo phòng khảo sát thật trên server & chiếu QR cho lớp ngay • Không cần đăng nhập'}
+                  ? 'Đã đăng nhập Giảng viên • Đồng bộ slide khảo sát theo tài khoản'
+                  : 'Tạo phòng khảo sát thật trên server & chiếu QR 2K cho lớp ngay • Không cần đăng nhập'}
               </p>
             </div>
           </div>
@@ -71,8 +71,8 @@ export const QuickPollHubPage: React.FC = () => {
         </div>
       </header>
 
-      <main className="flex-1 w-full px-4 sm:px-6 lg:px-8 py-6">
-        <div className="bg-white rounded-3xl border border-slate-200 shadow-card p-5 sm:p-6">
+      <main className="flex-1 w-full px-3 sm:px-6 lg:px-8 py-5">
+        <div className="bg-white rounded-3xl border border-slate-200 shadow-card p-4 sm:p-6">
           <QuickPollHubPanel />
         </div>
       </main>
