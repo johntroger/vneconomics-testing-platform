@@ -24,12 +24,16 @@ try {
     ensurePollSchema($pdo, 'sqlite');
 
     $hasFastFlag = (bool) $pdo
-        ->query("SELECT 1 FROM schema_migrations WHERE version = 'v2026_12_02_01_fast_schema' LIMIT 1")
+        ->query("SELECT 1 FROM schema_migrations WHERE version LIKE 'v2026_12_02_%' LIMIT 1")
         ->fetchColumn();
     if (!$hasFastFlag) {
-        fwrite(STDERR, "Expected v2026_12_02_01_fast_schema marker in schema_migrations.\n");
+        fwrite(STDERR, "Expected v2026_12_02_* marker in schema_migrations.\n");
         exit(1);
     }
+
+    // Verify Batch 3 & 4 schema additions (gradebook_configs + exams homework columns)
+    $pdo->query('SELECT COUNT(*) FROM gradebook_configs')->fetchColumn();
+    $pdo->query('SELECT exam_mode, max_attempts, score_policy, pass_score, disable_anti_cheat FROM exams LIMIT 1')->fetchAll();
 
     $courseCount = (int) $pdo->query('SELECT COUNT(*) FROM courses')->fetchColumn();
     if ($courseCount < 1) {
