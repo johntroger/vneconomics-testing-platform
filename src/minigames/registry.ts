@@ -50,6 +50,7 @@ const SantaGiftDropGame = lazy(() => import('./games/SantaGiftDropGame'));
 const CatChristmasTreeGame = lazy(() => import('./games/CatChristmasTreeGame'));
 const SantaSnowRaceGame = lazy(() => import('./games/SantaSnowRaceGame'));
 const LuckyLensGame = lazy(() => import('./games/LuckyLensGame'));
+const MagicHandGame = lazy(() => import('./games/MagicHandGame'));
 
 export const MINIGAME_REGISTRY: MinigamePlugin[] = [
   // Nhóm 1: Vòng quay & Nhắm bắn (8)
@@ -601,5 +602,16 @@ export const MINIGAME_REGISTRY: MinigamePlugin[] = [
     icon: '📷',
     ready: true,
     component: LuckyLensGame,
+  },
+  {
+    id: 'ban-tay-than-ky',
+    name: 'Bàn Tay Thần Kỳ (AI)',
+    category: 'CAMERA_AI',
+    description: 'Giơ 1–5 ngón tay trước Camera AI để gọi đúng 1–5 học sinh trên nông trại thú cưng, tích hợp sẵn bộ câu hỏi & cộng điểm Sổ Lớp!',
+    badge: 'AI Cử chỉ',
+    gradient: 'from-emerald-500 via-teal-500 to-sky-600',
+    icon: '✋',
+    ready: true,
+    component: MagicHandGame,
   },
 ];
