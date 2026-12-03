@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
+import { DEFAULT_PAGE_TITLE, resolvePageTitle } from '../src/utils/analytics.ts';
 
 function collectTsFiles(dir: string): string[] {
   const entries = fs.readdirSync(dir, { withFileTypes: true });
@@ -79,5 +80,18 @@ test('public/sitemap.xml includes every minigame URL from registry.ts and public
       sitemapXml.includes(`${route}</loc>`),
       `Missing public route ${route} in public/sitemap.xml`,
     );
+  }
+});
+
+test('resolvePageTitle provides distinct GA4 page titles for every minigame and public route', () => {
+  const registryCode = fs.readFileSync(path.resolve('src/minigames/registry.ts'), 'utf8');
+  const gameIds = Array.from(registryCode.matchAll(/^\s*id:\s*'([^']+)'/gm), (m) => m[1]);
+  for (const id of gameIds) {
+    const title = resolvePageTitle(`/minigame/${id}`);
+    assert.notEqual(title, DEFAULT_PAGE_TITLE, `Minigame ${id} should have its own title`);
+    assert.notEqual(title, 'Minigame Lớp học — VNEconomics Testing', `Minigame ${id} missing from MINIGAME_TITLES`);
+  }
+  for (const route of ['/huong-dan', '/minigame', '/kahoot', '/play', '/attend', '/poll', '/vote', '/peer', '/cham-thuyet-trinh', '/thao-luan-nhom', '/tra-cuu']) {
+    assert.notEqual(resolvePageTitle(route), DEFAULT_PAGE_TITLE, `Route ${route} should have distinct page title`);
   }
 });
