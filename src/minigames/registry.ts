@@ -49,6 +49,7 @@ const LastChairGame = lazy(() => import('./games/LastChairGame'));
 const SantaGiftDropGame = lazy(() => import('./games/SantaGiftDropGame'));
 const CatChristmasTreeGame = lazy(() => import('./games/CatChristmasTreeGame'));
 const SantaSnowRaceGame = lazy(() => import('./games/SantaSnowRaceGame'));
+const UfoAbductionGame = lazy(() => import('./games/UfoAbductionGame'));
 const LuckyLensGame = lazy(() => import('./games/LuckyLensGame'));
 const MagicHandGame = lazy(() => import('./games/MagicHandGame'));
 
@@ -590,6 +591,17 @@ export const MINIGAME_REGISTRY: MinigamePlugin[] = [
     icon: '🎅',
     ready: true,
     component: SantaSnowRaceGame,
+  },
+  {
+    id: 'ufo-abduction',
+    name: 'Đĩa Bay UFO Bắt Người',
+    category: 'VIETNAM',
+    description: 'Đĩa bay UFO neon quét tia sáng trên phố chiều hoàng hôn bắt 1–N bạn lên tàu — cực vui khi bật chế độ Lật kèo!',
+    badge: 'Mới Hot',
+    gradient: 'from-violet-600 via-fuchsia-500 to-amber-400',
+    icon: '🛸',
+    ready: true,
+    component: UfoAbductionGame,
   },
   // Nhóm 7: Camera AI
   {

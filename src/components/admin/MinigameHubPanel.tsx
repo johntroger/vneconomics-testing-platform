@@ -53,6 +53,7 @@ const CUSTOM_MINIGAME_THUMBS: Record<string, string> = {
   'ong-gia-noel-phat-qua': '/assets/minigames/ong-gia-noel/bg.jpg',
   'meo-quay-cay-thong': '/assets/minigames/meo-quay-cay-thong/bg.jpg',
   'cuoc-dua-ong-gia-noel': '/assets/minigames/cuoc-dua-ong-gia-noel/bg.jpg',
+  'ufo-abduction': '/assets/minigames/ufo-abduction/bg.jpg',
   'ong-kinh-may-man': '/assets/minigames/ong-kinh-may-man/bg.jpg',
   'ban-tay-than-ky': '/assets/minigames/ban-tay-than-ky/bg.jpg',
 };
@@ -75,8 +76,9 @@ export const MinigameHubPanel: React.FC<MinigameHubPanelProps> = ({
   onOpenClassPointsTab,
 }) => {
   const [store, setStore] = useState<MinigameStateStore>(() => readMinigameStore());
-  const [inputMode, setInputMode] = useState<'PASTE' | 'EXAM' | 'EXCEL'>('PASTE');
+  const [inputMode, setInputMode] = useState<'PASTE' | 'NUMBERS' | 'EXAM' | 'EXCEL'>('PASTE');
   const [pasteText, setPasteText] = useState('');
+  const [numberCount, setNumberCount] = useState<number>(35);
   const [selectedExamId, setSelectedExamId] = useState(exams[0]?.id ?? '');
   const [presetNameInput, setPresetNameInput] = useState(store.activePresetName);
   const [statusMsg, setStatusMsg] = useState('');
@@ -159,6 +161,25 @@ export const MinigameHubPanel: React.FC<MinigameHubPanelProps> = ({
     });
     setPasteText('');
     notify(`Đã nạp ${parsed.length} sinh viên từ văn bản.`);
+  };
+
+  const handleApplyNumbers = () => {
+    const safe = Math.max(2, Math.min(80, Math.floor(numberCount)));
+    const text = Array.from({ length: safe }, (_, i) => `Số ${String(i + 1).padStart(2, '0')}`).join('\n');
+    const parsed = parseRosterFromText(text).map((s, i) => ({
+      ...s,
+      gender: i % 2 === 0 ? 'Nam' : 'Nữ',
+    }));
+    const label = `Số thứ tự (1–${safe})`;
+    setPresetNameInput(label);
+    updateStore({
+      ...store,
+      activePresetName: label,
+      activeFixedClassId: '',
+      activeFixedClassTitle: '',
+      students: parsed,
+    });
+    notify(`🔢 Đã tạo nhanh danh sách ${safe} học sinh theo Số thứ tự (1 → ${safe}).`);
   };
 
   const handleApplyExam = () => {
@@ -323,7 +344,7 @@ export const MinigameHubPanel: React.FC<MinigameHubPanelProps> = ({
             </span>
           </div>
 
-          <div className="grid grid-cols-3 gap-1.5 bg-white p-1 rounded-xl border border-slate-200 text-xs font-bold">
+          <div className="grid grid-cols-4 gap-1 bg-white p-1 rounded-xl border border-slate-200 text-[11px] font-bold">
             <button
               type="button"
               onClick={() => setInputMode('PASTE')}
@@ -332,6 +353,15 @@ export const MinigameHubPanel: React.FC<MinigameHubPanelProps> = ({
               }`}
             >
               Dán Text
+            </button>
+            <button
+              type="button"
+              onClick={() => setInputMode('NUMBERS')}
+              className={`py-1.5 rounded-lg transition ${
+                inputMode === 'NUMBERS' ? 'bg-indigo-600 text-white' : 'text-ink-600 hover:bg-slate-50'
+              }`}
+            >
+              Số thứ tự
             </button>
             <button
               type="button"
@@ -352,6 +382,48 @@ export const MinigameHubPanel: React.FC<MinigameHubPanelProps> = ({
               Từ Đề thi
             </button>
           </div>
+
+          {inputMode === 'NUMBERS' && (
+            <div className="space-y-3 bg-white border border-slate-200 rounded-xl p-3">
+              <div className="flex items-center justify-between text-xs font-bold text-ink-800">
+                <span>Sĩ số lớp (tạo Số 01 → Số {String(numberCount).padStart(2, '0')})</span>
+                <span className="px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 font-black">
+                  {numberCount} em
+                </span>
+              </div>
+              <input
+                type="range"
+                min={2}
+                max={80}
+                value={numberCount}
+                onChange={(e) => setNumberCount(parseInt(e.target.value, 10) || 35)}
+                className="w-full accent-indigo-600"
+              />
+              <div className="flex flex-wrap items-center gap-1.5">
+                {[15, 25, 35, 45, 60].map((presetN) => (
+                  <button
+                    key={presetN}
+                    type="button"
+                    onClick={() => setNumberCount(presetN)}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${
+                      numberCount === presetN
+                        ? 'bg-indigo-600 text-white border-indigo-600'
+                        : 'bg-slate-50 text-ink-700 border-slate-200 hover:bg-indigo-50'
+                    }`}
+                  >
+                    {presetN} em
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={handleApplyNumbers}
+                className="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold"
+              >
+                🔢 Nạp nhanh Số thứ tự (1 → {numberCount})
+              </button>
+            </div>
+          )}
 
           {inputMode === 'PASTE' && (
             <div className="space-y-2">
@@ -561,6 +633,39 @@ export const MinigameHubPanel: React.FC<MinigameHubPanelProps> = ({
                   {idx + 1}. {s.name} {s.studentCode ? `(${s.studentCode})` : ''}
                 </span>
                 <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const cur = (s.gender ?? '').trim().toLowerCase();
+                      const nextGender = cur === 'nữ' || cur === 'nu' || cur === 'female' ? 'Nam' : 'Nữ';
+                      updateStore({
+                        ...store,
+                        students: store.students.map((st) =>
+                          st.id === s.id ? { ...st, gender: nextGender } : st,
+                        ),
+                      });
+                    }}
+                    className={`px-1.5 py-0.5 rounded-md text-[10px] font-black border transition ${
+                      (s.gender ?? '').trim().toLowerCase() === 'nữ' ||
+                      (s.gender ?? '').trim().toLowerCase() === 'nu' ||
+                      (s.gender ?? '').trim().toLowerCase() === 'female'
+                        ? 'bg-pink-50 border-pink-200 text-pink-700 hover:bg-pink-100'
+                        : (s.gender ?? '').trim().toLowerCase() === 'nam' ||
+                            (s.gender ?? '').trim().toLowerCase() === 'male'
+                          ? 'bg-sky-50 border-sky-200 text-sky-700 hover:bg-sky-100'
+                          : 'bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100'
+                    }`}
+                    title="Bấm để đổi nhanh giới tính nhân vật (Nam / Nữ) trong các game hoạt hình"
+                  >
+                    {(s.gender ?? '').trim().toLowerCase() === 'nữ' ||
+                    (s.gender ?? '').trim().toLowerCase() === 'nu' ||
+                    (s.gender ?? '').trim().toLowerCase() === 'female'
+                      ? '♀ Nữ'
+                      : (s.gender ?? '').trim().toLowerCase() === 'nam' ||
+                          (s.gender ?? '').trim().toLowerCase() === 'male'
+                        ? '♂ Nam'
+                        : '♂/♀'}
+                  </button>
                   <button
                     type="button"
                     onClick={() =>

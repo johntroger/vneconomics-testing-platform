@@ -1,14 +1,16 @@
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
   BookOpen,
+  ChevronDown,
   Download,
   Eye,
   Maximize2,
   Minimize2,
   Palette,
   RotateCcw,
+  Search,
   UserX,
   Volume2,
   VolumeX,
@@ -25,7 +27,12 @@ import {
   generateSeedVarsForQuestion,
   interpolateText,
 } from '../utils/dynamicQuestionEngine';
-import { playWinnerFanfare, unlockGameAudio } from '../utils/gameAudio';
+import {
+  playBalloonPop,
+  playWheelTick,
+  playWinnerFanfare,
+  unlockGameAudio,
+} from '../utils/gameAudio';
 import { MinigameErrorBoundary } from './MinigameErrorBoundary';
 import { PointAwardModal } from './PointAwardModal';
 import { MINIGAME_REGISTRY } from './registry';
@@ -45,18 +52,23 @@ const THEME_CLASSES: Record<StageTheme, string> = {
   GOLD: 'bg-gradient-to-br from-slate-950 via-slate-900 to-amber-950 text-amber-50',
 };
 
-function speakVietnameseName(name: string): void {
+type VoiceLangMode = 'OFF' | 'VI' | 'EN';
+
+function speakStudentNames(name: string, lang: VoiceLangMode): void {
+  if (lang === 'OFF') return;
   try {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
     window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(`Xin mời bạn ${name}`);
+    const text = lang === 'EN' ? `It's your turn, ${name}!` : `Xin mời bạn ${name}`;
+    const utter = new SpeechSynthesisUtterance(text);
     const voices = window.speechSynthesis.getVoices();
-    const viVoice = voices.find((v) => v.lang.toLowerCase().startsWith('vi'));
-    if (viVoice) {
-      utter.voice = viVoice;
-      utter.lang = viVoice.lang;
+    const prefix = lang === 'EN' ? 'en' : 'vi';
+    const matched = voices.find((v) => v.lang.toLowerCase().startsWith(prefix));
+    if (matched) {
+      utter.voice = matched;
+      utter.lang = matched.lang;
     } else {
-      utter.lang = 'vi-VN';
+      utter.lang = lang === 'EN' ? 'en-US' : 'vi-VN';
     }
     utter.rate = 1.0;
     window.speechSynthesis.speak(utter);
@@ -67,11 +79,12 @@ function speakVietnameseName(name: string): void {
 
 export const MinigameStageLayout: React.FC = () => {
   const { gameId } = useParams<{ gameId: string }>();
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const backUrl =
-    searchParams.get('from') === 'admin'
-      ? '/admin?tab=LIVE_GAME&sub=MINIGAME'
-      : '/minigame';
+  const isFromAdmin = searchParams.get('from') === 'admin';
+  const backUrl = isFromAdmin
+    ? '/admin?tab=LIVE_GAME&sub=MINIGAME'
+    : '/minigame';
   const plugin = useMemo(
     () => MINIGAME_REGISTRY.find((g) => g.id === gameId) ?? MINIGAME_REGISTRY[0],
     [gameId],
@@ -87,7 +100,16 @@ export const MinigameStageLayout: React.FC = () => {
   const [paceMode, setPaceMode] = useState<PaceMode>('NORMAL');
   const [render3D, setRender3D] = useState(false);
   const [muted, setMuted] = useState(false);
-  const [voiceEnabled, setVoiceEnabled] = useState(false);
+  const [voiceMode, setVoiceMode] = useState<VoiceLangMode>('OFF');
+  const [plotTwistEnabled, setPlotTwistEnabled] = useState(false);
+  const [switcherOpen, setSwitcherOpen] = useState(false);
+  const [switcherQuery, setSwitcherQuery] = useState('');
+  const [twistOverlay, setTwistOverlay] = useState<{
+    stage: 'FAKE' | 'WAIT' | 'ROLL';
+    name: string;
+  } | null>(null);
+  const [wasTwistedReveal, setWasTwistedReveal] = useState(false);
+  const twistTimersRef = useRef<number[]>([]);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [pickCount, setPickCountState] = useState<number>(1);
   const [winners, setWinners] = useState<RosterStudent[]>([]);
@@ -164,17 +186,26 @@ export const MinigameStageLayout: React.FC = () => {
     writeMinigameStore(next);
   };
 
-  const handlePickStudents = (pickedList: RosterStudent[]) => {
-    if (pickedList.length === 0) return;
-    void unlockGameAudio();
+  const clearTwistTimers = useCallback(() => {
+    twistTimersRef.current.forEach((id) => window.clearTimeout(id));
+    twistTimersRef.current = [];
+  }, []);
+
+  useEffect(() => {
+    return () => clearTwistTimers();
+  }, [clearTwistTimers]);
+
+  const commitWinnersReveal = (pickedList: RosterStudent[], twisted: boolean) => {
+    setTwistOverlay(null);
+    setWasTwistedReveal(twisted);
     setWinners(pickedList);
     setPickedQuestion(null);
     setRevealAnswer(false);
     setConfetti(true);
     if (!muted) playWinnerFanfare();
-    if (voiceEnabled && !muted) {
+    if (voiceMode !== 'OFF' && !muted) {
       const namesText = pickedList.map((s) => s.name).join(', ');
-      speakVietnameseName(namesText);
+      speakStudentNames(namesText, voiceMode);
     }
     window.setTimeout(() => setConfetti(false), 3800);
 
@@ -197,6 +228,45 @@ export const MinigameStageLayout: React.FC = () => {
     const nextHistory = [...newEntries, ...store.history].slice(0, 500);
 
     updateStore({ ...store, students: nextStudents, history: nextHistory });
+  };
+
+  const handlePickStudents = (pickedList: RosterStudent[]) => {
+    if (pickedList.length === 0) return;
+    void unlockGameAudio();
+    clearTwistTimers();
+
+    // Universal Plot Twist ("Lật kèo") for all games except UFO (which already twists in-stage!)
+    const pickedIds = new Set(pickedList.map((s) => s.id));
+    const decoys = availableStudents.filter((s) => !pickedIds.has(s.id));
+    if (plotTwistEnabled && plugin.id !== 'ufo-abduction' && decoys.length > 0) {
+      const fake = decoys[cryptoRandomInt(decoys.length)];
+      setTwistOverlay({ stage: 'FAKE', name: fake.name });
+      if (!muted) playWheelTick();
+
+      const t1 = window.setTimeout(() => {
+        setTwistOverlay({ stage: 'WAIT', name: fake.name });
+        if (!muted) playBalloonPop();
+      }, 1000);
+      twistTimersRef.current.push(t1);
+
+      const rollCount = Math.min(5, Math.max(3, decoys.length));
+      for (let i = 0; i < rollCount; i++) {
+        const tRoll = window.setTimeout(() => {
+          const rnd = availableStudents[cryptoRandomInt(availableStudents.length)];
+          setTwistOverlay({ stage: 'ROLL', name: rnd?.name ?? fake.name });
+          if (!muted) playWheelTick();
+        }, 1450 + i * 180);
+        twistTimersRef.current.push(tRoll);
+      }
+
+      const tFinal = window.setTimeout(() => {
+        commitWinnersReveal(pickedList, true);
+      }, 1450 + rollCount * 180 + 140);
+      twistTimersRef.current.push(tFinal);
+      return;
+    }
+
+    commitWinnersReveal(pickedList, plotTwistEnabled && plugin.id === 'ufo-abduction');
   };
 
   const handlePickStudent = (student: RosterStudent) => {
@@ -395,10 +465,74 @@ export const MinigameStageLayout: React.FC = () => {
                 </span>
               )}
             </div>
-            <h1 className="font-black text-base sm:text-lg flex items-center gap-2 truncate">
-              <span>{plugin.icon}</span>
-              <span>{plugin.name}</span>
-            </h1>
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setSwitcherOpen((o) => !o);
+                  setSwitcherQuery('');
+                }}
+                className="font-black text-base sm:text-lg flex items-center gap-1.5 hover:text-amber-300 transition text-left"
+                title="Bấm để đổi nhanh sang trò chơi khác (giữ nguyên danh sách & lịch sử)"
+              >
+                <span>{plugin.icon}</span>
+                <span className="truncate max-w-[210px] sm:max-w-[280px]">{plugin.name}</span>
+                <ChevronDown className="w-4 h-4 opacity-75 shrink-0" />
+              </button>
+
+              {switcherOpen && (
+                <>
+                  <div
+                    className="fixed inset-0 z-40"
+                    onClick={() => setSwitcherOpen(false)}
+                  />
+                  <div className="absolute left-0 top-full mt-2 z-50 w-72 sm:w-80 rounded-2xl bg-slate-900 border border-white/20 shadow-2xl p-2.5 text-white space-y-2">
+                    <div className="relative">
+                      <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="text"
+                        autoFocus
+                        value={switcherQuery}
+                        onChange={(e) => setSwitcherQuery(e.target.value)}
+                        placeholder="Đổi nhanh game (giữ nguyên lớp)..."
+                        className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-white/10 border border-white/15 text-xs font-semibold text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-400"
+                      />
+                    </div>
+                    <div className="max-h-72 overflow-y-auto space-y-1 pr-0.5">
+                      {MINIGAME_REGISTRY.filter(
+                        (g) =>
+                          g.ready &&
+                          (!switcherQuery.trim() ||
+                            g.name.toLowerCase().includes(switcherQuery.trim().toLowerCase())),
+                      ).map((g) => (
+                        <button
+                          key={g.id}
+                          type="button"
+                          onClick={() => {
+                            setSwitcherOpen(false);
+                            setWinners([]);
+                            setTwistOverlay(null);
+                            clearTwistTimers();
+                            navigate(isFromAdmin ? `/minigame/${g.id}?from=admin` : `/minigame/${g.id}`);
+                          }}
+                          className={`w-full px-2.5 py-2 rounded-xl text-left text-xs font-bold flex items-center gap-2 transition ${
+                            g.id === plugin.id
+                              ? 'bg-amber-400 text-slate-950'
+                              : 'hover:bg-white/10 text-slate-100'
+                          }`}
+                        >
+                          <span className="text-base">{g.icon}</span>
+                          <span className="truncate flex-1">{g.name}</span>
+                          {g.id === plugin.id && (
+                            <span className="text-[10px] font-black uppercase">Đang mở</span>
+                          )}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
           </div>
         </div>
 
@@ -518,14 +652,46 @@ export const MinigameStageLayout: React.FC = () => {
 
           <button
             type="button"
-            onClick={() => setVoiceEnabled((v) => !v)}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
-              voiceEnabled ? 'bg-amber-400 text-slate-950' : 'bg-white/10 hover:bg-white/20'
+            onClick={() => setPlotTwistEnabled((v) => !v)}
+            className={`px-3 py-1.5 rounded-xl text-xs font-black transition ${
+              plotTwistEnabled
+                ? 'bg-gradient-to-r from-fuchsia-500 to-rose-500 text-white shadow-lg shadow-fuchsia-500/25'
+                : 'bg-white/10 hover:bg-white/20'
             }`}
-            title="Đọc to tên sinh viên bằng giọng nói"
+            title="Bật chế độ Lật kèo: giả vờ gọi 1 bạn rồi bất ngờ đổi sang người thật!"
           >
-            🗣️ {voiceEnabled ? 'Đọc tên: Bật' : 'Đọc tên: Tắt'}
+            🎭 {plotTwistEnabled ? 'Lật kèo: Bật' : 'Lật kèo'}
           </button>
+
+          <div className="flex items-center rounded-xl bg-white/10 border border-white/10 overflow-hidden">
+            <button
+              type="button"
+              onClick={() =>
+                setVoiceMode((m) => (m === 'OFF' ? 'VI' : m === 'VI' ? 'EN' : 'OFF'))
+              }
+              className={`px-2.5 py-1.5 text-xs font-bold transition ${
+                voiceMode !== 'OFF' ? 'bg-amber-400 text-slate-950 font-black' : 'hover:bg-white/10'
+              }`}
+              title="Đọc to tên sinh viên: Tắt → Tiếng Việt → Tiếng Anh"
+            >
+              🗣️ {voiceMode === 'OFF' ? 'Đọc: Tắt' : voiceMode === 'VI' ? 'Đọc: Việt' : 'Đọc: EN'}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                void unlockGameAudio();
+                playWheelTick();
+                speakStudentNames(
+                  voiceMode === 'EN' ? 'Hello class' : 'Thử âm thanh thành công',
+                  voiceMode === 'OFF' ? 'VI' : voiceMode,
+                );
+              }}
+              className="px-2 py-1.5 text-[11px] font-bold hover:bg-white/20 border-l border-white/15"
+              title="Bấm thử âm thanh & giọng đọc loa lớp học"
+            >
+              Thử
+            </button>
+          </div>
 
           <button
             type="button"
@@ -570,7 +736,9 @@ export const MinigameStageLayout: React.FC = () => {
               </div>
             }
           >
-            <MinigameStageContext.Provider value={{ paceMode, render3D, theme, pickCount, setPickCount }}>
+            <MinigameStageContext.Provider
+              value={{ paceMode, render3D, theme, pickCount, setPickCount, plotTwistEnabled }}
+            >
               <GameComponent
                 students={availableStudents}
                 allStudents={store.students}
@@ -584,6 +752,33 @@ export const MinigameStageLayout: React.FC = () => {
         </MinigameErrorBoundary>
       </main>
 
+      {/* Universal Plot Twist ("Lật kèo") Dramatic Overlay */}
+      {twistOverlay && (
+        <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+          <div
+            className={`rounded-3xl max-w-xl w-full p-8 text-center shadow-2xl border-4 space-y-4 transition-all ${
+              twistOverlay.stage === 'FAKE'
+                ? 'bg-gradient-to-b from-slate-900 to-indigo-950 border-amber-400 text-white'
+                : 'bg-gradient-to-b from-rose-950 to-fuchsia-950 border-rose-400 text-white animate-pulse'
+            }`}
+          >
+            <div className="text-sm font-black uppercase tracking-[0.18em] text-amber-300">
+              {twistOverlay.stage === 'FAKE'
+                ? '🎉 Xin chúc mừng bạn được chọn!'
+                : twistOverlay.stage === 'WAIT'
+                  ? '😱 Ơ… KHOAN ĐÃ! NHẦM NGƯỜI RỒI!'
+                  : '🎭 KHÔNG PHẢI BẠN NÀY! NGƯỜI THẬT SỰ LÀ…'}
+            </div>
+            <div
+              className="font-black leading-tight text-white"
+              style={{ fontSize: 'clamp(2rem, 5vw, 3.5rem)' }}
+            >
+              {twistOverlay.name}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Spotlight Winner Modal (supports 1 or K students!) */}
       {winners.length > 0 && (
         <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4 overflow-hidden">
@@ -596,9 +791,13 @@ export const MinigameStageLayout: React.FC = () => {
           />
           <div className="relative z-10 bg-gradient-to-b from-slate-900 to-indigo-950 border-2 border-amber-400/70 text-white rounded-3xl max-w-3xl w-full max-h-[90dvh] overflow-y-auto p-6 sm:p-8 text-center shadow-[0_0_60px_rgba(251,191,36,0.3)] space-y-5">
             <div className="text-xs font-black uppercase tracking-[0.2em] text-amber-300">
-              {winners.length > 1
-                ? `🎉 Xin chúc mừng ${winners.length} bạn được chọn lên bảng!`
-                : '🎉 Xin chúc mừng bạn được chọn!'}
+              {wasTwistedReveal
+                ? winners.length > 1
+                  ? `🎭 LẬT KÈO! ${winners.length} người được gọi thật sự là:`
+                  : '🎭 LẬT KÈO! Người được gọi thật sự là:'
+                : winners.length > 1
+                  ? `🎉 Xin chúc mừng ${winners.length} bạn được chọn lên bảng!`
+                  : '🎉 Xin chúc mừng bạn được chọn!'}
             </div>
 
             {winners.length === 1 ? (

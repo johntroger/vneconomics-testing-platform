@@ -9,6 +9,7 @@ export interface MinigameStageSettings {
   theme: StageTheme;
   pickCount: number;
   setPickCount: (count: number) => void;
+  plotTwistEnabled: boolean;
 }
 
 export const PACE_META: Record<
@@ -66,6 +67,7 @@ export const MinigameStageContext = createContext<MinigameStageSettings>({
   theme: 'NEON',
   pickCount: 1,
   setPickCount: () => {},
+  plotTwistEnabled: false,
 });
 
 export function useMinigameStageSettings(): MinigameStageSettings {
