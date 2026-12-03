@@ -119,6 +119,8 @@ export function readMinigameStore(): MinigameStateStore {
       activeFixedClassId: parsed.activeFixedClassId || '',
       activeFixedClassTitle: parsed.activeFixedClassTitle || '',
       excludeCalled: parsed.excludeCalled ?? true,
+      secretTargetEnabled: Boolean(parsed.secretTargetEnabled),
+      secretTargetIds: Array.isArray(parsed.secretTargetIds) ? parsed.secretTargetIds : [],
       courseId: parsed.courseId || '',
       students: parsed.students,
       presets: Array.isArray(parsed.presets) ? parsed.presets : [],
