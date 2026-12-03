@@ -603,9 +603,11 @@ export const MinigameHubPanel: React.FC<MinigameHubPanelProps> = ({
             const thumbSrc =
               g.id === 'ong-gia-noel-phat-qua'
                 ? '/assets/minigames/ong-gia-noel/bg.jpg'
-                : g.category !== 'VIETNAM' && g.category !== 'CAMERA_AI'
-                  ? `/assets/minigames/${g.id}/bg.jpg`
-                  : '';
+                : g.id === 'meo-quay-cay-thong'
+                  ? '/assets/minigames/meo-quay-cay-thong/bg.jpg'
+                  : g.category !== 'VIETNAM' && g.category !== 'CAMERA_AI'
+                    ? `/assets/minigames/${g.id}/bg.jpg`
+                    : '';
             return (
               <div
                 key={g.id}

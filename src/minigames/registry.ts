@@ -47,6 +47,7 @@ const ParachuteDropGame = lazy(() => import('./games/ParachuteDropGame'));
 const MusicalChairsGame = lazy(() => import('./games/MusicalChairsGame'));
 const LastChairGame = lazy(() => import('./games/LastChairGame'));
 const SantaGiftDropGame = lazy(() => import('./games/SantaGiftDropGame'));
+const CatChristmasTreeGame = lazy(() => import('./games/CatChristmasTreeGame'));
 const LuckyLensGame = lazy(() => import('./games/LuckyLensGame'));
 
 export const MINIGAME_REGISTRY: MinigamePlugin[] = [
@@ -565,6 +566,17 @@ export const MINIGAME_REGISTRY: MinigamePlugin[] = [
     icon: '🎅',
     ready: true,
     component: SantaGiftDropGame,
+  },
+  {
+    id: 'meo-quay-cay-thong',
+    name: 'Mèo Quậy Cây Thông Noel',
+    category: 'VIETNAM',
+    description: 'Mèo trắng mặt quạu húc gốc, mèo cam khều ngọn rung rơi đồ trang trí mang tên học sinh vào giỏ quà cùng nhạc Giáng Sinh vui nhộn!',
+    badge: 'Giáng Sinh',
+    gradient: 'from-amber-500 via-emerald-600 to-rose-600',
+    icon: '🐱',
+    ready: true,
+    component: CatChristmasTreeGame,
   },
   // Nhóm 7: Camera AI
   {
