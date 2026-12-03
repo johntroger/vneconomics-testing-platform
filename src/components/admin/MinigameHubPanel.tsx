@@ -40,6 +40,23 @@ import {
 import type { FixedClassSummary } from '../../types/classPoints';
 import type { Exam } from '../../types/exam';
 
+const CUSTOM_MINIGAME_THUMBS: Record<string, string> = {
+  'cho-ruot-kiem-tra-bai': '/assets/minigames/cho-ruot/bg-street.jpg',
+  'hai-xoai-cham-muoi': '/assets/minigames/hai-xoai/bg-mango-yard.jpg',
+  'rong-ran-len-may': '/assets/minigames/rong-ran/bg-courtyard.jpg',
+  'ngoi-sao-may-man': '/assets/minigames/ngoi-sao-may-man/bg.jpg',
+  'nguoi-ay-la-ai': '/assets/minigames/nguoi-ay-la-ai/bg.jpg',
+  'chuyen-do-vuot-song': '/assets/minigames/chuyen-do/bg-river.jpg',
+  'nhay-du-tra-bai': '/assets/minigames/nhay-du/bg-valley.jpg',
+  'gianh-ghe-am-nhac': '/assets/minigames/gianh-ghe/bg-schoolyard.jpg',
+  'chiec-ghe-cuoi-cung': '/assets/minigames/chiec-ghe-cuoi/bg.jpg',
+  'ong-gia-noel-phat-qua': '/assets/minigames/ong-gia-noel/bg.jpg',
+  'meo-quay-cay-thong': '/assets/minigames/meo-quay-cay-thong/bg.jpg',
+  'cuoc-dua-ong-gia-noel': '/assets/minigames/cuoc-dua-ong-gia-noel/bg.jpg',
+  'ong-kinh-may-man': '/assets/minigames/ong-kinh-may-man/bg.jpg',
+  'ban-tay-than-ky': '/assets/minigames/ban-tay-than-ky/bg.jpg',
+};
+
 interface MinigameHubPanelProps {
   exams: Exam[];
   isPublicPage?: boolean;
@@ -601,17 +618,7 @@ export const MinigameHubPanel: React.FC<MinigameHubPanelProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3.5">
           {filteredGames.map((g) => {
             const thumbSrc =
-              g.id === 'ong-gia-noel-phat-qua'
-                ? '/assets/minigames/ong-gia-noel/bg.jpg'
-                : g.id === 'meo-quay-cay-thong'
-                  ? '/assets/minigames/meo-quay-cay-thong/bg.jpg'
-                  : g.id === 'cuoc-dua-ong-gia-noel'
-                    ? '/assets/minigames/cuoc-dua-ong-gia-noel/bg.jpg'
-                    : g.id === 'ban-tay-than-ky'
-                      ? '/assets/minigames/ban-tay-than-ky/bg.jpg'
-                      : g.category !== 'VIETNAM' && g.category !== 'CAMERA_AI'
-                        ? `/assets/minigames/${g.id}/bg.jpg`
-                        : '';
+              CUSTOM_MINIGAME_THUMBS[g.id] ?? `/assets/minigames/${g.id}/bg.jpg`;
             return (
               <div
                 key={g.id}
