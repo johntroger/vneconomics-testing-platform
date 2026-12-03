@@ -103,6 +103,7 @@ export const DiscussionBoardWorkspace: React.FC<DiscussionBoardWorkspaceProps> =
   const [filterColumnId, setFilterColumnId] = useState<string>('ALL');
   const [sortBy, setSortBy] = useState<'NEWEST' | 'MOST_LIKED' | 'HIGHEST_SCORE'>('NEWEST');
   const [onlyPending, setOnlyPending] = useState(false);
+  const [descExpanded, setDescExpanded] = useState(false);
 
   // Toast / status banner
   const [toast, setToast] = useState<{ text: string; tone: 'ok' | 'warn' } | null>(null);
@@ -664,11 +665,11 @@ export const DiscussionBoardWorkspace: React.FC<DiscussionBoardWorkspaceProps> =
   };
 
   return (
-    <div className={`min-h-[78vh] rounded-3xl border border-slate-200/90 overflow-hidden flex flex-col relative ${wallpaperSpec.boardBgClass}`}>
+    <div className={`min-h-[78vh] rounded-2xl sm:rounded-3xl border border-slate-200/90 overflow-hidden flex flex-col relative ${wallpaperSpec.boardBgClass}`}>
       {/* Top Padlet Board Header */}
-      <div className={`sticky top-0 z-20 backdrop-blur-md border-b px-4 sm:px-6 py-3.5 ${wallpaperSpec.headerSurfaceClass}`}>
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex items-start gap-2.5 min-w-0 flex-1">
+      <div className={`md:sticky md:top-0 z-20 backdrop-blur-md border-b px-3 sm:px-6 py-3 sm:py-3.5 ${wallpaperSpec.headerSurfaceClass}`}>
+        <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-2.5 sm:gap-3">
+          <div className="flex items-start gap-2.5 min-w-0 w-full md:w-auto md:flex-1">
             {onBackToHub && (
               <button
                 type="button"
@@ -683,21 +684,21 @@ export const DiscussionBoardWorkspace: React.FC<DiscussionBoardWorkspaceProps> =
                 <ArrowLeft className="w-4 h-4" />
               </button>
             )}
-            <div className="min-w-0 space-y-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-base sm:text-lg font-extrabold leading-tight break-words">
+            <div className="min-w-0 flex-1 space-y-1">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                <h2 className="text-sm sm:text-lg font-extrabold leading-snug break-words">
                   {board.title}
                 </h2>
-                <span className="px-2.5 py-0.5 rounded-full bg-brand-600 text-white text-xs font-mono font-extrabold">
+                <span className="px-2.5 py-0.5 rounded-full bg-brand-600 text-white text-[11px] sm:text-xs font-mono font-extrabold whitespace-nowrap shrink-0">
                   PIN: {board.boardPin}
                 </span>
                 {board.isLocked && (
-                  <span className="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[11px] font-bold inline-flex items-center gap-1">
+                  <span className="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[11px] font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0">
                     <Lock className="w-3 h-3" /> Đã khóa
                   </span>
                 )}
                 {board.hideAuthors && (
-                  <span className="px-2 py-0.5 rounded-full bg-violet-600 text-white text-[11px] font-bold inline-flex items-center gap-1">
+                  <span className="px-2 py-0.5 rounded-full bg-violet-600 text-white text-[11px] font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0">
                     <EyeOff className="w-3 h-3" /> Ẩn danh SV
                   </span>
                 )}
@@ -705,7 +706,7 @@ export const DiscussionBoardWorkspace: React.FC<DiscussionBoardWorkspaceProps> =
                   <button
                     type="button"
                     onClick={() => setOnlyPending((v) => !v)}
-                    className={`px-2.5 py-0.5 rounded-full text-[11px] font-extrabold inline-flex items-center gap-1 transition ${
+                    className={`px-2.5 py-0.5 rounded-full text-[11px] font-extrabold inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition ${
                       onlyPending
                         ? 'bg-amber-600 text-white ring-2 ring-amber-300'
                         : 'bg-amber-100 text-amber-900 hover:bg-amber-200'
@@ -716,23 +717,36 @@ export const DiscussionBoardWorkspace: React.FC<DiscussionBoardWorkspaceProps> =
                 )}
               </div>
               {board.description && (
-                <p
-                  className={`text-xs leading-relaxed max-w-4xl ${
-                    wallpaperSpec.isDarkSurface ? 'text-slate-200' : 'text-ink-600'
-                  }`}
-                >
-                  <MathText text={board.description} />
-                </p>
+                <div>
+                  <p
+                    className={`text-xs leading-relaxed max-w-4xl ${
+                      !descExpanded ? 'line-clamp-2 sm:line-clamp-none' : ''
+                    } ${wallpaperSpec.isDarkSurface ? 'text-slate-200' : 'text-ink-600'}`}
+                  >
+                    <MathText text={board.description} />
+                  </p>
+                  {board.description.length > 90 && (
+                    <button
+                      type="button"
+                      onClick={() => setDescExpanded((v) => !v)}
+                      className={`sm:hidden text-[11px] font-bold mt-0.5 ${
+                        wallpaperSpec.isDarkSurface ? 'text-amber-300' : 'text-brand-600'
+                      }`}
+                    >
+                      {descExpanded ? 'Thu gọn mô tả' : 'Xem thêm mô tả...'}
+                    </button>
+                  )}
+                </div>
               )}
             </div>
           </div>
 
           {/* Right Action Controls */}
-          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+          <div className="flex flex-wrap items-center gap-1.5 w-full md:w-auto shrink-0">
             <button
               type="button"
               onClick={() => setQrModalOpen(true)}
-              className="h-9 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-xs"
+              className="h-8 sm:h-9 px-2.5 sm:px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-xs whitespace-nowrap"
             >
               <QrCode className="w-3.5 h-3.5" />
               <span>Chiếu QR & PIN</span>
@@ -742,7 +756,7 @@ export const DiscussionBoardWorkspace: React.FC<DiscussionBoardWorkspaceProps> =
               type="button"
               onClick={() => openCreateComposer()}
               disabled={!isHostView && board.isLocked}
-              className="h-9 px-3.5 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-45 text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-xs"
+              className="h-8 sm:h-9 px-3 sm:px-3.5 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-45 text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-xs whitespace-nowrap"
             >
               <Plus className="w-4 h-4" />
               <span>Đăng ý kiến</span>
@@ -754,7 +768,7 @@ export const DiscussionBoardWorkspace: React.FC<DiscussionBoardWorkspaceProps> =
                   type="button"
                   onClick={() => void handleQuickToggleLock()}
                   title={board.isLocked ? 'Mở khóa bảng' : 'Khóa bảng ngừng nhận bài'}
-                  className={`h-9 px-2.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1 ${
+                  className={`h-8 sm:h-9 px-2.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1 whitespace-nowrap ${
                     board.isLocked
                       ? 'bg-amber-100 border-amber-300 text-amber-900'
                       : 'bg-white/90 border-slate-200 text-ink-700 hover:bg-slate-100'
@@ -770,7 +784,7 @@ export const DiscussionBoardWorkspace: React.FC<DiscussionBoardWorkspaceProps> =
                     void loadInstructorClasses();
                     setGradeModalOpen(true);
                   }}
-                  className="h-9 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold inline-flex items-center gap-1.5"
+                  className="h-8 sm:h-9 px-2.5 sm:px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold inline-flex items-center gap-1.5 whitespace-nowrap"
                 >
                   <Award className="w-3.5 h-3.5" />
                   <span className="hidden md:inline">Điểm & Excel</span>
@@ -780,7 +794,7 @@ export const DiscussionBoardWorkspace: React.FC<DiscussionBoardWorkspaceProps> =
                   type="button"
                   onClick={openHostSettings}
                   title="Cài đặt bố cục, hình nền, cột nhóm & kiểm duyệt"
-                  className="h-9 px-2.5 rounded-xl bg-white/90 border border-slate-200 hover:bg-slate-100 text-ink-800 text-xs font-bold inline-flex items-center gap-1"
+                  className="h-8 sm:h-9 px-2.5 rounded-xl bg-white/90 border border-slate-200 hover:bg-slate-100 text-ink-800 text-xs font-bold inline-flex items-center gap-1 whitespace-nowrap"
                 >
                   <Settings className="w-3.5 h-3.5" />
                   <span className="hidden lg:inline">Cấu hình</span>
@@ -791,8 +805,8 @@ export const DiscussionBoardWorkspace: React.FC<DiscussionBoardWorkspaceProps> =
         </div>
 
         {/* Sub-toolbar: Layout Switcher + Search + Column Filter + Sort */}
-        <div className="mt-3 pt-2.5 border-t border-slate-200/30 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-1 bg-black/5 p-1 rounded-xl">
+        <div className="mt-2.5 pt-2.5 border-t border-slate-200/30 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2">
+          <div className="grid grid-cols-4 sm:flex items-center gap-1 bg-black/5 p-1 rounded-xl w-full sm:w-auto">
             {DISCUSSION_LAYOUT_SPECS.map((spec) => {
               const Icon =
                 spec.id === 'SHELF'
@@ -809,7 +823,7 @@ export const DiscussionBoardWorkspace: React.FC<DiscussionBoardWorkspaceProps> =
                   type="button"
                   onClick={() => void handleQuickLayoutChange(spec.id)}
                   title={spec.description}
-                  className={`h-7 px-2.5 rounded-lg text-[11px] font-extrabold inline-flex items-center gap-1 transition ${
+                  className={`h-7 px-1.5 sm:px-2.5 rounded-lg text-[10px] sm:text-[11px] font-extrabold inline-flex items-center justify-center gap-1 transition whitespace-nowrap ${
                     active
                       ? 'bg-white text-brand-700 shadow-2xs'
                       : wallpaperSpec.isDarkSurface
@@ -817,22 +831,22 @@ export const DiscussionBoardWorkspace: React.FC<DiscussionBoardWorkspaceProps> =
                         : 'text-ink-600 hover:bg-white/60'
                   }`}
                 >
-                  <Icon className="w-3.5 h-3.5" />
-                  <span>{spec.shortName}</span>
+                  <Icon className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate">{spec.shortName}</span>
                 </button>
               );
             })}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 w-full lg:w-auto">
+            <div className="relative flex-1 sm:flex-initial min-w-[140px]">
               <Search className="w-3.5 h-3.5 text-ink-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Tìm thẻ, nhóm, tác giả..."
-                className="h-8 pl-8 pr-3 w-44 sm:w-52 rounded-xl border border-slate-200 bg-white text-ink-900 text-xs focus:outline-none focus:border-brand-500"
+                className="h-8 pl-8 pr-3 w-full sm:w-52 rounded-xl border border-slate-200 bg-white text-ink-900 text-xs focus:outline-none focus:border-brand-500"
               />
             </div>
 
@@ -913,17 +927,17 @@ export const DiscussionBoardWorkspace: React.FC<DiscussionBoardWorkspaceProps> =
       {/* =========================================================
           BOARD BODY — 4 PADLET LAYOUT MODES
          ========================================================= */}
-      <div className="flex-1 p-4 sm:p-6 overflow-x-auto">
+      <div className="flex-1 p-3 sm:p-6 overflow-x-auto">
         {/* MODE 1: SHELF (Columns by Group / Topic) */}
         {board.layoutMode === 'SHELF' && (
-          <div className="flex items-start gap-4 min-h-[58vh] pb-8">
+          <div className="flex items-start gap-3 sm:gap-4 min-h-[58vh] pb-8 snap-x snap-mandatory">
             {board.columns.map((col) => {
               const colPosts = filteredPosts.filter((p) => p.columnId === col.id);
               const headerCls = COLUMN_HEADER_STYLES[col.color] || COLUMN_HEADER_STYLES.indigo;
               return (
                 <section
                   key={col.id}
-                  className="w-[300px] sm:w-[336px] shrink-0 rounded-2xl bg-white/65 backdrop-blur-xs border border-white/80 shadow-xs flex flex-col max-h-[75vh]"
+                  className="w-[85vw] sm:w-[336px] snap-center shrink-0 rounded-2xl bg-white/70 backdrop-blur-xs border border-white/80 shadow-xs flex flex-col max-h-[75vh]"
                 >
                   <div className={`px-3.5 py-2.5 rounded-t-2xl flex items-center justify-between gap-2 ${headerCls}`}>
                     <h3 className="text-xs sm:text-sm font-extrabold truncate">{col.title}</h3>

@@ -57,22 +57,26 @@ export const GroupDiscussionPage: React.FC = () => {
 
   return (
     <div className="min-h-[100dvh] bg-surface-100 text-ink-900 flex flex-col">
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 sm:px-6 py-3">
-        <div className="w-full lg:px-2 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
+      <header
+        className={`${
+          resolvedPin ? 'md:sticky md:top-0' : 'sticky top-0'
+        } z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 px-3 sm:px-6 py-2.5 sm:py-3`}
+      >
+        <div className="w-full lg:px-2 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
             <Link
               to="/"
-              className="w-9 h-9 rounded-xl bg-gradient-to-br from-rose-500 to-indigo-600 text-white flex items-center justify-center shadow-xs shrink-0"
+              className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-rose-500 to-indigo-600 text-white flex items-center justify-center shadow-xs shrink-0"
               title="Trang chủ VNEconomics"
             >
-              <GraduationCap className="w-5 h-5" />
+              <GraduationCap className="w-4 h-4 sm:w-5 sm:h-5" />
             </Link>
             <div className="min-w-0">
-              <h1 className="text-sm sm:text-base font-black text-ink-900 truncate flex items-center gap-1.5">
-                <MessageSquarePlus className="w-4 h-4 text-rose-600 shrink-0" />
-                <span>Bảng Thảo Luận Nhóm Tương Tác (VNE Padlet Studio)</span>
+              <h1 className="text-xs sm:text-base font-black text-ink-900 truncate flex items-center gap-1.5">
+                <MessageSquarePlus className="w-4 h-4 text-rose-600 shrink-0 hidden sm:inline" />
+                <span>Thảo Luận Nhóm (VNE Padlet)</span>
               </h1>
-              <p className="text-[11px] text-ink-500 truncate">
+              <p className="hidden sm:block text-[11px] text-ink-500 truncate">
                 URL riêng: <code className="font-mono font-bold text-rose-700">/thao-luan-nhom</code>
                 {' • '}
                 {isLoggedIn
@@ -82,37 +86,38 @@ export const GroupDiscussionPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <Link
               to="/"
-              className="text-xs font-bold px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-ink-700 flex items-center gap-1"
+              className="text-[11px] sm:text-xs font-bold px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-ink-700 flex items-center gap-1 whitespace-nowrap"
             >
-              <ArrowLeft className="w-3.5 h-3.5" /> Trang chủ
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span className="hidden xs:inline sm:inline">Trang chủ</span>
             </Link>
             <Link
               to="/poll"
-              className="text-xs font-bold px-3 py-2 rounded-xl bg-gradient-to-r from-cyan-600 to-teal-600 hover:from-cyan-700 hover:to-teal-700 text-white hidden sm:flex items-center gap-1.5 shadow-2xs"
+              className="text-xs font-bold px-3 py-2 rounded-xl bg-gradient-to-r from-cyan-600 to-teal-600 hover:from-cyan-700 hover:to-teal-700 text-white hidden md:flex items-center gap-1.5 shadow-2xs"
             >
               <BarChart3 className="w-3.5 h-3.5" /> Quick Poll
             </Link>
             <Link
               to="/kahoot"
-              className="text-xs font-bold px-3 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white hidden sm:flex items-center gap-1.5 shadow-2xs"
+              className="text-xs font-bold px-3 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white hidden md:flex items-center gap-1.5 shadow-2xs"
             >
               <Gamepad2 className="w-3.5 h-3.5" /> Kahoot
             </Link>
             <Link
               to={isLoggedIn ? '/admin?tab=GROUP_DISCUSSION' : '/admin'}
-              className="text-xs font-bold px-3 py-2 rounded-xl bg-support-600 hover:bg-support-700 text-white flex items-center gap-1.5 shadow-2xs"
+              className="text-[11px] sm:text-xs font-bold px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-support-600 hover:bg-support-700 text-white flex items-center gap-1 sm:gap-1.5 shadow-2xs whitespace-nowrap"
             >
               <Lock className="w-3.5 h-3.5" />
-              {isLoggedIn ? 'Tab 11 Quản trị GV' : 'Đăng nhập GV'}
+              <span>{isLoggedIn ? 'Tab 11 GV' : 'Đăng nhập GV'}</span>
             </Link>
           </div>
         </div>
       </header>
 
-      <main className="flex-1 w-full px-3 sm:px-6 lg:px-8 py-4 sm:py-5">
+      <main className="flex-1 w-full px-2 sm:px-6 lg:px-8 py-2.5 sm:py-5">
         {resolvedPin ? (
           loadingPin ? (
             <div className="max-w-md mx-auto my-20 bg-white rounded-3xl border border-slate-200 p-8 text-center space-y-3 shadow-sm">
