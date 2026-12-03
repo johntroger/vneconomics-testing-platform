@@ -62,3 +62,22 @@ test('PHP backend uses single-query schema fast path and modular seed_demo.php',
   assert.match(dbCode, /function atomicWriteFile\(/);
   assert.match(dbCode, /function checkIpRateLimit\(/);
 });
+
+test('public/sitemap.xml includes every minigame URL from registry.ts and public routes', () => {
+  const registryCode = fs.readFileSync(path.resolve('src/minigames/registry.ts'), 'utf8');
+  const sitemapXml = fs.readFileSync(path.resolve('public/sitemap.xml'), 'utf8');
+  const gameIds = Array.from(registryCode.matchAll(/^\s*id:\s*'([^']+)'/gm), (m) => m[1]);
+  assert.ok(gameIds.length >= 50, `Expected >= 50 minigames, found ${gameIds.length}`);
+  for (const id of gameIds) {
+    assert.ok(
+      sitemapXml.includes(`/minigame/${id}</loc>`),
+      `Missing /minigame/${id} in public/sitemap.xml`,
+    );
+  }
+  for (const route of ['/', '/huong-dan', '/minigame', '/kahoot', '/play', '/attend', '/poll', '/vote', '/peer', '/cham-thuyet-trinh', '/thao-luan-nhom', '/tra-cuu']) {
+    assert.ok(
+      sitemapXml.includes(`${route}</loc>`),
+      `Missing public route ${route} in public/sitemap.xml`,
+    );
+  }
+});
