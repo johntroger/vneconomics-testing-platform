@@ -212,6 +212,7 @@ export const MagicHandGame: React.FC<MinigameProps> = ({
   const [holdSec, setHoldSec] = useState<number>(1.0);
   const [detectedFingers, setDetectedFingers] = useState<number | null>(null);
   const [holdProgress, setHoldProgress] = useState<number>(0);
+  const [fistHoldProgress, setFistHoldProgress] = useState<number>(0);
   const [waitingResetHand, setWaitingResetHand] = useState(false);
 
   const [selectedWinners, setSelectedWinners] = useState<RosterStudent[]>([]);
@@ -225,14 +226,23 @@ export const MagicHandGame: React.FC<MinigameProps> = ({
 
   const phaseRef = useRef<StagePhase>('IDLE');
   const petsRef = useRef<PetEntity[]>([]);
-  const holdRef = useRef<{ fingers: number; sinceMs: number; cooldownUntil: number; needReset: boolean }>({
+  const holdRef = useRef<{
+    fingers: number;
+    sinceMs: number;
+    fistSinceMs: number;
+    cooldownUntil: number;
+    needReset: boolean;
+  }>({
     fingers: 0,
     sinceMs: 0,
+    fistSinceMs: 0,
     cooldownUntil: 0,
     needReset: false,
   });
   const holdSecRef = useRef<number>(1.0);
   holdSecRef.current = holdSec;
+  const mutedRef = useRef<boolean>(muted);
+  mutedRef.current = muted;
 
   const activeStudents = useMemo(() => students.slice(0, 42), [students]);
 
@@ -257,7 +267,7 @@ export const MagicHandGame: React.FC<MinigameProps> = ({
     }
   }, [activeStudents]);
 
-  const resetToIdle = useCallback(() => {
+  const resetToIdle = useCallback((byFist = false) => {
     if (spinTimeoutRef.current !== null) {
       window.clearTimeout(spinTimeoutRef.current);
       spinTimeoutRef.current = null;
@@ -272,8 +282,18 @@ export const MagicHandGame: React.FC<MinigameProps> = ({
     setActiveQuizIdx(null);
     setChosenOptIdx(null);
     holdRef.current.needReset = false;
+    holdRef.current.fistSinceMs = 0;
+    setFistHoldProgress(0);
     setWaitingResetHand(false);
-    setStatusBanner('✋ Đã sẵn sàng! Giơ 1–5 ngón tay trước Camera (hoặc bấm số 1–5 bên dưới)');
+    if (byFist && !mutedRef.current) {
+      void unlockGameAudio();
+      playWheelTick();
+    }
+    setStatusBanner(
+      byFist
+        ? '✊ Đã tự động mở lượt mới! Giơ 1–5 ngón tay để chọn học sinh'
+        : '✋ Đã sẵn sàng! Giơ 1–5 ngón tay trước Camera (hoặc bấm số 1–5 bên dưới)',
+    );
   }, []);
 
   const triggerPickCount = useCallback(
@@ -318,8 +338,8 @@ export const MagicHandGame: React.FC<MinigameProps> = ({
         setSelectedWinners(picked);
         setStatusBanner(
           picked.length > 1
-            ? `🎉 Đã chọn ${picked.length} bạn! Mở câu hỏi hoặc bấm Chốt & Cộng điểm`
-            : `🎉 Xin chúc mừng ${picked[0]?.name ?? ''}! Mở câu hỏi hoặc bấm Chốt & Cộng điểm`,
+            ? `🎉 Đã chọn ${picked.length} bạn! Nắm chặt tay ✊ để chơi lượt mới, hoặc Chốt & Cộng điểm`
+            : `🎉 Xin chúc mừng ${picked[0]?.name ?? ''}! Nắm chặt tay ✊ để chơi lượt mới, hoặc Chốt & Cộng điểm`,
         );
         setConfetti(true);
         window.setTimeout(() => setConfetti(false), 3200);
@@ -361,6 +381,7 @@ export const MagicHandGame: React.FC<MinigameProps> = ({
     setCameraActive(false);
     setDetectedFingers(null);
     setHoldProgress(0);
+    setFistHoldProgress(0);
   }, []);
 
   useEffect(() => {
@@ -451,7 +472,9 @@ export const MagicHandGame: React.FC<MinigameProps> = ({
               setDetectedFingers(null);
               holdRef.current.fingers = 0;
               holdRef.current.sinceMs = 0;
+              holdRef.current.fistSinceMs = 0;
               setHoldProgress(0);
+              setFistHoldProgress(0);
               if (holdRef.current.needReset && nowMs > holdRef.current.cooldownUntil) {
                 holdRef.current.needReset = false;
                 setWaitingResetHand(false);
@@ -461,35 +484,60 @@ export const MagicHandGame: React.FC<MinigameProps> = ({
               setDetectedFingers(fingers);
 
               if (fingers === 0) {
-                // Fist resets cooldown / ready for next gesture
+                // Closed fist: if currently REVEALED, hold ~0.6s to auto-start a fresh round!
                 holdRef.current.fingers = 0;
                 holdRef.current.sinceMs = 0;
                 setHoldProgress(0);
-                if (holdRef.current.needReset && nowMs > holdRef.current.cooldownUntil) {
-                  holdRef.current.needReset = false;
-                  setWaitingResetHand(false);
-                }
-              } else if (
-                fingers >= 1 &&
-                fingers <= 5 &&
-                !holdRef.current.needReset &&
-                phaseRef.current !== 'SPINNING' &&
-                nowMs > holdRef.current.cooldownUntil
-              ) {
-                if (holdRef.current.fingers !== fingers) {
-                  holdRef.current.fingers = fingers;
-                  holdRef.current.sinceMs = nowMs;
-                  setHoldProgress(0);
+
+                if (phaseRef.current === 'REVEALED' && nowMs > holdRef.current.cooldownUntil) {
+                  if (holdRef.current.fistSinceMs === 0) {
+                    holdRef.current.fistSinceMs = nowMs;
+                    setFistHoldProgress(0.05);
+                  } else {
+                    const fistHeldMs = nowMs - holdRef.current.fistSinceMs;
+                    const pct = Math.min(1, fistHeldMs / 600);
+                    setFistHoldProgress(pct);
+                    if (pct >= 1) {
+                      holdRef.current.fistSinceMs = 0;
+                      holdRef.current.cooldownUntil = nowMs + 700;
+                      setFistHoldProgress(0);
+                      resetToIdle(true);
+                    }
+                  }
                 } else {
-                  const heldMs = nowMs - holdRef.current.sinceMs;
-                  const targetMs = holdSecRef.current * 1000;
-                  const pct = Math.min(1, heldMs / targetMs);
-                  setHoldProgress(pct);
-                  if (pct >= 1) {
-                    holdRef.current.fingers = 0;
-                    holdRef.current.sinceMs = 0;
+                  holdRef.current.fistSinceMs = 0;
+                  setFistHoldProgress(0);
+                  if (holdRef.current.needReset && nowMs > holdRef.current.cooldownUntil) {
+                    holdRef.current.needReset = false;
+                    setWaitingResetHand(false);
+                  }
+                }
+              } else {
+                holdRef.current.fistSinceMs = 0;
+                setFistHoldProgress(0);
+
+                if (
+                  fingers >= 1 &&
+                  fingers <= 5 &&
+                  !holdRef.current.needReset &&
+                  phaseRef.current !== 'SPINNING' &&
+                  nowMs > holdRef.current.cooldownUntil
+                ) {
+                  if (holdRef.current.fingers !== fingers) {
+                    holdRef.current.fingers = fingers;
+                    holdRef.current.sinceMs = nowMs;
                     setHoldProgress(0);
-                    triggerPickCount(fingers);
+                  } else {
+                    const heldMs = nowMs - holdRef.current.sinceMs;
+                    const targetMs = holdSecRef.current * 1000;
+                    const pct = Math.min(1, heldMs / targetMs);
+                    setHoldProgress(pct);
+                    if (pct >= 1) {
+                      holdRef.current.fingers = 0;
+                      holdRef.current.sinceMs = 0;
+                      setHoldProgress(0);
+                      triggerPickCount(fingers);
+                    }
                   }
                 }
               }
@@ -722,6 +770,24 @@ export const MagicHandGame: React.FC<MinigameProps> = ({
           </div>
         )}
 
+        {/* Fist Hold-to-Reset Overlay */}
+        {cameraActive && phase === 'REVEALED' && fistHoldProgress > 0 && (
+          <div className="absolute bottom-24 left-1/2 -translate-x-1/2 z-40 px-5 py-2.5 rounded-2xl bg-slate-950/90 backdrop-blur-md border-2 border-amber-400 text-white shadow-2xl flex items-center gap-3">
+            <span className="text-2xl">✊</span>
+            <div className="space-y-1 min-w-[180px]">
+              <div className="text-xs font-black text-amber-300">
+                Giữ nắm tay — Chơi lượt mới!
+              </div>
+              <div className="w-full h-2 rounded-full bg-white/20 overflow-hidden">
+                <div
+                  className="h-full bg-gradient-to-r from-amber-400 to-rose-400 transition-all duration-75"
+                  style={{ width: `${Math.round(fistHoldProgress * 100)}%` }}
+                />
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Revealed Winners Action Pill (Zero-conflict 2-step Commit & Award!) */}
         {phase === 'REVEALED' && selectedWinners.length > 0 && !activeQuiz && (
           <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex flex-wrap items-center justify-center gap-2 bg-slate-950/80 backdrop-blur-md border border-amber-300/50 rounded-2xl px-4 py-2.5 shadow-2xl">
@@ -734,10 +800,10 @@ export const MagicHandGame: React.FC<MinigameProps> = ({
             </button>
             <button
               type="button"
-              onClick={resetToIdle}
+              onClick={() => resetToIdle(false)}
               className="px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold text-xs flex items-center gap-1.5"
             >
-              <RotateCcw className="w-3.5 h-3.5" /> Lượt mới
+              <RotateCcw className="w-3.5 h-3.5" /> Lượt mới (hoặc nắm tay ✊)
             </button>
           </div>
         )}
@@ -765,9 +831,11 @@ export const MagicHandGame: React.FC<MinigameProps> = ({
                 <span className="px-2 py-0.5 rounded-md bg-slate-950/75">
                   {detectedFingers === null
                     ? 'Đưa tay lên'
-                    : waitingResetHand
-                      ? '✊ Hạ / Nắm tay'
-                      : `${FINGER_EMOJI[detectedFingers]} ${detectedFingers} ngón`}
+                    : phase === 'REVEALED'
+                      ? '✊ Nắm tay = Lượt mới'
+                      : waitingResetHand
+                        ? '✊ Hạ / Nắm tay'
+                        : `${FINGER_EMOJI[detectedFingers]} ${detectedFingers} ngón`}
                 </span>
                 <button
                   type="button"
@@ -894,7 +962,7 @@ export const MagicHandGame: React.FC<MinigameProps> = ({
         <div className="flex items-center gap-2 text-xs font-bold text-white/90">
           <Hand className="w-4 h-4 text-emerald-400 shrink-0" />
           <span>
-            Giơ <strong>1–5 ngón tay</strong> trước Camera (giữ {holdSec}s) — hoặc bấm nhanh:
+            Giơ <strong>1–5 ngón</strong> (giữ {holdSec}s) để chọn · <strong>✊ Nắm chặt tay</strong> để chơi lượt mới:
           </span>
         </div>
 
@@ -923,7 +991,7 @@ export const MagicHandGame: React.FC<MinigameProps> = ({
           )}
           <button
             type="button"
-            onClick={resetToIdle}
+            onClick={() => resetToIdle(false)}
             className="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold flex items-center gap-1"
           >
             <Sparkles className="w-3.5 h-3.5" /> Làm mới
