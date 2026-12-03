@@ -963,9 +963,10 @@ export const DiscussionBoardWorkspace: React.FC<DiscussionBoardWorkspaceProps> =
                   type="button"
                   onClick={() => {
                     void loadInstructorClasses();
-                    if (!effectivePitchState.activeColumnId && board.columns[0]) {
+                    if (effectivePitchState.phase === 'IDLE' && board.columns[0]) {
                       void handleUpdatePitchState({
-                        activeColumnId: board.columns[0].id,
+                        activeColumnId:
+                          effectivePitchState.activeColumnId || board.columns[0].id,
                         phase: 'PITCHING',
                         timerStartedAt: new Date().toISOString(),
                       });

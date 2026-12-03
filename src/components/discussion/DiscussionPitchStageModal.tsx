@@ -127,7 +127,9 @@ export const DiscussionPitchStageModal: React.FC<DiscussionPitchStageModalProps>
           : Number((c.maxPoints * 0.75).toFixed(2));
     });
     setTeacherDraft(init);
-  }, [activeCol?.id, pitchState.rubric, pitchState.teacherScoresByColumn]);
+    // Only reset draft when switching group or rubric preset, so live student vote polling never overwrites unsaved instructor scores
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeCol?.id, pitchState.rubricPreset]);
 
   // Student profile + vote/contrib states
   const savedProfile = useMemo(() => getSavedDiscussionStudentProfile(), []);
