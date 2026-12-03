@@ -48,6 +48,7 @@ const MusicalChairsGame = lazy(() => import('./games/MusicalChairsGame'));
 const LastChairGame = lazy(() => import('./games/LastChairGame'));
 const SantaGiftDropGame = lazy(() => import('./games/SantaGiftDropGame'));
 const CatChristmasTreeGame = lazy(() => import('./games/CatChristmasTreeGame'));
+const SantaSnowRaceGame = lazy(() => import('./games/SantaSnowRaceGame'));
 const LuckyLensGame = lazy(() => import('./games/LuckyLensGame'));
 
 export const MINIGAME_REGISTRY: MinigamePlugin[] = [
@@ -577,6 +578,17 @@ export const MINIGAME_REGISTRY: MinigamePlugin[] = [
     icon: '🐱',
     ready: true,
     component: CatChristmasTreeGame,
+  },
+  {
+    id: 'cuoc-dua-ong-gia-noel',
+    name: 'Cuộc Đua Ông Già Noel',
+    category: 'VIETNAM',
+    description: 'Cả lớp hóa thân thành đoàn Ông già Noel vác bao quà chạy đua tính giờ trên tuyết — người về nhất ngồi xe Tuần lộc ăn mừng!',
+    badge: 'Giáng Sinh',
+    gradient: 'from-sky-500 via-red-500 to-amber-500',
+    icon: '🎅',
+    ready: true,
+    component: SantaSnowRaceGame,
   },
   // Nhóm 7: Camera AI
   {
