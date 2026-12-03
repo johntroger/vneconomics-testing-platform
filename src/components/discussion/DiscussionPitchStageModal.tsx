@@ -4,13 +4,17 @@ import {
   CheckCircle2,
   Clock,
   Dices,
+  Edit3,
   Eye,
   MessageSquare,
   Mic,
   Play,
+  Plus,
+  Save,
   Send,
   Sparkles,
   Square,
+  Trash2,
   Users,
   X,
 } from 'lucide-react';
@@ -24,7 +28,10 @@ import {
   type DiscussionPitchVoteRecord,
   type DiscussionPost,
 } from '../../types/discussion';
-import { RUBRIC_4_PRESENTATION } from '../../utils/peerReviewEngine';
+import {
+  RUBRIC_4_PRESENTATION,
+  type PeerCriterion,
+} from '../../utils/peerReviewEngine';
 import {
   collectColumnMembers,
   computeColumnPitchResult,
@@ -116,6 +123,13 @@ export const DiscussionPitchStageModal: React.FC<DiscussionPitchStageModalProps>
   const [teacherDraft, setTeacherDraft] = useState<Record<string, number>>({});
   const [savingTeacher, setSavingTeacher] = useState(false);
 
+  // Custom Rubric Editor state
+  const [rubricEditorOpen, setRubricEditorOpen] = useState(false);
+  const [draftRubric, setDraftRubric] = useState<PeerCriterion[]>(() =>
+    pitchState.rubric.map((c) => ({ ...c })),
+  );
+  const [savingRubric, setSavingRubric] = useState(false);
+
   useEffect(() => {
     if (!activeCol) return;
     const existing = pitchState.teacherScoresByColumn[activeCol.id] ?? {};
@@ -127,9 +141,9 @@ export const DiscussionPitchStageModal: React.FC<DiscussionPitchStageModalProps>
           : Number((c.maxPoints * 0.75).toFixed(2));
     });
     setTeacherDraft(init);
-    // Only reset draft when switching group or rubric preset, so live student vote polling never overwrites unsaved instructor scores
+    // Only reset draft when switching group or rubric preset/criteria count, so live student vote polling never overwrites unsaved instructor scores
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeCol?.id, pitchState.rubricPreset]);
+  }, [activeCol?.id, pitchState.rubricPreset, pitchState.rubric.length]);
 
   // Student profile + vote/contrib states
   const savedProfile = useMemo(() => getSavedDiscussionStudentProfile(), []);
@@ -236,12 +250,36 @@ export const DiscussionPitchStageModal: React.FC<DiscussionPitchStageModalProps>
   };
 
   const handleSwitchPreset = async (preset: DiscussionPitchRubricPreset) => {
+    if (preset === 'CUSTOM') {
+      setDraftRubric(pitchState.rubric.map((c) => ({ ...c })));
+      setRubricEditorOpen(true);
+      return;
+    }
     const nextRubric =
       preset === 'RUBRIC_4' ? RUBRIC_4_PRESENTATION : RUBRIC_DISCUSSION_PITCH;
+    setRubricEditorOpen(false);
     await onUpdatePitchState({
       rubricPreset: preset,
       rubric: nextRubric,
     });
+  };
+
+  const handleSaveCustomRubric = async () => {
+    const cleaned = draftRubric
+      .map((c, idx) => ({
+        id: c.id || `crit_${Date.now().toString(36)}_${idx}`,
+        label: c.label.trim() || `Tiêu chí ${idx + 1}`,
+        maxPoints: Math.max(0.5, Math.min(10, Number(c.maxPoints) || 1)),
+      }))
+      .slice(0, 12);
+    if (cleaned.length === 0) return;
+    setSavingRubric(true);
+    await onUpdatePitchState({
+      rubricPreset: 'CUSTOM',
+      rubric: cleaned,
+    });
+    setSavingRubric(false);
+    setRubricEditorOpen(false);
   };
 
   const handleSaveTeacherAndReveal = async (reveal: boolean) => {
@@ -432,7 +470,26 @@ export const DiscussionPitchStageModal: React.FC<DiscussionPitchStageModalProps>
               >
                 <option value="DISCUSSION_PITCH">Rubric Thảo luận nhanh (40/15/25/20)</option>
                 <option value="RUBRIC_4">Rubric 4 Thuyết trình Đồ án</option>
+                <option value="CUSTOM">Rubric Tùy chỉnh riêng</option>
               </select>
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (!rubricEditorOpen) {
+                    setDraftRubric(pitchState.rubric.map((c) => ({ ...c })));
+                  }
+                  setRubricEditorOpen((v) => !v);
+                }}
+                className={`h-8 px-2.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1 transition ${
+                  rubricEditorOpen
+                    ? 'bg-indigo-600 border-indigo-600 text-white'
+                    : 'bg-white border-slate-200 text-indigo-700 hover:bg-indigo-50'
+                }`}
+              >
+                <Edit3 className="w-3 h-3" />
+                <span>Sửa / Tạo Rubric</span>
+              </button>
 
               <select
                 value={pitchState.timerSeconds}
@@ -482,6 +539,102 @@ export const DiscussionPitchStageModal: React.FC<DiscussionPitchStageModalProps>
                   Đóng sân khấu
                 </button>
               )}
+            </div>
+          </div>
+        )}
+
+        {/* Inline Custom Rubric Editor Panel (Host only) */}
+        {isHostView && rubricEditorOpen && (
+          <div className="px-4 sm:px-6 py-3.5 bg-indigo-50/70 border-b border-indigo-200 space-y-2.5 shrink-0">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 className="text-xs sm:text-sm font-extrabold text-indigo-950">
+                  Tạo / Chỉnh sửa Tiêu chí Rubric cho Bảng thảo luận này
+                </h4>
+                <p className="text-[11px] text-indigo-700">
+                  Tổng điểm hiện tại:{' '}
+                  <strong>
+                    {draftRubric.reduce((s, c) => s + (Number(c.maxPoints) || 0), 0).toFixed(2)}đ
+                  </strong>{' '}
+                  (hệ thống tự quy đổi về thang 10 khi tính điểm thưởng).
+                </p>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDraftRubric((prev) => [
+                      ...prev,
+                      {
+                        id: `crit_${Date.now().toString(36)}`,
+                        label: `Tiêu chí ${prev.length + 1}`,
+                        maxPoints: 2.0,
+                      },
+                    ])
+                  }
+                  className="h-8 px-3 rounded-xl bg-white border border-indigo-300 hover:bg-indigo-100 text-indigo-800 text-xs font-extrabold inline-flex items-center gap-1"
+                >
+                  <Plus className="w-3.5 h-3.5" /> Thêm tiêu chí
+                </button>
+                <button
+                  type="button"
+                  disabled={savingRubric}
+                  onClick={() => void handleSaveCustomRubric()}
+                  className="h-8 px-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-extrabold inline-flex items-center gap-1.5"
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  {savingRubric ? 'Đang lưu...' : 'Lưu Rubric này'}
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2 max-h-44 overflow-y-auto pr-1">
+              {draftRubric.map((crit, idx) => (
+                <div
+                  key={crit.id}
+                  className="flex items-center gap-1.5 bg-white rounded-xl border border-indigo-100 p-2"
+                >
+                  <input
+                    type="text"
+                    value={crit.label}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setDraftRubric((prev) =>
+                        prev.map((c, i) => (i === idx ? { ...c, label: val } : c)),
+                      );
+                    }}
+                    placeholder="Tên tiêu chí..."
+                    className="flex-1 h-8 px-2.5 rounded-lg border border-slate-200 text-xs font-bold text-ink-900"
+                  />
+                  <input
+                    type="number"
+                    step="0.5"
+                    min="0.5"
+                    max="10"
+                    value={crit.maxPoints}
+                    onChange={(e) => {
+                      const val = Math.max(0.5, Math.min(10, Number(e.target.value) || 1));
+                      setDraftRubric((prev) =>
+                        prev.map((c, i) => (i === idx ? { ...c, maxPoints: val } : c)),
+                      );
+                    }}
+                    title="Điểm tối đa"
+                    className="w-16 h-8 px-2 rounded-lg border border-slate-200 text-right text-xs font-black text-indigo-700"
+                  />
+                  {draftRubric.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setDraftRubric((prev) => prev.filter((_, i) => i !== idx))
+                      }
+                      title="Xóa tiêu chí"
+                      className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              ))}
             </div>
           </div>
         )}
