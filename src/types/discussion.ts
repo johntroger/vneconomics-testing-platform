@@ -88,6 +88,15 @@ export interface DiscussionPitchContribRecord {
   createdAt: string;
 }
 
+export interface SavedDiscussionRubric {
+  id: string;
+  ownerId: string;
+  title: string;
+  rubric: PeerCriterion[];
+  createdAt: string;
+  updatedAt: string;
+}
+
 export const RUBRIC_DISCUSSION_PITCH: PeerCriterion[] = [
   {
     id: 'dp_argument',

@@ -118,6 +118,14 @@ try {
         exit(1);
     }
 
+    // Verify per-instructor saved discussion_rubrics table
+    $pdo->exec("INSERT INTO discussion_rubrics (id, owner_id, title, rubric_json, created_at, updated_at) VALUES ('drub_1', 'inst_A', 'Rubric GV A', '[{\"id\":\"c1\",\"label\":\"T1\",\"maxPoints\":5}]', '2026-12-03T00:00:00Z', '2026-12-03T00:00:00Z')");
+    $pdo->exec("INSERT INTO discussion_rubrics (id, owner_id, title, rubric_json, created_at, updated_at) VALUES ('drub_2', 'inst_B', 'Rubric GV B', '[{\"id\":\"c2\",\"label\":\"T2\",\"maxPoints\":5}]', '2026-12-03T00:00:00Z', '2026-12-03T00:00:00Z')");
+    if ((int) $pdo->query("SELECT COUNT(*) FROM discussion_rubrics WHERE owner_id = 'inst_A'")->fetchColumn() !== 1) {
+        fwrite(STDERR, "discussion_rubrics owner isolation smoke check failed.\n");
+        exit(1);
+    }
+
     echo "PHP runtime smoke test passed (courses={$courseCount}).\n";
 } finally {
     @unlink($tmpDb);

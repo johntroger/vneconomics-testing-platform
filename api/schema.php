@@ -1373,6 +1373,7 @@ function ensureDiscussionSchema(PDO $pdo, string $driver): void
         $pdo->query('SELECT id, board_id, post_id FROM discussion_comments LIMIT 1');
         $pdo->query('SELECT id, board_id, column_id FROM discussion_pitch_votes LIMIT 1');
         $pdo->query('SELECT id, board_id, column_id FROM discussion_pitch_contributions LIMIT 1');
+        $pdo->query('SELECT id, owner_id, title FROM discussion_rubrics LIMIT 1');
         $checked = true;
         return;
     } catch (Throwable) {
@@ -1479,6 +1480,16 @@ function ensureDiscussionSchema(PDO $pdo, string $driver): void
                 created_at VARCHAR(40) NOT NULL,
                 INDEX idx_dpc_board_col (board_id, column_id)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+
+            "CREATE TABLE IF NOT EXISTS discussion_rubrics (
+                id VARCHAR(64) PRIMARY KEY,
+                owner_id VARCHAR(64) NOT NULL,
+                title VARCHAR(200) NOT NULL,
+                rubric_json LONGTEXT NOT NULL,
+                created_at VARCHAR(40) NOT NULL,
+                updated_at VARCHAR(40) NOT NULL,
+                INDEX idx_dr_owner (owner_id)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
         ];
     } else {
         $statements = [
@@ -1580,6 +1591,16 @@ function ensureDiscussionSchema(PDO $pdo, string $driver): void
                 created_at TEXT NOT NULL
             )",
             "CREATE INDEX IF NOT EXISTS idx_dpc_board_col ON discussion_pitch_contributions(board_id, column_id)",
+
+            "CREATE TABLE IF NOT EXISTS discussion_rubrics (
+                id TEXT PRIMARY KEY,
+                owner_id TEXT NOT NULL,
+                title TEXT NOT NULL,
+                rubric_json TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )",
+            "CREATE INDEX IF NOT EXISTS idx_dr_owner ON discussion_rubrics(owner_id)",
         ];
     }
 

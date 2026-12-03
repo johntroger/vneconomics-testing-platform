@@ -1716,7 +1716,131 @@ try {
     }
 
     // ---------------------------------------------------------
-    // 20. PUSH DISCUSSION REWARD POINTS TO CLASS POINT LEDGER
+    // 20. SAVED PERSONAL RUBRICS PER LOGGED-IN INSTRUCTOR
+    // ---------------------------------------------------------
+    if ($action === 'list_rubrics') {
+        if ($optionalAuth === null) {
+            jsonResponse(['ok' => true, 'rubrics' => []]);
+        }
+        $ownerId = discResolveOwnerId($optionalAuth);
+        $stmt = $pdo->prepare(
+            'SELECT id, owner_id, title, rubric_json, created_at, updated_at
+             FROM discussion_rubrics
+             WHERE owner_id = :oid
+             ORDER BY updated_at DESC
+             LIMIT 50'
+        );
+        $stmt->execute([':oid' => $ownerId]);
+        $rubrics = [];
+        foreach ($stmt->fetchAll() as $r) {
+            $rubrics[] = [
+                'id' => (string) $r['id'],
+                'ownerId' => (string) $r['owner_id'],
+                'title' => (string) $r['title'],
+                'rubric' => discDecodeJsonArray($r['rubric_json'] ?? null, []),
+                'createdAt' => (string) ($r['created_at'] ?? ''),
+                'updatedAt' => (string) ($r['updated_at'] ?? ''),
+            ];
+        }
+        jsonResponse(['ok' => true, 'rubrics' => $rubrics]);
+    }
+
+    if ($action === 'save_rubric' && $method === 'POST') {
+        if ($optionalAuth === null) {
+            jsonError('Vui lòng đăng nhập tài khoản Giảng viên để lưu bộ Rubric riêng.', 401);
+        }
+        $ownerId = discResolveOwnerId($optionalAuth);
+        $id = trim((string) ($body['id'] ?? ''));
+        $title = mb_substr(trim((string) ($body['title'] ?? '')), 0, 180);
+        $rubric = is_array($body['rubric'] ?? null) ? $body['rubric'] : [];
+        if ($title === '' || count($rubric) === 0) {
+            jsonError('Vui lòng nhập tên bộ Rubric và ít nhất 1 tiêu chí.', 400);
+        }
+
+        $cleanRubric = [];
+        foreach (array_slice($rubric, 0, 12) as $idx => $item) {
+            if (!is_array($item)) continue;
+            $cid = preg_replace('/[^a-zA-Z0-9_-]/', '', trim((string) ($item['id'] ?? '')));
+            if ($cid === '') $cid = 'crit_' . ($idx + 1);
+            $cLabel = mb_substr(trim((string) ($item['label'] ?? '')), 0, 120);
+            if ($cLabel === '') $cLabel = 'Tiêu chí ' . ($idx + 1);
+            $cMax = round(max(0.5, min(10.0, (float) ($item['maxPoints'] ?? 1))), 2);
+            $cleanRubric[] = [
+                'id' => $cid,
+                'label' => $cLabel,
+                'maxPoints' => $cMax,
+            ];
+        }
+        if (count($cleanRubric) === 0) {
+            jsonError('Danh sách tiêu chí Rubric không hợp lệ.', 400);
+        }
+
+        $now = nowIso();
+        $rubricJson = json_encode($cleanRubric, JSON_UNESCAPED_UNICODE);
+        $updated = false;
+        if ($id !== '') {
+            $chk = $pdo->prepare('SELECT created_at FROM discussion_rubrics WHERE id = :id AND owner_id = :oid LIMIT 1');
+            $chk->execute([':id' => $id, ':oid' => $ownerId]);
+            $existingCreated = $chk->fetchColumn();
+            if ($existingCreated !== false) {
+                $pdo->prepare(
+                    'UPDATE discussion_rubrics SET title = :title, rubric_json = :rj, updated_at = :uat WHERE id = :id AND owner_id = :oid'
+                )->execute([
+                    ':title' => $title,
+                    ':rj' => $rubricJson,
+                    ':uat' => $now,
+                    ':id' => $id,
+                    ':oid' => $ownerId,
+                ]);
+                $createdAt = (string) $existingCreated;
+                $updated = true;
+            }
+        }
+        if (!$updated) {
+            $id = generateId('drub');
+            $createdAt = $now;
+            $pdo->prepare(
+                'INSERT INTO discussion_rubrics (id, owner_id, title, rubric_json, created_at, updated_at)
+                 VALUES (:id, :oid, :title, :rj, :cat, :uat)'
+            )->execute([
+                ':id' => $id,
+                ':oid' => $ownerId,
+                ':title' => $title,
+                ':rj' => $rubricJson,
+                ':cat' => $createdAt,
+                ':uat' => $now,
+            ]);
+        }
+
+        jsonResponse([
+            'ok' => true,
+            'rubricItem' => [
+                'id' => $id,
+                'ownerId' => $ownerId,
+                'title' => $title,
+                'rubric' => $cleanRubric,
+                'createdAt' => $createdAt,
+                'updatedAt' => $now,
+            ],
+        ]);
+    }
+
+    if ($action === 'delete_rubric' && $method === 'POST') {
+        if ($optionalAuth === null) {
+            jsonError('Vui lòng đăng nhập để xóa bộ Rubric.', 401);
+        }
+        $ownerId = discResolveOwnerId($optionalAuth);
+        $id = trim((string) ($body['id'] ?? ''));
+        if ($id === '') {
+            jsonError('Thiếu ID bộ Rubric.', 400);
+        }
+        $pdo->prepare('DELETE FROM discussion_rubrics WHERE id = :id AND owner_id = :oid')
+            ->execute([':id' => $id, ':oid' => $ownerId]);
+        jsonResponse(['ok' => true]);
+    }
+
+    // ---------------------------------------------------------
+    // 21. PUSH DISCUSSION REWARD POINTS TO CLASS POINT LEDGER
     // ---------------------------------------------------------
     if ($action === 'push_to_class_points' && $method === 'POST') {
         if ($optionalAuth === null) {

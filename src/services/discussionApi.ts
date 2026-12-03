@@ -20,9 +20,11 @@ import {
   type DiscussionPitchVoteRecord,
   type DiscussionPost,
   type DiscussionRewardEntry,
+  type SavedDiscussionRubric,
   type UpdateDiscussionBoardInput,
   type UpdateDiscussionPostInput,
 } from '../types/discussion';
+import type { PeerCriterion } from '../utils/peerReviewEngine';
 
 const LOCAL_BOARDS_KEY = 'vne_discussion_boards_demo_v1';
 const DISCUSSION_HOST_KEYS_STORAGE = 'vne_discussion_host_keys_v1';
@@ -1348,6 +1350,59 @@ export async function submitDiscussionPitchContribution(params: {
   broadcastDiscussionUpdate(rec.board.id, rec.board.boardPin);
   const isHost = Boolean(getSavedDiscussionHostKey(params.boardId));
   return { ok: true, snapshot: formatLocalSnapshot(rec, isHost) };
+}
+
+export async function listSavedDiscussionRubrics(): Promise<SavedDiscussionRubric[]> {
+  if (!(await isPhpDiscussionAvailable())) {
+    return [];
+  }
+  const res = await apiRequestDetailed<{ ok: boolean; rubrics: SavedDiscussionRubric[] }>(
+    '/api/discussion.php?action=list_rubrics',
+  );
+  if (res.ok && res.data?.rubrics) {
+    return res.data.rubrics;
+  }
+  return [];
+}
+
+export async function saveDiscussionRubric(params: {
+  id?: string;
+  title: string;
+  rubric: PeerCriterion[];
+}): Promise<{ ok: boolean; rubricItem?: SavedDiscussionRubric; error?: string }> {
+  if (!(await isPhpDiscussionAvailable())) {
+    return {
+      ok: false,
+      error: 'Cần kết nối máy chủ để lưu Rubric vào tài khoản.',
+    };
+  }
+  const res = await apiRequestDetailed<{ ok: boolean; rubricItem: SavedDiscussionRubric }>(
+    '/api/discussion.php?action=save_rubric',
+    {
+      method: 'POST',
+      body: JSON.stringify(params),
+    },
+  );
+  if (res.ok && res.data?.rubricItem) {
+    return { ok: true, rubricItem: res.data.rubricItem };
+  }
+  return { ok: false, error: res.error || 'Không thể lưu bộ Rubric.' };
+}
+
+export async function deleteSavedDiscussionRubric(
+  id: string,
+): Promise<{ ok: boolean; error?: string }> {
+  if (!(await isPhpDiscussionAvailable())) {
+    return { ok: false };
+  }
+  const res = await apiRequestDetailed<{ ok: boolean }>(
+    '/api/discussion.php?action=delete_rubric',
+    {
+      method: 'POST',
+      body: JSON.stringify({ id }),
+    },
+  );
+  return { ok: res.ok, error: res.error };
 }
 
 export async function pushDiscussionRewardsToClassPoints(params: {
