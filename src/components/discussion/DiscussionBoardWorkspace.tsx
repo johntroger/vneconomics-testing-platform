@@ -1464,7 +1464,9 @@ export const DiscussionBoardWorkspace: React.FC<DiscussionBoardWorkspaceProps> =
           type="button"
           onClick={() => openCreateComposer()}
           title="Đăng thẻ thảo luận mới"
-          className="fixed bottom-6 right-6 z-30 w-14 h-14 rounded-full bg-gradient-to-br from-rose-500 to-pink-600 hover:from-rose-600 hover:to-pink-700 text-white shadow-xl flex items-center justify-center transition transform hover:scale-105"
+          className={`fixed right-4 sm:right-6 z-30 w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-gradient-to-br from-rose-500 to-pink-600 hover:from-rose-600 hover:to-pink-700 text-white shadow-xl flex items-center justify-center transition transform hover:scale-105 ${
+            isHostView ? 'bottom-20' : 'bottom-5 sm:bottom-6'
+          }`}
         >
           <Plus className="w-7 h-7" />
         </button>
