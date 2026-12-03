@@ -13,7 +13,7 @@ import { useMinigameStageSettings } from '../stageContext';
 import type { MinigameProps, RosterStudent } from '../types';
 
 type SquidPhase = 'IDLE' | 'GREEN' | 'RED_SCAN' | 'FINISHED';
-type PlayerState = 'RUNNING' | 'SAFE' | 'ELIMINATED';
+type PlayerState = 'RUNNING' | 'TWITCHING' | 'SAFE' | 'ELIMINATED';
 
 interface RunnerEntity {
   student: RosterStudent;
@@ -599,8 +599,8 @@ export const SquidGame3D: React.FC<MinigameProps> = ({
         if (r.state === 'RUNNING') {
           aliveNow += 1;
           if (curPhase === 'GREEN') {
-            // Planned losers run slightly slower so they stay dramatically behind the line!
-            const spd = r.isPreSelectedLoser ? r.baseSpeed * 0.62 : r.baseSpeed;
+            // Planned losers run slightly slower so they stay behind the finish line when time runs out
+            const spd = r.isPreSelectedLoser ? r.baseSpeed * 0.56 : r.baseSpeed * 1.12;
             r.z -= spd * dt;
             r.stridePhase += dt * 13;
             const swing = Math.sin(r.stridePhase) * 0.65;
@@ -620,9 +620,21 @@ export const SquidGame3D: React.FC<MinigameProps> = ({
               r.rightArm.rotation.x = -2.4;
             }
           } else {
-            // Frozen pose!
+            // Frozen stiffly during Red Light!
             r.mesh.position.y = 0;
           }
+        } else if (r.state === 'TWITCHING') {
+          // Visibly caught stumbling / moving during Red Light!
+          aliveNow += 1;
+          r.stridePhase += dt * 22;
+          r.z -= 0.75 * dt;
+          const wobble = Math.sin(r.stridePhase) * 0.85;
+          r.leftLeg.rotation.x = wobble;
+          r.rightLeg.rotation.x = -wobble;
+          r.leftArm.rotation.x = -wobble;
+          r.rightArm.rotation.x = wobble;
+          r.mesh.rotation.z = Math.sin(r.stridePhase * 1.3) * 0.22;
+          r.mesh.position.set(r.x, Math.abs(Math.sin(r.stridePhase)) * 0.2, r.z);
         } else if (r.state === 'SAFE') {
           safeNow += 1;
           aliveNow += 1;
@@ -769,7 +781,34 @@ export const SquidGame3D: React.FC<MinigameProps> = ({
     setTimeLeftSec(totalSec);
 
     const cycleMs = Math.floor((totalSec * 1000) / totalCycles);
-    const greenMs = Math.floor(cycleMs * 0.58);
+    const greenMs = Math.floor(cycleMs * 0.56);
+
+    // Authentic Squid Game variety:
+    // 50% chance someone visibly twitches on a Red Light (ending as soon as k are caught),
+    // 50% chance everyone freezes well until 0s -> last-place student(s) behind the finish line get called!
+    const willCatchMover = cryptoRandomInt(2) === 0;
+    const catchCycleIdx = willCatchMover
+      ? Math.max(0, totalCycles - 1 - cryptoRandomInt(Math.min(2, totalCycles)))
+      : -1;
+    const caughtLosers: RosterStudent[] = [];
+
+    const finishWithLosers = (chosenStudents: RosterStudent[], reasonLabel: string) => {
+      phaseRef.current = 'FINISHED';
+      setPhase('FINISHED');
+      setStatusLabel(reasonLabel);
+      setConfetti(true);
+      if (!mutedRef.current) playWinnerFanfare();
+
+      const modalTid = window.setTimeout(() => {
+        setConfetti(false);
+        if (chosenStudents.length > 1 && onPickStudents) {
+          onPickStudents(chosenStudents);
+        } else if (chosenStudents[0]) {
+          onPickStudent(chosenStudents[0]);
+        }
+      }, 1450);
+      timersRef.current.push(modalTid);
+    };
 
     const runCycle = (cycleIdx: number) => {
       // 1. GREEN LIGHT: Doll faces tree, players sprint!
@@ -789,82 +828,116 @@ export const SquidGame3D: React.FC<MinigameProps> = ({
         if (!mutedRef.current) playWheelTick();
 
         const isFinalCycle = cycleIdx === totalCycles - 1;
+        const shouldTwitchThisTurn = willCatchMover && cycleIdx === catchCycleIdx;
 
-        const zapTid = window.setTimeout(() => {
-          const targetsToZap: RunnerEntity[] = [];
-
-          if (isFinalCycle) {
-            // Final Red Light: zap the planned loser(s) who are still behind the line!
-            loserIndices.forEach((idx) => {
-              const r = rList[idx];
-              if (r && r.state === 'RUNNING') targetsToZap.push(r);
-            });
-          } else {
-            // Earlier cycles: playfully zap 1-2 random non-planned runners (if plenty of students left)
-            const candidates = rList.filter(
-              (r) => r.state === 'RUNNING' && !r.isPreSelectedLoser,
-            );
-            const maxZap = candidates.length > 6 ? 2 : candidates.length > 2 ? 1 : 0;
-            for (let z = 0; z < maxZap; z++) {
-              const pick = candidates.splice(cryptoRandomInt(candidates.length), 1)[0];
-              if (pick) targetsToZap.push(pick);
+        // If someone slips up this Red Light, make them VISIBLY TWITCH first so the class sees it!
+        const twitchers: RunnerEntity[] = [];
+        if (shouldTwitchThisTurn) {
+          loserIndices.forEach((idx) => {
+            const r = rList[idx];
+            if (r && r.state === 'RUNNING') {
+              r.state = 'TWITCHING';
+              twitchers.push(r);
             }
+          });
+          if (twitchers.length > 0) {
+            setStatusLabel(`👀 PHÁT HIỆN CỬ ĐỘNG! (${twitchers.map((t) => t.student.name).join(', ')})`);
           }
+        }
 
-          if (targetsToZap.length > 0) {
-            gameStateRef.current.laserTargets = targetsToZap.map(
+        const scanTid = window.setTimeout(() => {
+          // Case A: Someone visibly moved during Red Light -> Zap them & call them up!
+          if (twitchers.length > 0) {
+            gameStateRef.current.laserTargets = twitchers.map(
               (r) => new THREE.Vector3(r.x, 1.1, r.z),
             );
-            gameStateRef.current.laserActiveUntil = performance.now() + 950;
+            gameStateRef.current.laserActiveUntil = performance.now() + 1000;
             if (!mutedRef.current) {
               playLaserZap();
               playBalloonPop();
             }
-            targetsToZap.forEach((r) => {
+            twitchers.forEach((r) => {
+              r.state = 'ELIMINATED';
+              r.mesh.rotation.z = 0;
+              gameStateRef.current.elimCounter += 1;
+              r.eliminatedOrder = gameStateRef.current.elimCounter;
+              caughtLosers.push(r.student);
+            });
+            setElimFeed((prev) => [
+              ...twitchers.map((r) => `❌ Cử động: ${r.student.name}`),
+              ...prev,
+            ].slice(0, 6));
+
+            const endTid = window.setTimeout(() => {
+              const names = caughtLosers.map((s) => s.name).join(', ');
+              finishWithLosers(
+                caughtLosers.slice(0, k),
+                caughtLosers.length > 1
+                  ? `🎯 Phát hiện cử động! Mời ${caughtLosers.length} bạn lên bảng!`
+                  : `🎯 Phát hiện cử động! Mời bạn ${names} lên bảng!`,
+              );
+            }, 1150);
+            timersRef.current.push(endTid);
+            return;
+          }
+
+          // Case B: Final turn & nobody got caught moving -> Time's up! Last-place student(s) behind line get called!
+          if (isFinalCycle) {
+            // Sort remaining un-crossed runners by furthest behind finish line (highest z), honoring pre-selected losers
+            const stillRunning = rList.filter((r) => r.state === 'RUNNING');
+            const finalTargets =
+              stillRunning.length >= k
+                ? [
+                    ...stillRunning.filter((r) => r.isPreSelectedLoser),
+                    ...stillRunning
+                      .filter((r) => !r.isPreSelectedLoser)
+                      .sort((a, b) => b.z - a.z),
+                  ].slice(0, k)
+                : loserIndices
+                    .map((idx) => rList[idx])
+                    .filter((r): r is RunnerEntity => Boolean(r))
+                    .slice(0, k);
+
+            gameStateRef.current.laserTargets = finalTargets.map(
+              (r) => new THREE.Vector3(r.x, 1.1, r.z),
+            );
+            gameStateRef.current.laserActiveUntil = performance.now() + 1000;
+            if (!mutedRef.current) {
+              playLaserZap();
+              playBalloonPop();
+            }
+            finalTargets.forEach((r) => {
               r.state = 'ELIMINATED';
               gameStateRef.current.elimCounter += 1;
               r.eliminatedOrder = gameStateRef.current.elimCounter;
             });
             setElimFeed((prev) => [
-              ...targetsToZap.map((r) => `❌ Loại: ${r.student.name}`),
+              ...finalTargets.map((r) => `⏱️ Về chót: ${r.student.name}`),
               ...prev,
             ].slice(0, 6));
-          }
 
-          if (isFinalCycle) {
-            // Finish round and call the eliminated/last-place student(s) up to the board!
+            const chosenStudents = finalTargets.map((r) => r.student);
             const endTid = window.setTimeout(() => {
-              phaseRef.current = 'FINISHED';
-              setPhase('FINISHED');
-              const chosenStudents = loserIndices
-                .map((idx) => rList[idx]?.student)
-                .filter((s): s is RosterStudent => Boolean(s));
-
-              setStatusLabel(
+              finishWithLosers(
+                chosenStudents,
                 chosenStudents.length > 1
-                  ? `🎯 Hết giờ! Gọi ${chosenStudents.length} bạn bị loại lên bảng!`
-                  : `🎯 Hết giờ! Mời bạn ${chosenStudents[0]?.name ?? ''} lên bảng!`,
+                  ? `⏱️ Hết giờ! ${chosenStudents.length} bạn về chót chưa qua đích lên bảng!`
+                  : `⏱️ Hết giờ! Về chót chưa qua đích — Mời ${chosenStudents[0]?.name ?? ''}!`,
               );
-              setConfetti(true);
-              if (!mutedRef.current) playWinnerFanfare();
-
-              const modalTid = window.setTimeout(() => {
-                setConfetti(false);
-                if (chosenStudents.length > 1 && onPickStudents) {
-                  onPickStudents(chosenStudents);
-                } else if (chosenStudents[0]) {
-                  onPickStudent(chosenStudents[0]);
-                }
-              }, 1400);
-              timersRef.current.push(modalTid);
             }, 1150);
             timersRef.current.push(endTid);
-          } else {
-            const nextTid = window.setTimeout(() => runCycle(cycleIdx + 1), cycleMs - greenMs - 320);
-            timersRef.current.push(nextTid);
+            return;
           }
-        }, 320);
-        timersRef.current.push(zapTid);
+
+          // Case C: Nobody moved on this Red Light -> Everyone survives safely!
+          setStatusLabel('😮‍💨 Không ai cử động! Cả lớp thoát nạn!');
+          const nextTid = window.setTimeout(
+            () => runCycle(cycleIdx + 1),
+            Math.max(700, cycleMs - greenMs - 680),
+          );
+          timersRef.current.push(nextTid);
+        }, 680);
+        timersRef.current.push(scanTid);
       }, greenMs);
       timersRef.current.push(redTid);
     };
@@ -901,12 +974,14 @@ export const SquidGame3D: React.FC<MinigameProps> = ({
                 className={`absolute top-0 left-0 px-2 py-0.5 rounded-md text-[10px] font-black whitespace-nowrap shadow ${
                   t.state === 'ELIMINATED'
                     ? 'bg-rose-600/95 text-white line-through'
-                    : t.state === 'SAFE'
-                      ? 'bg-emerald-600/95 text-white'
-                      : 'bg-slate-900/85 text-white border border-white/25'
+                    : t.state === 'TWITCHING'
+                      ? 'bg-amber-400 text-slate-950 ring-2 ring-rose-500 animate-bounce'
+                      : t.state === 'SAFE'
+                        ? 'bg-emerald-600/95 text-white'
+                        : 'bg-slate-900/85 text-white border border-white/25'
                 }`}
               >
-                {t.name}
+                {t.state === 'TWITCHING' ? `⚡ ${t.name}` : t.name}
               </div>
             ) : null,
           )}
