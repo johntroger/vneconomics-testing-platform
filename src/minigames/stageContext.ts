@@ -10,6 +10,8 @@ export interface MinigameStageSettings {
   pickCount: number;
   setPickCount: (count: number) => void;
   plotTwistEnabled: boolean;
+  secretTargetEnabled: boolean;
+  secretTargetIds: string[];
 }
 
 export const PACE_META: Record<
@@ -68,6 +70,8 @@ export const MinigameStageContext = createContext<MinigameStageSettings>({
   pickCount: 1,
   setPickCount: () => {},
   plotTwistEnabled: false,
+  secretTargetEnabled: false,
+  secretTargetIds: [],
 });
 
 export function useMinigameStageSettings(): MinigameStageSettings {

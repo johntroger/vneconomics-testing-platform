@@ -57,6 +57,8 @@ export interface MinigameStateStore {
   activeFixedClassId?: string;
   activeFixedClassTitle?: string;
   excludeCalled: boolean;
+  secretTargetEnabled?: boolean;
+  secretTargetIds?: string[];
   courseId: string;
   students: RosterStudent[];
   presets: RosterPreset[];

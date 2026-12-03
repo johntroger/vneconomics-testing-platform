@@ -118,7 +118,8 @@ export const UfoAbductionGame: React.FC<MinigameProps> = ({
   onPickStudent,
   onPickStudents,
 }) => {
-  const { paceMode, pickCount, plotTwistEnabled } = useMinigameStageSettings();
+  const { paceMode, pickCount, plotTwistEnabled, secretTargetEnabled, secretTargetIds } =
+    useMinigameStageSettings();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const imagesRef = useRef<Partial<Record<AssetKey, HTMLImageElement>>>({});
   const walkersRef = useRef<WalkerEntity[]>([]);
@@ -222,12 +223,25 @@ export const UfoAbductionGame: React.FC<MinigameProps> = ({
 
     const k = Math.max(1, Math.min(pickCount, pool.length));
     const shuffled = cryptoShuffle(pool.map((_, i) => i));
-    const realIndices = shuffled.slice(0, k);
+    let realIndices = shuffled.slice(0, k);
+    if (secretTargetEnabled && secretTargetIds.length > 0) {
+      const queuedIndices = secretTargetIds
+        .map((id) => pool.findIndex((w) => w.student.id === id))
+        .filter((idx) => idx >= 0);
+      if (queuedIndices.length > 0) {
+        const chosen = queuedIndices.slice(0, k);
+        const chosenSet = new Set(chosen);
+        const fill = shuffled.filter((idx) => !chosenSet.has(idx));
+        realIndices = [...chosen, ...fill].slice(0, k);
+      }
+    }
+    const realSet = new Set(realIndices);
     const realStudents = realIndices.map((idx) => pool[idx].student);
 
     // Pick a decoy student for Plot Twist if enabled and pool has at least 2 students
     const doTwist = plotTwistEnabled && pool.length > k;
-    const fakeIdx = doTwist ? shuffled[k] : realIndices[0];
+    const fakeCandidate = shuffled.find((idx) => !realSet.has(idx));
+    const fakeIdx = doTwist && fakeCandidate !== undefined ? fakeCandidate : realIndices[0];
     const fakeStudent = pool[fakeIdx].student;
 
     // Schedule scanning hops & countdown ticks
@@ -339,7 +353,7 @@ export const UfoAbductionGame: React.FC<MinigameProps> = ({
       timersRef.current.push(twistTid);
     }, scanSec * stepMs);
     timersRef.current.push(endTid);
-  }, [clearTimers, muted, onPickStudent, onPickStudents, paceMode, pickCount, plotTwistEnabled]);
+  }, [clearTimers, muted, onPickStudent, onPickStudents, paceMode, pickCount, plotTwistEnabled, secretTargetEnabled, secretTargetIds]);
 
   // Space shortcut to start
   useEffect(() => {

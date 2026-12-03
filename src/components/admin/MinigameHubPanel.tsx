@@ -85,6 +85,7 @@ export const MinigameHubPanel: React.FC<MinigameHubPanelProps> = ({
   const [statusMsg, setStatusMsg] = useState('');
   const [catFilter, setCatFilter] = useState<'ALL' | MinigameCategory>('ALL');
   const [gameSearch, setGameSearch] = useState('');
+  const [secretPanelOpen, setSecretPanelOpen] = useState(false);
   const [fixedClasses, setFixedClasses] = useState<FixedClassSummary[]>([]);
   const [loadingFixedClass, setLoadingFixedClass] = useState(false);
   const fileRef = useRef<HTMLInputElement | null>(null);
@@ -596,6 +597,23 @@ export const MinigameHubPanel: React.FC<MinigameHubPanelProps> = ({
               </label>
               <button
                 type="button"
+                onClick={() => setSecretPanelOpen((v) => !v)}
+                className={`px-2.5 py-1.5 rounded-lg border text-xs font-bold flex items-center gap-1 transition ${
+                  secretPanelOpen || (store.secretTargetEnabled && (store.secretTargetIds?.length ?? 0) > 0)
+                    ? 'bg-rose-50 border-rose-300 text-rose-700 hover:bg-rose-100'
+                    : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'
+                }`}
+                title="Thiết lập riêng cho giáo viên: chỉ định sẵn học sinh sẽ được gọi ở các lượt tiếp theo"
+              >
+                🎯 Chỉ định
+                {store.secretTargetEnabled && (store.secretTargetIds?.length ?? 0) > 0 && (
+                  <span className="px-1.5 py-0.2 rounded-full bg-rose-600 text-white text-[10px] font-black">
+                    {store.secretTargetIds?.length}
+                  </span>
+                )}
+              </button>
+              <button
+                type="button"
                 onClick={() =>
                   updateStore({
                     ...store,
@@ -618,6 +636,47 @@ export const MinigameHubPanel: React.FC<MinigameHubPanelProps> = ({
             </div>
           </div>
 
+          {secretPanelOpen && (
+            <div className="bg-amber-50/90 border border-amber-200 rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <label className="flex items-center gap-2 font-extrabold text-amber-950 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={Boolean(store.secretTargetEnabled)}
+                  onChange={(e) =>
+                    updateStore({ ...store, secretTargetEnabled: e.target.checked })
+                  }
+                  className="accent-rose-600 w-3.5 h-3.5"
+                />
+                <span>
+                  Áp dụng chỉ định sẵn ({store.secretTargetIds?.length ?? 0} em trong hàng đợi)
+                </span>
+              </label>
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] text-amber-800 hidden sm:inline">
+                  Bấm nút 🎯 cạnh tên học sinh để xếp thứ tự gọi (tự áp dụng cho mọi game).
+                </span>
+                {(store.secretTargetIds?.length ?? 0) > 0 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateStore({ ...store, secretTargetIds: [], secretTargetEnabled: false })
+                    }
+                    className="px-2 py-1 rounded-md bg-white border border-rose-200 text-rose-600 font-bold text-[11px] hover:bg-rose-50"
+                  >
+                    Bỏ chọn hết
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setSecretPanelOpen(false)}
+                  className="px-2 py-1 rounded-md bg-white border border-amber-200 text-amber-900 font-bold text-[11px] hover:bg-amber-100"
+                >
+                  Ẩn kín
+                </button>
+              </div>
+            </div>
+          )}
+
           <div className="flex-1 max-h-52 overflow-y-auto bg-white border border-slate-200 rounded-xl p-2 grid grid-cols-1 sm:grid-cols-2 gap-1.5">
             {store.students.map((s, idx) => (
               <div
@@ -634,6 +693,33 @@ export const MinigameHubPanel: React.FC<MinigameHubPanelProps> = ({
                   {idx + 1}. {s.name} {s.studentCode ? `(${s.studentCode})` : ''}
                 </span>
                 <div className="flex items-center gap-1 shrink-0">
+                  {secretPanelOpen && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const curIds = store.secretTargetIds ?? [];
+                        const exists = curIds.includes(s.id);
+                        const nextIds = exists
+                          ? curIds.filter((id) => id !== s.id)
+                          : [...curIds, s.id];
+                        updateStore({
+                          ...store,
+                          secretTargetIds: nextIds,
+                          secretTargetEnabled: nextIds.length > 0 ? true : store.secretTargetEnabled,
+                        });
+                      }}
+                      className={`px-1.5 py-0.5 rounded-md text-[10px] font-black border transition ${
+                        (store.secretTargetIds ?? []).includes(s.id)
+                          ? 'bg-rose-600 border-rose-600 text-white shadow-xs'
+                          : 'bg-white border-amber-300 text-amber-700 hover:bg-amber-50'
+                      }`}
+                      title="Bấm để thêm/bỏ học sinh khỏi danh sách chỉ định sẵn"
+                    >
+                      {(store.secretTargetIds ?? []).includes(s.id)
+                        ? `🎯 #${(store.secretTargetIds ?? []).indexOf(s.id) + 1}`
+                        : '🎯'}
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => {

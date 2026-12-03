@@ -213,6 +213,7 @@ export const MinigameStageLayout: React.FC = () => {
     const nextStudents = store.students.map((s) =>
       pickedIds.has(s.id) ? { ...s, called: true } : s,
     );
+    const remainingSecretIds = (store.secretTargetIds ?? []).filter((id) => !pickedIds.has(id));
     const nowIso = new Date().toISOString();
     const newEntries = pickedList.map((student, idx) => ({
       id: `hist_${Date.now().toString(36)}_${idx}`,
@@ -227,13 +228,34 @@ export const MinigameStageLayout: React.FC = () => {
     }));
     const nextHistory = [...newEntries, ...store.history].slice(0, 500);
 
-    updateStore({ ...store, students: nextStudents, history: nextHistory });
+    updateStore({
+      ...store,
+      students: nextStudents,
+      history: nextHistory,
+      secretTargetIds: remainingSecretIds,
+    });
   };
 
-  const handlePickStudents = (pickedList: RosterStudent[]) => {
-    if (pickedList.length === 0) return;
+  const handlePickStudents = (rawPickedList: RosterStudent[]) => {
+    if (rawPickedList.length === 0) return;
     void unlockGameAudio();
     clearTwistTimers();
+
+    // Apply shared Secret Pre-Selection queue from Hub if enabled
+    let pickedList = rawPickedList;
+    if (store.secretTargetEnabled && (store.secretTargetIds?.length ?? 0) > 0) {
+      const availById = new Map(availableStudents.map((s) => [s.id, s]));
+      const queuedTargets = (store.secretTargetIds ?? [])
+        .map((id) => availById.get(id))
+        .filter((s): s is RosterStudent => Boolean(s));
+      if (queuedTargets.length > 0) {
+        const wantedCount = rawPickedList.length;
+        const chosen = queuedTargets.slice(0, wantedCount);
+        const chosenIds = new Set(chosen.map((s) => s.id));
+        const fill = rawPickedList.filter((s) => !chosenIds.has(s.id));
+        pickedList = [...chosen, ...fill].slice(0, wantedCount);
+      }
+    }
 
     // Universal Plot Twist ("Lật kèo") for all games except UFO (which already twists in-stage!)
     const pickedIds = new Set(pickedList.map((s) => s.id));
@@ -737,7 +759,16 @@ export const MinigameStageLayout: React.FC = () => {
             }
           >
             <MinigameStageContext.Provider
-              value={{ paceMode, render3D, theme, pickCount, setPickCount, plotTwistEnabled }}
+              value={{
+                paceMode,
+                render3D,
+                theme,
+                pickCount,
+                setPickCount,
+                plotTwistEnabled,
+                secretTargetEnabled: Boolean(store.secretTargetEnabled),
+                secretTargetIds: store.secretTargetIds ?? [],
+              }}
             >
               <GameComponent
                 students={availableStudents}

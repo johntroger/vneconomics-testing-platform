@@ -19,6 +19,7 @@ import {
   unlockGameAudio,
 } from '../../utils/gameAudio';
 import { cryptoRandomInt } from '../rosterStorage';
+import { useMinigameStageSettings } from '../stageContext';
 import type { MinigameProps, RosterStudent } from '../types';
 
 type BalloonPhase = 'IDLE' | 'PASSING' | 'POPPED';
@@ -86,6 +87,8 @@ export const ClassroomBalloonPassGame: React.FC<MinigameProps> = ({
   muted,
   onPickStudent,
 }) => {
+  const { secretTargetEnabled: hubSecretEnabled, secretTargetIds: hubSecretIds } =
+    useMinigameStageSettings();
   const mountRef = useRef<HTMLDivElement | null>(null);
   const [phase, setPhase] = useState<BalloonPhase>('IDLE');
   const [durationSec, setDurationSec] = useState<number>(15);
@@ -627,12 +630,17 @@ export const ClassroomBalloonPassGame: React.FC<MinigameProps> = ({
     if (sList.length === 0 || phaseRef.current === 'PASSING') return;
     void unlockGameAudio();
 
-    // Determine final winner: check Secret Pre-Selection first!
+    // Determine final winner: check local OR shared Hub Secret Pre-Selection!
     let finalWinnerIdx = cryptoRandomInt(sList.length);
-    if (secretEnabled && secretTargetIds.length > 0) {
-      const matchedIdx = sList.findIndex((s) => secretTargetIds.includes(s.student.id));
-      if (matchedIdx >= 0) {
-        finalWinnerIdx = matchedIdx;
+    const mergedSecretIds = [
+      ...(secretEnabled ? secretTargetIds : []),
+      ...(hubSecretEnabled ? hubSecretIds : []),
+    ];
+    if (mergedSecretIds.length > 0) {
+      const firstId = mergedSecretIds.find((id) => sList.some((s) => s.student.id === id));
+      if (firstId) {
+        const matchedIdx = sList.findIndex((s) => s.student.id === firstId);
+        if (matchedIdx >= 0) finalWinnerIdx = matchedIdx;
       }
     }
 
@@ -657,7 +665,7 @@ export const ClassroomBalloonPassGame: React.FC<MinigameProps> = ({
     phaseRef.current = 'PASSING';
     setPhase('PASSING');
     if (!muted) playPassNote(0, false);
-  }, [durationSec, muted, secretEnabled, secretTargetIds]);
+  }, [durationSec, hubSecretEnabled, hubSecretIds, muted, secretEnabled, secretTargetIds]);
 
   const handleReset = useCallback(() => {
     phaseRef.current = 'IDLE';
