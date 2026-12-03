@@ -54,24 +54,73 @@ const THEME_CLASSES: Record<StageTheme, string> = {
 
 type VoiceLangMode = 'OFF' | 'VI' | 'EN';
 
+let activeTtsAudio: HTMLAudioElement | null = null;
+
+function pickBestVoice(voices: SpeechSynthesisVoice[], lang: 'VI' | 'EN'): SpeechSynthesisVoice | undefined {
+  if (lang === 'VI') {
+    const viList = voices.filter(
+      (v) =>
+        v.lang.toLowerCase().startsWith('vi') ||
+        /vietnam|hoaimy|namminh|tiếng việt/i.test(v.name),
+    );
+    // Prefer natural/online/Google Vietnamese voices
+    return (
+      viList.find((v) => /natural|online|google/i.test(v.name)) ??
+      viList[0]
+    );
+  }
+  const enList = voices.filter((v) => v.lang.toLowerCase().startsWith('en'));
+  return enList.find((v) => /natural|online|google/i.test(v.name)) ?? enList[0];
+}
+
+function playCloudTtsAudio(text: string, tl: 'vi' | 'en'): Promise<boolean> {
+  return new Promise((resolve) => {
+    try {
+      if (activeTtsAudio) {
+        activeTtsAudio.pause();
+        activeTtsAudio = null;
+      }
+      const url = `https://translate.googleapis.com/translate_tts?client=gtx&ie=UTF-8&tl=${tl}&q=${encodeURIComponent(text.slice(0, 180))}`;
+      const audio = new Audio(url);
+      audio.setAttribute('referrerpolicy', 'no-referrer');
+      activeTtsAudio = audio;
+      audio.onended = () => resolve(true);
+      audio.onerror = () => resolve(false);
+      void audio.play().then(
+        () => {},
+        () => resolve(false),
+      );
+    } catch {
+      resolve(false);
+    }
+  });
+}
+
 function speakStudentNames(name: string, lang: VoiceLangMode): void {
   if (lang === 'OFF') return;
+  const text = lang === 'EN' ? `It's your turn, ${name}!` : `Xin mời bạn ${name}`;
   try {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-    window.speechSynthesis.cancel();
-    const text = lang === 'EN' ? `It's your turn, ${name}!` : `Xin mời bạn ${name}`;
-    const utter = new SpeechSynthesisUtterance(text);
-    const voices = window.speechSynthesis.getVoices();
-    const prefix = lang === 'EN' ? 'en' : 'vi';
-    const matched = voices.find((v) => v.lang.toLowerCase().startsWith(prefix));
-    if (matched) {
-      utter.voice = matched;
-      utter.lang = matched.lang;
-    } else {
-      utter.lang = lang === 'EN' ? 'en-US' : 'vi-VN';
+    if (typeof window === 'undefined') return;
+    if (activeTtsAudio) {
+      activeTtsAudio.pause();
+      activeTtsAudio = null;
     }
-    utter.rate = 1.0;
-    window.speechSynthesis.speak(utter);
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+      const voices = window.speechSynthesis.getVoices();
+      const matched = pickBestVoice(voices, lang);
+      if (matched) {
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.voice = matched;
+        utter.lang = matched.lang;
+        utter.rate = 1.0;
+        window.speechSynthesis.speak(utter);
+        return;
+      }
+    }
+    // No local Vietnamese/English voice installed on OS -> use native Google TTS audio
+    // so Vietnamese is NEVER spoken with a broken English accent!
+    void playCloudTtsAudio(text, lang === 'EN' ? 'en' : 'vi');
   } catch {
     // Graceful fallback when TTS unsupported
   }

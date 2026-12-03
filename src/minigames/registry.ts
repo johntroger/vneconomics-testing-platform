@@ -51,6 +51,7 @@ const CatChristmasTreeGame = lazy(() => import('./games/CatChristmasTreeGame'));
 const SantaSnowRaceGame = lazy(() => import('./games/SantaSnowRaceGame'));
 const UfoAbductionGame = lazy(() => import('./games/UfoAbductionGame'));
 const ClassroomBalloonPassGame = lazy(() => import('./games/ClassroomBalloonPassGame'));
+const SquidGame3D = lazy(() => import('./games/SquidGame3D'));
 const LuckyLensGame = lazy(() => import('./games/LuckyLensGame'));
 const MagicHandGame = lazy(() => import('./games/MagicHandGame'));
 
@@ -614,6 +615,17 @@ export const MINIGAME_REGISTRY: MinigamePlugin[] = [
     icon: '🎈',
     ready: true,
     component: ClassroomBalloonPassGame,
+  },
+  {
+    id: 'den-do-den-xanh-3d',
+    name: 'Đèn Đỏ Đèn Xanh 3D',
+    category: 'VIETNAM',
+    description: 'Sân chơi 3D Squid Game cực vui: Búp bê quay đầu quét laser Đèn Đỏ Đèn Xanh — bạn bị loại / về chót sẽ lên bảng!',
+    badge: '3D Hot',
+    gradient: 'from-rose-600 via-pink-500 to-cyan-500',
+    icon: '🦑',
+    ready: true,
+    component: SquidGame3D,
   },
   // Nhóm 7: Camera AI
   {
