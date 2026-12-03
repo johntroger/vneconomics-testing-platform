@@ -223,6 +223,7 @@ export const SantaSnowRaceGame: React.FC<MinigameProps> = ({
   const snowRef = useRef<SnowFlake[]>([]);
   const propsRef = useRef<SceneryProp[]>([]);
   const sleighXRef = useRef<number>(-220);
+  const revealTimerRef = useRef<number | null>(null);
 
   const activeStudents = useMemo(() => students.slice(0, 45), [students]);
 
@@ -259,7 +260,10 @@ export const SantaSnowRaceGame: React.FC<MinigameProps> = ({
   useEffect(() => {
     const m = new SantaRaceMusic();
     musicRef.current = m;
-    return () => m.dispose();
+    return () => {
+      if (revealTimerRef.current !== null) window.clearTimeout(revealTimerRef.current);
+      m.dispose();
+    };
   }, []);
 
   useEffect(() => {
@@ -288,6 +292,10 @@ export const SantaSnowRaceGame: React.FC<MinigameProps> = ({
 
   const handleStartRace = () => {
     if (activeStudents.length === 0) return;
+    if (revealTimerRef.current !== null) {
+      window.clearTimeout(revealTimerRef.current);
+      revealTimerRef.current = null;
+    }
     void unlockGameAudio();
 
     const list = buildRacers(activeStudents);
@@ -329,6 +337,10 @@ export const SantaSnowRaceGame: React.FC<MinigameProps> = ({
   };
 
   const handleReset = () => {
+    if (revealTimerRef.current !== null) {
+      window.clearTimeout(revealTimerRef.current);
+      revealTimerRef.current = null;
+    }
     racersRef.current = buildRacers(activeStudents);
     winnersRef.current = [];
     elapsedRef.current = 0;
@@ -476,11 +488,17 @@ export const SantaSnowRaceGame: React.FC<MinigameProps> = ({
           setWinners(pickedStudents);
           sleighXRef.current = 180;
           if (!muted) playWinnerFanfare();
-          if (pickedStudents.length > 1 && onPickStudents) {
-            onPickStudents(pickedStudents);
-          } else if (pickedStudents[0]) {
-            onPickStudent(pickedStudents[0]);
-          }
+          // Let the Reindeer Sleigh celebration play unobstructed for 2.6s before opening Winner Modal
+          if (revealTimerRef.current !== null) window.clearTimeout(revealTimerRef.current);
+          revealTimerRef.current = window.setTimeout(() => {
+            revealTimerRef.current = null;
+            if (phaseRef.current !== 'FINISHED') return;
+            if (pickedStudents.length > 1 && onPickStudents) {
+              onPickStudents(pickedStudents);
+            } else if (pickedStudents[0]) {
+              onPickStudent(pickedStudents[0]);
+            }
+          }, 2600);
         }
       }
 
@@ -511,11 +529,11 @@ export const SantaSnowRaceGame: React.FC<MinigameProps> = ({
           const w = winList[0];
           const cy = 445 + Math.sin(now * 0.005) * 8;
           if (sleighImg) {
-            const sW = 430;
+            const sW = 520;
             const sH = (sleighImg.height / Math.max(1, sleighImg.width)) * sW;
             ctx.save();
-            ctx.shadowColor = 'rgba(251, 191, 36, 0.45)';
-            ctx.shadowBlur = 22;
+            ctx.shadowColor = 'rgba(251, 191, 36, 0.55)';
+            ctx.shadowBlur = 24;
             ctx.drawImage(sleighImg, sleighXRef.current - sW / 2, cy - sH / 2, sW, sH);
             ctx.restore();
           }
