@@ -600,7 +600,12 @@ export const MinigameHubPanel: React.FC<MinigameHubPanelProps> = ({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3.5">
           {filteredGames.map((g) => {
-            const has3DThumb = g.category !== 'VIETNAM' && g.category !== 'CAMERA_AI';
+            const thumbSrc =
+              g.id === 'ong-gia-noel-phat-qua'
+                ? '/assets/minigames/ong-gia-noel/bg.jpg'
+                : g.category !== 'VIETNAM' && g.category !== 'CAMERA_AI'
+                  ? `/assets/minigames/${g.id}/bg.jpg`
+                  : '';
             return (
               <div
                 key={g.id}
@@ -615,9 +620,9 @@ export const MinigameHubPanel: React.FC<MinigameHubPanelProps> = ({
                   <div
                     className={`relative aspect-[16/9] w-full overflow-hidden bg-gradient-to-br ${g.gradient}`}
                   >
-                    {has3DThumb && (
+                    {thumbSrc && (
                       <img
-                        src={`/assets/minigames/${g.id}/bg.jpg`}
+                        src={thumbSrc}
                         alt={g.name}
                         loading="lazy"
                         onError={(e) => {

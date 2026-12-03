@@ -46,6 +46,7 @@ const RiverFerryGame = lazy(() => import('./games/RiverFerryGame'));
 const ParachuteDropGame = lazy(() => import('./games/ParachuteDropGame'));
 const MusicalChairsGame = lazy(() => import('./games/MusicalChairsGame'));
 const LastChairGame = lazy(() => import('./games/LastChairGame'));
+const SantaGiftDropGame = lazy(() => import('./games/SantaGiftDropGame'));
 const LuckyLensGame = lazy(() => import('./games/LuckyLensGame'));
 
 export const MINIGAME_REGISTRY: MinigamePlugin[] = [
@@ -553,6 +554,17 @@ export const MINIGAME_REGISTRY: MinigamePlugin[] = [
     icon: '🪑',
     ready: true,
     component: LastChairGame,
+  },
+  {
+    id: 'ong-gia-noel-phat-qua',
+    name: 'Ông Già Noel Phát Quà',
+    category: 'VIETNAM',
+    description: 'Ông già Noel cưỡi xe tuần lộc bay qua xóm nhà tuyết cùng nhạc Jingle Bells, thả quà siêu to xuống ống khói chọn 1–N bạn lên bảng!',
+    badge: 'Giáng Sinh',
+    gradient: 'from-sky-600 via-indigo-700 to-rose-600',
+    icon: '🎅',
+    ready: true,
+    component: SantaGiftDropGame,
   },
   // Nhóm 7: Camera AI
   {
