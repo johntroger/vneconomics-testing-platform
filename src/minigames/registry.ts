@@ -50,6 +50,7 @@ const SantaGiftDropGame = lazy(() => import('./games/SantaGiftDropGame'));
 const CatChristmasTreeGame = lazy(() => import('./games/CatChristmasTreeGame'));
 const SantaSnowRaceGame = lazy(() => import('./games/SantaSnowRaceGame'));
 const UfoAbductionGame = lazy(() => import('./games/UfoAbductionGame'));
+const ClassroomBalloonPassGame = lazy(() => import('./games/ClassroomBalloonPassGame'));
 const LuckyLensGame = lazy(() => import('./games/LuckyLensGame'));
 const MagicHandGame = lazy(() => import('./games/MagicHandGame'));
 
@@ -602,6 +603,17 @@ export const MINIGAME_REGISTRY: MinigamePlugin[] = [
     icon: '🛸',
     ready: true,
     component: UfoAbductionGame,
+  },
+  {
+    id: 'truyen-bong-3d',
+    name: 'Truyền Bóng Nổ 3D',
+    category: 'VIETNAM',
+    description: 'Lớp học 3D góc quay bám sát quả bóng căng phồng truyền tay qua từng bàn rồi BỤP! Có thiết lập riêng chỉ định sẵn kín đáo.',
+    badge: '3D Hot',
+    gradient: 'from-rose-500 via-orange-500 to-amber-400',
+    icon: '🎈',
+    ready: true,
+    component: ClassroomBalloonPassGame,
   },
   // Nhóm 7: Camera AI
   {
