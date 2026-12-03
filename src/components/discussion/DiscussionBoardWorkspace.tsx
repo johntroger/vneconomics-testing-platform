@@ -17,6 +17,7 @@ import {
   List,
   Lock,
   Maximize2,
+  Mic,
   Paintbrush,
   Plus,
   QrCode,
@@ -35,6 +36,8 @@ import { MathText } from '../common/MathText';
 import { InfoHint } from '../common/InfoHint';
 import { SketchPadCanvas } from './SketchPadCanvas';
 import { DiscussionPostCard } from './DiscussionPostCard';
+import { GroupMembersModal } from './GroupMembersModal';
+import { DiscussionPitchStageModal } from './DiscussionPitchStageModal';
 import {
   DISCUSSION_CARD_COLORS,
   DISCUSSION_LAYOUT_SPECS,
@@ -44,8 +47,12 @@ import {
   type DiscussionCardColor,
   type DiscussionColumn,
   type DiscussionColumnColor,
+  type DiscussionGroupMember,
   type DiscussionLayoutMode,
   type DiscussionMediaKind,
+  type DiscussionPitchContribRecord,
+  type DiscussionPitchState,
+  type DiscussionPitchVoteRecord,
   type DiscussionPost,
   type DiscussionWallpaperId,
   type UpdateDiscussionPostInput,
@@ -55,6 +62,7 @@ import {
   aggregateDiscussionContributors,
   compressDiscussionImageFile,
   connectDiscussionPosts,
+  createDefaultPitchState,
   createDiscussionPost,
   deleteDiscussionComment,
   deleteDiscussionPost,
@@ -65,12 +73,21 @@ import {
   initMyDiscussionDeviceHash,
   moveDiscussionPostCanvas,
   pushDiscussionRewardsToClassPoints,
+  saveDiscussionColumnMembers,
   saveDiscussionStudentProfile,
+  submitDiscussionPitchContribution,
+  submitDiscussionPitchVote,
   subscribeDiscussionUpdates,
   toggleDiscussionPostLike,
   updateDiscussionBoard,
+  updateDiscussionPitchState,
   updateDiscussionPost,
 } from '../../services/discussionApi';
+import {
+  collectColumnMembers,
+  computeAudienceReviewerBonuses,
+  computeColumnPitchResult,
+} from '../../utils/discussionEngine';
 import { fetchAttendanceClasses } from '../../services/attendanceApi';
 import type { AttendanceClass } from '../../types/attendance';
 
@@ -95,6 +112,12 @@ export const DiscussionBoardWorkspace: React.FC<DiscussionBoardWorkspaceProps> =
 }) => {
   const [board, setBoard] = useState<DiscussionBoard>(initialSnapshot.board);
   const [posts, setPosts] = useState<DiscussionPost[]>(initialSnapshot.posts);
+  const [pitchVotes, setPitchVotes] = useState<DiscussionPitchVoteRecord[]>(
+    initialSnapshot.pitchVotes ?? [],
+  );
+  const [pitchContributions, setPitchContributions] = useState<DiscussionPitchContribRecord[]>(
+    initialSnapshot.pitchContributions ?? [],
+  );
   const [isHostView, setIsHostView] = useState<boolean>(initialSnapshot.isHostView);
   const [myDeviceHash, setMyDeviceHash] = useState<string>(() => getCachedMyDeviceHash());
 
@@ -156,9 +179,16 @@ export const DiscussionBoardWorkspace: React.FC<DiscussionBoardWorkspaceProps> =
 
   // Gradebook & Rewards Modal
   const [gradeModalOpen, setGradeModalOpen] = useState(false);
+  const [gradeTab, setGradeTab] = useState<'PITCH' | 'AUDIENCE' | 'POSTS'>('PITCH');
+  const [maxPitchBonus, setMaxPitchBonus] = useState(2.0);
+  const [audienceBonusPts, setAudienceBonusPts] = useState(0.25);
   const [rewardClassId, setRewardClassId] = useState(board.classId || '');
   const [customPointsMap, setCustomPointsMap] = useState<Record<string, number>>({});
   const [pushingPoints, setPushingPoints] = useState(false);
+
+  // Live Presentation Stage & Group Members Modal
+  const [pitchStageOpen, setPitchStageOpen] = useState(false);
+  const [membersModalColId, setMembersModalColId] = useState<string | null>(null);
 
   // 2D Canvas Dragging & Connecting
   const [dragPosOverrides, setDragPosOverrides] = useState<Record<string, { x: number; y: number }>>(
@@ -201,6 +231,8 @@ export const DiscussionBoardWorkspace: React.FC<DiscussionBoardWorkspaceProps> =
   const applySnapshot = useCallback((snap: DiscussionBoardSnapshot) => {
     setBoard(snap.board);
     setPosts(snap.posts);
+    setPitchVotes(snap.pitchVotes ?? []);
+    setPitchContributions(snap.pitchContributions ?? []);
     setIsHostView(snap.isHostView);
     setDragPosOverrides({});
   }, []);
@@ -622,27 +654,190 @@ export const DiscussionBoardWorkspace: React.FC<DiscussionBoardWorkspaceProps> =
   // Contributors leaderboard for Gradebook Sync
   const contributors = useMemo(() => aggregateDiscussionContributors(posts), [posts]);
 
+  const effectivePitchState = useMemo(
+    () => board.pitchState ?? createDefaultPitchState(),
+    [board.pitchState],
+  );
+
+  const pitchResultsByColumn = useMemo(() => {
+    const presentedCols = board.columns.filter(
+      (c) =>
+        effectivePitchState.completedColumnIds.includes(c.id) ||
+        c.id === effectivePitchState.activeColumnId ||
+        Boolean(effectivePitchState.teacherScoresByColumn[c.id]) ||
+        pitchVotes.some((v) => v.columnId === c.id),
+    );
+    return presentedCols.map((col) =>
+      computeColumnPitchResult(
+        col,
+        posts,
+        effectivePitchState,
+        pitchVotes,
+        pitchContributions,
+        maxPitchBonus,
+      ),
+    );
+  }, [board.columns, effectivePitchState, maxPitchBonus, pitchContributions, pitchVotes, posts]);
+
+  const audienceBonuses = useMemo(
+    () =>
+      computeAudienceReviewerBonuses(
+        pitchVotes,
+        posts,
+        board.columns,
+        audienceBonusPts,
+      ),
+    [audienceBonusPts, board.columns, pitchVotes, posts],
+  );
+
+  const handleSaveColumnMembers = async (
+    columnId: string,
+    members: DiscussionGroupMember[],
+  ) => {
+    const res = await saveDiscussionColumnMembers(board.id, columnId, members);
+    if (res.ok && res.snapshot) {
+      applySnapshot(res.snapshot);
+      showToast('Đã lưu danh sách thành viên nhóm!');
+    } else if (res.error) {
+      showToast(res.error, 'warn');
+    }
+  };
+
+  const handleUpdatePitchState = async (patch: Partial<DiscussionPitchState>) => {
+    const res = await updateDiscussionPitchState(board.id, patch);
+    if (res.ok && res.snapshot) {
+      applySnapshot(res.snapshot);
+    } else if (res.error) {
+      showToast(res.error, 'warn');
+    }
+  };
+
+  const handleSubmitPitchVote = async (params: {
+    columnId: string;
+    voterCode: string;
+    voterName: string;
+    scores: Record<string, number>;
+    questionText?: string;
+  }): Promise<boolean> => {
+    const res = await submitDiscussionPitchVote({ boardId: board.id, ...params });
+    if (res.ok && res.snapshot) {
+      applySnapshot(res.snapshot);
+      return true;
+    }
+    if (res.error) showToast(res.error, 'warn');
+    return false;
+  };
+
+  const handleSubmitPitchContrib = async (params: {
+    columnId: string;
+    raterCode: string;
+    allocations: Record<string, number>;
+    note?: string;
+  }): Promise<boolean> => {
+    const res = await submitDiscussionPitchContribution({ boardId: board.id, ...params });
+    if (res.ok && res.snapshot) {
+      applySnapshot(res.snapshot);
+      return true;
+    }
+    if (res.error) showToast(res.error, 'warn');
+    return false;
+  };
+
   const handlePushToClassPoints = async () => {
     if (!rewardClassId) {
       showToast('Vui lòng chọn Lớp học phần để đẩy điểm.', 'warn');
       return;
     }
-    const entries = contributors
-      .map((row) => ({
-        studentCode: row.studentCode,
-        studentName: row.studentName,
-        groupName: row.groupName,
-        points:
-          customPointsMap[row.key] !== undefined
-            ? customPointsMap[row.key]
-            : row.suggestedBonusPoints,
-        reason: `Thảo luận nhóm "${board.title}" (${row.postCount} bài, ${row.likesReceived} tim)`,
-      }))
-      .filter((e) => e.studentCode.trim() !== '' && e.points > 0);
+    const mergedMap = new Map<
+      string,
+      { studentCode: string; studentName: string; groupName: string; points: number; reasons: string[] }
+    >();
+
+    const upsertReward = (
+      codeRaw: string,
+      name: string,
+      group: string,
+      pts: number,
+      reason: string,
+    ) => {
+      const code = codeRaw.trim().toUpperCase();
+      if (!code || pts <= 0) return;
+      const cur = mergedMap.get(code);
+      if (!cur) {
+        mergedMap.set(code, {
+          studentCode: code,
+          studentName: name || code,
+          groupName: group,
+          points: Number(pts.toFixed(2)),
+          reasons: [reason],
+        });
+      } else {
+        cur.points = Number((cur.points + pts).toFixed(2));
+        cur.reasons.push(reason);
+      }
+    };
+
+    // 1. Presenting group members (converted Rubric bonus * internal contribution)
+    for (const grp of pitchResultsByColumn) {
+      for (const m of grp.memberResults) {
+        const key = `pitch:${grp.columnId}:${m.studentCode}`;
+        const pts =
+          customPointsMap[key] !== undefined ? customPointsMap[key] : m.bonusPoints;
+        upsertReward(
+          m.studentCode,
+          m.studentName,
+          grp.columnTitle,
+          pts,
+          `Trình bày ${grp.columnTitle} (${grp.summary.scale10Score}/10, đóng góp ${m.avgContributionPct}%)`,
+        );
+      }
+    }
+
+    // 2. Audience reviewers (+0.25đ active grading & Q&A)
+    for (const aud of audienceBonuses) {
+      const key = `aud:${aud.studentCode}`;
+      const pts =
+        customPointsMap[key] !== undefined ? customPointsMap[key] : aud.suggestedBonus;
+      upsertReward(
+        aud.studentCode,
+        aud.studentName,
+        '',
+        pts,
+        `Chấm & phản biện ${aud.votesCast} nhóm (${aud.questionsAsked} câu hỏi)`,
+      );
+    }
+
+    // 3. Padlet card authors (only if not already rewarded via Pitch or if customized)
+    for (const row of contributors) {
+      if (!row.studentCode.trim()) continue;
+      const pts =
+        customPointsMap[row.key] !== undefined
+          ? customPointsMap[row.key]
+          : pitchResultsByColumn.length === 0
+            ? row.suggestedBonusPoints
+            : 0;
+      if (pts > 0) {
+        upsertReward(
+          row.studentCode,
+          row.studentName,
+          row.groupName,
+          pts,
+          `Thảo luận "${board.title}" (${row.postCount} bài, ${row.likesReceived} tim)`,
+        );
+      }
+    }
+
+    const entries = Array.from(mergedMap.values()).map((item) => ({
+      studentCode: item.studentCode,
+      studentName: item.studentName,
+      groupName: item.groupName,
+      points: item.points,
+      reason: item.reasons.join(' + '),
+    }));
 
     if (entries.length === 0) {
       showToast(
-        'Chưa có sinh viên nào có MSSV kèm điểm > 0. Hãy bật thu thập MSSV hoặc nhập điểm cho SV có MSSV.',
+        'Chưa có sinh viên nào có MSSV kèm điểm > 0. Hãy kiểm tra danh sách Thành viên nhóm hoặc người chấm.',
         'warn',
       );
       return;
@@ -764,6 +959,25 @@ export const DiscussionBoardWorkspace: React.FC<DiscussionBoardWorkspaceProps> =
 
             {isHostView && (
               <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void loadInstructorClasses();
+                    if (!effectivePitchState.activeColumnId && board.columns[0]) {
+                      void handleUpdatePitchState({
+                        activeColumnId: board.columns[0].id,
+                        phase: 'PITCHING',
+                        timerStartedAt: new Date().toISOString(),
+                      });
+                    }
+                    setPitchStageOpen(true);
+                  }}
+                  className="h-8 sm:h-9 px-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 text-xs font-black inline-flex items-center gap-1.5 shadow-xs whitespace-nowrap"
+                >
+                  <Mic className="w-3.5 h-3.5" />
+                  <span>Gọi trình bày &amp; Rubric</span>
+                </button>
+
                 <button
                   type="button"
                   onClick={() => void handleQuickToggleLock()}
@@ -941,9 +1155,23 @@ export const DiscussionBoardWorkspace: React.FC<DiscussionBoardWorkspaceProps> =
                 >
                   <div className={`px-3.5 py-2.5 rounded-t-2xl flex items-center justify-between gap-2 ${headerCls}`}>
                     <h3 className="text-xs sm:text-sm font-extrabold truncate">{col.title}</h3>
-                    <span className="px-2 py-0.5 rounded-full bg-black/20 text-[11px] font-bold shrink-0">
-                      {colPosts.length}
-                    </span>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void loadInstructorClasses();
+                          setMembersModalColId(col.id);
+                        }}
+                        title="Quản lý thành viên trong nhóm này"
+                        className="px-2 py-0.5 rounded-full bg-black/20 hover:bg-black/35 text-[10px] font-bold inline-flex items-center gap-1"
+                      >
+                        <Users className="w-3 h-3" />
+                        <span>{collectColumnMembers(col, posts).length}</span>
+                      </button>
+                      <span className="px-2 py-0.5 rounded-full bg-black/20 text-[11px] font-bold">
+                        {colPosts.length}
+                      </span>
+                    </div>
                   </div>
 
                   {(!board.isLocked || isHostView) && (
@@ -1921,74 +2149,280 @@ export const DiscussionBoardWorkspace: React.FC<DiscussionBoardWorkspaceProps> =
                   className="h-9 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-extrabold inline-flex items-center gap-1.5"
                 >
                   <Download className="w-3.5 h-3.5" />
-                  {pushingPoints ? 'Đang đồng bộ...' : 'Đẩy vào Sổ Điểm Lớp'}
+                  {pushingPoints ? 'Đang đồng bộ...' : 'Đẩy tất cả vào Sổ Điểm Lớp'}
                 </button>
               </div>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 overflow-x-auto">
-              <table className="w-full text-xs text-left">
-                <thead className="bg-slate-50 border-b border-slate-200 text-ink-600 font-extrabold">
-                  <tr>
-                    <th className="px-3 py-2.5">MSSV</th>
-                    <th className="px-3 py-2.5">Họ và tên</th>
-                    <th className="px-3 py-2.5">Nhóm</th>
-                    <th className="px-3 py-2.5 text-center">Bài đăng</th>
-                    <th className="px-3 py-2.5 text-center">Phản biện</th>
-                    <th className="px-3 py-2.5 text-center">Tim</th>
-                    <th className="px-3 py-2.5 text-right">Điểm đẩy Sổ điểm</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {contributors.length === 0 ? (
-                    <tr>
-                      <td colSpan={7} className="px-4 py-8 text-center text-ink-400">
-                        Chưa có dữ liệu đóng góp trên bảng thảo luận này.
-                      </td>
-                    </tr>
-                  ) : (
-                    contributors.map((row) => {
-                      const val =
-                        customPointsMap[row.key] !== undefined
-                          ? customPointsMap[row.key]
-                          : row.suggestedBonusPoints;
-                      return (
-                        <tr key={row.key} className="hover:bg-slate-50/70">
-                          <td className="px-3 py-2 font-mono font-bold text-ink-800">
-                            {row.studentCode || (
-                              <span className="text-amber-600 text-[10px]">Chưa nhập MSSV</span>
-                            )}
-                          </td>
-                          <td className="px-3 py-2 font-bold text-ink-900">{row.studentName}</td>
-                          <td className="px-3 py-2 text-ink-600">{row.groupName || '—'}</td>
-                          <td className="px-3 py-2 text-center font-bold">{row.postCount}</td>
-                          <td className="px-3 py-2 text-center">{row.commentCount}</td>
-                          <td className="px-3 py-2 text-center text-rose-600 font-bold">
-                            {row.likesReceived}
-                          </td>
-                          <td className="px-3 py-2 text-right">
-                            <input
-                              type="number"
-                              step="0.25"
-                              min="0"
-                              max="20"
-                              value={val}
-                              onChange={(e) =>
-                                setCustomPointsMap((prev) => ({
-                                  ...prev,
-                                  [row.key]: Math.max(0, Number(e.target.value) || 0),
-                                }))
-                              }
-                              className="w-20 h-7 px-2 rounded-lg border border-slate-200 text-right font-extrabold text-emerald-700"
-                            />
-                          </td>
-                        </tr>
-                      );
-                    })
-                  )}
-                </tbody>
-              </table>
+            {/* 3 Tabs inside Gradebook Sync */}
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setGradeTab('PITCH')}
+                  className={`h-8 px-3 rounded-xl text-xs font-extrabold transition ${
+                    gradeTab === 'PITCH'
+                      ? 'bg-brand-600 text-white'
+                      : 'bg-slate-100 text-ink-700 hover:bg-slate-200'
+                  }`}
+                >
+                  1. Trình bày &amp; % Đóng góp ({pitchResultsByColumn.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setGradeTab('AUDIENCE')}
+                  className={`h-8 px-3 rounded-xl text-xs font-extrabold transition ${
+                    gradeTab === 'AUDIENCE'
+                      ? 'bg-brand-600 text-white'
+                      : 'bg-slate-100 text-ink-700 hover:bg-slate-200'
+                  }`}
+                >
+                  2. Thưởng Lớp Chấm (+{audienceBonusPts}đ) ({audienceBonuses.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setGradeTab('POSTS')}
+                  className={`h-8 px-3 rounded-xl text-xs font-extrabold transition ${
+                    gradeTab === 'POSTS'
+                      ? 'bg-brand-600 text-white'
+                      : 'bg-slate-100 text-ink-700 hover:bg-slate-200'
+                  }`}
+                >
+                  3. Đóng góp Thẻ Padlet ({contributors.length})
+                </button>
+              </div>
+
+              {gradeTab === 'PITCH' && (
+                <div className="flex items-center gap-1.5 text-xs">
+                  <span className="font-bold text-ink-600">Trần điểm cộng:</span>
+                  <select
+                    value={maxPitchBonus}
+                    onChange={(e) => setMaxPitchBonus(Number(e.target.value))}
+                    className="h-7 px-2 rounded-lg border border-slate-200 font-bold text-emerald-700"
+                  >
+                    <option value={1.0}>Tối đa +1.0đ</option>
+                    <option value={1.5}>Tối đa +1.5đ</option>
+                    <option value={2.0}>Tối đa +2.0đ</option>
+                  </select>
+                </div>
+              )}
+
+              {gradeTab === 'AUDIENCE' && (
+                <div className="flex items-center gap-1.5 text-xs">
+                  <span className="font-bold text-ink-600">Mức thưởng SV chấm:</span>
+                  <select
+                    value={audienceBonusPts}
+                    onChange={(e) => setAudienceBonusPts(Number(e.target.value))}
+                    className="h-7 px-2 rounded-lg border border-slate-200 font-bold text-emerald-700"
+                  >
+                    <option value={0.25}>+0.25đ</option>
+                    <option value={0.5}>+0.50đ</option>
+                    <option value={0}>Không thưởng (0đ)</option>
+                  </select>
+                </div>
+              )}
             </div>
+
+            {gradeTab === 'PITCH' && (
+              <div className="space-y-3">
+                {pitchResultsByColumn.length === 0 ? (
+                  <div className="rounded-2xl border border-dashed border-slate-300 p-6 text-center text-xs text-ink-500">
+                    Chưa có nhóm nào trình bày. Hãy bấm <strong>Gọi trình bày &amp; Rubric</strong> để chấm điểm.
+                  </div>
+                ) : (
+                  pitchResultsByColumn.map((grp) => (
+                    <div key={grp.columnId} className="rounded-2xl border border-slate-200 overflow-hidden">
+                      <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <span className="font-extrabold text-ink-900">{grp.columnTitle}</span>
+                        <div className="flex items-center gap-2">
+                          <span className="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 font-bold">
+                            Rubric: {grp.summary.scale10Score}/10
+                          </span>
+                          <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-extrabold">
+                            Quy đổi: +{grp.groupBaseBonus}đ quá trình
+                          </span>
+                        </div>
+                      </div>
+                      {grp.memberResults.length === 0 ? (
+                        <div className="p-3 text-xs text-amber-700 bg-amber-50/50">
+                          Nhóm này chưa khai báo MSSV thành viên. Bấm biểu tượng 👥 trên cột nhóm để thêm MSSV.
+                        </div>
+                      ) : (
+                        <table className="w-full text-xs text-left">
+                          <thead className="bg-white border-b border-slate-100 text-ink-500 font-bold">
+                            <tr>
+                              <th className="px-3 py-2">MSSV</th>
+                              <th className="px-3 py-2">Họ tên</th>
+                              <th className="px-3 py-2 text-center">% Đóng góp</th>
+                              <th className="px-3 py-2 text-right">Điểm cộng quá trình</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-100">
+                            {grp.memberResults.map((m) => {
+                              const key = `pitch:${grp.columnId}:${m.studentCode}`;
+                              const val =
+                                customPointsMap[key] !== undefined
+                                  ? customPointsMap[key]
+                                  : m.bonusPoints;
+                              return (
+                                <tr key={key}>
+                                  <td className="px-3 py-2 font-mono font-bold">{m.studentCode}</td>
+                                  <td className="px-3 py-2 font-semibold">{m.studentName}</td>
+                                  <td className="px-3 py-2 text-center font-bold text-indigo-700">
+                                    {m.avgContributionPct}% ({m.raterCount} phiếu)
+                                  </td>
+                                  <td className="px-3 py-2 text-right">
+                                    <input
+                                      type="number"
+                                      step="0.25"
+                                      min="0"
+                                      max="5"
+                                      value={val}
+                                      onChange={(e) =>
+                                        setCustomPointsMap((prev) => ({
+                                          ...prev,
+                                          [key]: Math.max(0, Number(e.target.value) || 0),
+                                        }))
+                                      }
+                                      className="w-20 h-7 px-2 rounded-lg border border-slate-200 text-right font-extrabold text-emerald-700"
+                                    />
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      )}
+                    </div>
+                  ))
+                )}
+              </div>
+            )}
+
+            {gradeTab === 'AUDIENCE' && (
+              <div className="rounded-2xl border border-slate-200 overflow-x-auto">
+                <table className="w-full text-xs text-left">
+                  <thead className="bg-slate-50 border-b border-slate-200 text-ink-600 font-extrabold">
+                    <tr>
+                      <th className="px-3 py-2.5">MSSV</th>
+                      <th className="px-3 py-2.5">Họ và tên</th>
+                      <th className="px-3 py-2.5 text-center">Số nhóm đã chấm</th>
+                      <th className="px-3 py-2.5 text-center">Câu hỏi phản biện</th>
+                      <th className="px-3 py-2.5 text-right">Thưởng tích cực</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {audienceBonuses.length === 0 ? (
+                      <tr>
+                        <td colSpan={5} className="px-4 py-8 text-center text-ink-400">
+                          Chưa có sinh viên dưới lớp nào gửi phiếu chấm Rubric.
+                        </td>
+                      </tr>
+                    ) : (
+                      audienceBonuses.map((aud) => {
+                        const key = `aud:${aud.studentCode}`;
+                        const val =
+                          customPointsMap[key] !== undefined
+                            ? customPointsMap[key]
+                            : aud.suggestedBonus;
+                        return (
+                          <tr key={key}>
+                            <td className="px-3 py-2 font-mono font-bold">{aud.studentCode}</td>
+                            <td className="px-3 py-2 font-bold">{aud.studentName}</td>
+                            <td className="px-3 py-2 text-center font-bold">{aud.votesCast}</td>
+                            <td className="px-3 py-2 text-center text-indigo-700 font-bold">
+                              {aud.questionsAsked}
+                            </td>
+                            <td className="px-3 py-2 text-right">
+                              <input
+                                type="number"
+                                step="0.25"
+                                min="0"
+                                max="2"
+                                value={val}
+                                onChange={(e) =>
+                                  setCustomPointsMap((prev) => ({
+                                    ...prev,
+                                    [key]: Math.max(0, Number(e.target.value) || 0),
+                                  }))
+                                }
+                                className="w-20 h-7 px-2 rounded-lg border border-slate-200 text-right font-extrabold text-emerald-700"
+                              />
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            {gradeTab === 'POSTS' && (
+              <div className="rounded-2xl border border-slate-200 overflow-x-auto">
+                <table className="w-full text-xs text-left">
+                  <thead className="bg-slate-50 border-b border-slate-200 text-ink-600 font-extrabold">
+                    <tr>
+                      <th className="px-3 py-2.5">MSSV</th>
+                      <th className="px-3 py-2.5">Họ và tên</th>
+                      <th className="px-3 py-2.5">Nhóm</th>
+                      <th className="px-3 py-2.5 text-center">Bài đăng</th>
+                      <th className="px-3 py-2.5 text-center">Phản biện</th>
+                      <th className="px-3 py-2.5 text-center">Tim</th>
+                      <th className="px-3 py-2.5 text-right">Điểm đẩy Sổ điểm</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {contributors.length === 0 ? (
+                      <tr>
+                        <td colSpan={7} className="px-4 py-8 text-center text-ink-400">
+                          Chưa có dữ liệu đóng góp trên bảng thảo luận này.
+                        </td>
+                      </tr>
+                    ) : (
+                      contributors.map((row) => {
+                        const val =
+                          customPointsMap[row.key] !== undefined
+                            ? customPointsMap[row.key]
+                            : row.suggestedBonusPoints;
+                        return (
+                          <tr key={row.key} className="hover:bg-slate-50/70">
+                            <td className="px-3 py-2 font-mono font-bold text-ink-800">
+                              {row.studentCode || (
+                                <span className="text-amber-600 text-[10px]">Chưa nhập MSSV</span>
+                              )}
+                            </td>
+                            <td className="px-3 py-2 font-bold text-ink-900">{row.studentName}</td>
+                            <td className="px-3 py-2 text-ink-600">{row.groupName || '—'}</td>
+                            <td className="px-3 py-2 text-center font-bold">{row.postCount}</td>
+                            <td className="px-3 py-2 text-center">{row.commentCount}</td>
+                            <td className="px-3 py-2 text-center text-rose-600 font-bold">
+                              {row.likesReceived}
+                            </td>
+                            <td className="px-3 py-2 text-right">
+                              <input
+                                type="number"
+                                step="0.25"
+                                min="0"
+                                max="20"
+                                value={val}
+                                onChange={(e) =>
+                                  setCustomPointsMap((prev) => ({
+                                    ...prev,
+                                    [row.key]: Math.max(0, Number(e.target.value) || 0),
+                                  }))
+                                }
+                                className="w-20 h-7 px-2 rounded-lg border border-slate-200 text-right font-extrabold text-emerald-700"
+                              />
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -2055,6 +2489,79 @@ export const DiscussionBoardWorkspace: React.FC<DiscussionBoardWorkspaceProps> =
             />
           </div>
         </div>
+      )}
+
+      {/* =========================================================
+          FLOATING LIVE PITCH BAR FOR STUDENTS (1-THUMB BOTTOM BAR)
+         ========================================================= */}
+      {effectivePitchState.phase !== 'IDLE' && !pitchStageOpen && (
+        <div className="fixed bottom-4 left-3 right-24 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 z-30">
+          <button
+            type="button"
+            onClick={() => setPitchStageOpen(true)}
+            className="w-full sm:w-auto px-4 py-3 rounded-2xl bg-gradient-to-r from-indigo-700 via-brand-700 to-violet-700 hover:from-indigo-800 hover:to-violet-800 text-white shadow-xl border border-white/20 flex items-center justify-between gap-3 transition"
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="w-7 h-7 rounded-xl bg-amber-400 text-slate-900 flex items-center justify-center shrink-0">
+                <Mic className="w-4 h-4" />
+              </span>
+              <div className="text-left min-w-0">
+                <p className="text-[11px] font-extrabold text-amber-300 uppercase tracking-wider truncate">
+                  {effectivePitchState.phase === 'REVEALED'
+                    ? '🎉 Đã công bố điểm'
+                    : '🔴 Đang thuyết trình Live'}
+                </p>
+                <p className="text-xs font-bold truncate">
+                  {board.columns.find((c) => c.id === effectivePitchState.activeColumnId)?.title ||
+                    'Nhóm báo cáo'}{' '}
+                  • Bấm chấm Rubric
+                </p>
+              </div>
+            </div>
+            <span className="px-2.5 py-1 rounded-xl bg-white/20 text-[11px] font-black shrink-0">
+              Chấm điểm →
+            </span>
+          </button>
+        </div>
+      )}
+
+      {/* =========================================================
+          MODAL 7: GROUP MEMBERS ROSTER MODAL
+         ========================================================= */}
+      {membersModalColId && (
+        (() => {
+          const targetCol = board.columns.find((c) => c.id === membersModalColId);
+          if (!targetCol) return null;
+          const linkedCls = classes.find((c) => c.id === board.classId) ?? null;
+          return (
+            <GroupMembersModal
+              column={targetCol}
+              posts={posts}
+              linkedClass={linkedCls}
+              canEdit={isHostView || !board.isLocked}
+              onSave={handleSaveColumnMembers}
+              onClose={() => setMembersModalColId(null)}
+            />
+          );
+        })()
+      )}
+
+      {/* =========================================================
+          MODAL 8: LIVE PRESENTATION SPOTLIGHT & RUBRIC STAGE
+         ========================================================= */}
+      {pitchStageOpen && (
+        <DiscussionPitchStageModal
+          board={board}
+          posts={posts}
+          pitchState={effectivePitchState}
+          pitchVotes={pitchVotes}
+          pitchContributions={pitchContributions}
+          isHostView={isHostView}
+          onUpdatePitchState={handleUpdatePitchState}
+          onSubmitVote={handleSubmitPitchVote}
+          onSubmitContrib={handleSubmitPitchContrib}
+          onClose={() => setPitchStageOpen(false)}
+        />
       )}
     </div>
   );

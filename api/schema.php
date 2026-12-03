@@ -1368,9 +1368,11 @@ function ensureDiscussionSchema(PDO $pdo, string $driver): void
     }
 
     try {
-        $pdo->query('SELECT id, board_pin, layout_mode, wallpaper_id, state_version, host_key_hash FROM discussion_boards LIMIT 1');
+        $pdo->query('SELECT id, board_pin, layout_mode, wallpaper_id, state_version, host_key_hash, pitch_state_json FROM discussion_boards LIMIT 1');
         $pdo->query('SELECT id, board_id, column_id, approval_status, teacher_score FROM discussion_posts LIMIT 1');
         $pdo->query('SELECT id, board_id, post_id FROM discussion_comments LIMIT 1');
+        $pdo->query('SELECT id, board_id, column_id FROM discussion_pitch_votes LIMIT 1');
+        $pdo->query('SELECT id, board_id, column_id FROM discussion_pitch_contributions LIMIT 1');
         $checked = true;
         return;
     } catch (Throwable) {
@@ -1391,6 +1393,7 @@ function ensureDiscussionSchema(PDO $pdo, string $driver): void
                 wallpaper_id VARCHAR(48) NOT NULL DEFAULT 'cork-warm',
                 columns_json LONGTEXT NOT NULL,
                 connections_json LONGTEXT NULL,
+                pitch_state_json LONGTEXT NULL,
                 is_locked TINYINT(1) NOT NULL DEFAULT 0,
                 require_approval TINYINT(1) NOT NULL DEFAULT 0,
                 hide_authors TINYINT(1) NOT NULL DEFAULT 0,
@@ -1450,6 +1453,32 @@ function ensureDiscussionSchema(PDO $pdo, string $driver): void
                 INDEX idx_dc_board (board_id),
                 INDEX idx_dc_post (post_id)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+
+            "CREATE TABLE IF NOT EXISTS discussion_pitch_votes (
+                id VARCHAR(64) PRIMARY KEY,
+                board_id VARCHAR(64) NOT NULL,
+                column_id VARCHAR(64) NOT NULL,
+                voter_code VARCHAR(64) NOT NULL,
+                voter_name VARCHAR(120) NOT NULL DEFAULT '',
+                device_token VARCHAR(128) NOT NULL,
+                scores_json LONGTEXT NOT NULL,
+                question_text TEXT NULL,
+                created_at VARCHAR(40) NOT NULL,
+                INDEX idx_dpv_board_col (board_id, column_id),
+                INDEX idx_dpv_voter (board_id, column_id, voter_code)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+
+            "CREATE TABLE IF NOT EXISTS discussion_pitch_contributions (
+                id VARCHAR(64) PRIMARY KEY,
+                board_id VARCHAR(64) NOT NULL,
+                column_id VARCHAR(64) NOT NULL,
+                rater_code VARCHAR(64) NOT NULL,
+                device_token VARCHAR(128) NOT NULL DEFAULT '',
+                allocations_json LONGTEXT NOT NULL,
+                note TEXT NULL,
+                created_at VARCHAR(40) NOT NULL,
+                INDEX idx_dpc_board_col (board_id, column_id)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
         ];
     } else {
         $statements = [
@@ -1465,6 +1494,7 @@ function ensureDiscussionSchema(PDO $pdo, string $driver): void
                 wallpaper_id TEXT NOT NULL DEFAULT 'cork-warm',
                 columns_json TEXT NOT NULL,
                 connections_json TEXT NULL,
+                pitch_state_json TEXT NULL,
                 is_locked INTEGER NOT NULL DEFAULT 0,
                 require_approval INTEGER NOT NULL DEFAULT 0,
                 hide_authors INTEGER NOT NULL DEFAULT 0,
@@ -1524,11 +1554,48 @@ function ensureDiscussionSchema(PDO $pdo, string $driver): void
             )",
             "CREATE INDEX IF NOT EXISTS idx_dc_board ON discussion_comments(board_id)",
             "CREATE INDEX IF NOT EXISTS idx_dc_post ON discussion_comments(post_id)",
+
+            "CREATE TABLE IF NOT EXISTS discussion_pitch_votes (
+                id TEXT PRIMARY KEY,
+                board_id TEXT NOT NULL,
+                column_id TEXT NOT NULL,
+                voter_code TEXT NOT NULL,
+                voter_name TEXT NOT NULL DEFAULT '',
+                device_token TEXT NOT NULL,
+                scores_json TEXT NOT NULL,
+                question_text TEXT NULL,
+                created_at TEXT NOT NULL
+            )",
+            "CREATE INDEX IF NOT EXISTS idx_dpv_board_col ON discussion_pitch_votes(board_id, column_id)",
+            "CREATE INDEX IF NOT EXISTS idx_dpv_voter ON discussion_pitch_votes(board_id, column_id, voter_code)",
+
+            "CREATE TABLE IF NOT EXISTS discussion_pitch_contributions (
+                id TEXT PRIMARY KEY,
+                board_id TEXT NOT NULL,
+                column_id TEXT NOT NULL,
+                rater_code TEXT NOT NULL,
+                device_token TEXT NOT NULL DEFAULT '',
+                allocations_json TEXT NOT NULL,
+                note TEXT NULL,
+                created_at TEXT NOT NULL
+            )",
+            "CREATE INDEX IF NOT EXISTS idx_dpc_board_col ON discussion_pitch_contributions(board_id, column_id)",
         ];
     }
 
     foreach ($statements as $sql) {
         $pdo->exec($sql);
+    }
+
+    $discAlters = $driver === 'mysql'
+        ? ["ALTER TABLE discussion_boards ADD COLUMN pitch_state_json LONGTEXT NULL"]
+        : ["ALTER TABLE discussion_boards ADD COLUMN pitch_state_json TEXT NULL"];
+    foreach ($discAlters as $alter) {
+        try {
+            $pdo->exec($alter);
+        } catch (Throwable) {
+            // Column already exists
+        }
     }
 
     $checked = true;

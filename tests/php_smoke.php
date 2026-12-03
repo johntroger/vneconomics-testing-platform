@@ -107,6 +107,17 @@ try {
         exit(1);
     }
 
+    // Verify Pitch Stage anti-anchoring masking & tables
+    $pdo->query('SELECT COUNT(*) FROM discussion_pitch_votes')->fetchColumn();
+    $pdo->query('SELECT COUNT(*) FROM discussion_pitch_contributions')->fetchColumn();
+    $pdo->exec("UPDATE discussion_boards SET pitch_state_json = '{\"phase\":\"PITCHING\",\"activeColumnId\":\"col_1\",\"teacherScoresByColumn\":{\"col_1\":{\"dp_argument\":4}}}' WHERE id = 'disc_smoke'");
+    $bRowPitch = $pdo->query("SELECT * FROM discussion_boards WHERE id = 'disc_smoke'")->fetch();
+    $pubPitchSnap = discFormatBoardPayload($pdo, $bRowPitch, false);
+    if (!empty($pubPitchSnap['board']['pitchState']['teacherScoresByColumn'])) {
+        fwrite(STDERR, "discFormatBoardPayload leaked teacherScoresByColumn while PITCHING.\n");
+        exit(1);
+    }
+
     echo "PHP runtime smoke test passed (courses={$courseCount}).\n";
 } finally {
     @unlink($tmpDb);

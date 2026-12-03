@@ -114,10 +114,37 @@ function discSanitizeColumns(mixed $raw): array
         if (!in_array($color, $validColors, true)) {
             $color = $validColors[count($out) % count($validColors)];
         }
+        $members = [];
+        if (isset($item['members']) && is_array($item['members'])) {
+            $seenCodes = [];
+            foreach ($item['members'] as $m) {
+                if (!is_array($m)) {
+                    continue;
+                }
+                $mCode = strtoupper(mb_substr(trim((string) ($m['studentCode'] ?? '')), 0, 40));
+                $mName = mb_substr(trim((string) ($m['studentName'] ?? '')), 0, 100);
+                if ($mCode === '' && $mName === '') {
+                    continue;
+                }
+                $dedupKey = $mCode !== '' ? ('C:' . $mCode) : ('N:' . mb_strtolower($mName));
+                if (isset($seenCodes[$dedupKey])) {
+                    continue;
+                }
+                $seenCodes[$dedupKey] = true;
+                $members[] = [
+                    'studentCode' => $mCode,
+                    'studentName' => $mName !== '' ? $mName : $mCode,
+                ];
+                if (count($members) >= 40) {
+                    break;
+                }
+            }
+        }
         $out[] = [
             'id' => $id,
             'title' => $title,
             'color' => $color,
+            'members' => $members,
         ];
         if (count($out) >= 20) {
             break;
@@ -127,6 +154,93 @@ function discSanitizeColumns(mixed $raw): array
         $out[] = ['id' => 'col_1', 'title' => 'Ý kiến chung', 'color' => 'indigo'];
     }
     return $out;
+}
+
+function discDefaultPitchRubric(): array
+{
+    return [
+        [
+            'id' => 'dp_argument',
+            'label' => 'Lập luận & Dẫn chứng thảo luận',
+            'weightPct' => 40,
+            'maxPoints' => 4.0,
+        ],
+        [
+            'id' => 'dp_visual',
+            'label' => 'Trực quan hóa bảng & Sơ đồ',
+            'weightPct' => 15,
+            'maxPoints' => 1.5,
+        ],
+        [
+            'id' => 'dp_delivery',
+            'label' => 'Kỹ năng trình bày & Phối hợp',
+            'weightPct' => 25,
+            'maxPoints' => 2.5,
+        ],
+        [
+            'id' => 'dp_qa_time',
+            'label' => 'Trả lời phản biện & Thời gian',
+            'weightPct' => 20,
+            'maxPoints' => 2.0,
+        ],
+    ];
+}
+
+function discSanitizePitchState(mixed $raw): array
+{
+    $data = is_array($raw) ? $raw : [];
+    $phase = strtoupper(trim((string) ($data['phase'] ?? 'IDLE')));
+    if (!in_array($phase, ['IDLE', 'PITCHING', 'REVEALED'], true)) {
+        $phase = 'IDLE';
+    }
+    $preset = strtoupper(trim((string) ($data['rubricPreset'] ?? 'DISCUSSION_PITCH')));
+    if (!in_array($preset, ['DISCUSSION_PITCH', 'RUBRIC_4', 'CUSTOM'], true)) {
+        $preset = 'DISCUSSION_PITCH';
+    }
+    $rubric = is_array($data['rubric'] ?? null) && count($data['rubric']) > 0
+        ? $data['rubric']
+        : discDefaultPitchRubric();
+
+    $completed = [];
+    if (is_array($data['completedColumnIds'] ?? null)) {
+        foreach ($data['completedColumnIds'] as $cid) {
+            if (is_string($cid) && trim($cid) !== '') {
+                $completed[] = trim($cid);
+            }
+        }
+        $completed = array_values(array_unique($completed));
+    }
+
+    $teacherScoresByColumn = [];
+    if (is_array($data['teacherScoresByColumn'] ?? null)) {
+        foreach ($data['teacherScoresByColumn'] as $colId => $scoresMap) {
+            if (!is_string($colId) || !is_array($scoresMap)) {
+                continue;
+            }
+            $cleanMap = [];
+            foreach ($scoresMap as $critId => $val) {
+                if (is_string($critId) && is_numeric($val)) {
+                    $cleanMap[$critId] = round(max(0.0, min(10.0, (float) $val)), 2);
+                }
+            }
+            $teacherScoresByColumn[$colId] = $cleanMap;
+        }
+    }
+
+    return [
+        'activeColumnId' => trim((string) ($data['activeColumnId'] ?? '')),
+        'phase' => $phase,
+        'rubricPreset' => $preset,
+        'rubric' => $rubric,
+        'teacherWeight' => max(0, min(100, (int) ($data['teacherWeight'] ?? 70))),
+        'outlierTrim' => ($data['outlierTrim'] ?? true) !== false,
+        'enableInternalContrib' => ($data['enableInternalContrib'] ?? true) !== false,
+        'audienceBonusPoints' => round(max(0.0, min(2.0, (float) ($data['audienceBonusPoints'] ?? 0.25))), 2),
+        'timerSeconds' => max(30, min(1800, (int) ($data['timerSeconds'] ?? 180))),
+        'timerStartedAt' => !empty($data['timerStartedAt']) ? (string) $data['timerStartedAt'] : null,
+        'completedColumnIds' => $completed,
+        'teacherScoresByColumn' => $teacherScoresByColumn,
+    ];
 }
 
 function discSanitizeConnections(mixed $raw): array
@@ -166,6 +280,93 @@ function discSanitizeConnections(mixed $raw): array
         }
     }
     return $out;
+}
+
+function discDefaultPitchRubric(): array
+{
+    return [
+        [
+            'id' => 'dp_argument',
+            'label' => 'Lập luận & Dẫn chứng thảo luận',
+            'weightPct' => 40,
+            'maxPoints' => 4.0,
+        ],
+        [
+            'id' => 'dp_visual',
+            'label' => 'Trực quan hóa bảng & Sơ đồ',
+            'weightPct' => 15,
+            'maxPoints' => 1.5,
+        ],
+        [
+            'id' => 'dp_delivery',
+            'label' => 'Kỹ năng trình bày & Phối hợp',
+            'weightPct' => 25,
+            'maxPoints' => 2.5,
+        ],
+        [
+            'id' => 'dp_qa_time',
+            'label' => 'Trả lời phản biện & Thời gian',
+            'weightPct' => 20,
+            'maxPoints' => 2.0,
+        ],
+    ];
+}
+
+function discSanitizePitchState(mixed $raw): array
+{
+    $data = is_array($raw) ? $raw : [];
+    $phase = strtoupper(trim((string) ($data['phase'] ?? 'IDLE')));
+    if (!in_array($phase, ['IDLE', 'PITCHING', 'REVEALED'], true)) {
+        $phase = 'IDLE';
+    }
+    $preset = strtoupper(trim((string) ($data['rubricPreset'] ?? 'DISCUSSION_PITCH')));
+    if (!in_array($preset, ['DISCUSSION_PITCH', 'RUBRIC_4', 'CUSTOM'], true)) {
+        $preset = 'DISCUSSION_PITCH';
+    }
+    $rubric = is_array($data['rubric'] ?? null) && count($data['rubric']) > 0
+        ? $data['rubric']
+        : discDefaultPitchRubric();
+
+    $completed = [];
+    if (is_array($data['completedColumnIds'] ?? null)) {
+        foreach ($data['completedColumnIds'] as $cid) {
+            if (is_string($cid) && trim($cid) !== '') {
+                $completed[] = trim($cid);
+            }
+        }
+        $completed = array_values(array_unique($completed));
+    }
+
+    $teacherScoresByColumn = [];
+    if (is_array($data['teacherScoresByColumn'] ?? null)) {
+        foreach ($data['teacherScoresByColumn'] as $colId => $scoresMap) {
+            if (!is_string($colId) || !is_array($scoresMap)) {
+                continue;
+            }
+            $cleanMap = [];
+            foreach ($scoresMap as $critId => $val) {
+                if (is_string($critId) && is_numeric($val)) {
+                    $cleanMap[$critId] = round(max(0.0, min(10.0, (float) $val)), 2);
+                }
+            }
+            $teacherScoresByColumn[$colId] = $cleanMap;
+        }
+    }
+
+    return [
+        'activeColumnId' => trim((string) ($data['activeColumnId'] ?? '')),
+        'phase' => $phase,
+        'rubricPreset' => $preset,
+        'rubric' => $rubric,
+        'teacherWeight' => max(0, min(100, (int) ($data['teacherWeight'] ?? 70))),
+        'outlierTrim' => ($data['outlierTrim'] ?? true) !== false,
+        'enableInternalContrib' => ($data['enableInternalContrib'] ?? true) !== false,
+        'audienceBonusPoints' => round(max(0.0, min(2.0, (float) ($data['audienceBonusPoints'] ?? 0.25))), 2),
+        'timerSeconds' => max(30, min(1800, (int) ($data['timerSeconds'] ?? 180))),
+        'timerStartedAt' => !empty($data['timerStartedAt']) ? (string) $data['timerStartedAt'] : null,
+        'completedColumnIds' => $completed,
+        'teacherScoresByColumn' => $teacherScoresByColumn,
+    ];
 }
 
 function discResolveOwnerId(?array $auth): string
@@ -233,6 +434,73 @@ function discFormatBoardPayload(PDO $pdo, array $boardRow, bool $isHostView): ar
     $hideAuthors = ((int) ($boardRow['hide_authors'] ?? 0)) === 1;
     $columns = discSanitizeColumns(discDecodeJsonArray($boardRow['columns_json'] ?? null, []));
     $connections = discSanitizeConnections(discDecodeJsonArray($boardRow['connections_json'] ?? null, []));
+    $pitchState = discSanitizePitchState(discDecodeJsonArray($boardRow['pitch_state_json'] ?? null, []));
+
+    // Load live pitch votes & internal contributions
+    $pvStmt = $pdo->prepare(
+        'SELECT * FROM discussion_pitch_votes WHERE board_id = :bid ORDER BY created_at DESC LIMIT 1200'
+    );
+    $pvStmt->execute([':bid' => $boardId]);
+    $pvRows = $pvStmt->fetchAll();
+
+    $voteCountByCol = [];
+    $questionsByCol = [];
+    $pitchVotesFormatted = [];
+    $isRevealed = ($pitchState['phase'] ?? 'IDLE') === 'REVEALED';
+
+    foreach ($pvRows as $vr) {
+        $colId = (string) ($vr['column_id'] ?? '');
+        if ($colId === '') {
+            continue;
+        }
+        $voteCountByCol[$colId] = ($voteCountByCol[$colId] ?? 0) + 1;
+        $qText = trim((string) ($vr['question_text'] ?? ''));
+        if ($qText !== '') {
+            $rawVoter = (string) ($vr['voter_name'] ?: 'Sinh viên');
+            $questionsByCol[$colId][] = [
+                'id' => (string) $vr['id'],
+                'columnId' => $colId,
+                'voterName' => (!$isHostView && $hideAuthors) ? 'Sinh viên lớp' : $rawVoter,
+                'voterCode' => $isHostView ? (string) ($vr['voter_code'] ?? '') : '',
+                'questionText' => $qText,
+                'createdAt' => (string) ($vr['created_at'] ?? ''),
+            ];
+        }
+        if ($isHostView || $isRevealed) {
+            $pitchVotesFormatted[] = [
+                'id' => (string) $vr['id'],
+                'columnId' => $colId,
+                'voterCode' => $isHostView ? (string) ($vr['voter_code'] ?? '') : '',
+                'voterName' => $isHostView ? (string) ($vr['voter_name'] ?? '') : 'Sinh viên',
+                'scores' => discDecodeJsonArray($vr['scores_json'] ?? null, []),
+                'questionText' => $qText,
+                'createdAt' => (string) ($vr['created_at'] ?? ''),
+            ];
+        }
+    }
+
+    $pitchContribsFormatted = [];
+    if ($isHostView) {
+        $pcStmt = $pdo->prepare(
+            'SELECT * FROM discussion_pitch_contributions WHERE board_id = :bid ORDER BY created_at DESC LIMIT 600'
+        );
+        $pcStmt->execute([':bid' => $boardId]);
+        foreach ($pcStmt->fetchAll() as $cr) {
+            $pitchContribsFormatted[] = [
+                'id' => (string) $cr['id'],
+                'columnId' => (string) ($cr['column_id'] ?? ''),
+                'raterCode' => (string) ($cr['rater_code'] ?? ''),
+                'allocations' => discDecodeJsonArray($cr['allocations_json'] ?? null, []),
+                'note' => (string) ($cr['note'] ?? ''),
+                'createdAt' => (string) ($cr['created_at'] ?? ''),
+            ];
+        }
+    }
+
+    if (!$isHostView && !$isRevealed) {
+        // Prevent anchoring bias before the instructor reveals scores
+        $pitchState['teacherScoresByColumn'] = [];
+    }
 
     if ($isHostView) {
         $pStmt = $pdo->prepare(
@@ -357,6 +625,9 @@ function discFormatBoardPayload(PDO $pdo, array $boardRow, bool $isHostView): ar
             'wallpaperId' => discSanitizeWallpaperId($boardRow['wallpaper_id'] ?? 'cork-warm'),
             'columns' => $columns,
             'connections' => $connections,
+            'pitchState' => $pitchState,
+            'pitchVoteCounts' => $voteCountByCol,
+            'pitchQuestionsByColumn' => $questionsByCol,
             'isLocked' => ((int) ($boardRow['is_locked'] ?? 0)) === 1,
             'requireApproval' => ((int) ($boardRow['require_approval'] ?? 0)) === 1,
             'hideAuthors' => $hideAuthors,
@@ -370,6 +641,8 @@ function discFormatBoardPayload(PDO $pdo, array $boardRow, bool $isHostView): ar
             'updatedAt' => (string) ($boardRow['updated_at'] ?? ''),
         ],
         'posts' => $posts,
+        'pitchVotes' => $pitchVotesFormatted,
+        'pitchContributions' => $pitchContribsFormatted,
     ];
 }
 
@@ -778,6 +1051,8 @@ try {
         }
 
         $pin = (string) ($row['board_pin'] ?? '');
+        $pdo->prepare('DELETE FROM discussion_pitch_votes WHERE board_id = :id')->execute([':id' => $boardId]);
+        $pdo->prepare('DELETE FROM discussion_pitch_contributions WHERE board_id = :id')->execute([':id' => $boardId]);
         $pdo->prepare('DELETE FROM discussion_comments WHERE board_id = :id')->execute([':id' => $boardId]);
         $pdo->prepare('DELETE FROM discussion_posts WHERE board_id = :id')->execute([':id' => $boardId]);
         $pdo->prepare('DELETE FROM discussion_boards WHERE id = :id')->execute([':id' => $boardId]);
@@ -1287,7 +1562,248 @@ try {
     }
 
     // ---------------------------------------------------------
-    // 16. PUSH DISCUSSION REWARD POINTS TO CLASS POINT LEDGER
+    // 16. SAVE COLUMN MEMBERS (Group leader / Student / Host)
+    // ---------------------------------------------------------
+    if ($action === 'save_column_members' && $method === 'POST') {
+        $boardId = trim((string) ($body['boardId'] ?? ''));
+        $columnId = trim((string) ($body['columnId'] ?? ''));
+        $membersInput = is_array($body['members'] ?? null) ? $body['members'] : [];
+        if ($boardId === '' || $columnId === '') {
+            jsonError('Thiếu ID bảng hoặc cột nhóm.', 400);
+        }
+        $stmt = $pdo->prepare('SELECT * FROM discussion_boards WHERE id = :id LIMIT 1');
+        $stmt->execute([':id' => $boardId]);
+        $boardRow = $stmt->fetch();
+        if (!$boardRow) {
+            jsonError('Không tìm thấy bảng thảo luận.', 404);
+        }
+        $isHost = discCanManageBoard($boardRow, $optionalAuth, $hostKey);
+        if (!$isHost && ((int) ($boardRow['is_locked'] ?? 0)) === 1) {
+            jsonError('Bảng đang khóa, không thể sửa thành viên nhóm.', 403);
+        }
+
+        $columns = discSanitizeColumns(discDecodeJsonArray($boardRow['columns_json'] ?? null, []));
+        $foundCol = false;
+        foreach ($columns as &$col) {
+            if (($col['id'] ?? '') === $columnId) {
+                $col['members'] = $membersInput;
+                $foundCol = true;
+                break;
+            }
+        }
+        unset($col);
+        if (!$foundCol) {
+            jsonError('Không tìm thấy cột nhóm.', 404);
+        }
+        $sanitizedCols = discSanitizeColumns($columns);
+        $pdo->prepare('UPDATE discussion_boards SET columns_json = :cols WHERE id = :id')
+            ->execute([
+                ':cols' => json_encode($sanitizedCols, JSON_UNESCAPED_UNICODE),
+                ':id' => $boardId,
+            ]);
+        $updatedBoard = discBumpAndRefreshCache($pdo, $boardId);
+        jsonResponse(discFormatBoardPayload($pdo, $updatedBoard, $isHost));
+    }
+
+    // ---------------------------------------------------------
+    // 17. UPDATE PITCH / PRESENTATION STAGE STATE (Host only)
+    // ---------------------------------------------------------
+    if ($action === 'update_pitch_state' && $method === 'POST') {
+        $boardId = trim((string) ($body['boardId'] ?? $body['id'] ?? ''));
+        if ($boardId === '') {
+            jsonError('Thiếu ID bảng thảo luận.', 400);
+        }
+        $stmt = $pdo->prepare('SELECT * FROM discussion_boards WHERE id = :id LIMIT 1');
+        $stmt->execute([':id' => $boardId]);
+        $boardRow = $stmt->fetch();
+        if (!$boardRow) {
+            jsonError('Không tìm thấy bảng thảo luận.', 404);
+        }
+        if (!discCanManageBoard($boardRow, $optionalAuth, $hostKey)) {
+            jsonError('Chỉ Giảng viên / Chủ bảng mới được điều khiển sân khấu thuyết trình.', 403);
+        }
+
+        $existingPitch = discSanitizePitchState(discDecodeJsonArray($boardRow['pitch_state_json'] ?? null, []));
+        $incoming = is_array($body['pitchState'] ?? null) ? $body['pitchState'] : [];
+        $merged = array_merge($existingPitch, $incoming);
+        $sanitizedPitch = discSanitizePitchState($merged);
+
+        $pdo->prepare('UPDATE discussion_boards SET pitch_state_json = :ps WHERE id = :id')
+            ->execute([
+                ':ps' => json_encode($sanitizedPitch, JSON_UNESCAPED_UNICODE),
+                ':id' => $boardId,
+            ]);
+        $updatedBoard = discBumpAndRefreshCache($pdo, $boardId);
+        jsonResponse(discFormatBoardPayload($pdo, $updatedBoard, true));
+    }
+
+    // ---------------------------------------------------------
+    // 18. SUBMIT PITCH PEER VOTE (Student audience)
+    // ---------------------------------------------------------
+    if ($action === 'submit_pitch_vote' && $method === 'POST') {
+        $boardId = trim((string) ($body['boardId'] ?? ''));
+        $columnId = trim((string) ($body['columnId'] ?? ''));
+        $voterCode = strtoupper(mb_substr(trim((string) ($body['voterCode'] ?? '')), 0, 40));
+        $voterName = mb_substr(trim((string) ($body['voterName'] ?? '')), 0, 100);
+        $deviceToken = mb_substr(trim((string) ($body['deviceToken'] ?? '')), 0, 120);
+        $scores = is_array($body['scores'] ?? null) ? $body['scores'] : [];
+        $questionText = mb_substr(trim((string) ($body['questionText'] ?? '')), 0, 800);
+
+        if ($boardId === '' || $columnId === '' || $voterCode === '' || $deviceToken === '') {
+            jsonError('Vui lòng nhập đầy đủ MSSV để chấm điểm nhóm đang trình bày.', 400);
+        }
+
+        $stmt = $pdo->prepare('SELECT * FROM discussion_boards WHERE id = :id LIMIT 1');
+        $stmt->execute([':id' => $boardId]);
+        $boardRow = $stmt->fetch();
+        if (!$boardRow) {
+            jsonError('Không tìm thấy bảng thảo luận.', 404);
+        }
+
+        $cleanScores = [];
+        foreach ($scores as $k => $v) {
+            if (is_string($k) && is_numeric($v)) {
+                $cleanScores[$k] = round(max(0.0, min(10.0, (float) $v)), 2);
+            }
+        }
+
+        $checkStmt = $pdo->prepare(
+            'SELECT id FROM discussion_pitch_votes
+             WHERE board_id = :bid AND column_id = :cid AND (device_token = :dt OR UPPER(voter_code) = :vc)
+             LIMIT 1'
+        );
+        $checkStmt->execute([
+            ':bid' => $boardId,
+            ':cid' => $columnId,
+            ':dt' => $deviceToken,
+            ':vc' => $voterCode,
+        ]);
+        $existingId = $checkStmt->fetchColumn();
+        $now = nowIso();
+        $scoresJson = json_encode($cleanScores, JSON_UNESCAPED_UNICODE);
+
+        if ($existingId) {
+            $pdo->prepare(
+                'UPDATE discussion_pitch_votes
+                 SET voter_code = :vc, voter_name = :vn, scores_json = :sj, question_text = :qt, created_at = :at
+                 WHERE id = :id'
+            )->execute([
+                ':vc' => $voterCode,
+                ':vn' => $voterName !== '' ? $voterName : $voterCode,
+                ':sj' => $scoresJson,
+                ':qt' => $questionText,
+                ':at' => $now,
+                ':id' => $existingId,
+            ]);
+        } else {
+            $pdo->prepare(
+                'INSERT INTO discussion_pitch_votes (
+                    id, board_id, column_id, voter_code, voter_name, device_token, scores_json, question_text, created_at
+                 ) VALUES (
+                    :id, :bid, :cid, :vc, :vn, :dt, :sj, :qt, :at
+                 )'
+            )->execute([
+                ':id' => generateId('dpv'),
+                ':bid' => $boardId,
+                ':cid' => $columnId,
+                ':vc' => $voterCode,
+                ':vn' => $voterName !== '' ? $voterName : $voterCode,
+                ':dt' => $deviceToken,
+                ':sj' => $scoresJson,
+                ':qt' => $questionText,
+                ':at' => $now,
+            ]);
+        }
+
+        $isHost = discCanManageBoard($boardRow, $optionalAuth, $hostKey);
+        $updatedBoard = discBumpAndRefreshCache($pdo, $boardId);
+        jsonResponse(discFormatBoardPayload($pdo, $updatedBoard, $isHost));
+    }
+
+    // ---------------------------------------------------------
+    // 19. SUBMIT INTERNAL GROUP CONTRIBUTION % (Group members)
+    // ---------------------------------------------------------
+    if ($action === 'submit_pitch_contrib' && $method === 'POST') {
+        $boardId = trim((string) ($body['boardId'] ?? ''));
+        $columnId = trim((string) ($body['columnId'] ?? ''));
+        $raterCode = strtoupper(mb_substr(trim((string) ($body['raterCode'] ?? '')), 0, 40));
+        $deviceToken = mb_substr(trim((string) ($body['deviceToken'] ?? '')), 0, 120);
+        $allocations = is_array($body['allocations'] ?? null) ? $body['allocations'] : [];
+        $note = mb_substr(trim((string) ($body['note'] ?? '')), 0, 400);
+
+        if ($boardId === '' || $columnId === '' || $raterCode === '' || count($allocations) === 0) {
+            jsonError('Vui lòng nhập MSSV và phân bổ đủ 100% tỷ lệ đóng góp.', 400);
+        }
+
+        $sum = 0.0;
+        $cleanAlloc = [];
+        foreach ($allocations as $k => $v) {
+            $pct = max(0.0, min(100.0, (float) $v));
+            $cleanAlloc[strtoupper(trim((string) $k))] = round($pct, 2);
+            $sum += $pct;
+        }
+        if (abs($sum - 100.0) > 0.5) {
+            jsonError('Tổng tỷ lệ % đóng góp nội bộ nhóm phải đúng bằng 100%.', 400);
+        }
+
+        $stmt = $pdo->prepare('SELECT * FROM discussion_boards WHERE id = :id LIMIT 1');
+        $stmt->execute([':id' => $boardId]);
+        $boardRow = $stmt->fetch();
+        if (!$boardRow) {
+            jsonError('Không tìm thấy bảng thảo luận.', 404);
+        }
+
+        $checkStmt = $pdo->prepare(
+            'SELECT id FROM discussion_pitch_contributions
+             WHERE board_id = :bid AND column_id = :cid AND UPPER(rater_code) = :rc
+             LIMIT 1'
+        );
+        $checkStmt->execute([
+            ':bid' => $boardId,
+            ':cid' => $columnId,
+            ':rc' => $raterCode,
+        ]);
+        $existingId = $checkStmt->fetchColumn();
+        $now = nowIso();
+        $allocJson = json_encode($cleanAlloc, JSON_UNESCAPED_UNICODE);
+
+        if ($existingId) {
+            $pdo->prepare(
+                'UPDATE discussion_pitch_contributions
+                 SET allocations_json = :aj, note = :nt, created_at = :at
+                 WHERE id = :id'
+            )->execute([
+                ':aj' => $allocJson,
+                ':nt' => $note,
+                ':at' => $now,
+                ':id' => $existingId,
+            ]);
+        } else {
+            $pdo->prepare(
+                'INSERT INTO discussion_pitch_contributions (
+                    id, board_id, column_id, rater_code, device_token, allocations_json, note, created_at
+                 ) VALUES (
+                    :id, :bid, :cid, :rc, :dt, :aj, :nt, :at
+                 )'
+            )->execute([
+                ':id' => generateId('dpc'),
+                ':bid' => $boardId,
+                ':cid' => $columnId,
+                ':rc' => $raterCode,
+                ':dt' => $deviceToken,
+                ':aj' => $allocJson,
+                ':nt' => $note,
+                ':at' => $now,
+            ]);
+        }
+
+        $isHost = discCanManageBoard($boardRow, $optionalAuth, $hostKey);
+        $updatedBoard = discBumpAndRefreshCache($pdo, $boardId);
+        jsonResponse(discFormatBoardPayload($pdo, $updatedBoard, $isHost));
+    }
+
+    // ---------------------------------------------------------
+    // 20. PUSH DISCUSSION REWARD POINTS TO CLASS POINT LEDGER
     // ---------------------------------------------------------
     if ($action === 'push_to_class_points' && $method === 'POST') {
         if ($optionalAuth === null) {

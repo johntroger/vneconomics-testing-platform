@@ -1,3 +1,5 @@
+import type { PeerCriterion } from '../utils/peerReviewEngine';
+
 export type DiscussionLayoutMode = 'SHELF' | 'WALL' | 'STREAM' | 'CANVAS';
 
 export type DiscussionWallpaperId =
@@ -28,11 +30,178 @@ export type DiscussionColumnColor =
   | 'violet'
   | 'slate';
 
+export interface DiscussionGroupMember {
+  studentCode: string;
+  studentName: string;
+}
+
 export interface DiscussionColumn {
   id: string;
   title: string;
   color: DiscussionColumnColor;
+  members?: DiscussionGroupMember[];
 }
+
+export type DiscussionPitchPhase = 'IDLE' | 'PITCHING' | 'REVEALED';
+export type DiscussionPitchRubricPreset = 'DISCUSSION_PITCH' | 'RUBRIC_4' | 'CUSTOM';
+
+export interface DiscussionPitchState {
+  activeColumnId: string;
+  phase: DiscussionPitchPhase;
+  rubricPreset: DiscussionPitchRubricPreset;
+  rubric: PeerCriterion[];
+  teacherWeight: number;
+  outlierTrim: boolean;
+  enableInternalContrib: boolean;
+  audienceBonusPoints: number;
+  timerSeconds: number;
+  timerStartedAt: string | null;
+  completedColumnIds: string[];
+  teacherScoresByColumn: Record<string, Record<string, number>>;
+}
+
+export interface DiscussionPitchQuestionItem {
+  id: string;
+  columnId: string;
+  voterName: string;
+  voterCode?: string;
+  questionText: string;
+  createdAt: string;
+}
+
+export interface DiscussionPitchVoteRecord {
+  id: string;
+  columnId: string;
+  voterCode: string;
+  voterName: string;
+  scores: Record<string, number>;
+  questionText?: string;
+  createdAt: string;
+}
+
+export interface DiscussionPitchContribRecord {
+  id: string;
+  columnId: string;
+  raterCode: string;
+  allocations: Record<string, number>;
+  note?: string;
+  createdAt: string;
+}
+
+export const RUBRIC_DISCUSSION_PITCH: PeerCriterion[] = [
+  {
+    id: 'dp_argument',
+    label: 'Lập luận & Dẫn chứng thảo luận',
+    weightPct: 40,
+    maxPoints: 4.0,
+    levels: [
+      {
+        label: 'Tốt',
+        percent: 100,
+        description: 'Lập luận sắc bén, bám sát trọng tâm, có số liệu/ví dụ thực tế thuyết phục.',
+      },
+      {
+        label: 'Khá',
+        percent: 75,
+        description: 'Lập luận rõ ràng, có dẫn chứng minh họa nhưng phân tích còn ở mức khá.',
+      },
+      {
+        label: 'Trung bình',
+        percent: 50,
+        description: 'Nêu được ý chính nhưng lập luận còn rời rạc, thiếu dẫn chứng cụ thể.',
+      },
+      {
+        label: 'Kém',
+        percent: 0,
+        description: 'Lạc đề hoặc thiếu lập luận và dẫn chứng khoa học.',
+      },
+    ],
+  },
+  {
+    id: 'dp_visual',
+    label: 'Trực quan hóa bảng & Sơ đồ',
+    weightPct: 15,
+    maxPoints: 1.5,
+    levels: [
+      {
+        label: 'Tốt',
+        percent: 100,
+        description: 'Thẻ Padlet / sơ đồ vẽ tay / hình ảnh trình bày khoa học, dễ theo dõi.',
+      },
+      {
+        label: 'Khá',
+        percent: 75,
+        description: 'Trình bày trên bảng gọn gàng, có phân tách ý rõ.',
+      },
+      {
+        label: 'Trung bình',
+        percent: 50,
+        description: 'Chỉ có chữ thuần túy, bố cục hơi rối.',
+      },
+      {
+        label: 'Kém',
+        percent: 0,
+        description: 'Thẻ sơ sài, không có cấu trúc trực quan.',
+      },
+    ],
+  },
+  {
+    id: 'dp_delivery',
+    label: 'Kỹ năng trình bày & Phối hợp',
+    weightPct: 25,
+    maxPoints: 2.5,
+    levels: [
+      {
+        label: 'Tốt',
+        percent: 100,
+        description: 'Trình bày tự tin, mạch lạc, tương tác tốt với lớp và phối hợp nhịp nhàng.',
+      },
+      {
+        label: 'Khá',
+        percent: 75,
+        description: 'Nói rõ ràng, đúng trọng tâm nhưng tương tác lớp còn hạn chế.',
+      },
+      {
+        label: 'Trung bình',
+        percent: 50,
+        description: 'Còn phụ thuộc đọc chữ trên bảng, phối hợp nhóm chưa đều.',
+      },
+      {
+        label: 'Kém',
+        percent: 0,
+        description: 'Trình bày lúng túng, thiếu phối hợp hoặc không rõ ý.',
+      },
+    ],
+  },
+  {
+    id: 'dp_qa_time',
+    label: 'Trả lời phản biện & Thời gian',
+    weightPct: 20,
+    maxPoints: 2.0,
+    levels: [
+      {
+        label: 'Tốt',
+        percent: 100,
+        description: 'Trả lời thẳng vào câu hỏi phản biện của lớp/GV và kiểm soát đúng thời gian.',
+      },
+      {
+        label: 'Khá',
+        percent: 75,
+        description: 'Trả lời được phần lớn câu hỏi, quá giờ nhẹ (< 1 phút).',
+      },
+      {
+        label: 'Trung bình',
+        percent: 50,
+        description: 'Trả lời còn né tránh trọng tâm hoặc quá giờ đáng kể.',
+      },
+      {
+        label: 'Kém',
+        percent: 0,
+        description: 'Không trả lời được phản biện hoặc vi phạm thời gian nghiêm trọng.',
+      },
+    ],
+  },
+];
 
 export interface DiscussionConnection {
   id: string;
@@ -93,6 +262,9 @@ export interface DiscussionBoard {
   wallpaperId: DiscussionWallpaperId;
   columns: DiscussionColumn[];
   connections: DiscussionConnection[];
+  pitchState?: DiscussionPitchState;
+  pitchVoteCounts?: Record<string, number>;
+  pitchQuestionsByColumn?: Record<string, DiscussionPitchQuestionItem[]>;
   isLocked: boolean;
   requireApproval: boolean;
   hideAuthors: boolean;
@@ -128,6 +300,8 @@ export interface DiscussionBoardSnapshot {
   isHostView: boolean;
   board: DiscussionBoard;
   posts: DiscussionPost[];
+  pitchVotes?: DiscussionPitchVoteRecord[];
+  pitchContributions?: DiscussionPitchContribRecord[];
   hostKey?: string;
   createdPostId?: string;
   approvalStatus?: 'APPROVED' | 'PENDING';

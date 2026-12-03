@@ -4,10 +4,18 @@ import {
   DISCUSSION_BOARD_TEMPLATES,
   DISCUSSION_LAYOUT_SPECS,
   DISCUSSION_WALLPAPERS,
+  RUBRIC_DISCUSSION_PITCH,
+  type DiscussionColumn,
+  type DiscussionPitchContribRecord,
+  type DiscussionPitchState,
+  type DiscussionPitchVoteRecord,
   type DiscussionPost,
 } from '../src/types/discussion.ts';
 import {
   aggregateDiscussionContributors,
+  computeAudienceReviewerBonuses,
+  computeColumnPitchResult,
+  convertScale10ToProcessBonus,
   detectLinkPlatformBadge,
   extractYouTubeVideoId,
 } from '../src/utils/discussionEngine.ts';
@@ -122,4 +130,88 @@ test('Nhận diện đúng link YouTube, Google Slides, Canva và tính điểm 
   assert.equal(rows[1].studentCode, '22000102');
   assert.equal(rows[1].commentCount, 1);
   assert.equal(rows[1].suggestedBonusPoints, 0.25);
+});
+
+test('Quy đổi điểm Rubric thang 10 -> điểm cộng quá trình (+0.5..+2.0), chia % đóng góp & thưởng lớp (+0.25đ)', () => {
+  assert.equal(convertScale10ToProcessBonus(4.5, 2.0), 0);
+  assert.equal(convertScale10ToProcessBonus(5.5, 2.0), 0.5);
+  assert.equal(convertScale10ToProcessBonus(7.5, 2.0), 1.0);
+  assert.equal(convertScale10ToProcessBonus(8.5, 2.0), 1.5);
+  assert.equal(convertScale10ToProcessBonus(9.2, 2.0), 2.0);
+
+  const col: DiscussionColumn = {
+    id: 'col_g1',
+    title: 'Nhóm 1',
+    color: 'indigo',
+    members: [
+      { studentCode: 'SV01', studentName: 'Nguyễn An' },
+      { studentCode: 'SV02', studentName: 'Trần Bình' },
+    ],
+  };
+
+  const pitchState: DiscussionPitchState = {
+    activeColumnId: 'col_g1',
+    phase: 'REVEALED',
+    rubricPreset: 'DISCUSSION_PITCH',
+    rubric: RUBRIC_DISCUSSION_PITCH,
+    teacherWeight: 70,
+    outlierTrim: true,
+    enableInternalContrib: true,
+    audienceBonusPoints: 0.25,
+    timerSeconds: 180,
+    timerStartedAt: null,
+    completedColumnIds: ['col_g1'],
+    teacherScoresByColumn: {
+      col_g1: {
+        dp_argument: 4.0,
+        dp_visual: 1.5,
+        dp_delivery: 2.5,
+        dp_qa_time: 2.0,
+      },
+    },
+  };
+
+  const votes: DiscussionPitchVoteRecord[] = [
+    {
+      id: 'v1',
+      columnId: 'col_g1',
+      voterCode: 'SV03',
+      voterName: 'Lê Chi',
+      scores: { dp_argument: 3.0, dp_visual: 1.5, dp_delivery: 2.0, dp_qa_time: 1.5 },
+      questionText: 'Nhóm giải thích thêm số liệu 2026?',
+      createdAt: '2026-12-03T00:00:00Z',
+    },
+    {
+      id: 'v_self',
+      columnId: 'col_g1',
+      voterCode: 'SV01',
+      voterName: 'Nguyễn An',
+      scores: { dp_argument: 4.0, dp_visual: 1.5, dp_delivery: 2.5, dp_qa_time: 2.0 },
+      createdAt: '2026-12-03T00:00:00Z',
+    },
+  ];
+
+  const contribs: DiscussionPitchContribRecord[] = [
+    {
+      id: 'c1',
+      columnId: 'col_g1',
+      raterCode: 'SV01',
+      allocations: { SV01: 70, SV02: 30 },
+      createdAt: '2026-12-03T00:00:00Z',
+    },
+  ];
+
+  const res = computeColumnPitchResult(col, [], pitchState, votes, contribs, 2.0);
+  assert.ok(res.summary.scale10Score >= 9.0);
+  assert.equal(res.groupBaseBonus, 2.0);
+  assert.equal(res.memberResults.length, 2);
+  // SV01 (70% vs 50% equal) gets capped multiplier 1.25 -> capped at 2.0; SV02 (30% -> 0.6) gets 1.25
+  assert.equal(res.memberResults[0].bonusPoints, 2.0);
+  assert.equal(res.memberResults[1].bonusPoints, 1.25);
+
+  const aud = computeAudienceReviewerBonuses(votes, [], [col], 0.25);
+  assert.equal(aud.length, 1, 'Không thưởng SV01 tự chấm nhóm mình, chỉ thưởng SV03');
+  assert.equal(aud[0].studentCode, 'SV03');
+  assert.equal(aud[0].questionsAsked, 1);
+  assert.equal(aud[0].suggestedBonus, 0.25);
 });

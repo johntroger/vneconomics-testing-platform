@@ -3,19 +3,25 @@ import {
   getOrCreateDeviceToken,
   pingPhpApi,
 } from './apiClient';
-import type {
-  CreateDiscussionBoardInput,
-  CreateDiscussionPostInput,
-  DiscussionBoard,
-  DiscussionBoardListItem,
-  DiscussionBoardSnapshot,
-  DiscussionColumn,
-  DiscussionComment,
-  DiscussionConnection,
-  DiscussionPost,
-  DiscussionRewardEntry,
-  UpdateDiscussionBoardInput,
-  UpdateDiscussionPostInput,
+import {
+  RUBRIC_DISCUSSION_PITCH,
+  type CreateDiscussionBoardInput,
+  type CreateDiscussionPostInput,
+  type DiscussionBoard,
+  type DiscussionBoardListItem,
+  type DiscussionBoardSnapshot,
+  type DiscussionColumn,
+  type DiscussionComment,
+  type DiscussionConnection,
+  type DiscussionGroupMember,
+  type DiscussionPitchContribRecord,
+  type DiscussionPitchQuestionItem,
+  type DiscussionPitchState,
+  type DiscussionPitchVoteRecord,
+  type DiscussionPost,
+  type DiscussionRewardEntry,
+  type UpdateDiscussionBoardInput,
+  type UpdateDiscussionPostInput,
 } from '../types/discussion';
 
 const LOCAL_BOARDS_KEY = 'vne_discussion_boards_demo_v1';
@@ -28,6 +34,25 @@ interface LocalDiscussionRecord {
   board: DiscussionBoard;
   hostKey: string;
   posts: (DiscussionPost & { rawDeviceToken?: string; rawAuthorName?: string; rawStudentCode?: string })[];
+  pitchVotes?: DiscussionPitchVoteRecord[];
+  pitchContributions?: DiscussionPitchContribRecord[];
+}
+
+export function createDefaultPitchState(): DiscussionPitchState {
+  return {
+    activeColumnId: '',
+    phase: 'IDLE',
+    rubricPreset: 'DISCUSSION_PITCH',
+    rubric: RUBRIC_DISCUSSION_PITCH.map((r) => ({ ...r })),
+    teacherWeight: 70,
+    outlierTrim: true,
+    enableInternalContrib: true,
+    audienceBonusPoints: 0.25,
+    timerSeconds: 180,
+    timerStartedAt: null,
+    completedColumnIds: [],
+    teacherScoresByColumn: {},
+  };
 }
 
 export interface SavedDiscussionStudentProfile {
@@ -391,14 +416,44 @@ function formatLocalSnapshot(
       })),
     }));
   const pendingCount = rec.posts.filter((p) => p.approvalStatus === 'PENDING').length;
+  const rawPitch = rec.board.pitchState ?? createDefaultPitchState();
+  const isRevealed = rawPitch.phase === 'REVEALED';
+  const allVotes = rec.pitchVotes ?? [];
+  const allContribs = rec.pitchContributions ?? [];
+
+  const voteCounts: Record<string, number> = {};
+  const questionsByCol: Record<string, DiscussionPitchQuestionItem[]> = {};
+  for (const v of allVotes) {
+    voteCounts[v.columnId] = (voteCounts[v.columnId] ?? 0) + 1;
+    if (v.questionText?.trim()) {
+      if (!questionsByCol[v.columnId]) questionsByCol[v.columnId] = [];
+      questionsByCol[v.columnId].push({
+        id: v.id,
+        columnId: v.columnId,
+        voterName: hideAuthors ? 'Sinh viên lớp' : v.voterName,
+        voterCode: isHostView ? v.voterCode : '',
+        questionText: v.questionText.trim(),
+        createdAt: v.createdAt,
+      });
+    }
+  }
+
   return {
     ok: true,
     isHostView,
     board: {
       ...rec.board,
+      pitchState:
+        isHostView || isRevealed
+          ? rawPitch
+          : { ...rawPitch, teacherScoresByColumn: {} },
+      pitchVoteCounts: voteCounts,
+      pitchQuestionsByColumn: questionsByCol,
       pendingCount,
     },
     posts: visiblePosts,
+    pitchVotes: isHostView || isRevealed ? allVotes : [],
+    pitchContributions: isHostView ? allContribs : [],
   };
 }
 
@@ -1099,6 +1154,199 @@ export async function deleteDiscussionComment(
   writeLocalBoards(records);
   broadcastDiscussionUpdate(rec.board.id, rec.board.boardPin);
   const isHost = Boolean(getSavedDiscussionHostKey(boardId));
+  return { ok: true, snapshot: formatLocalSnapshot(rec, isHost) };
+}
+
+export async function saveDiscussionColumnMembers(
+  boardId: string,
+  columnId: string,
+  members: DiscussionGroupMember[],
+): Promise<{ ok: boolean; snapshot?: DiscussionBoardSnapshot; error?: string }> {
+  if (await isPhpDiscussionAvailable()) {
+    const res = await apiRequestDetailed<DiscussionBoardSnapshot>(
+      '/api/discussion.php?action=save_column_members',
+      {
+        method: 'POST',
+        headers: hostHeaders(boardId),
+        body: JSON.stringify({
+          boardId,
+          columnId,
+          members,
+          hostKey: getSavedDiscussionHostKey(boardId),
+        }),
+      },
+    );
+    if (res.ok && res.data?.board) {
+      broadcastDiscussionUpdate(res.data.board.id, res.data.board.boardPin);
+      return { ok: true, snapshot: res.data };
+    }
+    return { ok: false, error: res.error || 'Không thể lưu danh sách thành viên nhóm.' };
+  }
+
+  const records = readLocalBoards();
+  const rec = records.find((r) => r.board.id === boardId);
+  if (!rec) return { ok: false, error: 'Không tìm thấy bảng.' };
+  rec.board.columns = rec.board.columns.map((c) =>
+    c.id === columnId ? { ...c, members } : c,
+  );
+  rec.board.stateVersion += 1;
+  writeLocalBoards(records);
+  broadcastDiscussionUpdate(rec.board.id, rec.board.boardPin);
+  const isHost = Boolean(getSavedDiscussionHostKey(boardId));
+  return { ok: true, snapshot: formatLocalSnapshot(rec, isHost) };
+}
+
+export async function updateDiscussionPitchState(
+  boardId: string,
+  pitchState: Partial<DiscussionPitchState>,
+): Promise<{ ok: boolean; snapshot?: DiscussionBoardSnapshot; error?: string }> {
+  if (await isPhpDiscussionAvailable()) {
+    const res = await apiRequestDetailed<DiscussionBoardSnapshot>(
+      '/api/discussion.php?action=update_pitch_state',
+      {
+        method: 'POST',
+        headers: hostHeaders(boardId),
+        body: JSON.stringify({
+          boardId,
+          pitchState,
+          hostKey: getSavedDiscussionHostKey(boardId),
+        }),
+      },
+    );
+    if (res.ok && res.data?.board) {
+      broadcastDiscussionUpdate(res.data.board.id, res.data.board.boardPin);
+      return { ok: true, snapshot: res.data };
+    }
+    return { ok: false, error: res.error || 'Không thể cập nhật sân khấu thuyết trình.' };
+  }
+
+  const records = readLocalBoards();
+  const rec = records.find((r) => r.board.id === boardId);
+  if (!rec) return { ok: false, error: 'Không tìm thấy bảng.' };
+  const current = rec.board.pitchState ?? createDefaultPitchState();
+  rec.board.pitchState = { ...current, ...pitchState };
+  rec.board.stateVersion += 1;
+  writeLocalBoards(records);
+  broadcastDiscussionUpdate(rec.board.id, rec.board.boardPin);
+  return { ok: true, snapshot: formatLocalSnapshot(rec, true) };
+}
+
+export async function submitDiscussionPitchVote(params: {
+  boardId: string;
+  columnId: string;
+  voterCode: string;
+  voterName: string;
+  scores: Record<string, number>;
+  questionText?: string;
+}): Promise<{ ok: boolean; snapshot?: DiscussionBoardSnapshot; error?: string }> {
+  const deviceToken = getOrCreateDeviceToken();
+  if (await isPhpDiscussionAvailable()) {
+    const res = await apiRequestDetailed<DiscussionBoardSnapshot>(
+      '/api/discussion.php?action=submit_pitch_vote',
+      {
+        method: 'POST',
+        headers: hostHeaders(params.boardId),
+        body: JSON.stringify({
+          ...params,
+          deviceToken,
+          hostKey: getSavedDiscussionHostKey(params.boardId),
+        }),
+      },
+    );
+    if (res.ok && res.data?.board) {
+      broadcastDiscussionUpdate(res.data.board.id, res.data.board.boardPin);
+      return { ok: true, snapshot: res.data };
+    }
+    return { ok: false, error: res.error || 'Không thể gửi phiếu chấm điểm.' };
+  }
+
+  const records = readLocalBoards();
+  const rec = records.find((r) => r.board.id === params.boardId);
+  if (!rec) return { ok: false, error: 'Không tìm thấy bảng.' };
+  if (!rec.pitchVotes) rec.pitchVotes = [];
+  const code = params.voterCode.trim().toUpperCase();
+  const existing = rec.pitchVotes.find(
+    (v) => v.columnId === params.columnId && v.voterCode === code,
+  );
+  const now = new Date().toISOString();
+  if (existing) {
+    existing.voterName = params.voterName.trim() || code;
+    existing.scores = params.scores;
+    existing.questionText = params.questionText?.trim() ?? '';
+    existing.createdAt = now;
+  } else {
+    rec.pitchVotes.unshift({
+      id: `dpv_${Date.now().toString(36)}`,
+      columnId: params.columnId,
+      voterCode: code,
+      voterName: params.voterName.trim() || code,
+      scores: params.scores,
+      questionText: params.questionText?.trim() ?? '',
+      createdAt: now,
+    });
+  }
+  rec.board.stateVersion += 1;
+  writeLocalBoards(records);
+  broadcastDiscussionUpdate(rec.board.id, rec.board.boardPin);
+  const isHost = Boolean(getSavedDiscussionHostKey(params.boardId));
+  return { ok: true, snapshot: formatLocalSnapshot(rec, isHost) };
+}
+
+export async function submitDiscussionPitchContribution(params: {
+  boardId: string;
+  columnId: string;
+  raterCode: string;
+  allocations: Record<string, number>;
+  note?: string;
+}): Promise<{ ok: boolean; snapshot?: DiscussionBoardSnapshot; error?: string }> {
+  const deviceToken = getOrCreateDeviceToken();
+  if (await isPhpDiscussionAvailable()) {
+    const res = await apiRequestDetailed<DiscussionBoardSnapshot>(
+      '/api/discussion.php?action=submit_pitch_contrib',
+      {
+        method: 'POST',
+        headers: hostHeaders(params.boardId),
+        body: JSON.stringify({
+          ...params,
+          deviceToken,
+          hostKey: getSavedDiscussionHostKey(params.boardId),
+        }),
+      },
+    );
+    if (res.ok && res.data?.board) {
+      broadcastDiscussionUpdate(res.data.board.id, res.data.board.boardPin);
+      return { ok: true, snapshot: res.data };
+    }
+    return { ok: false, error: res.error || 'Không thể lưu % đóng góp nội bộ.' };
+  }
+
+  const records = readLocalBoards();
+  const rec = records.find((r) => r.board.id === params.boardId);
+  if (!rec) return { ok: false, error: 'Không tìm thấy bảng.' };
+  if (!rec.pitchContributions) rec.pitchContributions = [];
+  const code = params.raterCode.trim().toUpperCase();
+  const existing = rec.pitchContributions.find(
+    (c) => c.columnId === params.columnId && c.raterCode === code,
+  );
+  const now = new Date().toISOString();
+  if (existing) {
+    existing.allocations = params.allocations;
+    existing.note = params.note?.trim() ?? '';
+    existing.createdAt = now;
+  } else {
+    rec.pitchContributions.unshift({
+      id: `dpc_${Date.now().toString(36)}`,
+      columnId: params.columnId,
+      raterCode: code,
+      allocations: params.allocations,
+      note: params.note?.trim() ?? '',
+      createdAt: now,
+    });
+  }
+  rec.board.stateVersion += 1;
+  writeLocalBoards(records);
+  broadcastDiscussionUpdate(rec.board.id, rec.board.boardPin);
+  const isHost = Boolean(getSavedDiscussionHostKey(params.boardId));
   return { ok: true, snapshot: formatLocalSnapshot(rec, isHost) };
 }
 
