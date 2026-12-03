@@ -1,0 +1,149 @@
+import React, { useEffect, useState } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import {
+  ArrowLeft,
+  BarChart3,
+  Gamepad2,
+  GraduationCap,
+  Lock,
+  MessageSquarePlus,
+  RefreshCw,
+} from 'lucide-react';
+import { ADMIN_TOKEN_KEY } from '../services/apiClient';
+import { fetchDiscussionBoardByPin } from '../services/discussionApi';
+import type { DiscussionBoardSnapshot } from '../types/discussion';
+import { DiscussionHubPanel } from '../components/discussion/DiscussionHubPanel';
+import { DiscussionBoardWorkspace } from '../components/discussion/DiscussionBoardWorkspace';
+
+export const GroupDiscussionPage: React.FC = () => {
+  const { pin: paramPin } = useParams<{ pin?: string }>();
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+
+  const resolvedPin = (paramPin || searchParams.get('pin') || '').trim().toUpperCase();
+  const isLoggedIn = Boolean(
+    typeof window !== 'undefined' && sessionStorage.getItem(ADMIN_TOKEN_KEY),
+  );
+
+  const [snapshot, setSnapshot] = useState<DiscussionBoardSnapshot | null>(null);
+  const [loadingPin, setLoadingPin] = useState(false);
+  const [pinError, setPinError] = useState('');
+
+  useEffect(() => {
+    if (!resolvedPin) {
+      setSnapshot(null);
+      setPinError('');
+      return;
+    }
+
+    let cancelled = false;
+    setLoadingPin(true);
+    setPinError('');
+    void fetchDiscussionBoardByPin(resolvedPin, { preferHost: true }).then((res) => {
+      if (cancelled) return;
+      setLoadingPin(false);
+      if (res.ok && res.snapshot) {
+        setSnapshot(res.snapshot);
+      } else {
+        setSnapshot(null);
+        setPinError(res.error || `Không tìm thấy bảng thảo luận với Mã PIN "${resolvedPin}".`);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [resolvedPin]);
+
+  return (
+    <div className="min-h-[100dvh] bg-surface-100 text-ink-900 flex flex-col">
+      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 sm:px-6 py-3">
+        <div className="w-full lg:px-2 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <Link
+              to="/"
+              className="w-9 h-9 rounded-xl bg-gradient-to-br from-rose-500 to-indigo-600 text-white flex items-center justify-center shadow-xs shrink-0"
+              title="Trang chủ VNEconomics"
+            >
+              <GraduationCap className="w-5 h-5" />
+            </Link>
+            <div className="min-w-0">
+              <h1 className="text-sm sm:text-base font-black text-ink-900 truncate flex items-center gap-1.5">
+                <MessageSquarePlus className="w-4 h-4 text-rose-600 shrink-0" />
+                <span>Bảng Thảo Luận Nhóm Tương Tác (VNE Padlet Studio)</span>
+              </h1>
+              <p className="text-[11px] text-ink-500 truncate">
+                URL riêng: <code className="font-mono font-bold text-rose-700">/thao-luan-nhom</code>
+                {' • '}
+                {isLoggedIn
+                  ? 'Đã đăng nhập Giảng viên — Đồng bộ trực tiếp với Tab 11. Thảo luận nhóm'
+                  : 'Vào bảng bằng Mã PIN hoặc khởi tạo bảng thảo luận nhóm ngay'}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <Link
+              to="/"
+              className="text-xs font-bold px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-ink-700 flex items-center gap-1"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" /> Trang chủ
+            </Link>
+            <Link
+              to="/poll"
+              className="text-xs font-bold px-3 py-2 rounded-xl bg-gradient-to-r from-cyan-600 to-teal-600 hover:from-cyan-700 hover:to-teal-700 text-white hidden sm:flex items-center gap-1.5 shadow-2xs"
+            >
+              <BarChart3 className="w-3.5 h-3.5" /> Quick Poll
+            </Link>
+            <Link
+              to="/kahoot"
+              className="text-xs font-bold px-3 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white hidden sm:flex items-center gap-1.5 shadow-2xs"
+            >
+              <Gamepad2 className="w-3.5 h-3.5" /> Kahoot
+            </Link>
+            <Link
+              to={isLoggedIn ? '/admin?tab=GROUP_DISCUSSION' : '/admin'}
+              className="text-xs font-bold px-3 py-2 rounded-xl bg-support-600 hover:bg-support-700 text-white flex items-center gap-1.5 shadow-2xs"
+            >
+              <Lock className="w-3.5 h-3.5" />
+              {isLoggedIn ? 'Tab 11 Quản trị GV' : 'Đăng nhập GV'}
+            </Link>
+          </div>
+        </div>
+      </header>
+
+      <main className="flex-1 w-full px-3 sm:px-6 lg:px-8 py-4 sm:py-5">
+        {resolvedPin ? (
+          loadingPin ? (
+            <div className="max-w-md mx-auto my-20 bg-white rounded-3xl border border-slate-200 p-8 text-center space-y-3 shadow-sm">
+              <RefreshCw className="w-6 h-6 text-brand-600 animate-spin mx-auto" />
+              <p className="text-xs font-bold text-ink-700">
+                Đang tải Bảng thảo luận nhóm (PIN: {resolvedPin})...
+              </p>
+            </div>
+          ) : snapshot ? (
+            <DiscussionBoardWorkspace
+              initialSnapshot={snapshot}
+              onBackToHub={() => navigate('/thao-luan-nhom')}
+            />
+          ) : (
+            <div className="max-w-md mx-auto my-16 bg-white rounded-3xl border border-rose-200 p-7 text-center space-y-4 shadow-sm">
+              <p className="text-sm font-extrabold text-rose-700">{pinError}</p>
+              <button
+                type="button"
+                onClick={() => navigate('/thao-luan-nhom')}
+                className="px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-extrabold"
+              >
+                Quay lại nhập Mã PIN khác
+              </button>
+            </div>
+          )
+        ) : (
+          <DiscussionHubPanel embeddedInAdmin={false} />
+        )}
+      </main>
+    </div>
+  );
+};
+
+export default GroupDiscussionPage;

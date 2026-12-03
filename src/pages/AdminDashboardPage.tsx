@@ -17,6 +17,7 @@ import {
   Layers,
   LogOut,
   Mail,
+  MessageSquare,
   Plus,
   Presentation,
   Printer,
@@ -100,6 +101,11 @@ const PeerReviewTabPanel = lazy(() =>
     default: m.PeerReviewTabPanel,
   })),
 );
+const DiscussionHubPanel = lazy(() =>
+  import('../components/discussion/DiscussionHubPanel').then((m) => ({
+    default: m.DiscussionHubPanel,
+  })),
+);
 const AiAuthoringModal = lazy(() =>
   import('../components/admin/AiAuthoringModal').then((m) => ({
     default: m.AiAuthoringModal,
@@ -146,7 +152,8 @@ type AdminTab =
   | 'LIVE_GAME'
   | 'ATTENDANCE'
   | 'GRADEBOOK'
-  | 'PEER_REVIEW';
+  | 'PEER_REVIEW'
+  | 'GROUP_DISCUSSION';
 
 const BANK_TEMPLATE_TYPE_OPTIONS: { type: QuestionType; label: string }[] = [
   { type: 'SINGLE_CHOICE', label: 'Trắc nghiệm 4 phương án (1 đáp án)' },
@@ -233,7 +240,10 @@ export const AdminDashboardPage: React.FC = () => {
       t === 'ANALYTICS_ESSAY' ||
       t === 'EMAILS' ||
       t === 'LIVE_GAME' ||
-      t === 'ATTENDANCE'
+      t === 'ATTENDANCE' ||
+      t === 'GRADEBOOK' ||
+      t === 'PEER_REVIEW' ||
+      t === 'GROUP_DISCUSSION'
     ) {
       return t;
     }
@@ -1076,7 +1086,7 @@ export const AdminDashboardPage: React.FC = () => {
         </div>
 
         {/* Navigation Tabs (synced from ADMIN_TAB_REGISTRY — 1 single row on desktop) */}
-        <div className="w-full px-3 sm:px-6 lg:px-8 flex lg:grid lg:grid-cols-10 gap-1 overflow-x-auto lg:overflow-visible no-scrollbar border-t border-slate-100">
+        <div className="w-full px-3 sm:px-6 lg:px-8 flex xl:grid xl:grid-cols-11 gap-1 overflow-x-auto xl:overflow-visible no-scrollbar border-t border-slate-100">
           {ADMIN_TAB_REGISTRY.map((spec) => {
             const iconMap: Record<AdminTabId, typeof BookOpen> = {
               COURSES: BookOpen,
@@ -1089,6 +1099,7 @@ export const AdminDashboardPage: React.FC = () => {
               ATTENDANCE: QrCode,
               GRADEBOOK: Award,
               PEER_REVIEW: Presentation,
+              GROUP_DISCUSSION: MessageSquare,
             };
             const countMap: Partial<Record<AdminTabId, number>> = {
               COURSES: courses.length,
@@ -3790,6 +3801,13 @@ export const AdminDashboardPage: React.FC = () => {
         {activeTab === 'PEER_REVIEW' && (
           <Suspense fallback={<div className="p-6 text-center text-xs text-ink-500">Đang tải Chấm thuyết trình nhóm...</div>}>
             <PeerReviewTabPanel />
+          </Suspense>
+        )}
+
+        {/* TAB 11: GROUP DISCUSSION (PADLET-STYLE) */}
+        {activeTab === 'GROUP_DISCUSSION' && (
+          <Suspense fallback={<div className="p-6 text-center text-xs text-ink-500">Đang tải Bảng thảo luận nhóm...</div>}>
+            <DiscussionHubPanel embeddedInAdmin />
           </Suspense>
         )}
       </main>

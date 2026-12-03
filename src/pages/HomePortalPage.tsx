@@ -15,6 +15,7 @@ import {
   Lock,
   Mail,
   MapPin,
+  MessageSquare,
   QrCode,
   RefreshCw,
   ShieldCheck,
@@ -475,6 +476,14 @@ export const HomePortalPage: React.FC = () => {
             >
               <BarChart3 className="w-3.5 h-3.5 shrink-0" />
               <span>Quick Poll</span>
+            </Link>
+            <Link
+              to="/thao-luan-nhom"
+              className="text-[11px] sm:text-xs font-bold px-2 sm:px-3 py-2 rounded-xl bg-gradient-to-r from-rose-500 to-pink-600 hover:from-rose-600 hover:to-pink-700 text-white flex items-center justify-center gap-1 sm:gap-1.5 transition shadow-sm whitespace-nowrap"
+            >
+              <MessageSquare className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden sm:inline">Thảo luận nhóm</span>
+              <span className="sm:hidden truncate">Thảo luận</span>
             </Link>
             <Link
               to="/admin"

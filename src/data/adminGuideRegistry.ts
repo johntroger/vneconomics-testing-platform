@@ -8,7 +8,8 @@ export type AdminTabId =
   | 'LIVE_GAME'
   | 'ATTENDANCE'
   | 'GRADEBOOK'
-  | 'PEER_REVIEW';
+  | 'PEER_REVIEW'
+  | 'GROUP_DISCUSSION';
 
 export interface AdminTabGuideSpec {
   id: AdminTabId;
@@ -31,17 +32,17 @@ export interface GuideReleaseNote {
   highlights: string[];
 }
 
-export const GUIDE_VERSION = '2026.12.02';
+export const GUIDE_VERSION = '2026.12.03';
 
 export const GUIDE_RELEASE_NOTES: GuideReleaseNote[] = [
   {
-    date: '02/12/2026',
+    date: '03/12/2026',
     title: 'Cập nhật mới nhất trên hệ thống VNEconomics Teaching & Testing',
     highlights: [
-      'Cổng Giảng viên mở rộng lên 10 Tab khép kín: bổ sung Tab 8 (Điểm danh QR + GPS), Tab 9 (Sổ điểm tổng hợp & Cảnh báo cấm thi + Cổng /tra-cuu) và Tab 10 (Chấm Thuyết trình Nhóm & Đánh giá đồng đẳng /peer).',
+      'Ra mắt Tab 11 (Thảo luận nhóm kiểu Padlet) và cổng độc lập /thao-luan-nhom: hỗ trợ 4 bố cục (Chia Cột Nhóm, Tường Gạch, Dòng Tin, Canvas 2D nối mũi tên), vẽ tay Sketch, nén ảnh WebP, duyệt bài, ẩn danh sinh viên trên máy chiếu và đẩy điểm thưởng thẳng sang Sổ Điểm Lớp.',
+      'Cổng Giảng viên mở rộng lên 11 Tab khép kín: kết hợp Điểm danh QR + GPS (Tab 8), Sổ điểm tổng hợp & Cổng /tra-cuu (Tab 9), Chấm Thuyết trình Nhóm & Đánh giá đồng đẳng /peer (Tab 10) và Thảo luận nhóm /thao-luan-nhom (Tab 11).',
       'Tab 2 tích hợp Trợ lý AI sinh câu hỏi tự động từ chủ đề/giáo trình; Tab 3 bổ sung Xuất Đề Giấy đa mã (.docx) kèm phiếu tô OMR và Chấm Phiếu OMR trực tiếp bằng Camera.',
       'Tab 7 (Live Game) trở thành Trung tâm Tương tác 4 trong 1: Kahoot Live Arena (/kahoot), Gọi tên & Chia nhóm + Game Việt (/minigame), Quick Poll Studio (/poll, /vote) và Sổ Điểm Lớp cố định.',
-      'Rà soát và bổ sung đầy đủ biểu tượng hướng dẫn chữ (i) ở toàn bộ các chức năng mới (AI, OMR, Điểm danh QR, Sổ điểm, Thuyết trình, Quick Poll, Minigame, Kahoot).',
     ],
   },
 ];
@@ -264,6 +265,28 @@ export const ADMIN_TAB_REGISTRY: AdminTabGuideSpec[] = [
       '• Thành viên đóng góp 35% trong nhóm 4 người sẽ nhận hệ số thưởng công bằng so với bạn 15%.',
     ],
   },
+  {
+    id: 'GROUP_DISCUSSION',
+    stepNumber: 11,
+    guideAnchor: 'buoc-11',
+    baseLabel: '11. Thảo luận nhóm',
+    title: 'Bảng Thảo Luận Nhóm Tương Tác kiểu Padlet (/thao-luan-nhom)',
+    frequency: 'Trong giờ thảo luận nhóm, phản biện tình huống hoặc làm bài tập nhóm',
+    summary:
+      'Không gian bảng ghim trực tuyến tương tự Padlet với 4 bố cục linh hoạt (Chia Cột Nhóm, Tường Gạch, Dòng Tin, Canvas 2D nối mũi tên), hỗ trợ công thức KaTeX, ảnh nén WebP, vẽ tay nhanh, thả tim, bình luận chéo, kiểm duyệt bài và đồng bộ điểm cộng sang Sổ Điểm Lớp.',
+    actions: [
+      'Bấm vào thẻ "11. Thảo luận nhóm" (hoặc truy cập trực tiếp "/thao-luan-nhom") và chọn 1 trong 5 mẫu kịch bản lớp học (Chia 4–8 Nhóm, Ưu–Nhược–Giải pháp, K–W–L, Tường ý tưởng, Sơ đồ 2D).',
+      'Bấm "Chiếu QR & PIN" để cả lớp quét QR hoặc nhập Mã PIN 6 số tại "/thao-luan-nhom" và ghim thẻ ý kiến trực tiếp vào cột nhóm mình.',
+      'Sử dụng thanh công cụ Giảng viên để bật Duyệt bài trước khi hiện, Ẩn tên sinh viên trên màn chiếu, gắn Sao / chấm Điểm trực tiếp trên thẻ xuất sắc.',
+      'Cuối buổi bấm nút "Điểm & Excel" để đẩy điểm thưởng đóng góp vào Sổ Điểm Lớp (Tab 7 & Tab 9) hoặc tải báo cáo Excel (.xlsx).',
+    ],
+    exampleTitle: 'Ví dụ minh họa — Thảo luận tình huống Thuế Carbon trong 10 phút',
+    exampleLines: [
+      '• Thầy/cô chọn mẫu "Thảo luận Chia Nhóm", chiếu QR mã PIN 6 số lên màn hình lớn.',
+      '• 4 nhóm đăng luận điểm kèm đồ thị cung – cầu vẽ tay; các nhóm khác bình luận phản biện và thả tim.',
+      '• Thầy/cô chấm sao cho các thẻ sắc bén và bấm 1 chạm đẩy điểm cộng vào Sổ Điểm Lớp.',
+    ],
+  },
 ];
 
 export const PRE_EXAM_CHECKLIST: string[] = [
@@ -335,6 +358,12 @@ export const STANDALONE_TOOLS: StandaloneToolLink[] = [
     name: 'Chấm Thuyết Trình Nhóm (Rubric 4)',
     audience: 'Giảng viên & Hội đồng',
     description: 'Mở nhanh bảng chấm Rubric 4 kết hợp đánh giá đồng đẳng của sinh viên qua /peer.',
+  },
+  {
+    path: '/thao-luan-nhom',
+    name: 'Bảng Thảo Luận Nhóm (VNE Padlet Studio)',
+    audience: 'Giảng viên, Nhóm trưởng & Sinh viên',
+    description: 'Tạo bảng thảo luận 4 bố cục kiểu Padlet hoặc nhập Mã PIN 6 số để ghim ý kiến, vẽ sơ đồ và phản biện trực tiếp.',
   },
   {
     path: '/tra-cuu',

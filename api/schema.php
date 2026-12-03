@@ -1355,3 +1355,181 @@ function ensurePollSchema(PDO $pdo, string $driver): void
 
     $checked = true;
 }
+
+/**
+ * Ensure Group Discussion (Padlet-style) tables exist (idempotent for MySQL 8+ & SQLite WAL).
+ * Kept separate from ensureExamSchema & ensureGameSchema so fast polling never runs unrelated DDL.
+ */
+function ensureDiscussionSchema(PDO $pdo, string $driver): void
+{
+    static $checked = false;
+    if ($checked) {
+        return;
+    }
+
+    try {
+        $pdo->query('SELECT id, board_pin, layout_mode, wallpaper_id, state_version, host_key_hash FROM discussion_boards LIMIT 1');
+        $pdo->query('SELECT id, board_id, column_id, approval_status, teacher_score FROM discussion_posts LIMIT 1');
+        $pdo->query('SELECT id, board_id, post_id FROM discussion_comments LIMIT 1');
+        $checked = true;
+        return;
+    } catch (Throwable) {
+        // Proceed with DDL creation
+    }
+
+    if ($driver === 'mysql') {
+        $statements = [
+            "CREATE TABLE IF NOT EXISTS discussion_boards (
+                id VARCHAR(64) PRIMARY KEY,
+                owner_id VARCHAR(64) NOT NULL DEFAULT 'PUBLIC_ANON',
+                host_key_hash VARCHAR(64) NOT NULL,
+                class_id VARCHAR(64) NULL,
+                title VARCHAR(255) NOT NULL,
+                description TEXT NULL,
+                board_pin VARCHAR(16) NOT NULL,
+                layout_mode VARCHAR(24) NOT NULL DEFAULT 'SHELF',
+                wallpaper_id VARCHAR(48) NOT NULL DEFAULT 'cork-warm',
+                columns_json LONGTEXT NOT NULL,
+                connections_json LONGTEXT NULL,
+                is_locked TINYINT(1) NOT NULL DEFAULT 0,
+                require_approval TINYINT(1) NOT NULL DEFAULT 0,
+                hide_authors TINYINT(1) NOT NULL DEFAULT 0,
+                require_student_code TINYINT(1) NOT NULL DEFAULT 0,
+                allow_comments TINYINT(1) NOT NULL DEFAULT 1,
+                allow_reactions TINYINT(1) NOT NULL DEFAULT 1,
+                state_version INT NOT NULL DEFAULT 1,
+                status VARCHAR(24) NOT NULL DEFAULT 'ACTIVE',
+                created_at VARCHAR(40) NOT NULL,
+                updated_at VARCHAR(40) NOT NULL,
+                INDEX idx_disc_pin (board_pin),
+                INDEX idx_disc_owner (owner_id),
+                INDEX idx_disc_class (class_id)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+
+            "CREATE TABLE IF NOT EXISTS discussion_posts (
+                id VARCHAR(64) PRIMARY KEY,
+                board_id VARCHAR(64) NOT NULL,
+                column_id VARCHAR(64) NOT NULL DEFAULT '',
+                author_name VARCHAR(120) NOT NULL,
+                student_code VARCHAR(64) NOT NULL DEFAULT '',
+                group_name VARCHAR(100) NOT NULL DEFAULT '',
+                device_token VARCHAR(128) NOT NULL,
+                title VARCHAR(255) NOT NULL DEFAULT '',
+                content TEXT NOT NULL,
+                card_color VARCHAR(24) NOT NULL DEFAULT 'white',
+                media_kind VARCHAR(24) NOT NULL DEFAULT 'NONE',
+                media_image MEDIUMTEXT NULL,
+                link_url TEXT NULL,
+                link_label VARCHAR(255) NOT NULL DEFAULT '',
+                pos_x DOUBLE NOT NULL DEFAULT 80,
+                pos_y DOUBLE NOT NULL DEFAULT 80,
+                is_pinned TINYINT(1) NOT NULL DEFAULT 0,
+                approval_status VARCHAR(24) NOT NULL DEFAULT 'APPROVED',
+                teacher_score DOUBLE NULL,
+                teacher_stars INT NOT NULL DEFAULT 0,
+                teacher_feedback TEXT NULL,
+                likes_json LONGTEXT NULL,
+                sort_order INT NOT NULL DEFAULT 0,
+                created_at VARCHAR(40) NOT NULL,
+                updated_at VARCHAR(40) NOT NULL,
+                INDEX idx_dp_board (board_id, approval_status),
+                INDEX idx_dp_device (board_id, device_token)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+
+            "CREATE TABLE IF NOT EXISTS discussion_comments (
+                id VARCHAR(64) PRIMARY KEY,
+                board_id VARCHAR(64) NOT NULL,
+                post_id VARCHAR(64) NOT NULL,
+                author_name VARCHAR(120) NOT NULL,
+                student_code VARCHAR(64) NOT NULL DEFAULT '',
+                group_name VARCHAR(100) NOT NULL DEFAULT '',
+                device_token VARCHAR(128) NOT NULL,
+                is_host TINYINT(1) NOT NULL DEFAULT 0,
+                content TEXT NOT NULL,
+                created_at VARCHAR(40) NOT NULL,
+                INDEX idx_dc_board (board_id),
+                INDEX idx_dc_post (post_id)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+        ];
+    } else {
+        $statements = [
+            "CREATE TABLE IF NOT EXISTS discussion_boards (
+                id TEXT PRIMARY KEY,
+                owner_id TEXT NOT NULL DEFAULT 'PUBLIC_ANON',
+                host_key_hash TEXT NOT NULL,
+                class_id TEXT NULL,
+                title TEXT NOT NULL,
+                description TEXT NULL,
+                board_pin TEXT NOT NULL,
+                layout_mode TEXT NOT NULL DEFAULT 'SHELF',
+                wallpaper_id TEXT NOT NULL DEFAULT 'cork-warm',
+                columns_json TEXT NOT NULL,
+                connections_json TEXT NULL,
+                is_locked INTEGER NOT NULL DEFAULT 0,
+                require_approval INTEGER NOT NULL DEFAULT 0,
+                hide_authors INTEGER NOT NULL DEFAULT 0,
+                require_student_code INTEGER NOT NULL DEFAULT 0,
+                allow_comments INTEGER NOT NULL DEFAULT 1,
+                allow_reactions INTEGER NOT NULL DEFAULT 1,
+                state_version INTEGER NOT NULL DEFAULT 1,
+                status TEXT NOT NULL DEFAULT 'ACTIVE',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )",
+            "CREATE INDEX IF NOT EXISTS idx_disc_pin ON discussion_boards(board_pin)",
+            "CREATE INDEX IF NOT EXISTS idx_disc_owner ON discussion_boards(owner_id)",
+            "CREATE INDEX IF NOT EXISTS idx_disc_class ON discussion_boards(class_id)",
+
+            "CREATE TABLE IF NOT EXISTS discussion_posts (
+                id TEXT PRIMARY KEY,
+                board_id TEXT NOT NULL,
+                column_id TEXT NOT NULL DEFAULT '',
+                author_name TEXT NOT NULL,
+                student_code TEXT NOT NULL DEFAULT '',
+                group_name TEXT NOT NULL DEFAULT '',
+                device_token TEXT NOT NULL,
+                title TEXT NOT NULL DEFAULT '',
+                content TEXT NOT NULL,
+                card_color TEXT NOT NULL DEFAULT 'white',
+                media_kind TEXT NOT NULL DEFAULT 'NONE',
+                media_image TEXT NULL,
+                link_url TEXT NULL,
+                link_label TEXT NOT NULL DEFAULT '',
+                pos_x REAL NOT NULL DEFAULT 80,
+                pos_y REAL NOT NULL DEFAULT 80,
+                is_pinned INTEGER NOT NULL DEFAULT 0,
+                approval_status TEXT NOT NULL DEFAULT 'APPROVED',
+                teacher_score REAL NULL,
+                teacher_stars INTEGER NOT NULL DEFAULT 0,
+                teacher_feedback TEXT NULL,
+                likes_json TEXT NULL,
+                sort_order INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )",
+            "CREATE INDEX IF NOT EXISTS idx_dp_board ON discussion_posts(board_id, approval_status)",
+            "CREATE INDEX IF NOT EXISTS idx_dp_device ON discussion_posts(board_id, device_token)",
+
+            "CREATE TABLE IF NOT EXISTS discussion_comments (
+                id TEXT PRIMARY KEY,
+                board_id TEXT NOT NULL,
+                post_id TEXT NOT NULL,
+                author_name TEXT NOT NULL,
+                student_code TEXT NOT NULL DEFAULT '',
+                group_name TEXT NOT NULL DEFAULT '',
+                device_token TEXT NOT NULL,
+                is_host INTEGER NOT NULL DEFAULT 0,
+                content TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            )",
+            "CREATE INDEX IF NOT EXISTS idx_dc_board ON discussion_comments(board_id)",
+            "CREATE INDEX IF NOT EXISTS idx_dc_post ON discussion_comments(post_id)",
+        ];
+    }
+
+    foreach ($statements as $sql) {
+        $pdo->exec($sql);
+    }
+
+    $checked = true;
+}

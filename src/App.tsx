@@ -61,6 +61,11 @@ const PresentationGradingPage = lazy(() =>
     default: m.PresentationGradingPage,
   })),
 );
+const GroupDiscussionPage = lazy(() =>
+  import('./pages/GroupDiscussionPage').then((m) => ({
+    default: m.GroupDiscussionPage,
+  })),
+);
 
 const RouteLoadingFallback: React.FC = () => (
   <div className="min-h-screen bg-surface-100 flex items-center justify-center p-6">
@@ -104,6 +109,8 @@ export const App: React.FC = () => {
               <Route path="/peer" element={<PeerReviewPage />} />
               <Route path="/peer/:pin" element={<PeerReviewPage />} />
               <Route path="/cham-thuyet-trinh" element={<PresentationGradingPage />} />
+              <Route path="/thao-luan-nhom" element={<GroupDiscussionPage />} />
+              <Route path="/thao-luan-nhom/:pin" element={<GroupDiscussionPage />} />
               <Route path="/minigame/:gameId" element={<MinigameStageLayout />} />
               <Route path="/poll" element={<QuickPollHubPage />} />
               <Route path="/poll/host/:sessionId" element={<PollHostPage />} />

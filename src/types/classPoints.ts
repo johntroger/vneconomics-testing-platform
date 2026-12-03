@@ -1,6 +1,11 @@
 import type { AttendanceRosterStudent } from './attendance';
 
-export type PointLedgerSourceType = 'MINIGAME' | 'MANUAL' | 'LIVE_GAME';
+export type PointLedgerSourceType =
+  | 'MINIGAME'
+  | 'MANUAL'
+  | 'LIVE_GAME'
+  | 'PEER_REVIEW'
+  | 'GROUP_DISCUSSION';
 export type PointLedgerType = 'REWARD' | 'PENALTY';
 
 export type StatsPeriodMode =

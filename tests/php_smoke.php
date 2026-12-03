@@ -10,6 +10,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../api/db.php';
 require_once __DIR__ . '/../api/mailer.php';
 require_once __DIR__ . '/../api/game.php';
+require_once __DIR__ . '/../api/discussion.php';
 
 $tmpDb = tempnam(sys_get_temp_dir(), 'vne_ci_') . '.sqlite';
 try {
@@ -22,6 +23,7 @@ try {
     ensureExamSchema($pdo, 'sqlite');
     ensureGameSchema($pdo, 'sqlite');
     ensurePollSchema($pdo, 'sqlite');
+    ensureDiscussionSchema($pdo, 'sqlite');
 
     $hasFastFlag = (bool) $pdo
         ->query("SELECT 1 FROM schema_migrations WHERE version LIKE 'v2026_12_02_%' LIMIT 1")
@@ -87,6 +89,21 @@ try {
     $pdo->exec("INSERT INTO kahoot_quizzes (id, class_id, owner_id, title, description, game_mode, team_names_json, music_theme, show_question_on_player, require_student_code, double_final_question, default_time_sec, questions_json, play_count, last_played_at, created_at, updated_at) VALUES ('kquiz_smoke', 'kcls_smoke', 'DEMO_INSTRUCTOR', 'Bài 1', '', 'CLASSIC', '[]', 'ENERGETIC', 1, 0, 1, 20, '[]', 0, NULL, '2026-12-02T00:00:00Z', '2026-12-02T00:00:00Z')");
     if ((int) $pdo->query("SELECT COUNT(*) FROM kahoot_quizzes WHERE class_id = 'kcls_smoke'")->fetchColumn() !== 1) {
         fwrite(STDERR, "kahoot_classes / kahoot_quizzes smoke insert failed.\n");
+        exit(1);
+    }
+
+    // Verify Group Discussion (Padlet-style) tables & privacy masking
+    $pdo->exec("INSERT INTO discussion_boards (id, owner_id, host_key_hash, class_id, title, description, board_pin, layout_mode, wallpaper_id, columns_json, connections_json, is_locked, require_approval, hide_authors, require_student_code, allow_comments, allow_reactions, state_version, status, created_at, updated_at) VALUES ('disc_smoke', 'SYSTEM_DEMO', 'hash_demo', NULL, 'Bảng Smoke', 'Mô tả', '123456', 'SHELF', 'cork-warm', '[{\"id\":\"col_1\",\"title\":\"Nhóm 1\",\"color\":\"indigo\"}]', '[]', 0, 0, 1, 0, 1, 1, 1, 'ACTIVE', '2026-12-03T00:00:00Z', '2026-12-03T00:00:00Z')");
+    $pdo->exec("INSERT INTO discussion_posts (id, board_id, column_id, author_name, student_code, group_name, device_token, title, content, card_color, media_kind, media_image, link_url, link_label, pos_x, pos_y, is_pinned, approval_status, teacher_score, teacher_stars, teacher_feedback, likes_json, sort_order, created_at, updated_at) VALUES ('dpost_smoke', 'disc_smoke', 'col_1', 'Nguyễn Văn Thật', '22000999', 'Nhóm 1', 'dev_smoke_1', 'Ý kiến 1', 'Nội dung', 'amber', 'NONE', NULL, NULL, '', 80, 80, 0, 'APPROVED', 9.0, 5, 'Tốt', '[\"dev_smoke_1\"]', 0, '2026-12-03T00:00:00Z', '2026-12-03T00:00:00Z')");
+    $bRow = $pdo->query("SELECT * FROM discussion_boards WHERE id = 'disc_smoke'")->fetch();
+    $pubSnap = discFormatBoardPayload($pdo, $bRow, false);
+    $hostSnap = discFormatBoardPayload($pdo, $bRow, true);
+    if (($pubSnap['posts'][0]['authorName'] ?? '') !== 'Thành viên Nhóm 1' || ($pubSnap['posts'][0]['studentCode'] ?? '') !== '') {
+        fwrite(STDERR, "discFormatBoardPayload failed to mask student identity on public view when hide_authors=1.\n");
+        exit(1);
+    }
+    if (($hostSnap['posts'][0]['authorName'] ?? '') !== 'Nguyễn Văn Thật' || ($hostSnap['posts'][0]['studentCode'] ?? '') !== '22000999') {
+        fwrite(STDERR, "discFormatBoardPayload failed to reveal real student identity on host view.\n");
         exit(1);
     }
 

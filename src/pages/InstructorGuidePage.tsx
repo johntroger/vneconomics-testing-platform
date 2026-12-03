@@ -99,8 +99,9 @@ export const InstructorGuidePage: React.FC = () => {
               </Link>
               . Các thẻ tiếp theo gồm <strong>Tab 6 (Nhật ký Email)</strong>,{' '}
               <strong>Tab 7 (Live Game, Minigame, Quick Poll &amp; Sổ Điểm Lớp)</strong>,{' '}
-              <strong>Tab 8 (Điểm danh QR)</strong>, <strong>Tab 9 (Sổ điểm tổng hợp)</strong> và{' '}
-              <strong>Tab 10 (Thuyết trình Nhóm)</strong>. Ở mỗi nút đều có biểu tượng{' '}
+              <strong>Tab 8 (Điểm danh QR)</strong>, <strong>Tab 9 (Sổ điểm tổng hợp)</strong>,{' '}
+              <strong>Tab 10 (Thuyết trình Nhóm)</strong> và{' '}
+              <strong>Tab 11 (Thảo luận nhóm kiểu Padlet)</strong>. Ở mỗi nút đều có biểu tượng{' '}
               <strong className="text-brand-700">(i)</strong> — thầy/cô rê chuột hoặc bấm vào để xem giải thích ngay tại chỗ.
             </p>
           </div>
