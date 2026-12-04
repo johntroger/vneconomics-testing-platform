@@ -1026,6 +1026,52 @@ export const HomePortalPage: React.FC = () => {
           </div>
         </div>
       </main>
+
+      <footer className="bg-white/95 border-t border-slate-200/80 px-4 sm:px-6 lg:px-8 py-5 mt-auto">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-lg bg-white border border-slate-200 flex items-center justify-center p-1 shadow-2xs shrink-0">
+                <img src="/logo.png" alt="VNEconomics Logo" className="w-full h-full object-contain" />
+              </div>
+              <div>
+                <p className="text-xs font-extrabold text-ink-900 leading-none">
+                  VNEconomics Testing
+                </p>
+                <p className="text-[11px] text-ink-500 mt-0.5">
+                  Hệ thống Khảo thí &amp; Tương tác Lớp học Trực tuyến
+                </p>
+              </div>
+            </div>
+            <div className="pl-10">
+              <Link
+                to="/founder"
+                className="inline-flex items-center gap-1 text-xs font-bold text-brand-700 hover:text-brand-800 hover:underline transition"
+              >
+                Giới thiệu Admin &amp; Nhà sáng lập: ThS. Trần Thanh Tùng
+                <ArrowRight className="w-3 h-3" />
+              </Link>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] font-semibold text-ink-500 pl-10 sm:pl-0">
+            <Link to="/huong-dan" className="hover:text-ink-900 transition">
+              Hướng dẫn Giảng viên
+            </Link>
+            <Link to="/tra-cuu" className="hover:text-ink-900 transition">
+              Tra cứu điểm SV
+            </Link>
+            <a
+              href="https://orcid.org/0009-0003-9206-916X"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-ink-900 transition"
+            >
+              ORCID: 0009-0003-9206-916X
+            </a>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 };

@@ -66,6 +66,11 @@ const GroupDiscussionPage = lazy(() =>
     default: m.GroupDiscussionPage,
   })),
 );
+const FounderPage = lazy(() =>
+  import('./pages/FounderPage').then((m) => ({
+    default: m.FounderPage,
+  })),
+);
 
 const RouteLoadingFallback: React.FC = () => (
   <div className="min-h-screen bg-surface-100 flex items-center justify-center p-6">
@@ -121,6 +126,8 @@ export const App: React.FC = () => {
               <Route path="/passport" element={<Navigate to="/tra-cuu" replace />} />
               <Route path="/huong-dan" element={<InstructorGuidePage />} />
               <Route path="/guide" element={<Navigate to="/huong-dan" replace />} />
+              <Route path="/founder" element={<FounderPage />} />
+              <Route path="/gioi-thieu" element={<Navigate to="/founder" replace />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </Suspense>

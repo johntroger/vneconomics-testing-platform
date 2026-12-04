@@ -71,6 +71,7 @@ const STATIC_ROUTE_TITLES: Record<string, string> = {
   '/cham-thuyet-trinh': 'Chấm điểm Thuyết trình Trực tiếp — VNEconomics Testing',
   '/thao-luan-nhom': 'Thảo luận Nhóm (Group Discussion) — VNEconomics Testing',
   '/tra-cuu': 'Tra cứu Điểm & Hồ sơ Sinh viên — VNEconomics Testing',
+  '/founder': 'ThS. Trần Thanh Tùng — Nhà sáng lập & Admin VNEconomics',
   '/admin': 'Trung tâm Quản trị Giảng viên — VNEconomics Testing',
 };
 

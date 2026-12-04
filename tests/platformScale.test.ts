@@ -75,7 +75,7 @@ test('public/sitemap.xml includes every minigame URL from registry.ts and public
       `Missing /minigame/${id} in public/sitemap.xml`,
     );
   }
-  for (const route of ['/', '/huong-dan', '/minigame', '/kahoot', '/play', '/attend', '/poll', '/vote', '/peer', '/cham-thuyet-trinh', '/thao-luan-nhom', '/tra-cuu']) {
+  for (const route of ['/', '/huong-dan', '/minigame', '/kahoot', '/play', '/attend', '/poll', '/vote', '/peer', '/cham-thuyet-trinh', '/thao-luan-nhom', '/tra-cuu', '/founder']) {
     assert.ok(
       sitemapXml.includes(`${route}</loc>`),
       `Missing public route ${route} in public/sitemap.xml`,
@@ -91,7 +91,7 @@ test('resolvePageTitle provides distinct GA4 page titles for every minigame and 
     assert.notEqual(title, DEFAULT_PAGE_TITLE, `Minigame ${id} should have its own title`);
     assert.notEqual(title, 'Minigame Lớp học — VNEconomics Testing', `Minigame ${id} missing from MINIGAME_TITLES`);
   }
-  for (const route of ['/huong-dan', '/minigame', '/kahoot', '/play', '/attend', '/poll', '/vote', '/peer', '/cham-thuyet-trinh', '/thao-luan-nhom', '/tra-cuu']) {
+  for (const route of ['/huong-dan', '/minigame', '/kahoot', '/play', '/attend', '/poll', '/vote', '/peer', '/cham-thuyet-trinh', '/thao-luan-nhom', '/tra-cuu', '/founder']) {
     assert.notEqual(resolvePageTitle(route), DEFAULT_PAGE_TITLE, `Route ${route} should have distinct page title`);
   }
 });
