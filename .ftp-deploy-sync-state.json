@@ -1,0 +1,2559 @@
+{
+    "description": "DO NOT DELETE THIS FILE. This file is used to keep track of which files have been synced in the most recent deployment. If you delete this file a resync will need to be done (which can take a while) - read more: https://github.com/SamKirkland/FTP-Deploy-Action",
+    "version": "1.0.0",
+    "generatedTime": 1796473412274,
+    "data": [
+        {
+            "type": "file",
+            "name": ".htaccess",
+            "size": 1867,
+            "hash": "c0dca752ed05c862a179ab6d78ed7cc9230c6d281326981fddcbebdc5adae570"
+        },
+        {
+            "type": "folder",
+            "name": "api"
+        },
+        {
+            "type": "folder",
+            "name": "assets"
+        },
+        {
+            "type": "file",
+            "name": "build-info.txt",
+            "size": 88,
+            "hash": "ae4b7ecb30757ac4d4a3a6f6aa6486c4a1890b5c0c3852a566abe88a2fdadb7f"
+        },
+        {
+            "type": "file",
+            "name": "favicon.svg",
+            "size": 322,
+            "hash": "a8385ee4650a4e9a8f4d33f723742d523435a3d45381487192cf5ab3a15462b2"
+        },
+        {
+            "type": "file",
+            "name": "index.html",
+            "size": 2216,
+            "hash": "bf30733e8db1f48c6c01cd5006ba6a7ed0136c884cf1d1d7ef6bb87a57dd632d"
+        },
+        {
+            "type": "file",
+            "name": "logo.png",
+            "size": 10965,
+            "hash": "94871e7ac2dce03a6b7d416e7f90557b4efe22f0867f7e65fff032b20b9723bf"
+        },
+        {
+            "type": "folder",
+            "name": "mediapipe"
+        },
+        {
+            "type": "file",
+            "name": "robots.txt",
+            "size": 172,
+            "hash": "4b67743d1a5cbb0f0a0e31ccee6dfd1f43f71eb5b610537a0bc25b1131347e19"
+        },
+        {
+            "type": "file",
+            "name": "sitemap.xml",
+            "size": 12632,
+            "hash": "845f0b4b05b521b8767ddf040d0470a854678840f57675149ef2fa7ffee02e88"
+        },
+        {
+            "type": "file",
+            "name": "api/admin_auth.php",
+            "size": 22023,
+            "hash": "3d663dff9e154d692497871d5bb197ae6e256e87afd3d9c36785dabb22a93feb"
+        },
+        {
+            "type": "file",
+            "name": "api/attempts.php",
+            "size": 73787,
+            "hash": "a3e83c05669aea4a93a60f39c23e06d382a769426b8b8cf6b05584b07b3aabed"
+        },
+        {
+            "type": "file",
+            "name": "api/attendance.php",
+            "size": 40675,
+            "hash": "591b679f5341a40a7679fe1cd146d817dfe7123e88db0bf4032e68f147e91458"
+        },
+        {
+            "type": "file",
+            "name": "api/class_points.php",
+            "size": 24665,
+            "hash": "c53e8cd6ee609835bfabf568b6b34aa3974ca597e944f2b82e0f11ce11d29b2e"
+        },
+        {
+            "type": "file",
+            "name": "api/config.sample.php",
+            "size": 2125,
+            "hash": "554d76d65a72b6034e0f2951b298a68acfdfcdb1a56bffc4762bc395d1a26ecb"
+        },
+        {
+            "type": "file",
+            "name": "api/db.php",
+            "size": 10684,
+            "hash": "d5831e96ddd5b7d6e16d3fd225cd6405fd93079d8689feafc3e9a61df8bf7f89"
+        },
+        {
+            "type": "file",
+            "name": "api/discussion.php",
+            "size": 83281,
+            "hash": "402fdc3810576ca03f7c03ab64e0c935107ce468237f79f8f308bcbe82ce6092"
+        },
+        {
+            "type": "file",
+            "name": "api/essay_grader.php",
+            "size": 24402,
+            "hash": "95c26bb408091a72593a0dc094082384a40b485dbca1756e641542c1e6ea6732"
+        },
+        {
+            "type": "file",
+            "name": "api/exams.php",
+            "size": 60527,
+            "hash": "903b51cfc9be4068140d30fe9eae6f450178c2475350732332d5b75dcb133573"
+        },
+        {
+            "type": "file",
+            "name": "api/game.php",
+            "size": 99841,
+            "hash": "f2f3cc394b0450edab681e5b3b7399ddf1feb6bac4f623f678571af94a9b17f2"
+        },
+        {
+            "type": "file",
+            "name": "api/gradebook.php",
+            "size": 24985,
+            "hash": "3b652fd0fd97005c7219c6d359fa4be8d88328e5ab835f5912c8138676d62da5"
+        },
+        {
+            "type": "file",
+            "name": "api/mailer.php",
+            "size": 39495,
+            "hash": "45eae5308523c2c102d69ae6a447b4868b12879f0a8091e8c43f87fb8f003bf5"
+        },
+        {
+            "type": "file",
+            "name": "api/peer_review.php",
+            "size": 18453,
+            "hash": "94428ac452f7dc07d11cbf4ab916166044f380ed34a1a888e398f67fd36f8034"
+        },
+        {
+            "type": "file",
+            "name": "api/poll.php",
+            "size": 44535,
+            "hash": "79cc4f39122c649a586bf8008dadff5638ffdf2e194ef20354f8bfa2220637fd"
+        },
+        {
+            "type": "file",
+            "name": "api/proctor.php",
+            "size": 23792,
+            "hash": "998da5bd74b645dbffd23c9bf51c3adc8a4f28c05d5672a81348b6fb9087948d"
+        },
+        {
+            "type": "file",
+            "name": "api/schema.php",
+            "size": 83289,
+            "hash": "ad0dcbece52b858d0b55b2c144959df3d9b9bc5ec372f879258d6d492241f45c"
+        },
+        {
+            "type": "file",
+            "name": "api/seed_demo.php",
+            "size": 48855,
+            "hash": "895a122d94f81889beb79af789f681b9807c85bba01670398838598a04a6e210"
+        },
+        {
+            "type": "file",
+            "name": "assets/AdminDashboardPage-C5OazuUR.js",
+            "size": 185085,
+            "hash": "0c14dc8ae96fd831cabaecdd72b5cc74a7139830cd79ebfa63b7c71923adb800"
+        },
+        {
+            "type": "file",
+            "name": "assets/AiAuthoringModal-mg3rEzez.js",
+            "size": 16833,
+            "hash": "de9168f5fe301984f4f865a34da22db305065868eb5c634bafca7e0a46e9dc21"
+        },
+        {
+            "type": "file",
+            "name": "assets/AimTargetEngine-tV6BHgaJ.js",
+            "size": 5139,
+            "hash": "f3df09faa16954ed30e8f43d4fd3d9ea6ebfc297a6f11438620c837cefabf139"
+        },
+        {
+            "type": "file",
+            "name": "assets/ArcheryGame-DwEEPjQv.js",
+            "size": 760,
+            "hash": "a4ff67e27f17968133d96c2d4b4ef01b2573a1a8815c4436771542a942d45715"
+        },
+        {
+            "type": "file",
+            "name": "assets/AttendanceCheckInPage-Bmpeya9k.js",
+            "size": 16126,
+            "hash": "463fcc84188f3ebb61a48d8b939cdba6fc6e5adc44a122d4de69ba38ee8ab92a"
+        },
+        {
+            "type": "file",
+            "name": "assets/AttendanceTabPanel-ButgfJO1.js",
+            "size": 44671,
+            "hash": "9846a81e92fc6e1381bbe920177b7c103bfe9819054a703de02fd57303ff562d"
+        },
+        {
+            "type": "file",
+            "name": "assets/BalloonPopGame-Z4JmUs95.js",
+            "size": 799,
+            "hash": "c2c68956a2087e00187a0286e93275aad749cfd92010841a84283285ab4748a8"
+        },
+        {
+            "type": "file",
+            "name": "assets/BambooSticksGame-DVO0AU0v.js",
+            "size": 2675,
+            "hash": "18f84c76815401ec2a01cf5360897a9168d04d496f3052f46373188d01a9e7ac"
+        },
+        {
+            "type": "file",
+            "name": "assets/BattleRoyaleGame-ConedHyx.js",
+            "size": 2528,
+            "hash": "ff96d79927482f04b0dc0f9b2a8714012ce9d47d27411622a0e0e34e9d27e8c1"
+        },
+        {
+            "type": "file",
+            "name": "assets/BombPassGame-D6_TJz2v.js",
+            "size": 2796,
+            "hash": "119aeb518caca09d72eb04c7a3074b167e4e50301702f245c94e4cb7fc0286a7"
+        },
+        {
+            "type": "file",
+            "name": "assets/CaptainDraftGame-B8qMkObG.js",
+            "size": 4706,
+            "hash": "6517b1a16619b6848880876c7eabd6dffba150f4a013e5aeb4d51315adad38a7"
+        },
+        {
+            "type": "file",
+            "name": "assets/CatChristmasTreeGame-Dhbmhvd5.js",
+            "size": 17595,
+            "hash": "8ee20fd3a96784c5bc4ee3bba5180a78664c9b4b215421118bebf3127e498353"
+        },
+        {
+            "type": "file",
+            "name": "assets/ClassroomBalloonPassGame-DWD0iB_J.js",
+            "size": 20251,
+            "hash": "bc66291cdfd1918e1d79f66a27370559641e2f6e88f98b73c4dcf87dbbde5084"
+        },
+        {
+            "type": "file",
+            "name": "assets/ClassPointsTabPanel-Bj03J2vD.js",
+            "size": 32543,
+            "hash": "7c0f7a870d4a762bec9c1e1a81aa2c52beb3c7e022000762cbc008f6b82d0fc7"
+        },
+        {
+            "type": "file",
+            "name": "assets/ClayPotGame-Bps3ZNpJ.js",
+            "size": 766,
+            "hash": "9285060574661bffb2516eb2f160cbcff8f1fdfe944d65e58a4d57006606963f"
+        },
+        {
+            "type": "file",
+            "name": "assets/ConfettiBurst-DDtWsAE5.js",
+            "size": 1320,
+            "hash": "b3b5fa997d847d31ede059dbb0fb1c066385304e792de27ec1453713b411dd89"
+        },
+        {
+            "type": "file",
+            "name": "assets/CreateGameModal-B49UXId3.js",
+            "size": 11809,
+            "hash": "3851573bac3f8bbff6580ceb7c07b9a608da82fa3ba81b9103f52135e65401ae"
+        },
+        {
+            "type": "file",
+            "name": "assets/DartboardGame-BSbsAsAO.js",
+            "size": 729,
+            "hash": "1fd54f96e0d512bd7576f57ceb3d335fe3a71b79e11f016ca1faf6e0f20e3a56"
+        },
+        {
+            "type": "file",
+            "name": "assets/DiscussionHubPanel-BZRCZBrt.js",
+            "size": 171011,
+            "hash": "dc80da657bf646a61642f346c00470c24bdd40130cc3291fa5eff3cc57da27a5"
+        },
+        {
+            "type": "file",
+            "name": "assets/DjTurntableGame-C3YpaWS6.js",
+            "size": 735,
+            "hash": "8e7e2432a95739331aa1ff3b9e3ae7eb2405d9a0411b0e94449d1ef9e79df562"
+        },
+        {
+            "type": "file",
+            "name": "assets/DogChaseGame-Dm_bjpGG.js",
+            "size": 16243,
+            "hash": "ac0c13a6ef631089112d63f2cfbe2c0f82e30755b72266f359d4f90afa0b2930"
+        },
+        {
+            "type": "file",
+            "name": "assets/DragonBoatGame-C_7CXKpN.js",
+            "size": 729,
+            "hash": "6a3ca6b2a14f7f0af3e663b7099ad204e446ff63b3edf589593d6fa11b7e0fb6"
+        },
+        {
+            "type": "file",
+            "name": "assets/DragonSnakeGame-BADdXuLk.js",
+            "size": 14060,
+            "hash": "e0c2bf97ae9e002a54a35fc1c2287040c6540f9e5e402e87430f35a9c1596518"
+        },
+        {
+            "type": "file",
+            "name": "assets/DuckRaceGame-CJe-Ts9T.js",
+            "size": 753,
+            "hash": "0f513e60c158f405e03025194d26fc08cc15ce2f3a28c206dabc93430a2b9bce"
+        },
+        {
+            "type": "file",
+            "name": "assets/EssayGradingModal-BlsWXqlE.js",
+            "size": 7896,
+            "hash": "aa64bd494aaed25944238905bc0accae89f4ee4b326dfdb7b8ebbcfdb35496b5"
+        },
+        {
+            "type": "file",
+            "name": "assets/ExamAnalyticsCharts-Cr1eJVD7.js",
+            "size": 28137,
+            "hash": "15c4933252ad2f1256587f04c3c069d26eda820dd59c5e01367d60d01f7d7b04"
+        },
+        {
+            "type": "file",
+            "name": "assets/ExamLobbyPage-Dsi6HCsm.js",
+            "size": 16983,
+            "hash": "24760d0c000164546f8b1c308c239f0a5482341bd3da04dbb5609d402d9cb8e1"
+        },
+        {
+            "type": "file",
+            "name": "assets/ExamProjectorModal-B_wdnDED.js",
+            "size": 5017,
+            "hash": "702a0a46b46d5a1b89cf53b81ca66e81bc4fcd419bc283390c4e9f52a157fa1d"
+        },
+        {
+            "type": "file",
+            "name": "assets/ExamResultPage-tsAj_K27.js",
+            "size": 18810,
+            "hash": "3621c06445fea5b9291b174cc5b83241f4d9575bcff1195c05d300c193d9e2f4"
+        },
+        {
+            "type": "file",
+            "name": "assets/ExamTakePage-Bep0hR4h.js",
+            "size": 55202,
+            "hash": "23f25ba4f662337d587722411b4dcb6627e40628608b7ce8437dbc45bc9a54f7"
+        },
+        {
+            "type": "file",
+            "name": "assets/ExcelQuestionBankModal-BCadH7C6.js",
+            "size": 32438,
+            "hash": "9db89a9ca9956c756572b3a6ee4a81cf6404ed1fd995a08a2fb47bbd9d3fd28e"
+        },
+        {
+            "type": "file",
+            "name": "assets/F1RaceGame-C9gdZe4a.js",
+            "size": 733,
+            "hash": "e1f1723ad0583a1d0e1156d99e31d49ac3102be2423d39136d1409beb81045b4"
+        },
+        {
+            "type": "file",
+            "name": "assets/FortuneCookieGame-KwcBjA2_.js",
+            "size": 803,
+            "hash": "a3741b254ee7c73e4599a14480b2056af4ca282a7465e842dea51fb2f3946e5d"
+        },
+        {
+            "type": "file",
+            "name": "assets/FounderPage-B15TxxZ-.js",
+            "size": 16084,
+            "hash": "f919799b1bad7e7006a4f4f9576b175cea967dfa9d44beca6370bdd28eb83b6d"
+        },
+        {
+            "type": "file",
+            "name": "assets/FrogJumpGame-C3rQTnJB.js",
+            "size": 731,
+            "hash": "219c1b6415b067ec971b2abc09ff2ffb060f89cfdadc0e124281da171573e941"
+        },
+        {
+            "type": "file",
+            "name": "assets/GachaCapsuleGame-CiUbcs-w.js",
+            "size": 3385,
+            "hash": "4c8aadaf9ab44362765c6470c771ea5940f166d0e8577a096a0647c16224fa8a"
+        },
+        {
+            "type": "file",
+            "name": "assets/GameAvatarBadge-BtVFE5Aa.js",
+            "size": 6461,
+            "hash": "07d73b27b568991ba115725d2f0fcc5a62019f2abeda87e109cbcb04ff326eac"
+        },
+        {
+            "type": "file",
+            "name": "assets/GameHostPage-DqZpr878.js",
+            "size": 44744,
+            "hash": "d8127ab3cc3024a7b36ec62cce381c5a89cfe1da022946a67fc5cb609383dbd3"
+        },
+        {
+            "type": "file",
+            "name": "assets/GameJoinPage-BbSQFDjU.js",
+            "size": 8623,
+            "hash": "c656176293c43b29ed31a6b25c10d4851f80f14f26d38e92f0d49d697ce6fd84"
+        },
+        {
+            "type": "file",
+            "name": "assets/GamePlayPage-CUNOQtqy.js",
+            "size": 23907,
+            "hash": "0493691b928d836f6be67cf9d60101918afc1474305d9b30b68671539533882f"
+        },
+        {
+            "type": "file",
+            "name": "assets/GameStageBackdrop-BM0XbGdX.js",
+            "size": 809,
+            "hash": "c2509d5d7b418d0e658510af932fef19d5182a4bc5c504a39bf97e47abb6334b"
+        },
+        {
+            "type": "file",
+            "name": "assets/GoldMinerGame-CduZYYw5.js",
+            "size": 3851,
+            "hash": "9ac9f5200f6e256eea48a6163915f3f13d098ed53e4ed39698b878ce0d54a030"
+        },
+        {
+            "type": "file",
+            "name": "assets/GoldenEggGame-Bi68kNVe.js",
+            "size": 789,
+            "hash": "3b27a0deec641dd2ef9a1e516529713542f1ad8b7e666f5c9f946e3e7bf76221"
+        },
+        {
+            "type": "file",
+            "name": "assets/GoogleSignInButton-MlPZ7Ila.js",
+            "size": 3299,
+            "hash": "6c540f473db534ef6b4b8ac89de56ca4482bf9167295cc89bd32c459a2aedfb4"
+        },
+        {
+            "type": "file",
+            "name": "assets/GridPickEngine-BmK8xSwu.js",
+            "size": 6805,
+            "hash": "7ffc18aeb72f9a9238a426088e703e186e9e7668f0e0c8e24784c4316220442a"
+        },
+        {
+            "type": "file",
+            "name": "assets/GroupDiscussionPage-iO4EWcbn.js",
+            "size": 4670,
+            "hash": "9e59f08cfcd65b5abdfe498ed323962e000afd0f316ed1f991bb582ed566a40f"
+        },
+        {
+            "type": "file",
+            "name": "assets/HorseRaceGame-DrbTS8yg.js",
+            "size": 741,
+            "hash": "223741a8ffbf9c43b6b57cc1231b18163de22bc37a3654bb52a3ea23b48ffeb0"
+        },
+        {
+            "type": "file",
+            "name": "assets/InfoHint-C4SxTGeJ.js",
+            "size": 2228,
+            "hash": "470f1ab71f287781364863369694560312f6e4583d4476c6733c74c2050fc3b6"
+        },
+        {
+            "type": "file",
+            "name": "assets/InstructorGuidePage-DqnqlA1t.js",
+            "size": 16659,
+            "hash": "48b404ef72ebeb5682d2e3a48b9b154b6872ea4b4f32dbeed17ed535992a4b13"
+        },
+        {
+            "type": "file",
+            "name": "assets/KaTeX_AMS-Regular-BQhdFMY1.woff2",
+            "size": 28076,
+            "hash": "0cdd387c9590a1a9f9794560022dbb59654a7d86f187aa0c81495ad42d3a7308"
+        },
+        {
+            "type": "file",
+            "name": "assets/KaTeX_AMS-Regular-DMm9YOAa.woff",
+            "size": 33516,
+            "hash": "30da91e84c893f875e252689faebdc590b2871145e8adc7f9a9d4dbd8ce0b251"
+        },
+        {
+            "type": "file",
+            "name": "assets/KaTeX_AMS-Regular-DRggAlZN.ttf",
+            "size": 63632,
+            "hash": "68534840bcfdd2bffb6f0e8deb48684dd01e7f04ea2813267577afb906de1d13"
+        },
+        {
+            "type": "file",
+            "name": "assets/KaTeX_Caligraphic-Bold-ATXxdsX0.ttf",
+            "size": 12368,
+            "hash": "07d8e303ce4fc12b4bb54f1004170dd190a1f3db45d400fe68060df3e0897268"
+        },
+        {
+            "type": "file",
+            "name": "assets/KaTeX_Caligraphic-Bold-Dq_IR9rO.woff2",
+            "size": 6912,
+            "hash": "de7701e42cf1f4cf0b766c03fb27977207eee2f4fd5d76fa82188406da43ea4c"
+        },
+        {
+            "type": "file",
+            "name": "assets/KaTeX_Caligraphic-Bold-BEiXGLvX.woff",
+            "size": 7716,
+            "hash": "1ae6bd7475590e97e7f145a89e09ccde322f7a6bc0b91607b1c8b8ee28290fed"
+        },
+        {
+            "type": "file",
+            "name": "assets/KaTeX_Caligraphic-Regular-CTRA-rTL.woff",
+            "size": 7656,
+            "hash": "3398dd02302557a793f2863f88e02d96ce10df2abffa07c8e9fa90775116e65c"
+        },
+        {
+            "type": "file",
+            "name": "assets/KaTeX_Caligraphic-Regular-Di6jR-x-.woff2",
+            "size": 6908,
+            "hash": "5d53e70ad607c2352162dec9e0923fb54ecdafaccbf604cd8dcf7d00facb989b"
+        },
+        {
+            "type": "file",
+            "name": "assets/KaTeX_Caligraphic-Regular-wX97UBjC.ttf",
+            "size": 12344,
+            "hash": "ed0b74372feefcbb9c0666b2e210da37b7e49fa7fbbf3eeb11db5f693dacfbb7"
+        },
+        {
+            "type": "file",
+            "name": "assets/KaTeX_Fraktur-Bold-BdnERNNW.ttf",
+            "size": 19584,
+            "hash": "9163df9c7122432e6495b4229fa9071cf9ae86a758ae5efc4924ec2e1a6dbce1"
+        },
+        {
+            "type": "file",
+            "name": "assets/KaTeX_Fraktur-Bold-BsDP51OF.woff",
+            "size": 13296,
+            "hash": "9be7ceb88004ab8ad124082246fbfcca4091e36385d4ec6ed1df67375dad50fb"
+        },
+        {
+            "type": "file",
+            "name": "assets/KaTeX_Fraktur-Bold-CL6g_b3V.woff2",
+            "size": 11348,
+            "hash": "74444efd593c005e3f4573b44524704c0af0a937fe911cca9e94068d0d140d3f"
+        },
+        {
+            "type": "file",
+            "name": "assets/KaTeX_Fraktur-Regular-CB_wures.ttf",
+            "size": 19572,
+            "hash": "1e6f9579e90e2cac37f8f60a597c436e075c114385652b7cbeb0dec0421291b3"
+        },
+        {
+            "type": "file",
+            "name": "assets/KaTeX_Fraktur-Regular-CTYiF6lA.woff2",
+            "size": 11316,
+            "hash": "51814d270d06ff0255dba0799994fa4d8c84d11f09951d47595f4abb1f3602dc"
+        },
+        {
+            "type": "file",
+            "name": "assets/KaTeX_Fraktur-Regular-Dxdc4cR9.woff",
+            "size": 13208,
+            "hash": "5e28753be717dac97f559f49bc10be9cf3c124ddcabda6659d11cb68febc6463"
+        },
+        {
+            "type": "file",
+            "name": "assets/KaTeX_Main-Bold-Cx986IdX.woff2",
+            "size": 25324,
+            "hash": "0f60d1b897938ec918c8ce073092411baf9438f6739465693ff18b0f9d20b021"
+        },
+        {
+            "type": "file",
+            "name": "assets/KaTeX_Main-Bold-Jm3AIy58.woff",
+            "size": 29912,
+            "hash": "c76c5d696297d51b9cb1639c7da4334f0e7dec81b42b11213b5e25ef671bb822"
+        },
+        {
+            "type": "file",
+            "name": "assets/KaTeX_Main-Bold-waoOVXN0.ttf",
+            "size": 51336,
+            "hash": "138ac28d1663b3037e9c5f52371fa5c63d8324f4a38d22cd573e6ea3a3fd0cf8"
+        },
+        {
+            "type": "file",
+            "name": "assets/KaTeX_Main-BoldItalic-DxDJ3AOS.woff2",
+            "size": 16780,
+            "hash": "99cd42a3c072d918f2f44984a807cf7aa16e13545fd0875fc07c6c65f99e715b"
+        },
+        {
+            "type": "file",
+            "name": "assets/KaTeX_Main-BoldItalic-DzxPMmG6.ttf",
+            "size": 32968,
+            "hash": "70ee1f64a20f2048c21940ef46d0144fd215baa953ca69afd1e31e98544f708f"
+        },
+        {
+            "type": "file",
+            "name": "assets/KaTeX_Main-BoldItalic-SpSLRI95.woff",
+            "size": 19412,
+            "hash": "a6f7ec0d846ac7ad975adb8959c37ed49b94acbc4ae436db9ce9e20287e4a64c"
+        },
+        {
+            "type": "file",
+            "name": "assets/KaTeX_Main-Italic-3WenGoN9.ttf",
+            "size": 33580,
+            "hash": "0d85ae7cc30f23790a7f1a58c4a112fdca8aae769b6ba11429af1d98b1b6cb3a"
+        },
+        {
+            "type": "file",
+            "name": "assets/KaTeX_Main-Italic-BMLOBm91.woff",
+            "size": 19676,
+            "hash": "f1d6ef86f3b11a528bd5185199bd2443ecb2b0dead96d88674b5a2c12be24bdf"
+        },
+        {
+            "type": "file",
+            "name": "assets/KaTeX_Main-Italic-NWA7e6Wa.woff2",
+            "size": 16988,
+            "hash": "97479ca6cce906abc961ecac96faa5f9ca2e61b8e7670d475826bcdee9a7c267"
+        },
+        {
+            "type": "file",
+            "name": "assets/KaTeX_Main-Regular-B22Nviop.woff2",
+            "size": 26272,
+            "hash": "c2342cd8b869e01752a9321dc17213fc40d4d04c79688c1d43f2cf316abd7866"
+        },
+        {
+            "type": "file",
+            "name": "assets/KaTeX_Main-Regular-Dr94JaBh.woff",
+            "size": 30772,
+            "hash": "c6368d87e8a1a3a5d337623d83d8dc4b868f242a9ad476237d6f8d1e0f168cdc"
+        },
+        {
+            "type": "file",
+            "name": "assets/KaTeX_Main-Regular-ypZvNtVU.ttf",
+            "size": 53580,
+            "hash": "d0332f52868370fd83ae7fa46470f90c8f2eab2fcf12bc4f88080b340c95a830"
+        },
+        {
+            "type": "file",
+            "name": "assets/KaTeX_Math-BoldItalic-B3XSjfu4.ttf",
+            "size": 31196,
+            "hash": "f9377ab0271cda59af24bcffbd46a4d0c8a3572ffafdbb38de2ad5ea7b0d5ee5"
+        },
+        {
+            "type": "file",
+            "name": "assets/KaTeX_Math-BoldItalic-CZnvNsCZ.woff2",
+            "size": 16400,
+            "hash": "dc47344dbb6cb5b655c8460d561f4df5f501b90c804ad3c6cec65fe322351ab1"
+        },
+        {
+            "type": "file",
+            "name": "assets/KaTeX_Math-BoldItalic-iY-2wyZ7.woff",
+            "size": 18668,
+            "hash": "850c0af5c2238497febaf5e461d880bf458c341f42f4f330f1b1ab5698b1998e"
+        },
+        {
+            "type": "file",
+            "name": "assets/KaTeX_Math-Italic-DA0__PXp.woff",
+            "size": 18748,
+            "hash": "8a8d244581371912b8f3f5a23e2437cb2a59cd9bcaebb0346e722c05737a2571"
+        },
+        {
+            "type": "file",
+            "name": "assets/KaTeX_Math-Italic-flOr_0UB.ttf",
+            "size": 31308,
+            "hash": "08ce98e51b04d58945a301e639e02b6998af29fdfd61a7b8afdd07bbfc479d4a"
+        },
+        {
+            "type": "file",
+            "name": "assets/KaTeX_Math-Italic-t53AETM-.woff2",
+            "size": 16440,
+            "hash": "7af58c5ec8f132a2ddde9027c6d7814decce4d3b822a11192a42a20e2e973264"
+        },
+        {
+            "type": "file",
+            "name": "assets/KaTeX_SansSerif-Bold-CFMepnvq.ttf",
+            "size": 24504,
+            "hash": "1ece03f79f95277d57dc7f6b435a74e1379b0d46104a8530286b60ff49369ea0"
+        },
+        {
+            "type": "file",
+            "name": "assets/KaTeX_SansSerif-Bold-D1sUS0GD.woff2",
+            "size": 12216,
+            "hash": "e99ae51144bf1232efcc1bfe5add36262c6866b0faab24fa75740e1b98577a62"
+        },
+        {
+            "type": "file",
+            "name": "assets/KaTeX_SansSerif-Bold-DbIhKOiC.woff",
+            "size": 14408,
+            "hash": "ece03cfd83e22c212cdef66feb8442d25a083beb988db3f1883f3f9738d750ba"
+        },
+        {
+            "type": "file",
+            "name": "assets/KaTeX_SansSerif-Italic-C3H0VqGB.woff2",
+            "size": 12028,
+            "hash": "00b26ac825e2095056396e0553b8ac26d3f8ad158c3826e28b4c45b385c4714a"
+        },
+        {
+            "type": "file",
+            "name": "assets/KaTeX_SansSerif-Italic-DN2j7dab.woff",
+            "size": 14112,
+            "hash": "91ee67500cc0129aa0ace3ac5c61ff1692102f0f31d02b69347fba35dcb75bf2"
+        },
+        {
+            "type": "file",
+            "name": "assets/KaTeX_SansSerif-Italic-YYjJ1zSn.ttf",
+            "size": 22364,
+            "hash": "3931dd81faed86ba021bb2bbdc36f5bed9a38d6b4f4077aca59b265aa1b02083"
+        },
+        {
+            "type": "file",
+            "name": "assets/KaTeX_SansSerif-Regular-BNo7hRIc.ttf",
+            "size": 19436,
+            "hash": "f36ea897e19f4a2e571d1e900e4e3710e438deb05a842486045ba0a3e616a4ad"
+        },
+        {
+            "type": "file",
+            "name": "assets/KaTeX_SansSerif-Regular-CS6fqUqJ.woff",
+            "size": 12316,
+            "hash": "11e4dc8a6471ff6d6ee561d53d10fde8f7489e798257ff449c5d37c197435605"
+        },
+        {
+            "type": "file",
+            "name": "assets/KaTeX_SansSerif-Regular-DDBCnlJ7.woff2",
+            "size": 10344,
+            "hash": "68e8c73ef42afd3ccec58bf0fba302cce448938e7fc020a5e31f8a952eee1342"
+        },
+        {
+            "type": "file",
+            "name": "assets/KaTeX_Script-Regular-C5JkGWo-.ttf",
+            "size": 16648,
+            "hash": "1c67f068fea8bb09bf099c088b1cf64bd27516a6e07f4684344873564bb66a67"
+        },
+        {
+            "type": "file",
+            "name": "assets/KaTeX_Script-Regular-D3wIWfF6.woff2",
+            "size": 9644,
+            "hash": "036d4e95149b69ff9bcc0cd55771efeb25ffa3947293e69acd78d5ac328c684b"
+        },
+        {
+            "type": "file",
+            "name": "assets/KaTeX_Script-Regular-D5yQViql.woff",
+            "size": 10588,
+            "hash": "d96cdf2b3bdd4d64a8fd5f74a4c467f123a8a73931cd435889f08ffaf9bf947a"
+        },
+        {
+            "type": "file",
+            "name": "assets/KaTeX_Size1-Regular-C195tn64.woff",
+            "size": 6496,
+            "hash": "c943cc986384f59e86bea5fd7dc50a9c4dfe567a7c05eb40d6790720dead97c9"
+        },
+        {
+            "type": "file",
+            "name": "assets/KaTeX_Size1-Regular-Dbsnue_I.ttf",
+            "size": 12228,
+            "hash": "95b6d2f1a50173bfedb8c63e1d1c99b10427d0a4df4201cb44513b226951a22b"
+        },
+        {
+            "type": "file",
+            "name": "assets/KaTeX_Size1-Regular-mCD8mA8B.woff2",
+            "size": 5468,
+            "hash": "6b47c40166b6dbe21a5dfca7718413f2147fd2399be1ba605d8ad39cedf25dfe"
+        },
+        {
+            "type": "file",
+            "name": "assets/KaTeX_Size2-Regular-B7gKUWhC.ttf",
+            "size": 11508,
+            "hash": "a6b2099fb555c60e3a0db3a08842ebf1d732c6eb4e4bf44913613bed4fc4e39b"
+        },
+        {
+            "type": "file",
+            "name": "assets/KaTeX_Size2-Regular-Dy4dx90m.woff2",
+            "size": 5208,
+            "hash": "d04c54219f9eaec6d4d4fd42dfb28785975a4794d6b2fc71e566b9cd6db842dd"
+        },
+        {
+            "type": "file",
+            "name": "assets/KaTeX_Size2-Regular-oD1tc_U0.woff",
+            "size": 6188,
+            "hash": "2014c523c3210bcc166648c4d4cc57f05b747df07a24277bf71c51e67dc79e3d"
+        },
+        {
+            "type": "file",
+            "name": "assets/KaTeX_Size3-Regular-DgpXs0kz.ttf",
+            "size": 7588,
+            "hash": "500e04d54f0d51666332c9d2089aa803be22aa878eca539e59fa53c6e522b082"
+        },
+        {
+            "type": "file",
+            "name": "assets/KaTeX_Size3-Regular-CTq5MqoE.woff",
+            "size": 4420,
+            "hash": "6ab6b62e9b62dae2c00dd90f791bd10950be0ecc3490d7d6045f51c2e8fe0949"
+        },
+        {
+            "type": "file",
+            "name": "assets/KaTeX_Size4-Regular-BF-4gkZK.woff",
+            "size": 5980,
+            "hash": "99f9c6750b489c9462bf04900bd3f939df9b829339daaaaa99ef5495cdddea58"
+        },
+        {
+            "type": "file",
+            "name": "assets/KaTeX_Size4-Regular-DWFBv043.ttf",
+            "size": 10364,
+            "hash": "c647367d1dd4e162468717d020e1fc0f1dc5c26ebfdffbe55261713bf88c5877"
+        },
+        {
+            "type": "file",
+            "name": "assets/KaTeX_Size4-Regular-Dl5lxZxV.woff2",
+            "size": 4928,
+            "hash": "a4af7d414440a1c1790825cfb700cf9cf43b0f2c4b04f0ebc523011ad9853ec0"
+        },
+        {
+            "type": "file",
+            "name": "assets/KaTeX_Typewriter-Regular-C0xS9mPB.woff",
+            "size": 16028,
+            "hash": "e14fed02b1aba7ce9f5afd5844b5d0321b22351febc720e0de8b8723527609f7"
+        },
+        {
+            "type": "file",
+            "name": "assets/KaTeX_Typewriter-Regular-CO6r4hn1.woff2",
+            "size": 13568,
+            "hash": "71d517d67827787cfabdf186914cc3358eda539e37931941f2b2fd4a21f68c0b"
+        },
+        {
+            "type": "file",
+            "name": "assets/KaTeX_Typewriter-Regular-D3Ib7_Hf.ttf",
+            "size": 27556,
+            "hash": "f01f3e87d9c6a61c0c081ceb577abd864eb00a612f7ac1620dd6915fad2ef5aa"
+        },
+        {
+            "type": "file",
+            "name": "assets/KahootStudioPage-DnHpPZcp.js",
+            "size": 3707,
+            "hash": "1750d9c3ba85825029872a4f49da1bea22f60578ac4c6bc2ae34125d3d2bad8a"
+        },
+        {
+            "type": "file",
+            "name": "assets/KahootStudioPanel-CkPktdx0.js",
+            "size": 89974,
+            "hash": "ebf2fb59e39aced6d0cec56d2a32ff36e89ad9920bfc21930bb331d0993e5347"
+        },
+        {
+            "type": "file",
+            "name": "assets/LastChairGame-B-QT9AB3.js",
+            "size": 26165,
+            "hash": "2a26f2b78e3b4f8c64ba7250b2af9c055c68b5241321dc0d404157c64c27db8e"
+        },
+        {
+            "type": "file",
+            "name": "assets/LiveGameHubTabPanel-D21OW1fj.js",
+            "size": 7672,
+            "hash": "a27b0a2d313a1d360561e57ef3a7266ecd59596de8d3de65c0df681f1d08874c"
+        },
+        {
+            "type": "file",
+            "name": "assets/LuckyLensGame-DXIFuhPx.js",
+            "size": 25769,
+            "hash": "732b126e26b970773e6fe2bca4c39d0889ae34218cdf12c2ea8c229a9b17ba10"
+        },
+        {
+            "type": "file",
+            "name": "assets/LuckyEnvelopeGame-DOmQR_r-.js",
+            "size": 790,
+            "hash": "42ad231a184e9b496229dc0090f571fdc452632e3c5fb4ac346ceafb704eb233"
+        },
+        {
+            "type": "file",
+            "name": "assets/LuckyStarGame-BY-364gc.js",
+            "size": 11402,
+            "hash": "b72799880ffd712510e9269ead827300719a4210b39d7f52ab43426a55418a51"
+        },
+        {
+            "type": "file",
+            "name": "assets/MagicHandGame-DCsS2Swg.js",
+            "size": 24010,
+            "hash": "9d183fb6ee567da24c530e5a7843429de4b358b1c28f026195dd8378b99cb8c3"
+        },
+        {
+            "type": "file",
+            "name": "assets/MangoHarvestGame-CLTEioRE.js",
+            "size": 19894,
+            "hash": "4217cf768d6bf743f2442525051e46c9bb3f224a883e5e65255a1c780816f37f"
+        },
+        {
+            "type": "file",
+            "name": "assets/MathText-CGDMb_Zn.css",
+            "size": 30199,
+            "hash": "00ed66b3f06736d9668fc2511ae5256d0d064f40f45c94b229c46093ab4dc1fb"
+        },
+        {
+            "type": "file",
+            "name": "assets/MathText-BGdEoo_u.js",
+            "size": 262998,
+            "hash": "78558f42e50bec18e855d69bc45ff8eed712dd27d84d45517f0141d005baa5c4"
+        },
+        {
+            "type": "file",
+            "name": "assets/MemoryFlipGame-EetZ2Iau.js",
+            "size": 770,
+            "hash": "f0349c91d360d8c69da63b5bf7fd20117bd47c15ff02ddf8b231b7b18bf595dc"
+        },
+        {
+            "type": "file",
+            "name": "assets/MinigameHubPage-DRYpf3Ze.js",
+            "size": 3212,
+            "hash": "d11b1eeea5c35aa5d8101440c6b6bba8f15262a175347f8771a167aa73472e8f"
+        },
+        {
+            "type": "file",
+            "name": "assets/MinigameHubPanel-BBzpTKeY.js",
+            "size": 24039,
+            "hash": "25bb2034c069a9606ee1296594f612379f5a0e05c26443f03280976697b8a195"
+        },
+        {
+            "type": "file",
+            "name": "assets/MinigameStageLayout-BeM7V7Le.js",
+            "size": 41153,
+            "hash": "065fc62c074cc35c9deda5cb3e07dd08db21d53d2f003f6dbaaa2697355d05ce"
+        },
+        {
+            "type": "file",
+            "name": "assets/MountainClimbGame-CteWz-Yx.js",
+            "size": 752,
+            "hash": "f517c053a174bdfc9ef68d267ddedadff33d63ce095ff053a3e6060af951d9e7"
+        },
+        {
+            "type": "file",
+            "name": "assets/MusicalChairsGame-y1awnc7b.js",
+            "size": 16417,
+            "hash": "7783eb14d92f359be097a998ae2234d3b0d551ff6719b36d3024338ff365400a"
+        },
+        {
+            "type": "file",
+            "name": "assets/MysteryBoxGame-CvoXkdL_.js",
+            "size": 774,
+            "hash": "0f0f804977a17d6ac038d1027cd15a3bcbf0fd470bff8cc8f5c3ba0196d79a3a"
+        },
+        {
+            "type": "file",
+            "name": "assets/NeonRouletteGame-C1Gku3jS.js",
+            "size": 730,
+            "hash": "39c21f31442b32ba9442c69f06adca775c1e9398316512a6d122abf9821b2291"
+        },
+        {
+            "type": "file",
+            "name": "assets/OmrSheetScannerModal-CaNPhqrr.js",
+            "size": 18044,
+            "hash": "0acc3ed045e599b03dee00b5ea99d600462df7d1f4bd77ce16365555e733cfa8"
+        },
+        {
+            "type": "file",
+            "name": "assets/PaginationBar-eg1ceZ2w.js",
+            "size": 2853,
+            "hash": "b2a77b1d2a0c7deecd56ae1fba2741ecad05eb935161e65061f0b301b89b6b81"
+        },
+        {
+            "type": "file",
+            "name": "assets/PairMatchGame-pSi4DT4Q.js",
+            "size": 3357,
+            "hash": "180eeb4641c8a3b3a3f9bba064a9e45131930b1cd63aaa4e1f18e1c840de33f3"
+        },
+        {
+            "type": "file",
+            "name": "assets/PaperExamExportModal-eETNWFsW.js",
+            "size": 10485,
+            "hash": "7025986b04c6e6eef2f50146ccad130ead988ceb7356ccd4ff030f3aa0f859d4"
+        },
+        {
+            "type": "file",
+            "name": "assets/ParachuteDropGame-Dl0Hi7Lp.js",
+            "size": 20184,
+            "hash": "e75966254d11f67ba427a8e0252c642ee6eb74f78c261326272b97280ea29548"
+        },
+        {
+            "type": "file",
+            "name": "assets/PeerReviewPage-56BZPVRb.js",
+            "size": 12506,
+            "hash": "b0375221a260523d07092988ec7939c74680aef87f0c2ed71f89b1558a648954"
+        },
+        {
+            "type": "file",
+            "name": "assets/PeerReviewTabPanel-DRl1cavZ.js",
+            "size": 29931,
+            "hash": "a49c4df772c601e290b54aeb80a285db353b89766b161add077aac1bca380d9f"
+        },
+        {
+            "type": "file",
+            "name": "assets/PirateCompassGame-6GrIxWT1.js",
+            "size": 742,
+            "hash": "6a43f4da41728acd27b960b8aeb7e394f29565e0e4b925c410a8af773df7854c"
+        },
+        {
+            "type": "file",
+            "name": "assets/PlinkoGame-cLQJuF0v.js",
+            "size": 3794,
+            "hash": "e84dfbebeb75b719349e15e32a9f4178d0027e011ac3a692c4ec6843446a8db6"
+        },
+        {
+            "type": "file",
+            "name": "assets/PollHostPage-QLnI2CLI.js",
+            "size": 18564,
+            "hash": "e53238fea9ec1e2330f11541b2c79c4b01e402767ae56edf51cc7fff051e3770"
+        },
+        {
+            "type": "file",
+            "name": "assets/PollResultChart-BIFYPgcL.js",
+            "size": 31382,
+            "hash": "9087e09a1c4edbaa29988bab4528ae623c6df4263ad08143207b5c2a9ce22548"
+        },
+        {
+            "type": "file",
+            "name": "assets/PollStudentCard-DmA0C2TH.js",
+            "size": 10221,
+            "hash": "7bce6d83fdb77f17bfcf43fa4700c66d76cf87b96dad8e106c08569a193babb3"
+        },
+        {
+            "type": "file",
+            "name": "assets/PollVotePage-C4kjfNGE.js",
+            "size": 7950,
+            "hash": "00fa27e9d6316e9d8d22cc3295a98b9066b06d8fb7b89e3bcbc19ef8eb4754d5"
+        },
+        {
+            "type": "file",
+            "name": "assets/PresentationGradingPage-BA0GWu74.js",
+            "size": 4911,
+            "hash": "4b36532c4ce2d43579cee20ad4eb5b7e0ae071e383ea8acb7143d20404a8caf3"
+        },
+        {
+            "type": "file",
+            "name": "assets/QrVotingScannerModal-BuQifgaO.js",
+            "size": 18587,
+            "hash": "96adc1c66b5903951c6fd24d8f1a226e573e3a35a0cd31003673cb432454e550"
+        },
+        {
+            "type": "file",
+            "name": "assets/QuestionEditorModal-CrrspYDI.js",
+            "size": 34738,
+            "hash": "5caf11ec4b8ca0b9a025a90b0e25b2707dac76a8a0df3d76e5a04dfda3d21c97"
+        },
+        {
+            "type": "file",
+            "name": "assets/QuickPollHubPage-CQuVb5zk.js",
+            "size": 2991,
+            "hash": "88ba2208182145b1762ad79605c1cd8862be738796929eab7e3b74b6b12f426a"
+        },
+        {
+            "type": "file",
+            "name": "assets/QuickPollHubPanel-I6deKP-I.js",
+            "size": 32675,
+            "hash": "6335cd11418ad63b4eb9835832095626a633e38b5c20be467637102c5de9ca64"
+        },
+        {
+            "type": "file",
+            "name": "assets/RaceEngine-TwxSSdIv.js",
+            "size": 15080,
+            "hash": "f258b76ef739dcb7e422716f0e3695ca1d97ecad878ae00529526c58c2b81a5a"
+        },
+        {
+            "type": "file",
+            "name": "assets/RaceEngine3D-Ds-WGJVg.js",
+            "size": 8338,
+            "hash": "2836060f2b5938ea431e60f088237847033963b34be71848feb302199d1c67e3"
+        },
+        {
+            "type": "file",
+            "name": "assets/RadarScanGame-B1XO0R4e.js",
+            "size": 2477,
+            "hash": "eae2e4856bb5c5003470022899b565e1986787f78ea368a8c19b14ef30cb0832"
+        },
+        {
+            "type": "file",
+            "name": "assets/RiverFerryGame-D5VgvCbc.js",
+            "size": 23393,
+            "hash": "1a86ec49bc2122097ef1218a662f4b57846cb7e218d189a3d84e53e22e20d55e"
+        },
+        {
+            "type": "file",
+            "name": "assets/SantaGiftDropGame-BkkbgLph.js",
+            "size": 16240,
+            "hash": "23edd8416f025c2dc2d07dc097dc651232d912ecdffa3cc2218b2ee1d340c6c9"
+        },
+        {
+            "type": "file",
+            "name": "assets/RocketRaceGame-CeMtItzN.js",
+            "size": 734,
+            "hash": "ae15360bf56c68a7556877238b98835f2355eb45fe6b68e9167ab1e2edbef808"
+        },
+        {
+            "type": "file",
+            "name": "assets/SantaSnowRaceGame-CVFsLgKn.js",
+            "size": 14069,
+            "hash": "3283f2cb164019685719bbc64d4888e3807fb9c43a0a7da30d30e19ea7966462"
+        },
+        {
+            "type": "file",
+            "name": "assets/ScratchCardGame-C2D7Y-pB.js",
+            "size": 3706,
+            "hash": "683d8e657c57a05db8b128211da45053e99f4bc93b83b3f7639537a6ac29bea4"
+        },
+        {
+            "type": "file",
+            "name": "assets/SlotMachineGame-7Q0lUQvT.js",
+            "size": 3289,
+            "hash": "0c46397076dc1d00f98cca4ca74cff5518690fe466b9d5163191072507653433"
+        },
+        {
+            "type": "file",
+            "name": "assets/SpotlightSweepGame-CqEJRB0N.js",
+            "size": 2479,
+            "hash": "c62131723d4e8ce74db22b731a89f5a83e28be7aaa663d3e8888c19f06257c90"
+        },
+        {
+            "type": "file",
+            "name": "assets/SquidGame3D-Bi_0Rqhe.js",
+            "size": 20260,
+            "hash": "688cfacdc85b08eafa26b31ec8e06acd59424230215018ec4022dea0e04be5cc"
+        },
+        {
+            "type": "file",
+            "name": "assets/StudentPassportPage-GVwkyte7.js",
+            "size": 12895,
+            "hash": "401af60147d32cdeee8fc40104847c16d3865267fd0537dde27736790c94f693"
+        },
+        {
+            "type": "file",
+            "name": "assets/StudentQuestionMatrixCard-CDJfMIo6.js",
+            "size": 10827,
+            "hash": "3f6dd34869cead920e5e2354221d2b09ccce20de54c340d1e4c6695de3f44f22"
+        },
+        {
+            "type": "file",
+            "name": "assets/SwimRaceGame-U7ZSiVjW.js",
+            "size": 721,
+            "hash": "c98a80fd483ffbe41b1491bc5092c01189863ae46639eb44b6377ebc607dde9e"
+        },
+        {
+            "type": "file",
+            "name": "assets/TeacherStageToolbar-CTmInnSN.js",
+            "size": 11823,
+            "hash": "bcfa23f6328bb2694910235be3a92f0ea20fe7256184547d16c853233451115d"
+        },
+        {
+            "type": "file",
+            "name": "assets/TeamDraftGame-BSQXGFBP.js",
+            "size": 5477,
+            "hash": "6db5973ab915dd88613ecf22e7b625e129d21f00d59672cfea70f650651d5c84"
+        },
+        {
+            "type": "file",
+            "name": "assets/TreasureChestGame-BfeF-xOV.js",
+            "size": 788,
+            "hash": "ab213a4bd84da825c5f62a2b3b70a53597811f990ee4eec1823a350ee71b80dc"
+        },
+        {
+            "type": "file",
+            "name": "assets/TurnOrderGame-CBPauA7T.js",
+            "size": 4035,
+            "hash": "618538975455fd89b52027d94efd833afe80772a7f6be1fb8c4f0cf18a61b909"
+        },
+        {
+            "type": "file",
+            "name": "assets/UfoAbductionGame-A7pncWgr.js",
+            "size": 13727,
+            "hash": "e247a2981657661873236b9cf52e286fde3b306788692eb3a96c4f425cffc1bb"
+        },
+        {
+            "type": "file",
+            "name": "assets/UnifiedGradebookPanel-Bcn0bBAQ.js",
+            "size": 22783,
+            "hash": "eff94e7f6b323730c93a87d5de056da6bce23aef9ddaa4ce2b74cd7e8a9cc976"
+        },
+        {
+            "type": "file",
+            "name": "assets/WheelEngine-Cbuv1ml1.js",
+            "size": 8459,
+            "hash": "995177e6482b317f0b57596c092be83d406362b801c93ab7ea3bd862427eaa63"
+        },
+        {
+            "type": "file",
+            "name": "assets/WheelEngine3D-3hJ_sdFF.js",
+            "size": 8629,
+            "hash": "e3d84549b84bad54797938831907299bb7defe109bb9769a350810fbd8d44d86"
+        },
+        {
+            "type": "file",
+            "name": "assets/WheelGame-CB-Y-QUS.js",
+            "size": 662,
+            "hash": "5b2192cdf7c87be60635980141d751d7a764893e4864d63aaa660719fa488de8"
+        },
+        {
+            "type": "file",
+            "name": "assets/WhoIsThatGame-Ds2IaVLv.js",
+            "size": 16547,
+            "hash": "5c8d8523647372be35951d0923b32c23422c8bbb9e2b3178dc1c9938d356c831"
+        },
+        {
+            "type": "file",
+            "name": "assets/attendanceApi-ChziXNEK.js",
+            "size": 15207,
+            "hash": "8bc64b283a90a5c7360ae48f63b81846a061115baa45073a1c15b0953ce0763d"
+        },
+        {
+            "type": "file",
+            "name": "assets/browser-gElJkcYv.js",
+            "size": 12425,
+            "hash": "aa790fd9a0b13beb0a76fdd6058525885c3f975b4a43edf3d5a7f57334edd712"
+        },
+        {
+            "type": "file",
+            "name": "assets/browser-pc2yYsLH.js",
+            "size": 25400,
+            "hash": "99e3ceb71e3246fa6199de056f1b5d7ec8c15c43ef58918ba4a0b8424b617894"
+        },
+        {
+            "type": "file",
+            "name": "assets/classPointsApi-C6v9Mh6Y.js",
+            "size": 6853,
+            "hash": "824ccbfb1c15d01b009261def5d430a754d6ad32b3a9b5c374f34bd1f6054ace"
+        },
+        {
+            "type": "file",
+            "name": "assets/exam-seed-data-RaDJfi3m.js",
+            "size": 63916,
+            "hash": "1bdc936a490e6c3fac636afb5fd833b7208183bff4db1699d4bd3e7c0609bbbc"
+        },
+        {
+            "type": "file",
+            "name": "assets/founder-tran-thanh-tung.jpg",
+            "size": 82828,
+            "hash": "403c8706de46f5ff25389195db51ed4564ffb8664a609636a5878b954682e7e5"
+        },
+        {
+            "type": "file",
+            "name": "assets/excelQuestionBank-BuNHdKZs.js",
+            "size": 28836,
+            "hash": "4975d5bc5f3d23997cd072e52bd1f512e37e613c2e60f525edd53212065d2487"
+        },
+        {
+            "type": "file",
+            "name": "assets/game-uKfRR_xA.js",
+            "size": 824,
+            "hash": "366cec7dae3278b8885d56a6260c3d9cea08f1b8d21d13a7350d111de4488907"
+        },
+        {
+            "type": "file",
+            "name": "assets/gameApi-Cu-kWCEd.js",
+            "size": 30375,
+            "hash": "5779cc002e46d8c42fd79f7ed0c8b5c24520e90b104a3c615d915cd94ea8e010"
+        },
+        {
+            "type": "file",
+            "name": "assets/gameAudio-DnlkqAbU.js",
+            "size": 8208,
+            "hash": "d94bd8e4b69aa635f3e4434c6a063e4df35a1ddbe6846ca7aaca2aa8c9aab24b"
+        },
+        {
+            "type": "file",
+            "name": "assets/gameSnapshotBuilder-CtJHmR1Y.js",
+            "size": 5931,
+            "hash": "557a828811d5ceac6301fb37ea566408fa391d0ea3a5a7ccc504659d122e2e9b"
+        },
+        {
+            "type": "file",
+            "name": "assets/gradebookEngine-CQG6iYfW.js",
+            "size": 2237,
+            "hash": "ea9e0ecca46b60a14d8a1a77b95d3748acb22ea7f6db9795839dfb0670779506"
+        },
+        {
+            "type": "file",
+            "name": "assets/homeworkPolicy-P7vaxFeN.js",
+            "size": 856,
+            "hash": "65106bf4059439f8721da5420affd3ee02f7e330cdd5b66d4dbfb572909f5fcd"
+        },
+        {
+            "type": "file",
+            "name": "assets/index-CrC9w4BL.css",
+            "size": 180279,
+            "hash": "64fe6d6bc9c029333a0d63a071e342ff4ef33617f65d29323357a1dfe58fc584"
+        },
+        {
+            "type": "file",
+            "name": "assets/index-Dvo3_7Cs.js",
+            "size": 118112,
+            "hash": "c3e4eb4dd820c514b6ce6ef7a268041ec8d59113867dd332ba541b98f5fda74e"
+        },
+        {
+            "type": "file",
+            "name": "assets/jsQR-DjaZCFUn.js",
+            "size": 130335,
+            "hash": "b1335b0d7894645c47bc64d0b0e466013747536aa0fb9e08acd1c0140b8b2019"
+        },
+        {
+            "type": "folder",
+            "name": "assets/minigames"
+        },
+        {
+            "type": "file",
+            "name": "assets/paperExamDocxExporter-B3vSWufr.js",
+            "size": 19114,
+            "hash": "7e4b17a0dc8e3abf0ab0d53007bdd8eceac4931ee1d32e054e2a5e26b3d21ded"
+        },
+        {
+            "type": "file",
+            "name": "assets/peerReviewEngine-BqyXZcYU.js",
+            "size": 5880,
+            "hash": "72534ea422f3dfe2bc3ecb31384504f1c9f5fe24aefa345d5afbe5681671925a"
+        },
+        {
+            "type": "folder",
+            "name": "assets/poll"
+        },
+        {
+            "type": "file",
+            "name": "assets/registry-BIx0_CTe.js",
+            "size": 22815,
+            "hash": "a90a9d18eb874e6d0b0613e4fcd04c37bd63439b01e86a2cf50e5a4a0bd3637b"
+        },
+        {
+            "type": "file",
+            "name": "assets/rosterStorage-DyMyDiWJ.js",
+            "size": 7532,
+            "hash": "70ede5b7569d64fd16c89c5925f74eb0f05a601e372dc58a795cd8d4ccd1d3cc"
+        },
+        {
+            "type": "file",
+            "name": "assets/stageContext-CCAzL3JN.js",
+            "size": 828,
+            "hash": "547d62e792ceb34a77c8b5a2a9fb1e72c1127213537702c0337f678c74bf23c7"
+        },
+        {
+            "type": "file",
+            "name": "assets/vendor-icons-BQmxgZ7v.js",
+            "size": 65180,
+            "hash": "1a2358b4ca8ab5bc7c0d37ee1ad32c98189f937d77b0f9ecf40df265a9223663"
+        },
+        {
+            "type": "file",
+            "name": "assets/vendor-react-DkkAYug0.js",
+            "size": 182883,
+            "hash": "c6263f9ca86b65fa6cdd04d5459c4c37b4a5adc2bc7a3f24b0df058cf305317e"
+        },
+        {
+            "type": "file",
+            "name": "assets/vendor-three-Dr4bdJVK.js",
+            "size": 543812,
+            "hash": "412c4388341b74239e66a07bb26af563be2f9fc397af1c9abe7ad3dac951f257"
+        },
+        {
+            "type": "file",
+            "name": "assets/vendor-xlsx-CbTSpprj.js",
+            "size": 429521,
+            "hash": "855f398e30a2aa18adf8e16a8be541a7ce46ad96bdeffc041fec1caeb1674078"
+        },
+        {
+            "type": "file",
+            "name": "assets/vision_bundle-COxBcCGn.js",
+            "size": 144620,
+            "hash": "ad91b6637da1aaa85e1e7c3a9a6eb4eecd17f1bbe2f36e6597f47694b03e24d5"
+        },
+        {
+            "type": "file",
+            "name": "mediapipe/blaze_face_short_range.tflite",
+            "size": 229746,
+            "hash": "b4578f35940bf5a1a655214a1cce5cab13eba73c1297cd78e1a04c2380b0152f"
+        },
+        {
+            "type": "folder",
+            "name": "mediapipe/wasm"
+        },
+        {
+            "type": "folder",
+            "name": "assets/minigames/archery"
+        },
+        {
+            "type": "folder",
+            "name": "assets/minigames/bamboo-sticks"
+        },
+        {
+            "type": "folder",
+            "name": "assets/minigames/ban-tay-than-ky"
+        },
+        {
+            "type": "folder",
+            "name": "assets/minigames/balloon-pop"
+        },
+        {
+            "type": "folder",
+            "name": "assets/minigames/battle-royale"
+        },
+        {
+            "type": "folder",
+            "name": "assets/minigames/bomb-pass"
+        },
+        {
+            "type": "folder",
+            "name": "assets/minigames/captain-draft"
+        },
+        {
+            "type": "folder",
+            "name": "assets/minigames/chiec-ghe-cuoi"
+        },
+        {
+            "type": "folder",
+            "name": "assets/minigames/cho-ruot"
+        },
+        {
+            "type": "folder",
+            "name": "assets/minigames/chuyen-do"
+        },
+        {
+            "type": "folder",
+            "name": "assets/minigames/clay-pot"
+        },
+        {
+            "type": "folder",
+            "name": "assets/minigames/cuoc-dua-ong-gia-noel"
+        },
+        {
+            "type": "folder",
+            "name": "assets/minigames/dartboard"
+        },
+        {
+            "type": "folder",
+            "name": "assets/minigames/den-do-den-xanh-3d"
+        },
+        {
+            "type": "folder",
+            "name": "assets/minigames/dj-turntable"
+        },
+        {
+            "type": "folder",
+            "name": "assets/minigames/dragon-boat"
+        },
+        {
+            "type": "folder",
+            "name": "assets/minigames/duck-race"
+        },
+        {
+            "type": "folder",
+            "name": "assets/minigames/f1-race"
+        },
+        {
+            "type": "folder",
+            "name": "assets/minigames/fortune-cookie"
+        },
+        {
+            "type": "folder",
+            "name": "assets/minigames/frog-jump"
+        },
+        {
+            "type": "folder",
+            "name": "assets/minigames/gacha-capsule"
+        },
+        {
+            "type": "folder",
+            "name": "assets/minigames/gianh-ghe"
+        },
+        {
+            "type": "folder",
+            "name": "assets/minigames/gold-miner"
+        },
+        {
+            "type": "folder",
+            "name": "assets/minigames/hai-xoai"
+        },
+        {
+            "type": "folder",
+            "name": "assets/minigames/golden-egg"
+        },
+        {
+            "type": "folder",
+            "name": "assets/minigames/horse-race"
+        },
+        {
+            "type": "folder",
+            "name": "assets/minigames/lucky-envelope"
+        },
+        {
+            "type": "folder",
+            "name": "assets/minigames/memory-flip"
+        },
+        {
+            "type": "folder",
+            "name": "assets/minigames/meo-quay-cay-thong"
+        },
+        {
+            "type": "folder",
+            "name": "assets/minigames/mystery-box"
+        },
+        {
+            "type": "folder",
+            "name": "assets/minigames/neon-roulette"
+        },
+        {
+            "type": "folder",
+            "name": "assets/minigames/mountain-climb"
+        },
+        {
+            "type": "folder",
+            "name": "assets/minigames/ngoi-sao-may-man"
+        },
+        {
+            "type": "folder",
+            "name": "assets/minigames/nguoi-ay-la-ai"
+        },
+        {
+            "type": "folder",
+            "name": "assets/minigames/nhay-du"
+        },
+        {
+            "type": "folder",
+            "name": "assets/minigames/ong-gia-noel"
+        },
+        {
+            "type": "folder",
+            "name": "assets/minigames/pair-match"
+        },
+        {
+            "type": "folder",
+            "name": "assets/minigames/pirate-compass"
+        },
+        {
+            "type": "folder",
+            "name": "assets/minigames/ong-kinh-may-man"
+        },
+        {
+            "type": "folder",
+            "name": "assets/minigames/plinko"
+        },
+        {
+            "type": "folder",
+            "name": "assets/minigames/radar-scan"
+        },
+        {
+            "type": "folder",
+            "name": "assets/minigames/rocket-race"
+        },
+        {
+            "type": "folder",
+            "name": "assets/minigames/rong-ran"
+        },
+        {
+            "type": "folder",
+            "name": "assets/minigames/scratch-card"
+        },
+        {
+            "type": "folder",
+            "name": "assets/minigames/slot-machine"
+        },
+        {
+            "type": "folder",
+            "name": "assets/minigames/spotlight-sweep"
+        },
+        {
+            "type": "folder",
+            "name": "assets/minigames/swim-race"
+        },
+        {
+            "type": "folder",
+            "name": "assets/minigames/team-draft"
+        },
+        {
+            "type": "folder",
+            "name": "assets/minigames/truyen-bong-3d"
+        },
+        {
+            "type": "folder",
+            "name": "assets/minigames/treasure-chest"
+        },
+        {
+            "type": "folder",
+            "name": "assets/minigames/turn-order"
+        },
+        {
+            "type": "folder",
+            "name": "assets/minigames/wheel"
+        },
+        {
+            "type": "folder",
+            "name": "assets/minigames/ufo-abduction"
+        },
+        {
+            "type": "file",
+            "name": "assets/poll/theme-aurora-midnight.webp",
+            "size": 572657,
+            "hash": "7803b2fb3e56467e0a1d261620489a871ef5cb0b8213580f99cb80de358aaa77"
+        },
+        {
+            "type": "file",
+            "name": "assets/poll/theme-emerald-glass.webp",
+            "size": 612994,
+            "hash": "2962d47850dc7188f773275cd15041a2a34316cd7339ec3bfb6ac3bb0cbae6df"
+        },
+        {
+            "type": "file",
+            "name": "assets/poll/theme-nordic-daylight.webp",
+            "size": 548846,
+            "hash": "17e4d165409d49e2435bdbbf8b7554d04c5ecd81ff2d8e68f8d719db95e125bc"
+        },
+        {
+            "type": "file",
+            "name": "assets/poll/theme-vibrant-pulse.webp",
+            "size": 724487,
+            "hash": "c630b8e71f00f695d1dc7853f66ccb6b4ba8304b96cc5526d1df9725598ae9dd"
+        },
+        {
+            "type": "file",
+            "name": "assets/poll/theme-vne-sapphire.webp",
+            "size": 586718,
+            "hash": "31ab41466f76ef7adcb837671715ccb1da7dc4a59cac8d6df0b9595296eb3722"
+        },
+        {
+            "type": "file",
+            "name": "assets/poll/theme-warm-editorial.webp",
+            "size": 752843,
+            "hash": "ecf3aa0da51d59d2592886c8eaf8e241ba0e0a9c2def4afc8b5ab4780e3d04e2"
+        },
+        {
+            "type": "file",
+            "name": "mediapipe/wasm/vision_wasm_internal.js",
+            "size": 336624,
+            "hash": "2aa5fd3fdd3d8208cd7587df0bb19fb6925c4ea16a76dd025aedc1f64d6a6309"
+        },
+        {
+            "type": "file",
+            "name": "mediapipe/wasm/vision_wasm_internal.wasm",
+            "size": 14665716,
+            "hash": "225bc06c0f51a9cf31fea0e9e0b0243e9e01fb5ef332cc1a7fa6656dbdfdaabf"
+        },
+        {
+            "type": "file",
+            "name": "mediapipe/wasm/vision_wasm_module_internal.js",
+            "size": 336662,
+            "hash": "d29996249490361715c769c6a49b43ad47e6ac9a28a8e8bce8d02b238e897851"
+        },
+        {
+            "type": "file",
+            "name": "mediapipe/wasm/vision_wasm_module_internal.wasm",
+            "size": 14665738,
+            "hash": "a269e84b12aefc93c9d6a4d62b01f41e5434a9fa941533bb8e75b1e3d1669e46"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/archery/bg.jpg",
+            "size": 233175,
+            "hash": "5f97e8cb01f2dfa801c5020b86d6afe1f39d02327d5101897c7f77aedaa23180"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/archery/projectile.png",
+            "size": 206963,
+            "hash": "27053c9158888792dd5568f866ad3c025ed80e2e45a5c6bc6c53cd2542c3b2f8"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/bamboo-sticks/bg.jpg",
+            "size": 212999,
+            "hash": "a9b4d1d943818acef50bde90296b78778e3c9b94c245ca36ba5c3459a25c8c7f"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/bamboo-sticks/cup.png",
+            "size": 118371,
+            "hash": "86c288eda4498c37d682a02507188ea32108eef3019f467e3e373e102da088b8"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/ban-tay-than-ky/bg.jpg",
+            "size": 110810,
+            "hash": "548b61e50ee132dcef0c0cb42f54a8ce2dc5533f047ef98b22281da12bf4e0be"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/ban-tay-than-ky/pet-bear.png",
+            "size": 66203,
+            "hash": "ad57a528892b4dc7a49f0644fc852439aff3178429bf39bde2dce345883b7715"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/ban-tay-than-ky/pet-cat.png",
+            "size": 74857,
+            "hash": "12ba8ff70f667b63ad08159802b7bdc0d0dab32d79fd83d5693c672bf8ca484a"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/ban-tay-than-ky/pet-chick.png",
+            "size": 54646,
+            "hash": "6a140033d452eb23e0e8fb038a639dd52d21bfd28ed4f3c74d9260ac164378df"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/ban-tay-than-ky/pet-frog.png",
+            "size": 64240,
+            "hash": "d4eff26f85fb993c128ce5876c1713708b635cee19b291ac4ac64ca0add1178a"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/ban-tay-than-ky/pet-panda.png",
+            "size": 70524,
+            "hash": "a9b5be7299a74713562348f886d1654b05e87dcde9c4a25bc36b2563624920cb"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/ban-tay-than-ky/pet-pig.png",
+            "size": 72839,
+            "hash": "9fa5ca02cb23dbb42f18ef8724c739f177c5de6e9083bbcaf2b96712fa600252"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/balloon-pop/bg.jpg",
+            "size": 164236,
+            "hash": "c9c91a0d49622f44efc29abe4b2174d7570488d34ced96057d164b03a17800c8"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/balloon-pop/closed.png",
+            "size": 94321,
+            "hash": "afba711c3e0af9a197c1e291a21fc1228bfb124bd717efc78e0d7453d50e3dba"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/balloon-pop/opened.png",
+            "size": 143012,
+            "hash": "4050c48e6bf3407f8ff2a67a5a84ef6f704beb22cc801798709db2e222b7add8"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/battle-royale/bg.jpg",
+            "size": 206875,
+            "hash": "76bcf59b88a3fc3a85fcf14193b8b96fea8e91ce4c14c962e817c5f4d4db0a87"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/bomb-pass/bg.jpg",
+            "size": 159315,
+            "hash": "6bdfba5b2186672d3ead02df48b73bf3ed88d41575ab2e2f0aeeb13deffedb8b"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/bomb-pass/bomb.png",
+            "size": 58112,
+            "hash": "a06eee1d2d5b205163945b1651a9fe60e701ddaed2236b1b79c7fc383b911ac0"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/captain-draft/bg.jpg",
+            "size": 188533,
+            "hash": "7e3d97bcb6800b2ec5ef204f238be3a9ea7cb900b6ca867ccfc99398d40f238f"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/chiec-ghe-cuoi/bg.jpg",
+            "size": 212762,
+            "hash": "6b249269696a4ef022b519e416901fd28c1eb7564dfd40ed93936fecaf1f9b72"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/chiec-ghe-cuoi/black-cat.png",
+            "size": 46948,
+            "hash": "4355a9bd8f86098270b12d69089a530b5800926e9fb6be856101e47f96f8cc76"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/chiec-ghe-cuoi/chu-tu-mc.png",
+            "size": 69466,
+            "hash": "005d74160de7a6f2e67c04b76c6ce79203aa24d79bc629dfff9ad50565ef54ae"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/chiec-ghe-cuoi/guard-chair.png",
+            "size": 54323,
+            "hash": "d8c53c32ced14e69590484f3ab4ec9c2e0259eef620cb2a62ed9ff87d6a154a4"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/chiec-ghe-cuoi/hs-nam-dive.png",
+            "size": 48966,
+            "hash": "4c6fe629ffbff71eedff5d73410b97e078fed2026c14d3b4b30e7395806eae77"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/chiec-ghe-cuoi/hs-nu-dive.png",
+            "size": 54493,
+            "hash": "84fb439793dc5c3d47185b5f88da5afdbbbc3a84edf0e488fe223349be799c0b"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/cho-ruot/bg-street.jpg",
+            "size": 255108,
+            "hash": "b5c58a45ca9e48d2d2eab8d00a80790656a5329994e5bc331c9f84dea6288866"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/cho-ruot/dog-bark.png",
+            "size": 69674,
+            "hash": "83884b1c256ba4398696c9c1d642b1ea561d897f24d76fb2f1c6b8a286d40eed"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/cho-ruot/dog-run.png",
+            "size": 79518,
+            "hash": "0a5fdb86c08626dcab8b21e762ac29c5af1bfdb3486eaa402e7857a8cc992217"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/cho-ruot/hs-nam-idle.png",
+            "size": 48652,
+            "hash": "07e95c13c295c515133766ce88d3156b4160112359fb859bcf75f81797236a4c"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/cho-ruot/hs-nam-run.png",
+            "size": 66875,
+            "hash": "7c309d55a2045486936b71af6ba56d9188d8cfd70f6513bf19098c87d15ec4b7"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/cho-ruot/hs-nu-idle.png",
+            "size": 49762,
+            "hash": "4e3e10c725dbf738107d0e6e4db560453e7fd819e449da957d1d2ed63be335f3"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/chuyen-do/bg-river.jpg",
+            "size": 302514,
+            "hash": "07902d4769dcd1d65a98f1c3287bb563441e084bfaa95d61b7879d932ec8a373"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/chuyen-do/bg-school-dock.jpg",
+            "size": 486026,
+            "hash": "f47e7ba584d0a84b54554959ec513d701147cc4b26046083eaac077311c357ee"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/chuyen-do/boat.png",
+            "size": 523688,
+            "hash": "9f31f975da14cf82508bdbf3e1a27efb57b122f62cb6d5b05b77d43679180adb"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/chuyen-do/hs-nam-awake.png",
+            "size": 58082,
+            "hash": "45b78c97a6b54452d7efee70ee85214d05a9c8550d5970269a7418e85747b945"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/chuyen-do/hs-nam-sleep.png",
+            "size": 53337,
+            "hash": "2fd3e951ed790e744d476c3bbd4fa867bd089ee7c12de75b5b0d5e08e6cf796c"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/chuyen-do/hs-nu-awake.png",
+            "size": 65633,
+            "hash": "9749baf421ec6a580c4a2efe935cd429beeaead222165c1c106f4f6ab141e1dc"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/chuyen-do/hs-nu-sleep.png",
+            "size": 64537,
+            "hash": "02c8595cc18e67b85c4390b3c035221778c9c22d2c978858d3fd8168e4b193d2"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/chuyen-do/teacher-row.png",
+            "size": 110552,
+            "hash": "974d624796b6c0c5466db995e1327d66d82e61211a11cbaca3673affae5e570f"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/clay-pot/bg.jpg",
+            "size": 245378,
+            "hash": "cb0e056e4d0a476f62d8b43dbf2cf78a1fff9e7ae943b83f2fb5141e365dad4f"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/clay-pot/closed.png",
+            "size": 140941,
+            "hash": "fe39343dc9b411fb06e909204cf0284a948e21b2332de987ad5ecda7c28c9d7a"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/clay-pot/opened.png",
+            "size": 153067,
+            "hash": "2764d0bbdb0cf77a9a0abee1a2e122f3d23ba4a596a6d42c86a261c2d870b258"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/cuoc-dua-ong-gia-noel/bg.jpg",
+            "size": 69914,
+            "hash": "8450bdc471d9fdab3876e024435cb1af5192b27beef4fb488056bbb4fe4bdae1"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/cuoc-dua-ong-gia-noel/north-pole.png",
+            "size": 28029,
+            "hash": "3258f360a17360576adad7c60691b8a4ef2ec546a0f5bad9e2230131fa22aed2"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/cuoc-dua-ong-gia-noel/pine-tree.png",
+            "size": 50585,
+            "hash": "5b05c45308f03d2de44d0aa42e3f8263410eec2436c2a0497cba576b2478dd71"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/cuoc-dua-ong-gia-noel/santa-runner.png",
+            "size": 73377,
+            "hash": "3ce1ce99f932fdda360bfd9c7054bc599b041ef07514570a423066322f5f85d7"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/cuoc-dua-ong-gia-noel/santa-winner-sleigh.png",
+            "size": 182938,
+            "hash": "d96e35f09990f518ea97ee03e83df43bc24a347e1b0251acc9c3a026b2e18ecc"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/dartboard/bg.jpg",
+            "size": 185682,
+            "hash": "02134a64c4480d495a74c3e733d44182f31e301584fa2859278f3ee306603aa1"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/dartboard/projectile.png",
+            "size": 204707,
+            "hash": "b880808ff38abec624ad51d5e40c2fa6a1434eac54473887cbcb47d61cac90e2"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/den-do-den-xanh-3d/bg.jpg",
+            "size": 121237,
+            "hash": "e9ed3a9b279efe4d1306b85c6afd7b09d63026db649da114dbfe471abed6d492"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/dj-turntable/bg.jpg",
+            "size": 178078,
+            "hash": "0de69bf697f48a67851e555123bb4e346e8213ec565f2547832f3c777a84b6d6"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/dj-turntable/center.png",
+            "size": 156764,
+            "hash": "f0193f5d66222dc0e57bab352aa01bcbc53dc1ab88144db5e1589907b0e996be"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/dragon-boat/bg.jpg",
+            "size": 291935,
+            "hash": "f5874abc45c5497659155990fe20efc1f168a8b8fc70693a979fcb9356e518c1"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/dragon-boat/racer.png",
+            "size": 151859,
+            "hash": "d359843f5c949365ddcee9e0694f8102b3cebba3685b632d99eb7fd07d536b1f"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/duck-race/bg.jpg",
+            "size": 273947,
+            "hash": "eae16a42b4a5740b4bef507b044438f0e2b8ca3f0aac7162ca56d042634ee42b"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/duck-race/racer.png",
+            "size": 99002,
+            "hash": "80579d72a89fcc6c13116e9a9118f0969ae138c45ddaf2542ac462e152849986"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/f1-race/bg.jpg",
+            "size": 238374,
+            "hash": "3d4ac96ba22d239740f40297bb9ea7b6de02ff8929f0e3e847b011158d1e08a9"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/f1-race/racer.png",
+            "size": 171429,
+            "hash": "f88a03db6f8eeffb75e2d24951203689d3dd57c50c44a22468d680ad74f086a5"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/fortune-cookie/bg.jpg",
+            "size": 151603,
+            "hash": "ffe78e766b8539455975195d14b1e1eb8c3c8d43ea7f3bcfc850e78c1eaa2102"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/fortune-cookie/closed.png",
+            "size": 170984,
+            "hash": "028b38e9ad9d1864c9e700d07dde3dca4600cfed1b2a3ee0d46365419f707616"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/fortune-cookie/opened.png",
+            "size": 195140,
+            "hash": "20ef2bda5e85d2a1338b8dca7c8d1b1a24dfcc717b24cea514a8b2759144f5fd"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/frog-jump/bg.jpg",
+            "size": 252289,
+            "hash": "23ffdd583b9f481837d1510098d73f8ae4c69d3f544d2a0632dba8bcd8c982f3"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/frog-jump/racer.png",
+            "size": 72938,
+            "hash": "c8b940ec154d56c6710b5645df98df44abd33706c3e211464e45daff7d75b29f"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/gacha-capsule/bg.jpg",
+            "size": 162475,
+            "hash": "2a93aed085a570b00f1fadf2729020de9073f6a14f3e25885df7b3005bac7d81"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/gacha-capsule/capsule.png",
+            "size": 116406,
+            "hash": "6ec385b8e66567a04df279e2072dfd2948112d214f129364681eb02981ca2357"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/gianh-ghe/bg-schoolyard.jpg",
+            "size": 348294,
+            "hash": "709afb3cb07ce0b3a6e38c523a6cc8426a82ae1f7a6c3d4311a4b1c8de9afa25"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/gianh-ghe/hs-nam-dance.png",
+            "size": 36674,
+            "hash": "446771237ee59d435a2efada56162c524a172c6cbb4bca93988eac838df9530f"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/gianh-ghe/chair-red.png",
+            "size": 24942,
+            "hash": "55368f07254fd9b542ad2542f28d180dea7e233e7a917b1660b4a43a95fdd994"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/gianh-ghe/hs-nam-sad.png",
+            "size": 35241,
+            "hash": "2c2ef5b6110904176c97c150026e78b4a7da5cc0269a4eeee46d91d28e43361b"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/gianh-ghe/hs-nam-sit.png",
+            "size": 36762,
+            "hash": "3ea599d0d7305f25a974d4c697b2b663f77cf0a9b249b2c1628450def27d61f3"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/gianh-ghe/hs-nu-dance.png",
+            "size": 41325,
+            "hash": "25a42743c7d93fe6d2254df1603b4d9849b21bd8b825ece431b10cee66df21c7"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/gianh-ghe/hs-nu-sad.png",
+            "size": 42552,
+            "hash": "6cf8356cad53c20052d92dc4a0fea5ba9522375069ee064929fbac053bef8a98"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/gianh-ghe/hs-nu-sit.png",
+            "size": 42101,
+            "hash": "03d1f9d6da317e1217216e24e1e73a225c9ca34a16b5dfbd26452a13f0d412e6"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/gianh-ghe/teacher-mc.png",
+            "size": 63035,
+            "hash": "cef1e0d1d0ffeb56f033fa7c1a078c296664716be35b5e7174d934fb18c570ea"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/gold-miner/bg.jpg",
+            "size": 147285,
+            "hash": "a4eac325b67366f4f0e111fae68c21a70b9801ed7d7a1616ee6ba85cb32156b6"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/gold-miner/nugget.png",
+            "size": 141142,
+            "hash": "cfdf3e8464047802e08a78317453500f8c71d4b98a9fdf8ec842b9d4316e3d38"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/hai-xoai/bg-mango-yard.jpg",
+            "size": 368449,
+            "hash": "7dbc30b0c4074d028ce3d8c961fc1bbf3541ced9c2905649c6a4d8e1c5fe9569"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/hai-xoai/anh-ba.png",
+            "size": 58219,
+            "hash": "7978530ccd5b1e69c1b7a7f83be41b53c4c5bfd4b3c5de61d968dfa6e89c7774"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/hai-xoai/na.png",
+            "size": 38285,
+            "hash": "b91ac855536cf7e980a35a6b9a953f9bf01904c417ba67be97f9b52a9b3a575a"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/hai-xoai/ti.png",
+            "size": 37025,
+            "hash": "4d09c00958ebc433c6ce7c2de6bf5c4e567a1bff1a2c3b2076c573e55dc4a74a"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/golden-egg/bg.jpg",
+            "size": 177849,
+            "hash": "93f6e99a9a400c9c0fe870b7962cbd00dac94cd714bf01122b537e02f14394b7"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/golden-egg/closed.png",
+            "size": 158057,
+            "hash": "5722adf9bd3d79c54f9f00f8ea61893834792ec61b75aba5f76a48e957ba4ab6"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/golden-egg/opened.png",
+            "size": 118193,
+            "hash": "dd87c3151694436697efd0c6bc3d20a2e356ec2912a6938b430354e5bb1552a7"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/horse-race/bg.jpg",
+            "size": 241916,
+            "hash": "9f8e56af63c0cb6f497e44cbe04c89d59b8e49bd490127ea986bf84595d03433"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/horse-race/racer.png",
+            "size": 113163,
+            "hash": "bfe54dbe2951f0e98535d8c09b790d70fd3febc8ce28eb1e808de8e2b17e1193"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/lucky-envelope/bg.jpg",
+            "size": 291663,
+            "hash": "cf31a8286971f9b4b84a167fb7eaa848fbabfc0782bd7f78e23d3a0336f5b7bd"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/lucky-envelope/closed.png",
+            "size": 125679,
+            "hash": "d222ae3b07a3d5c39d15e51e88dbcc8e4b9903abd57a9a5c889509197673e0f4"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/lucky-envelope/opened.png",
+            "size": 159921,
+            "hash": "5ee2708213e03b34d6febda0f6b9f90205df3434415a8c7d9ae92b571219f415"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/memory-flip/bg.jpg",
+            "size": 186738,
+            "hash": "8457d09b55ac5cb933e16434b5e8f363cc684dd4e0df3456fd9015bb9e0ab501"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/memory-flip/closed.png",
+            "size": 155019,
+            "hash": "e153eca992f21b022307140fa2ce9eb8fac4f9c9db2346fb0aa8656c1cc442d5"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/memory-flip/opened.png",
+            "size": 173199,
+            "hash": "e58d1f1d95d96e245a8341197a6e77d6adf26db9e9c3691ddb541285275adf7f"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/meo-quay-cay-thong/basket.png",
+            "size": 159301,
+            "hash": "dcaaf0e1f61258293d1737b7047081b2465a8215d1c14749450682c891fc7638"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/meo-quay-cay-thong/bg.jpg",
+            "size": 184451,
+            "hash": "15cf28e9e48d5b41384ec07783485c833476fc38723670a7dea6a46c6f1bf7f1"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/meo-quay-cay-thong/cat-orange.png",
+            "size": 81758,
+            "hash": "c6d588cff2a4e14083b379f6d710fbb0164bb091e0d1c1707f3af2a6c743881b"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/meo-quay-cay-thong/cat-white.png",
+            "size": 86046,
+            "hash": "506d4e7b5c0480ce8278565288e6ba246d89340f5da7b526ad48ee5890d52327"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/meo-quay-cay-thong/orn-bauble.png",
+            "size": 37889,
+            "hash": "7fcdbb753d7e00fd8c149d889e19298f320e737ad23e47a35a96bed391c79acd"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/meo-quay-cay-thong/orn-gift.png",
+            "size": 37906,
+            "hash": "7b505e442a70955993ad10b65e39686ea51f480cd068fa4e46761357138d99e7"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/meo-quay-cay-thong/orn-gingerbread.png",
+            "size": 24672,
+            "hash": "e048a32f7ee208cc339f39c43f2d350760f082f8319103686aeb9bb17d34ff05"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/meo-quay-cay-thong/tree.png",
+            "size": 298832,
+            "hash": "71c545e3491af6919125f91729c5da6c4bef43e0697d5a9c36feb4790570fbd4"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/mystery-box/bg.jpg",
+            "size": 197940,
+            "hash": "ab037c2c41f4f27595ccacecfff6336a4c0340c70933b5b1d088731d3c5de8c8"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/mystery-box/closed.png",
+            "size": 155470,
+            "hash": "49d5f6c39ed82f087619b84defe45e63f3802fe91e5f6329863afe35a1b06519"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/mystery-box/opened.png",
+            "size": 107446,
+            "hash": "a965fa9453e880b8748d37e12231c15d56a7faf0c1be9665965d74e52b17c243"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/neon-roulette/bg.jpg",
+            "size": 224251,
+            "hash": "8c87392d20837bdf35cc8d35eb8c6d5ffcf97c4fdf8feceb9e5d84bae5482a7b"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/neon-roulette/center.png",
+            "size": 171772,
+            "hash": "345cc120a07bb27afd3c7040a5227335de00f83e583dc4220e5b8fdfb3265d47"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/mountain-climb/bg.jpg",
+            "size": 253275,
+            "hash": "020332e7bf633a7fa909cced3e90d500d3c94605a66ff465bdd78145500ae35c"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/mountain-climb/racer.png",
+            "size": 70986,
+            "hash": "ba8b6c503c976a18a24dce42d1a201efd8c1018e39f938ed706fef7beefee3c5"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/ngoi-sao-may-man/bg.jpg",
+            "size": 128040,
+            "hash": "3ef6de65a736444664a67046714ca47b07dbe6eba89b030b036805e8e418d086"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/nguoi-ay-la-ai/bg.jpg",
+            "size": 145769,
+            "hash": "f1ee638b4d413389cd58a38ef5955854d82d63e58806daaf16e00b969d5126e6"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/nguoi-ay-la-ai/theme.mp3",
+            "size": 187288,
+            "hash": "e155a88d3c7a2bca09d32939b37dc149ea90340cbe207160fec6b0c4350be752"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/nhay-du/bg-valley.jpg",
+            "size": 421699,
+            "hash": "3545da7e168929a2946372f994f948a553d9b2b5a835224704fcceef21dfc843"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/nhay-du/cliff.png",
+            "size": 387951,
+            "hash": "3bdf435ae10cd6c62ce9e4a730eefb1f787de7bd1ec467cf24eef1ebe854ad4a"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/nhay-du/flying-duck.png",
+            "size": 64256,
+            "hash": "1c54935b6b9b9b737aa41697d489b56cbc8d1cc0f1dc4b91e792b6d6b91d5bee"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/nhay-du/hs-nam-charred.png",
+            "size": 50579,
+            "hash": "4e1448c3f439928046cd25449e195ecd53cf4b129a34f2751c24d3156ae96b7c"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/nhay-du/hs-nu-charred.png",
+            "size": 60258,
+            "hash": "6f6f950970f12eacaef7f8c0d9b94815010548f8b090c4a856db007d269aa778"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/nhay-du/hs-nam-fly.png",
+            "size": 42248,
+            "hash": "20e33bd9a71ab4f02eaef1dea5283288c198f495da37bfff6c1a6245cc67f7f2"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/nhay-du/hs-nu-fly.png",
+            "size": 50286,
+            "hash": "b77ddd19b3d5df02a9557cf89ec7b22d5cc7c21965a5dbc12dd43b46f77a41a6"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/nhay-du/theme.mp3",
+            "size": 457387,
+            "hash": "22e21c02bf7f00d43a1e935fa9b9de7c279f83378e23ef5beb586dec48523fa8"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/nhay-du/storm-cloud.png",
+            "size": 45066,
+            "hash": "80f4c1972c1e74817ef49a5fc7007f4213cd495bb1f2665b9a319aca7564f046"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/ong-gia-noel/bg.jpg",
+            "size": 156589,
+            "hash": "4dd5fe91254013d49c70ad74de8af2b8d38660c53472a0a1cad59635a69d5073"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/ong-gia-noel/gift.png",
+            "size": 63529,
+            "hash": "5659baa7b87183c2518fb6cd8ddb65ccf56641dc397f6651df1b0784555aa9c4"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/ong-gia-noel/house-blue.png",
+            "size": 83368,
+            "hash": "6b8f85a41d1020f941de61bf939d47aeb8152d627b9b770c8c056ef8456dfb2c"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/ong-gia-noel/house-pink.png",
+            "size": 80693,
+            "hash": "b8cb3fea62fc814af42866d75dc6f2bb00911f28e6f02825684419b0bbc4f1dc"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/ong-gia-noel/house-red.png",
+            "size": 81807,
+            "hash": "507891c0b58e9357a064f4aa59a87e856be70dd4521e23420820454362b1c55e"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/ong-gia-noel/santa-sleigh.png",
+            "size": 189745,
+            "hash": "e1c962f23c636171be57d9c3cf1c2720ed6d16510ce7ee2896ff623d7f19fcf0"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/ong-gia-noel/tree.png",
+            "size": 92829,
+            "hash": "ba933616e3812e46b1ac9f5b5f4529661eb9ee32e3cc5171bdb47dd17a35f72c"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/pair-match/bg.jpg",
+            "size": 109105,
+            "hash": "adc0d2a14c27c8905d729e08c18193172458de182334fc1f2945ed7c43b3e80c"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/pirate-compass/bg.jpg",
+            "size": 216937,
+            "hash": "3166ec37ac42218e04b62573b8d1923e1f9cc2c04e119f922efd645a6f11e3b2"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/pirate-compass/center.png",
+            "size": 168853,
+            "hash": "80064ae657e1df8f3890499982337df612a0ebe289b6112e2cff1a68281d2f37"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/ong-kinh-may-man/bg.jpg",
+            "size": 137365,
+            "hash": "ba76da2410cfd57534e4264aa892bf02b3b01b73bce8a85634950dbf51efbab9"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/plinko/bg.jpg",
+            "size": 258698,
+            "hash": "8f0b556cfd160b28d66a852870e403bf2f17771c3d1f3ef5614c5a15a23af2dc"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/radar-scan/bg.jpg",
+            "size": 171017,
+            "hash": "81e4467dbf1cb7ab4cb07bbd87a29a63c665042d96f297e43bbe2a53d35aa4eb"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/rocket-race/bg.jpg",
+            "size": 230749,
+            "hash": "e42357b7b691f2869e37131c02d345dfd533f65fc5cd5af1308281b3798b7046"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/rocket-race/racer.png",
+            "size": 119051,
+            "hash": "8f3a871cfdc0b7951c594d1356a3fc44b0fb98ebf59c09b137e5ff0e00b343a1"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/rong-ran/bg-courtyard.jpg",
+            "size": 297157,
+            "hash": "8536b4891712703a6a0d850e10185b30b3c72591516025acbb91d491f0eb9a99"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/rong-ran/dau-rong.png",
+            "size": 59449,
+            "hash": "b4544b99f916e324615da2aa50cd2d3f6bfe99952399f5aa2f30940449000f8d"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/rong-ran/than-rong-nam.png",
+            "size": 44722,
+            "hash": "dab50de58161bc575466fdba58359ada5c18007b153c2e54f3c56c135778237a"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/rong-ran/than-rong-nu.png",
+            "size": 50455,
+            "hash": "328fe148baf2fbe6230db1304f3097509c55ad2f6a605a86f42ab0db4a70a8a3"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/rong-ran/thay-thuoc-grab.png",
+            "size": 73984,
+            "hash": "3f108db2e6c6fb00ea746d29ce26f0cf263f83dd021619372f0c9e0567f80baa"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/rong-ran/thay-thuoc-idle.png",
+            "size": 63208,
+            "hash": "baed472bcff581049157ca889fe30cee273aeb5955f7910eae020157b199ae60"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/scratch-card/bg.jpg",
+            "size": 168408,
+            "hash": "a7dd09a738b63e30fc1a278c059db85954a5b6b5dc7fc6a39eb0584c2a545d57"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/scratch-card/coin.png",
+            "size": 140363,
+            "hash": "7232b09b075641daaba0c7f676d7cb54bdf2bc6f9810b3963c584640592d040e"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/slot-machine/bg.jpg",
+            "size": 184828,
+            "hash": "0201ff2fcdacc8a2edb8616c711a8f440e39d3bcd0e636190c87068046455aae"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/slot-machine/emblem.png",
+            "size": 136032,
+            "hash": "935bdf5650f503e668abffa283126d426d9986bca30d98968a91089b8c5696b8"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/spotlight-sweep/bg.jpg",
+            "size": 186664,
+            "hash": "7fe9bf800556daa878663b693f7faf0cb30254e8762ca0f8039a85ec45200310"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/swim-race/bg.jpg",
+            "size": 294735,
+            "hash": "87250cd333d302a4de8676c13ff38bd920242a57c40c5d90c36c6df3014f5293"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/swim-race/racer.png",
+            "size": 100387,
+            "hash": "d9b208c431c3a95eeae797e4451415040a489e22262a7fac987c69de084fe5e6"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/team-draft/bg.jpg",
+            "size": 195523,
+            "hash": "46b366a7cb412b344f96705c6f0a49ddf6a3bb3bae5d150692b13b8cd440e9a6"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/truyen-bong-3d/bg.jpg",
+            "size": 177005,
+            "hash": "289bd5adbcbe9d8184572baa93f138740186622b63b507083207df36ee38e2c4"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/treasure-chest/closed.png",
+            "size": 198607,
+            "hash": "2c4cd3532b339cd77f2e560bd714ae30a2d4d350cd2113208773dea3537976c5"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/treasure-chest/bg.jpg",
+            "size": 197788,
+            "hash": "37ce8e51dcbf0504034280f147a770387152d1af56ff5a86b7854b282831498c"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/treasure-chest/opened.png",
+            "size": 147927,
+            "hash": "ab50a08d3473d436d638ac1420f4865c2d15f318f1490cc1bd3411649ec557f0"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/turn-order/bg.jpg",
+            "size": 136291,
+            "hash": "3aecc7fb086f5d0f60bafbd59536393ef14a47e385846879c032da0b3b496ff8"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/wheel/bg.jpg",
+            "size": 203083,
+            "hash": "42edd1be971b43dfa497a5dc9632aec00e1032a9e6cd969a6560b0f2d60af7b6"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/wheel/center.png",
+            "size": 148576,
+            "hash": "4ce55f2719989c069b0ae6804fde849e16735ddb2b18e7a346f470394ef25e9a"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/ufo-abduction/bg.jpg",
+            "size": 213967,
+            "hash": "27390187d9e4f7a63f8a7cf63128f2d20fab2d6acc0961250a7148597dbecdbb"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/ufo-abduction/bus.png",
+            "size": 98776,
+            "hash": "899d3e7d3299a7a26da641601d401436cb9b08f1991d2d34101d6d238c1e80eb"
+        },
+        {
+            "type": "file",
+            "name": "assets/minigames/ufo-abduction/ufo.png",
+            "size": 188908,
+            "hash": "50ca195712168bd11db42683e1a0540848647e4833443e0fe17e6192e3614b6e"
+        }
+    ]
+}
