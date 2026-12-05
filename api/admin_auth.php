@@ -296,6 +296,17 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
         jsonResponse(createSignedCaptchaChallenge($cfg));
     }
 
+    if ($method === 'GET' && $action === 'stats') {
+        $auth = requireAdminAuth();
+        if (($auth['instructorId'] ?? '') !== 'MASTER_ADMIN') {
+            jsonError('Chỉ quản trị viên hệ thống mới xem được thống kê.', 403);
+        }
+        $pdo = getDb();
+        $total = (int) $pdo->query('SELECT COUNT(*) FROM instructors')->fetchColumn();
+        $byProvider = $pdo->query('SELECT auth_provider, COUNT(*) AS n FROM instructors GROUP BY auth_provider')->fetchAll();
+        jsonResponse(['ok' => true, 'totalInstructors' => $total, 'byProvider' => $byProvider]);
+    }
+
     if ($method === 'GET') {
         $payload = verifyAdminTokenPayload(extractBearerToken());
         jsonResponse([
