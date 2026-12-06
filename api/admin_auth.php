@@ -81,6 +81,27 @@ function verifyAdminTokenPayload(?string $token): ?array
     ];
 }
 
+function isMasterAdminUser(array $auth): bool
+{
+    if (($auth['instructorId'] ?? '') === 'MASTER_ADMIN') {
+        return true;
+    }
+    if (($auth['role'] ?? 'DEMO') !== 'OFFICIAL') {
+        return false;
+    }
+    $email = strtolower(trim((string) ($auth['email'] ?? '')));
+    if ($email === '') {
+        return false;
+    }
+    $cfg = getAppConfig();
+    $configured = is_array($cfg['master_admin_emails'] ?? null) ? $cfg['master_admin_emails'] : [];
+    $allowed = array_map(
+        static fn($e) => strtolower(trim((string) $e)),
+        array_merge(['tranthanhtung37@gmail.com'], $configured)
+    );
+    return in_array($email, $allowed, true);
+}
+
 function verifyAdminToken(?string $token): bool
 {
     return verifyAdminTokenPayload($token) !== null;
@@ -298,7 +319,7 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
 
     if ($method === 'GET' && $action === 'stats') {
         $auth = requireAdminAuth();
-        if (($auth['instructorId'] ?? '') !== 'MASTER_ADMIN') {
+        if (!isMasterAdminUser($auth)) {
             jsonError('Chỉ quản trị viên hệ thống mới xem được thống kê.', 403);
         }
         $pdo = getDb();

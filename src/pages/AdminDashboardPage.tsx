@@ -617,7 +617,10 @@ export const AdminDashboardPage: React.FC = () => {
   );
 
   const isDemoMode = instructorUser?.role !== 'OFFICIAL';
-  const isMasterAdmin = instructorUser?.id === 'MASTER_ADMIN';
+  const isMasterAdmin =
+    !isDemoMode &&
+    (instructorUser?.id === 'MASTER_ADMIN' ||
+      instructorUser?.email?.trim().toLowerCase() === 'tranthanhtung37@gmail.com');
 
   useEffect(() => {
     if (!isAdminAuthenticated) return;
