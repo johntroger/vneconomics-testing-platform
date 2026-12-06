@@ -100,7 +100,7 @@ export const PeerReviewTabPanel: React.FC = () => {
 
   useEffect(() => {
     if (activeSession) {
-      setDraft(JSON.parse(JSON.stringify(activeSession)) as PeerSessionItem);
+      setDraft(structuredClone(activeSession));
     } else {
       setDraft(null);
     }

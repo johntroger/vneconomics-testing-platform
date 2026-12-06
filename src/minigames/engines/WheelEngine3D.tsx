@@ -204,8 +204,7 @@ export const WheelEngine3D: React.FC<WheelEngine3DProps> = ({
     const width = container.clientWidth || 640;
     const height = container.clientHeight || 520;
     renderer.setSize(width, height);
-    container.innerHTML = '';
-    container.appendChild(renderer.domElement);
+    container.replaceChildren(renderer.domElement);
 
     const scene = new THREE.Scene();
 

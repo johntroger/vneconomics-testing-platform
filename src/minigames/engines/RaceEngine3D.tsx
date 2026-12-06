@@ -270,8 +270,7 @@ export const RaceEngine3D: React.FC<RaceEngine3DProps> = ({
     const width = container.clientWidth || 720;
     const height = container.clientHeight || 420;
     renderer.setSize(width, height);
-    container.innerHTML = '';
-    container.appendChild(renderer.domElement);
+    container.replaceChildren(renderer.domElement);
 
     const scene = new THREE.Scene();
     scene.fog = new THREE.FogExp2(0x020617, 0.0085);

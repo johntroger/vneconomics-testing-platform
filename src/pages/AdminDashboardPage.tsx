@@ -784,6 +784,7 @@ export const AdminDashboardPage: React.FC = () => {
                   <div className="flex gap-2">
                     <input
                       type="password"
+                      autoComplete="current-password"
                       value={passcode}
                       onChange={(e) => setPasscode(e.target.value)}
                       placeholder="Nhập mã khóa..."
@@ -863,6 +864,7 @@ export const AdminDashboardPage: React.FC = () => {
                 <input
                   type="text"
                   required
+                  autoComplete="name"
                   value={authFullName}
                   onChange={(e) => setAuthFullName(e.target.value)}
                   placeholder="Họ và tên giảng viên (VD: TS. Nguyễn Văn A)"
@@ -872,6 +874,8 @@ export const AdminDashboardPage: React.FC = () => {
               <input
                 type="email"
                 required
+                autoComplete="username"
+                spellCheck={false}
                 value={authEmail}
                 onChange={(e) => setAuthEmail(e.target.value)}
                 placeholder="Email giảng viên (@vneconomics.com, @gmail.com...)"
@@ -881,6 +885,7 @@ export const AdminDashboardPage: React.FC = () => {
                 type="password"
                 required
                 minLength={6}
+                autoComplete={authTab === 'REGISTER' ? 'new-password' : 'current-password'}
                 value={authPassword}
                 onChange={(e) => setAuthPassword(e.target.value)}
                 placeholder="Mật khẩu (tối thiểu 6 ký tự)"

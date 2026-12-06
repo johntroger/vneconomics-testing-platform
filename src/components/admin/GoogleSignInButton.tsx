@@ -49,7 +49,7 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
       if (cancelled || !containerRef.current || !window.google?.accounts?.id) {
         return;
       }
-      containerRef.current.innerHTML = '';
+      containerRef.current.replaceChildren();
       window.google.accounts.id.initialize({
         client_id: clientId,
         callback: (resp) => {

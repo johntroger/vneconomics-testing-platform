@@ -199,8 +199,7 @@ export const ClassroomBalloonPassGame: React.FC<MinigameProps> = ({
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    container.innerHTML = '';
-    container.appendChild(renderer.domElement);
+    container.replaceChildren(renderer.domElement);
 
     // Lighting
     const ambient = new THREE.AmbientLight(0xffffff, 0.78);
