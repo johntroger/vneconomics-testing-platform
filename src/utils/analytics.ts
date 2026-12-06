@@ -129,3 +129,34 @@ export function trackPageView(path: string): void {
     send_to: GA_MEASUREMENT_ID,
   });
 }
+
+/**
+ * Send a custom GA4 event (e.g. admin tab view, feature interaction).
+ * Never pass PII (emails, names) in params.
+ */
+export function trackEvent(
+  eventName: string,
+  params: Record<string, string | number | boolean> = {},
+): void {
+  if (typeof window === 'undefined' || typeof window.gtag !== 'function') {
+    return;
+  }
+  window.gtag('event', eventName, {
+    ...params,
+    send_to: GA_MEASUREMENT_ID,
+  });
+}
+
+/**
+ * Tag GA4 session with anonymous role (OFFICIAL, DEMO, MASTER_ADMIN, STUDENT, GUEST).
+ */
+export function setAnalyticsUserRole(
+  role: 'OFFICIAL' | 'DEMO' | 'MASTER_ADMIN' | 'STUDENT' | 'GUEST',
+): void {
+  if (typeof window === 'undefined' || typeof window.gtag !== 'function') {
+    return;
+  }
+  window.gtag('set', 'user_properties', {
+    user_role: role,
+  });
+}

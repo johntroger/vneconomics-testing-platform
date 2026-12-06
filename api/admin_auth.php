@@ -302,9 +302,150 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
             jsonError('Chỉ quản trị viên hệ thống mới xem được thống kê.', 403);
         }
         $pdo = getDb();
-        $total = (int) $pdo->query('SELECT COUNT(*) FROM instructors')->fetchColumn();
-        $byProvider = $pdo->query('SELECT auth_provider, COUNT(*) AS n FROM instructors GROUP BY auth_provider')->fetchAll();
-        jsonResponse(['ok' => true, 'totalInstructors' => $total, 'byProvider' => $byProvider]);
+
+        $safeScalar = static function (PDO $pdo, string $sql): int {
+            try {
+                return (int) $pdo->query($sql)->fetchColumn();
+            } catch (Throwable) {
+                return 0;
+            }
+        };
+
+        $safeRows = static function (PDO $pdo, string $sql): array {
+            try {
+                return $pdo->query($sql)->fetchAll() ?: [];
+            } catch (Throwable) {
+                return [];
+            }
+        };
+
+        $total = $safeScalar($pdo, 'SELECT COUNT(*) FROM instructors');
+        $byProvider = $safeRows($pdo, 'SELECT auth_provider, COUNT(*) AS n FROM instructors GROUP BY auth_provider ORDER BY n DESC');
+
+        // Anonymized timestamp-only aggregation (portable across SQLite & MySQL, zero PII)
+        $instTimestamps = $safeRows($pdo, 'SELECT created_at, last_login_at FROM instructors');
+        $nowTs = time();
+        $cut7d = $nowTs - 7 * 86400;
+        $cut30d = $nowTs - 30 * 86400;
+        $new7d = 0;
+        $new30d = 0;
+        $active7d = 0;
+        $active30d = 0;
+
+        $weekBuckets = [];
+        $mondayThisWeek = strtotime('monday this week', $nowTs);
+        for ($i = 7; $i >= 0; $i--) {
+            $wkTs = $mondayThisWeek - $i * 7 * 86400;
+            $wkKey = date('Y-m-d', $wkTs);
+            $weekBuckets[$wkKey] = [
+                'weekStart' => $wkKey,
+                'label' => date('d/m', $wkTs),
+                'registrations' => 0,
+                'activeLogins' => 0,
+            ];
+        }
+
+        foreach ($instTimestamps as $row) {
+            $cTs = !empty($row['created_at']) ? strtotime((string) $row['created_at']) : false;
+            $lTs = !empty($row['last_login_at']) ? strtotime((string) $row['last_login_at']) : false;
+            if ($cTs !== false) {
+                if ($cTs >= $cut7d) {
+                    $new7d++;
+                }
+                if ($cTs >= $cut30d) {
+                    $new30d++;
+                }
+                $cWeek = date('Y-m-d', strtotime('monday this week', $cTs));
+                if (isset($weekBuckets[$cWeek])) {
+                    $weekBuckets[$cWeek]['registrations']++;
+                }
+            }
+            if ($lTs !== false) {
+                if ($lTs >= $cut7d) {
+                    $active7d++;
+                }
+                if ($lTs >= $cut30d) {
+                    $active30d++;
+                }
+                $lWeek = date('Y-m-d', strtotime('monday this week', $lTs));
+                if (isset($weekBuckets[$lWeek])) {
+                    $weekBuckets[$lWeek]['activeLogins']++;
+                }
+            }
+        }
+
+        $featureSpecs = [
+            ['key' => 'courses', 'label' => '1. Học phần', 'category' => 'Khảo thí', 'table' => 'courses', 'col' => 'owner_id', 'studentSql' => null],
+            ['key' => 'questions', 'label' => '2. Ngân hàng câu hỏi', 'category' => 'Khảo thí', 'table' => 'questions', 'col' => 'owner_id', 'studentSql' => null],
+            ['key' => 'exams', 'label' => '3. Tạo Đề thi', 'category' => 'Khảo thí', 'table' => 'exams', 'col' => 'owner_id', 'studentSql' => 'SELECT COUNT(*) FROM exam_attempts a INNER JOIN exams e ON a.exam_id = e.id WHERE e.owner_id IN (SELECT id FROM instructors)'],
+            ['key' => 'exam_shifts', 'label' => '4. Ca thi / Giám sát Live', 'category' => 'Khảo thí', 'table' => 'exam_shifts', 'col' => 'owner_id', 'studentSql' => null],
+            ['key' => 'attendance_classes', 'label' => '5. Lớp Điểm danh QR+GPS', 'category' => 'Lớp học', 'table' => 'attendance_classes', 'col' => 'owner_id', 'studentSql' => null],
+            ['key' => 'attendance_sessions', 'label' => '6. Phiên Điểm danh QR', 'category' => 'Lớp học', 'table' => 'attendance_sessions', 'col' => 'owner_id', 'studentSql' => 'SELECT COUNT(*) FROM attendance_records r INNER JOIN attendance_sessions s ON r.session_id = s.id WHERE s.owner_id IN (SELECT id FROM instructors)'],
+            ['key' => 'class_point_ledger', 'label' => '7. Sổ điểm cộng / Lớp', 'category' => 'Lớp học', 'table' => 'class_point_ledger', 'col' => 'owner_id', 'studentSql' => null],
+            ['key' => 'gradebook_configs', 'label' => '8. Sổ điểm Tổng hợp', 'category' => 'Lớp học', 'table' => 'gradebook_configs', 'col' => 'owner_id', 'studentSql' => null],
+            ['key' => 'kahoot_quizzes', 'label' => '9. Kahoot Quiz Studio', 'category' => 'Tương tác', 'table' => 'kahoot_quizzes', 'col' => 'owner_id', 'studentSql' => null],
+            ['key' => 'game_sessions', 'label' => '10. Tổ chức Live Game', 'category' => 'Tương tác', 'table' => 'game_sessions', 'col' => 'owner_id', 'studentSql' => 'SELECT COUNT(*) FROM game_players p INNER JOIN game_sessions g ON p.session_id = g.id WHERE g.owner_id IN (SELECT id FROM instructors)'],
+            ['key' => 'poll_sessions', 'label' => '11. Quick Poll Khảo sát', 'category' => 'Tương tác', 'table' => 'poll_sessions', 'col' => 'owner_id', 'studentSql' => 'SELECT COUNT(*) FROM poll_votes v INNER JOIN poll_sessions p ON v.session_id = p.id WHERE p.owner_id IN (SELECT id FROM instructors)'],
+            ['key' => 'discussion_boards', 'label' => '12. Thảo luận nhóm (Padlet)', 'category' => 'Tương tác', 'table' => 'discussion_boards', 'col' => 'owner_id', 'studentSql' => 'SELECT COUNT(*) FROM discussion_posts p INNER JOIN discussion_boards b ON p.board_id = b.id WHERE b.owner_id IN (SELECT id FROM instructors)'],
+            ['key' => 'peer_sessions', 'label' => '13. Chấm Thuyết trình & Peer Review', 'category' => 'Tương tác', 'table' => 'peer_sessions', 'col' => 'owner_id', 'studentSql' => 'SELECT COUNT(*) FROM peer_votes v INNER JOIN peer_sessions s ON v.session_id = s.id WHERE s.owner_id IN (SELECT id FROM instructors)'],
+        ];
+
+        $features = [];
+        $activeOwnerUnionParts = [];
+        foreach ($featureSpecs as $spec) {
+            $tbl = $spec['table'];
+            $col = $spec['col'];
+            $instCount = $safeScalar($pdo, "SELECT COUNT(DISTINCT {$col}) FROM {$tbl} WHERE {$col} IN (SELECT id FROM instructors)");
+            $itemCount = $safeScalar($pdo, "SELECT COUNT(*) FROM {$tbl} WHERE {$col} IN (SELECT id FROM instructors)");
+            $studentCount = $spec['studentSql'] !== null ? $safeScalar($pdo, $spec['studentSql']) : 0;
+
+            $features[] = [
+                'key' => $spec['key'],
+                'label' => $spec['label'],
+                'category' => $spec['category'],
+                'instructorCount' => $instCount,
+                'adoptionRate' => $total > 0 ? round(($instCount / $total) * 100, 1) : 0.0,
+                'totalItems' => $itemCount,
+                'studentInteractions' => $studentCount,
+            ];
+            $activeOwnerUnionParts[] = "SELECT {$col} AS oid FROM {$tbl} WHERE {$col} IN (SELECT id FROM instructors)";
+        }
+
+        $activatedInstructors = 0;
+        if (!empty($activeOwnerUnionParts)) {
+            $unionSql = implode(' UNION ', $activeOwnerUnionParts);
+            $activatedInstructors = $safeScalar($pdo, "SELECT COUNT(*) FROM ({$unionSql}) t");
+        }
+
+        $examsWithRealStudents = $safeScalar(
+            $pdo,
+            'SELECT COUNT(DISTINCT e.owner_id) FROM exams e INNER JOIN exam_attempts a ON a.exam_id = e.id WHERE e.owner_id IN (SELECT id FROM instructors)'
+        );
+
+        $funnel = [
+            ['step' => 'Đăng ký tài khoản', 'count' => $total],
+            ['step' => 'Tạo ít nhất 1 hoạt động', 'count' => $activatedInstructors],
+            ['step' => 'Tạo Học phần', 'count' => $features[0]['instructorCount']],
+            ['step' => 'Nạp Ngân hàng câu hỏi', 'count' => $features[1]['instructorCount']],
+            ['step' => 'Tạo Đề thi', 'count' => $features[2]['instructorCount']],
+            ['step' => 'Có Sinh viên thi thật', 'count' => $examsWithRealStudents],
+        ];
+
+        jsonResponse([
+            'ok' => true,
+            'generatedAt' => nowIso(),
+            'totalInstructors' => $total,
+            'activatedInstructors' => $activatedInstructors,
+            'activationRate' => $total > 0 ? round(($activatedInstructors / $total) * 100, 1) : 0.0,
+            'new7d' => $new7d,
+            'new30d' => $new30d,
+            'active7d' => $active7d,
+            'active30d' => $active30d,
+            'byProvider' => $byProvider,
+            'weeklyTrend' => array_values($weekBuckets),
+            'features' => $features,
+            'funnel' => $funnel,
+        ]);
     }
 
     if ($method === 'GET') {

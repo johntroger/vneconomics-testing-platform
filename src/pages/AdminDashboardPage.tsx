@@ -25,6 +25,7 @@ import {
   RefreshCw,
   Save,
   Search,
+  ShieldCheck,
   SlidersHorizontal,
   Smartphone,
   Sparkles,
@@ -116,6 +117,11 @@ const TeacherStageToolbar = lazy(() =>
     default: m.TeacherStageToolbar,
   })),
 );
+const MasterAnalyticsTabPanel = lazy(() =>
+  import('../components/admin/MasterAnalyticsTabPanel').then((m) => ({
+    default: m.MasterAnalyticsTabPanel,
+  })),
+);
 import { CaptchaField } from '../components/common/CaptchaField';
 import { InfoHint } from '../components/common/InfoHint';
 import { PaginationBar, paginateSlice } from '../components/common/PaginationBar';
@@ -141,6 +147,7 @@ import {
   computeChapterMastery,
   computeItemAnalysis,
 } from '../utils/dynamicQuestionEngine';
+import { setAnalyticsUserRole, trackEvent } from '../utils/analytics';
 
 type AdminTab =
   | 'COURSES'
@@ -249,6 +256,9 @@ export const AdminDashboardPage: React.FC = () => {
     }
     return exams.length > 0 ? 'LIVE' : 'COURSES';
   });
+  const [showMasterStats, setShowMasterStats] = useState(
+    () => searchParams.get('tab') === 'MASTER_STATS',
+  );
   const [templateBoxOpen, setTemplateBoxOpen] = useState(false);
   const [bankMoreMenuOpen, setBankMoreMenuOpen] = useState(false);
   const bankMoreMenuRef = useRef<HTMLDivElement | null>(null);
@@ -607,6 +617,22 @@ export const AdminDashboardPage: React.FC = () => {
   );
 
   const isDemoMode = instructorUser?.role !== 'OFFICIAL';
+  const isMasterAdmin = instructorUser?.id === 'MASTER_ADMIN';
+
+  useEffect(() => {
+    if (!isAdminAuthenticated) return;
+    const roleLabel = isMasterAdmin ? 'MASTER_ADMIN' : isDemoMode ? 'DEMO' : 'OFFICIAL';
+    setAnalyticsUserRole(roleLabel);
+  }, [isAdminAuthenticated, isMasterAdmin, isDemoMode]);
+
+  useEffect(() => {
+    if (!isAdminAuthenticated) return;
+    const roleLabel = isMasterAdmin ? 'MASTER_ADMIN' : isDemoMode ? 'DEMO' : 'OFFICIAL';
+    trackEvent('admin_tab_view', {
+      tab_id: isMasterAdmin && showMasterStats ? 'MASTER_STATS' : activeTab,
+      user_role: roleLabel,
+    });
+  }, [isAdminAuthenticated, activeTab, isMasterAdmin, isDemoMode, showMasterStats]);
 
   const requireOfficialOrPrompt = (): boolean => {
     if (!isDemoMode) return true;
@@ -1068,6 +1094,22 @@ export const AdminDashboardPage: React.FC = () => {
               </button>
             )}
 
+            {isMasterAdmin && (
+              <button
+                type="button"
+                onClick={() => setShowMasterStats((prev) => !prev)}
+                title="Bảng thống kê tổng hợp ẩn dành riêng cho Master Admin"
+                className={`h-9 px-3 rounded-xl border text-xs font-bold flex items-center gap-1.5 shrink-0 whitespace-nowrap transition ${
+                  showMasterStats
+                    ? 'border-amber-500 bg-amber-500 text-white shadow-sm'
+                    : 'border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100'
+                }`}
+              >
+                <ShieldCheck className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Thống kê</span>
+              </button>
+            )}
+
             <Link
               to={`/huong-dan#${ADMIN_TAB_REGISTRY.find((t) => t.id === activeTab)?.guideAnchor ?? 'buoc-1'}`}
               target="_blank"
@@ -1115,12 +1157,15 @@ export const AdminDashboardPage: React.FC = () => {
             const Icon = iconMap[spec.id];
             const count = countMap[spec.id];
             const label = count !== undefined ? `${spec.baseLabel} (${count})` : spec.baseLabel;
-            const active = activeTab === spec.id;
+            const active = !(isMasterAdmin && showMasterStats) && activeTab === spec.id;
             return (
               <button
                 key={spec.id}
                 type="button"
-                onClick={() => setActiveTab(spec.id)}
+                onClick={() => {
+                  setShowMasterStats(false);
+                  setActiveTab(spec.id);
+                }}
                 className={`px-2.5 lg:px-2 py-2 text-[11px] font-bold border-b-2 flex items-center justify-center gap-1.5 whitespace-nowrap lg:whitespace-normal shrink-0 lg:shrink text-center leading-tight transition ${
                   active
                     ? 'border-brand-600 text-brand-700 bg-brand-50/40'
@@ -1141,6 +1186,12 @@ export const AdminDashboardPage: React.FC = () => {
       </header>
 
       <main className="w-full px-3 sm:px-6 lg:px-8 pt-4 sm:pt-5 space-y-5">
+        {isMasterAdmin && showMasterStats ? (
+          <Suspense fallback={<div className="p-6 text-center text-xs text-ink-500">Đang tải Bảng thống kê hệ thống...</div>}>
+            <MasterAnalyticsTabPanel />
+          </Suspense>
+        ) : (
+          <>
         {toast && (
           <div className="bg-support-600 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
@@ -3814,6 +3865,8 @@ export const AdminDashboardPage: React.FC = () => {
           <Suspense fallback={<div className="p-6 text-center text-xs text-ink-500">Đang tải Bảng thảo luận nhóm...</div>}>
             <DiscussionHubPanel embeddedInAdmin />
           </Suspense>
+        )}
+          </>
         )}
       </main>
 
