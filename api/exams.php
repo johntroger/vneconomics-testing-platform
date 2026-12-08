@@ -477,6 +477,7 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
             'courses' => $scoped['courses'],
             'questions' => $scoped['questions'],
             'exams' => $scoped['exams'],
+            'shifts' => $scoped['shifts'],
             'emailLogs' => $emails,
         ]);
     }
@@ -491,6 +492,7 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
             'courses' => $scoped['courses'],
             'questions' => $scoped['questions'],
             'exams' => $scoped['exams'],
+            'shifts' => $scoped['shifts'],
         ]);
     }
 

@@ -558,7 +558,12 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
   const updateState = useCallback(
     (updater: (prev: ExamPlatformState) => ExamPlatformState) => {
       dirtyPersistRef.current = true;
-      setState(updater);
+      setState((prev) => {
+        const next = updater(prev);
+        stateRef.current = next;
+        latestStateRef.current = next;
+        return next;
+      });
     },
     [],
   );
@@ -3133,10 +3138,15 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
         }
         if (res.data.shift) {
           const saved = normalizeServerShift(res.data.shift);
-          updateState((prev) => ({
-            ...prev,
-            shifts: prev.shifts.map((s) => (s.id === shift.id ? saved : s)),
-          }));
+          updateState((prev) => {
+            const exists = prev.shifts.some((s) => s.id === shift.id || s.id === saved.id);
+            return {
+              ...prev,
+              shifts: exists
+                ? prev.shifts.map((s) => (s.id === shift.id || s.id === saved.id ? saved : s))
+                : [saved, ...prev.shifts],
+            };
+          });
           return { ok: true, shift: saved };
         }
       }

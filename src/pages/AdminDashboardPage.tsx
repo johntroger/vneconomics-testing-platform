@@ -1354,6 +1354,7 @@ export const AdminDashboardPage: React.FC = () => {
                         showToast(res.error || 'Không thể tạo ca thi mới trên máy chủ.');
                         return;
                       }
+                      setSelectedCourseId(selectedExam.courseId);
                       setSelectedShiftId(res.shift.id);
                       showToast(`Đã tạo ca thi "${res.shift.title}" ở trạng thái Phòng chờ (PIN ${res.shift.roomPin}).`);
                     }}
@@ -1560,6 +1561,7 @@ export const AdminDashboardPage: React.FC = () => {
                       showToast(res.error || 'Không thể mở ca thi mới.');
                       return;
                     }
+                    setSelectedCourseId(selectedExam.courseId);
                     setSelectedShiftId(res.shift.id);
                     setActiveTab('LIVE');
                     showToast(`Đã mở ca thi "${res.shift.title}" (PIN ${res.shift.roomPin}).`);
@@ -1578,6 +1580,7 @@ export const AdminDashboardPage: React.FC = () => {
                       showToast(res.error || 'Không thể nhân bản ca thi lên máy chủ.');
                       return;
                     }
+                    setSelectedCourseId(res.exam.courseId);
                     setSelectedExamId(res.exam.id);
                     showToast(`Đã nhân bản ca thi với PIN mới: ${res.exam.roomPin}`);
                   }}
@@ -4119,9 +4122,17 @@ export const AdminDashboardPage: React.FC = () => {
                   showToast(saveRes.error || 'Không thể lưu đề thi lên máy chủ.');
                   return;
                 }
-                await createShiftForExam(newId, `${createdExam.title} — Ca 1`, newExamStatus);
+                const shiftRes = await createShiftForExam(newId, `${createdExam.title} — Ca 1`, newExamStatus);
+                setSelectedCourseId(createdExam.courseId);
                 setSelectedExamId(newId);
+                if (shiftRes.shift) {
+                  setSelectedShiftId(shiftRes.shift.id);
+                }
                 setCreateExamModalOpen(false);
+                if (!shiftRes.shift) {
+                  showToast(shiftRes.error || `Đã tạo đề thi [${createdExam.roomPin}], nhưng chưa tạo được ca thi đầu tiên.`);
+                  return;
+                }
                 showToast(`Đã tạo đề thi chính thức [${createdExam.roomPin}]!`);
               }}
               className="space-y-3 text-xs"
