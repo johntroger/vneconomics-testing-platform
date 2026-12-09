@@ -55,396 +55,47 @@ import {
   gradeMicroEssayRubric,
   recalculateAttemptScores,
 } from '../utils/dynamicQuestionEngine';
+import type {
+  AuthActionResult,
+  ExamContextValue,
+  ExamPlatformState,
+  RoomMatchOption,
+  StartAttemptInput,
+  StartAttemptResult,
+} from '../features/exam/examTypes';
+import {
+  buildInitialShiftsFromExams,
+  compactExamStateForStorage,
+  normalizeServerAttempt,
+  normalizeServerEmailLog,
+  normalizeServerExam,
+  normalizeServerShift,
+  upsertById,
+} from '../features/exam/examNormalizers';
+import {
+  clearDemoStatusOverrides,
+  INSTRUCTOR_USER_KEY,
+  loadInitialExamState,
+  loadStoredInstructorUser,
+  readDemoStatusOverrides,
+  writeDemoStatusOverrides,
+} from '../features/exam/examStorage';
 
-export interface RoomMatchOption {
-  examId: string;
-  examTitle: string;
-  status: string;
-  durationMinutes: number;
-  courseId: string;
-  courseCode: string;
-  courseName: string;
-}
-
-interface StartAttemptInput {
-  pin: string;
-  examId?: string;
-  studentCode: string;
-  studentName: string;
-  lastName?: string;
-  firstName?: string;
-  gender?: string;
-  dob?: string;
-  className: string;
-  studentEmail: string;
-  deviceLabel?: string;
-  locationLat?: number | null;
-  locationLng?: number | null;
-  locationAccuracy?: number | null;
-  retake?: boolean;
-}
-
-interface StartAttemptResult {
-  ok: boolean;
-  error?: string;
-  attemptId?: string;
-  examId?: string;
-  resumed?: boolean;
-  alreadySubmitted?: boolean;
-  canRetake?: boolean;
-  attemptsUsed?: number;
-  maxAttempts?: number;
-  needsExamChoice?: boolean;
-  matches?: RoomMatchOption[];
-}
-
-interface ExamPlatformState {
-  courses: Course[];
-  questions: Question[];
-  exams: Exam[];
-  shifts: ExamShift[];
-  attempts: ExamAttempt[];
-  emailLogs: EmailLogEntry[];
-}
-
-interface AuthActionResult {
-  ok: boolean;
-  error?: string;
-}
-
-interface ExamContextValue extends ExamPlatformState {
-  backendConnected: boolean;
-  lobbyPeers: LobbyPeerEntry[];
-  updateAttemptAvatar: (attemptId: string, avatarId: string) => Promise<void>;
-  serverClockOffsetMs: number;
-  syncStatus: 'SAVED' | 'SAVING' | 'OFFLINE';
-  isAdminAuthenticated: boolean;
-  instructorUser: InstructorUser | null;
-  googleClientId: string;
-  adminLogin: (passcode: string, captchaToken?: string, captchaAnswer?: string) => Promise<boolean>;
-  instructorLogin: (
-    email: string,
-    password: string,
-    captchaToken?: string,
-    captchaAnswer?: string,
-  ) => Promise<AuthActionResult>;
-  instructorRegister: (
-    fullName: string,
-    email: string,
-    password: string,
-    captchaToken?: string,
-    captchaAnswer?: string,
-  ) => Promise<AuthActionResult>;
-  instructorGoogleLogin: (credential: string) => Promise<AuthActionResult>;
-  adminLogout: () => void;
-  startOrResumeAttempt: (input: StartAttemptInput) => Promise<StartAttemptResult>;
-  beginAttemptTake: (
-    attemptId: string,
-  ) => Promise<{ ok: boolean; startedAt?: string; error?: string }>;
-  saveAnswer: (
-    attemptId: string,
-    questionId: string,
-    payload: string | string[] | Record<string, boolean>,
-    telemetry?: KeystrokeTelemetry,
-    nextQuestionIndex?: number,
-  ) => void;
-  toggleFlagQuestion: (attemptId: string, questionId: string) => void;
-  updateCurrentIndex: (attemptId: string, idx: number) => void;
-  recordViolation: (
-    attemptId: string,
-    event: Omit<ViolationEvent, 'id' | 'occurredAt'>,
-  ) => { locked: boolean };
-  submitUnlockRequestNote: (attemptId: string, note: string) => void;
-  verifyRescuePin: (attemptId: string, pin: string) => boolean;
-  submitAttempt: (
-    attemptId: string,
-    forcedByRejectOrSweep?: boolean,
-  ) => Promise<ExamAttempt | null>;
-  correctStudentEmail: (attemptId: string, newEmail: string) => boolean;
-  proctorDecision: (
-    attemptId: string,
-    decision: 'ACCEPT_KEEP' | 'ACCEPT_COMPENSATE' | 'REJECT',
-    extraSeconds?: number,
-  ) => void;
-  resetAttemptDevice: (attemptId: string) => void;
-  addBonusTimeToAttempt: (attemptId: string, extraSeconds: number) => void;
-  closeExamAndSweep: (examId: string, shiftId?: string) => { sweptCount: number };
-  overrideEssayScore: (
-    attemptId: string,
-    questionId: string,
-    newScore: number,
-    note?: string,
-  ) => void;
-  enrichRubricAndRegradeExam: (
-    examId: string,
-    questionId: string,
-    slotId: string,
-    newPhrase: string,
-  ) => { updatedCount: number };
-  regradeExamAttempts: (
-    examId: string,
-    shiftId?: string,
-  ) => Promise<{ regradedCount: number }>;
-  addCourse: (course: Omit<Course, 'id'>) => Course;
-  updateCourse: (course: Course) => Promise<{ ok: boolean; error?: string }>;
-  deleteCourse: (courseId: string) => Promise<{ ok: boolean; error?: string }>;
-  upsertQuestion: (question: Question) => Promise<void>;
-  deleteQuestion: (questionId: string) => void;
-  importQuestionsBulk: (
-    questions: Question[],
-    options?: {
-      mode?: 'UPSERT' | 'APPEND' | 'REPLACE_COURSE';
-      courseId?: string;
-      syncExamId?: string;
-    },
-  ) => { addedCount: number; updatedCount: number; syncedChapters: number };
-  upsertExam: (exam: Exam) => Promise<{ ok: boolean; error?: string }>;
-  deleteExam: (examId: string) => Promise<{ ok: boolean; error?: string }>;
-  cloneExam: (examId: string, customTitle?: string) => Promise<{ exam: Exam | null; error?: string }>;
-  upsertShift: (shift: ExamShift) => Promise<{ ok: boolean; shift?: ExamShift; error?: string }>;
-  deleteShift: (shiftId: string) => Promise<{ ok: boolean; error?: string }>;
-  createShiftForExam: (
-    examId: string,
-    customTitle?: string,
-    initialStatus?: 'DRAFT' | 'WAITING' | 'OPEN',
-  ) => Promise<{ shift: ExamShift | null; error?: string }>;
-  resendStudentScoreEmail: (attemptId: string, editedEmail?: string) => void;
-  checkDemoMailerQuota: () => Promise<{
-    isDemo: boolean;
-    allowed: boolean;
-    alreadyTestedRecipient?: string;
-    message?: string;
-  }>;
-  sendTestMailer: (recipient: string) => Promise<{
-    ok: boolean;
-    entry?: EmailLogEntry;
-    error?: string;
-    quotaExceeded?: boolean;
-    alreadyTestedRecipient?: string;
-  }>;
-  resetDemoData: () => void;
-}
+export type {
+  AuthActionResult,
+  ExamContextValue,
+  ExamPlatformState,
+  RoomMatchOption,
+  StartAttemptInput,
+  StartAttemptResult,
+};
 
 const ExamContext = createContext<ExamContextValue | null>(null);
-
-function upsertById<T extends { id: string }>(existing: T[], incoming: T[]): T[] {
-  const map = new Map<string, T>();
-  for (const item of existing) map.set(item.id, item);
-  for (const item of incoming) map.set(item.id, item);
-  return Array.from(map.values());
-}
-
-function buildInitialShiftsFromExams(exams: Exam[]): ExamShift[] {
-  return exams.map((ex) => ({
-    id: `shift_${ex.id}`,
-    examId: ex.id,
-    ownerId: ex.ownerId,
-    title: ex.title,
-    roomPin: ex.roomPin,
-    unlockPin: ex.unlockPin,
-    status: ex.status,
-    rosterWhitelist: ex.rosterWhitelist ?? [],
-    rosterEntries: ex.rosterEntries ?? [],
-    requiresWhitelist: ex.requiresWhitelist,
-    requiresRosterVerification: ex.requiresRosterVerification,
-    reportSentStatus: ex.reportSentStatus,
-    reportSentAt: ex.reportSentAt,
-    createdAt: ex.createdAt,
-  }));
-}
-
-function normalizeServerShift(raw: ExamShift): ExamShift {
-  return {
-    ...raw,
-    unlockPin: raw.unlockPin ?? '',
-    rosterWhitelist: Array.isArray(raw.rosterWhitelist) ? raw.rosterWhitelist : [],
-    rosterEntries: Array.isArray(raw.rosterEntries) ? raw.rosterEntries : [],
-    requiresRosterVerification: Boolean(
-      raw.requiresRosterVerification ||
-        (Array.isArray(raw.rosterEntries) && raw.rosterEntries.length > 0),
-    ),
-  };
-}
-
-function normalizeServerExam(raw: Exam): Exam {
-  return {
-    ...raw,
-    unlockPin: raw.unlockPin ?? '',
-    rosterWhitelist: Array.isArray(raw.rosterWhitelist) ? raw.rosterWhitelist : [],
-    rosterEntries: Array.isArray(raw.rosterEntries) ? raw.rosterEntries : [],
-    requiresRosterVerification: Boolean(
-      raw.requiresRosterVerification ||
-        (Array.isArray(raw.rosterEntries) && raw.rosterEntries.length > 0),
-    ),
-    chapterMatrix: Array.isArray(raw.chapterMatrix) ? raw.chapterMatrix : [],
-    pinnedQuestionIds: Array.isArray(raw.pinnedQuestionIds) ? raw.pinnedQuestionIds : [],
-  };
-}
-
-function normalizeServerEmailLog(raw: Record<string, unknown>): EmailLogEntry {
-  const rawStatus = String(raw.status ?? 'SENT');
-  const status: EmailLogEntry['status'] =
-    rawStatus === 'FAILED'
-      ? 'FAILED'
-      : rawStatus === 'DEMO_SKIPPED'
-        ? 'DEMO_SKIPPED'
-        : 'SENT';
-  return {
-    id: String(raw.id ?? `mail_${Date.now().toString(36)}`),
-    recipient: String(raw.recipient ?? ''),
-    subject: String(raw.subject ?? ''),
-    kind: (raw.kind as EmailLogEntry['kind']) ?? 'STUDENT_SCORE',
-    status,
-    summary: String(raw.summary ?? ''),
-    csvAttachmentName:
-      typeof raw.csvAttachmentName === 'string' && raw.csvAttachmentName
-        ? raw.csvAttachmentName
-        : undefined,
-    sentAt: String(raw.sentAt || raw.created_at || new Date().toISOString()),
-  };
-}
-
-function normalizeServerAttempt(raw: Record<string, unknown>): ExamAttempt {
-  const rawAnswers = raw.answers;
-  const answersMap: Record<string, AttemptAnswer> =
-    rawAnswers && typeof rawAnswers === 'object' && !Array.isArray(rawAnswers)
-      ? (rawAnswers as Record<string, AttemptAnswer>)
-      : {};
-  const loginDevices = Array.isArray(raw.loginDevices)
-    ? (raw.loginDevices as ExamAttempt['loginDevices'])
-    : undefined;
-  const studentCode = String(raw.studentCode ?? '');
-  return {
-    ...(raw as unknown as ExamAttempt),
-    studentCode,
-    avatarId: resolveAttemptAvatarId({
-      studentCode,
-      avatarId: typeof raw.avatarId === 'string' ? raw.avatarId : undefined,
-      loginDevices,
-    }),
-    deviceToken: typeof raw.deviceToken === 'string' ? raw.deviceToken : '',
-    deviceLabel: typeof raw.deviceLabel === 'string' ? raw.deviceLabel : undefined,
-    locationLat: typeof raw.locationLat === 'number' ? raw.locationLat : null,
-    locationLng: typeof raw.locationLng === 'number' ? raw.locationLng : null,
-    locationAccuracy: typeof raw.locationAccuracy === 'number' ? raw.locationAccuracy : null,
-    loginDevices,
-    assignedQuestions: Array.isArray(raw.assignedQuestions)
-      ? (raw.assignedQuestions as ExamAttempt['assignedQuestions'])
-      : [],
-    answers: answersMap,
-    flaggedQuestionIds: Array.isArray(raw.flaggedQuestionIds)
-      ? (raw.flaggedQuestionIds as string[])
-      : [],
-    violations: Array.isArray(raw.violations)
-      ? (raw.violations as ViolationEvent[])
-      : [],
-    lockedAt: typeof raw.lockedAt === 'string' && raw.lockedAt ? raw.lockedAt : undefined,
-    unlockRequestNote:
-      typeof raw.unlockRequestNote === 'string' && raw.unlockRequestNote
-        ? raw.unlockRequestNote
-        : undefined,
-    aiFlagReason:
-      typeof raw.aiFlagReason === 'string' && raw.aiFlagReason
-        ? raw.aiFlagReason
-        : undefined,
-    emailSentAt:
-      typeof raw.emailSentAt === 'string' && raw.emailSentAt
-        ? raw.emailSentAt
-        : undefined,
-    submittedAt:
-      typeof raw.submittedAt === 'string' && raw.submittedAt
-        ? raw.submittedAt
-        : undefined,
-    emailEditCount: Number(raw.emailEditCount ?? 0),
-  };
-}
-
-function loadInitialState(): ExamPlatformState {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw) as ExamPlatformState;
-      if (
-        Array.isArray(parsed.courses) &&
-        Array.isArray(parsed.questions) &&
-        Array.isArray(parsed.exams) &&
-        Array.isArray(parsed.attempts)
-      ) {
-        return {
-          courses: parsed.courses,
-          questions: parsed.questions,
-          exams: parsed.exams,
-          shifts: Array.isArray(parsed.shifts)
-            ? parsed.shifts
-            : buildInitialShiftsFromExams(parsed.exams),
-          attempts: parsed.attempts,
-          emailLogs: Array.isArray(parsed.emailLogs) ? parsed.emailLogs : SEED_EMAIL_LOGS,
-        };
-      }
-    }
-  } catch {
-    // Fallback cleanly to seed data
-  }
-  return {
-    courses: SEED_COURSES,
-    questions: SEED_QUESTIONS,
-    exams: SEED_EXAMS,
-    shifts: buildInitialShiftsFromExams(SEED_EXAMS),
-    attempts: SEED_ATTEMPTS,
-    emailLogs: SEED_EMAIL_LOGS,
-  };
-}
-
-const INSTRUCTOR_USER_KEY = 'vne_instructor_user_v1';
-const DEMO_STATUS_OVERRIDES_KEY = 'vne_demo_status_overrides_v1';
-
-function readDemoStatusOverrides(): Record<string, Exam['status']> {
-  try {
-    const raw = localStorage.getItem(DEMO_STATUS_OVERRIDES_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw) as Record<string, Exam['status']>;
-    return parsed && typeof parsed === 'object' ? parsed : {};
-  } catch {
-    return {};
-  }
-}
-
-function writeDemoStatusOverrides(ids: string[], status: Exam['status']): void {
-  try {
-    const current = readDemoStatusOverrides();
-    for (const id of ids) {
-      if (id) current[id] = status;
-    }
-    localStorage.setItem(DEMO_STATUS_OVERRIDES_KEY, JSON.stringify(current));
-  } catch {
-    // Ignore storage quota errors
-  }
-}
-
-function clearDemoStatusOverrides(): void {
-  try {
-    localStorage.removeItem(DEMO_STATUS_OVERRIDES_KEY);
-  } catch {
-    // Ignore
-  }
-}
-
-function loadStoredInstructorUser(): InstructorUser | null {
-  try {
-    const raw = sessionStorage.getItem(INSTRUCTOR_USER_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as InstructorUser;
-    if (parsed && typeof parsed.role === 'string') return parsed;
-  } catch {
-    // ignore
-  }
-  return null;
-}
 
 export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
-  const [state, setState] = useState<ExamPlatformState>(loadInitialState);
+  const [state, setState] = useState<ExamPlatformState>(loadInitialExamState);
   const stateRef = useRef<ExamPlatformState>(state);
   stateRef.current = state;
   const autoSubmittedPollRef = useRef<string | null>(null);
@@ -499,23 +150,9 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
   const persistState = useCallback((next: ExamPlatformState) => {
     dirtyPersistRef.current = false;
     const myDeviceToken = getOrCreateDeviceToken();
-    const compactForStorage = (src: ExamPlatformState, maxAttempts: number): ExamPlatformState => {
-      if (src.attempts.length <= maxAttempts) return src;
-      const ownActive = src.attempts.filter(
-        (a) =>
-          a.deviceToken === myDeviceToken &&
-          (a.status === 'IN_PROGRESS' || a.status === 'LOCKED' || a.status === 'PAUSED'),
-      );
-      const ownIds = new Set(ownActive.map((a) => a.id));
-      const others = src.attempts
-        .filter((a) => !ownIds.has(a.id))
-        .sort((a, b) => Date.parse(b.startedAt || '0') - Date.parse(a.startedAt || '0'))
-        .slice(0, Math.max(0, maxAttempts - ownActive.length));
-      return { ...src, attempts: [...ownActive, ...others] };
-    };
 
     try {
-      const bounded = compactForStorage(next, 80);
+      const bounded = compactExamStateForStorage(next, myDeviceToken, 80);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(bounded));
       if (typeof BroadcastChannel !== 'undefined') {
         if (!broadcastChannelRef.current) {
@@ -525,7 +162,7 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
       }
     } catch {
       try {
-        const minimal = compactForStorage(next, 10);
+        const minimal = compactExamStateForStorage(next, myDeviceToken, 10);
         localStorage.setItem(STORAGE_KEY, JSON.stringify(minimal));
       } catch {
         // Ignore storage quota issues gracefully
@@ -618,7 +255,7 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
     if (typeof BroadcastChannel !== 'undefined') {
       ch = new BroadcastChannel(SYNC_CHANNEL_NAME);
       ch.onmessage = () => {
-        setState(loadInitialState());
+        setState(loadInitialExamState());
       };
     }
 

@@ -3,6 +3,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { DEFAULT_PAGE_TITLE, resolvePageTitle } from '../src/utils/analytics.ts';
+import {
+  compactExamStateForStorage,
+  normalizeServerEmailLog,
+  upsertById,
+} from '../src/features/exam/examNormalizers.ts';
 
 function collectTsFiles(dir: string): string[] {
   const entries = fs.readdirSync(dir, { withFileTypes: true });
@@ -37,6 +42,10 @@ test('no static xlsx imports exist outside lazy ExcelQuestionBank module', () =>
 test('AdminDashboardPage lazy-loads heavy tab panels and modals', () => {
   const adminCode = fs.readFileSync(path.resolve('src/pages/AdminDashboardPage.tsx'), 'utf8');
   for (const symbol of [
+    'AdminAuthGate',
+    'CoursesTabPanel',
+    'EmailLogsTabPanel',
+    'LiveProctorTable',
     'LiveGameHubTabPanel',
     'ExamProjectorModal',
     'AttendanceTabPanel',
@@ -57,6 +66,7 @@ test('AdminDashboardPage lazy-loads heavy tab panels and modals', () => {
 test('PHP backend uses single-query schema fast path, scale indexes, and modular seed_demo.php', () => {
   const schemaCode = fs.readFileSync(path.resolve('api/schema.php'), 'utf8');
   const dbCode = fs.readFileSync(path.resolve('api/db.php'), 'utf8');
+  const cacheStoreCode = fs.readFileSync(path.resolve('api/src/Cache/VersionedSnapshotStore.php'), 'utf8');
   const attemptsCode = fs.readFileSync(path.resolve('api/attempts.php'), 'utf8');
   const proctorCode = fs.readFileSync(path.resolve('api/proctor.php'), 'utf8');
   const discussionCode = fs.readFileSync(path.resolve('api/discussion.php'), 'utf8');
@@ -70,10 +80,11 @@ test('PHP backend uses single-query schema fast path, scale indexes, and modular
   assert.equal(fs.existsSync(path.resolve('api/seed_demo.php')), true);
   assert.equal(fs.existsSync(path.resolve('api/bin/worker_mailer.php')), true);
 
-  assert.match(dbCode, /function atomicWriteFile\(/);
-  assert.match(dbCode, /function writeVersionedSnapshot\(/);
-  assert.match(dbCode, /function readVersionedSnapshotVersion\(/);
-  assert.match(dbCode, /function bumpProctorLiveVersion\(/);
+  assert.match(dbCode, /VersionedSnapshotStore\.php/);
+  assert.match(cacheStoreCode, /function atomicWriteFile\(/);
+  assert.match(cacheStoreCode, /function writeVersionedSnapshot\(/);
+  assert.match(cacheStoreCode, /function readVersionedSnapshotVersion\(/);
+  assert.match(cacheStoreCode, /function bumpProctorLiveVersion\(/);
   assert.match(dbCode, /function checkIpRateLimit\(/);
 
   assert.match(attemptsCode, /ON DUPLICATE KEY UPDATE/);
@@ -142,4 +153,37 @@ test('Phase 2: ExamProvider is route-scoped via lazy ExamScopeLayout and media o
 
   assert.match(deployYml, /uploads\/\*\*/);
   assert.match(deployYml, /api\/bin/);
+  assert.match(deployYml, /api\/src/);
+});
+
+test('Phase 3: extracted exam normalizers preserve active device attempts and deduplicate by id', () => {
+  const merged = upsertById(
+    [{ id: 'a', val: 1 }, { id: 'b', val: 2 }],
+    [{ id: 'b', val: 20 }, { id: 'c', val: 3 }],
+  );
+  assert.deepEqual(merged, [{ id: 'a', val: 1 }, { id: 'b', val: 20 }, { id: 'c', val: 3 }]);
+
+  const mail = normalizeServerEmailLog({ id: 'm1', recipient: 'sv@vne.vn', status: 'DEMO_SKIPPED' });
+  assert.equal(mail.status, 'DEMO_SKIPPED');
+
+  const compacted = compactExamStateForStorage(
+    {
+      courses: [],
+      questions: [],
+      exams: [],
+      shifts: [],
+      emailLogs: [],
+      attempts: [
+        { id: 'own_active', deviceToken: 'dev_me', status: 'IN_PROGRESS', startedAt: '2026-01-01T00:00:00Z' } as never,
+        { id: 'other_old', deviceToken: 'dev_x', status: 'SUBMITTED', startedAt: '2026-01-02T00:00:00Z' } as never,
+        { id: 'other_new', deviceToken: 'dev_y', status: 'SUBMITTED', startedAt: '2026-01-05T00:00:00Z' } as never,
+      ],
+    },
+    'dev_me',
+    2,
+  );
+  assert.deepEqual(
+    compacted.attempts.map((a) => a.id),
+    ['own_active', 'other_new'],
+  );
 });
