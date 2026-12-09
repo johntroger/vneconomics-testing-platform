@@ -191,8 +191,8 @@ test('Phase 3: extracted exam normalizers preserve active device attempts and de
 
 test('Firebase Hosting backup & 1-way Firestore realtime signal bus are configured', () => {
   const firebaseJson = JSON.parse(fs.readFileSync(path.resolve('firebase.json'), 'utf8')) as {
-    hosting?: { target?: string; public?: string; rewrites?: Array<{ destination?: string }> };
-    firestore?: { rules?: string };
+    hosting?: { public?: string; rewrites?: Array<{ destination?: string }> };
+    firestore?: { rules?: string; location?: string };
   };
   const firebaserc = JSON.parse(fs.readFileSync(path.resolve('.firebaserc'), 'utf8')) as {
     projects?: { default?: string };
@@ -201,13 +201,13 @@ test('Firebase Hosting backup & 1-way Firestore realtime signal bus are configur
   const dbPhp = fs.readFileSync(path.resolve('api/db.php'), 'utf8');
   const apiClientCode = fs.readFileSync(path.resolve('src/services/apiClient.ts'), 'utf8');
 
-  assert.equal(firebaserc.projects?.default, 'vibelab-store');
-  assert.equal(firebaseJson.hosting?.target, 'vneconomics-testing');
+  assert.equal(firebaserc.projects?.default, 'vneconomics-exam');
   assert.equal(firebaseJson.hosting?.public, 'dist');
   assert.equal(firebaseJson.firestore?.rules, 'firestore.rules');
+  assert.equal(firebaseJson.firestore?.location, 'asia-southeast1');
   assert.match(rules, /vne_realtime_signals/);
   assert.match(rules, /allow delete: if false;/);
-  assert.match(dbPhp, /https:\/\/vneconomics-testing\.web\.app/);
+  assert.match(dbPhp, /https:\/\/vneconomics-exam\.web\.app/);
   assert.match(apiClientCode, /function resolveApiUrl\(/);
 
   assert.equal(sanitizeRealtimeChannelId('exam_123_abc'), 'exam_123_abc');

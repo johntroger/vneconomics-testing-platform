@@ -13,12 +13,12 @@ export interface RealtimeSignalPayload {
 const viteEnv = (import.meta as unknown as { env?: Record<string, string | undefined> }).env ?? {};
 
 const FIREBASE_CONFIG = {
-  apiKey: viteEnv.VITE_FIREBASE_API_KEY || 'AIzaSyC-eIbo0XIqVUSaszkiYRnR44Pn7zbsN5s',
-  authDomain: viteEnv.VITE_FIREBASE_AUTH_DOMAIN || 'vibelab-store.firebaseapp.com',
-  projectId: viteEnv.VITE_FIREBASE_PROJECT_ID || 'vibelab-store',
-  storageBucket: viteEnv.VITE_FIREBASE_STORAGE_BUCKET || 'vibelab-store.firebasestorage.app',
-  messagingSenderId: viteEnv.VITE_FIREBASE_MESSAGING_SENDER_ID || '613770147834',
-  appId: viteEnv.VITE_FIREBASE_APP_ID || '1:613770147834:web:193a63d3be313a0a645643',
+  apiKey: viteEnv.VITE_FIREBASE_API_KEY || 'AIzaSyCd_eAiJ3MYK7vl8lO7FuN3hI5NXs0x_Q0',
+  authDomain: viteEnv.VITE_FIREBASE_AUTH_DOMAIN || 'vneconomics-exam.firebaseapp.com',
+  projectId: viteEnv.VITE_FIREBASE_PROJECT_ID || 'vneconomics-exam',
+  storageBucket: viteEnv.VITE_FIREBASE_STORAGE_BUCKET || 'vneconomics-exam.firebasestorage.app',
+  messagingSenderId: viteEnv.VITE_FIREBASE_MESSAGING_SENDER_ID || '576119853255',
+  appId: viteEnv.VITE_FIREBASE_APP_ID || '1:576119853255:web:4e81d34139d8c17c2aaee2',
 };
 
 const CHANNEL_ID_REGEX = /^(exam|shift|game|poll|disc)_[a-zA-Z0-9_-]{2,80}$/;

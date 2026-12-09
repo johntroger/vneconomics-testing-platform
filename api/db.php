@@ -39,8 +39,8 @@ function getAppConfig(): array
         'cors_origins' => [
             'https://staging-store.vneconomics.com',
             'https://vneconomics.com',
-            'https://vneconomics-testing.web.app',
-            'https://vneconomics-testing.firebaseapp.com',
+            'https://vneconomics-exam.web.app',
+            'https://vneconomics-exam.firebaseapp.com',
             'http://localhost:3000',
             'http://127.0.0.1:3000',
             'http://localhost:5173',
