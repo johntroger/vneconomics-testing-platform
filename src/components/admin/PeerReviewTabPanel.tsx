@@ -353,6 +353,7 @@ export const PeerReviewTabPanel: React.FC = () => {
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
+            data-tour="peer-btn-refresh"
             onClick={() => void loadAll()}
             disabled={loading}
             className="h-9 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-ink-700 inline-flex items-center gap-1.5"
@@ -362,6 +363,7 @@ export const PeerReviewTabPanel: React.FC = () => {
           </button>
           <button
             type="button"
+            data-tour="peer-btn-create"
             onClick={openCreateModal}
             disabled={saving}
             className="h-9 px-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold inline-flex items-center gap-1.5"
@@ -390,6 +392,7 @@ export const PeerReviewTabPanel: React.FC = () => {
             <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3 text-xs">
               <label className="block font-bold text-ink-800">Chọn phiên thuyết trình</label>
               <select
+                data-tour="peer-select-session"
                 value={selectedId}
                 onChange={(e) => setSelectedId(e.target.value)}
                 className="w-full h-9 px-2.5 rounded-xl border border-slate-300 bg-white font-semibold"

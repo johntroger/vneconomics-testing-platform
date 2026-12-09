@@ -524,6 +524,7 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
+              data-tour="attend-btn-create-class"
               onClick={openCreateClassModal}
               className="px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold flex items-center gap-1.5"
             >
@@ -545,6 +546,7 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
         ) : (
           <div className="flex flex-wrap items-center gap-2.5 pt-1">
             <select
+              data-tour="attend-select-class"
               value={selectedClassId}
               onChange={(e) => setSelectedClassId(e.target.value)}
               className="flex-1 min-w-[260px] h-10 px-3 rounded-xl border border-slate-300 bg-white text-xs font-bold text-ink-900"
@@ -559,6 +561,7 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
               <>
                 <button
                   type="button"
+                  data-tour="attend-btn-edit-roster"
                   onClick={() => openEditClassModal(selectedClass)}
                   className="h-10 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-ink-700 flex items-center gap-1.5"
                 >
@@ -567,6 +570,7 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
                 </button>
                 <button
                   type="button"
+                  data-tour="attend-btn-create-session"
                   onClick={openCreateSessionModal}
                   className="h-10 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5"
                 >
@@ -582,6 +586,7 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
                 {sessions.length > 0 && (
                   <button
                     type="button"
+                    data-tour="attend-btn-export-matrix"
                     onClick={() => void handleExportMatrix()}
                     className="h-10 px-3 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold flex items-center gap-1.5"
                   >

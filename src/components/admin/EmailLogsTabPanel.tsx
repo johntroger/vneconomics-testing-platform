@@ -53,6 +53,7 @@ export const EmailLogsTabPanel: React.FC<EmailLogsTabPanelProps> = ({
         </h2>
         <button
           type="button"
+          data-tour="emails-btn-test"
           onClick={onOpenTestMailer}
           className="h-9 px-3 rounded-xl border border-brand-200 bg-brand-50 text-brand-800 text-xs font-bold flex items-center gap-1.5 hover:bg-brand-100"
         >
@@ -68,7 +69,7 @@ export const EmailLogsTabPanel: React.FC<EmailLogsTabPanelProps> = ({
       </div>
 
       {/* Search & Filter Bar */}
-      <div className="flex flex-wrap items-center gap-2 text-xs">
+      <div data-tour="emails-search-bar" className="flex flex-wrap items-center gap-2 text-xs">
         <div className="relative flex-1 min-w-[200px]">
           <Search className="w-3.5 h-3.5 text-ink-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input

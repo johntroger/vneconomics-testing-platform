@@ -182,3 +182,52 @@ export function runGuidedTour(
   instance.drive();
   return true;
 }
+
+/**
+ * Đợi phần tử mục tiêu của tab (đặc biệt các tab React.lazy) render xong rồi mới chạy tour.
+ */
+export function runGuidedTourWhenReady(
+  tourId: string,
+  steps: GuidedTourStep[],
+  options: RunGuidedTourOptions & { maxWaitMs?: number; onEmpty?: () => void } = {},
+): () => void {
+  const { maxWaitMs = 1800, onEmpty, ...tourOptions } = options;
+  const selectorSteps = steps.filter((s) => Boolean(s.selector));
+  const startedAt = Date.now();
+  let cancelled = false;
+  let timerId: number | null = null;
+
+  const tryStart = () => {
+    if (cancelled) return;
+
+    const visibleMatches = selectorSteps.filter((s) => {
+      const el = s.selector ? document.querySelector(s.selector) : null;
+      return Boolean(el && isElementVisible(el));
+    });
+
+    const elapsed = Date.now() - startedAt;
+    const readyEnough =
+      selectorSteps.length === 0 ||
+      visibleMatches.length >= Math.min(2, selectorSteps.length) ||
+      elapsed >= maxWaitMs;
+
+    if (!readyEnough) {
+      timerId = window.setTimeout(tryStart, 90);
+      return;
+    }
+
+    const started = runGuidedTour(tourId, steps, tourOptions);
+    if (!started) {
+      onEmpty?.();
+    }
+  };
+
+  timerId = window.setTimeout(tryStart, 90);
+
+  return () => {
+    cancelled = true;
+    if (timerId !== null) {
+      window.clearTimeout(timerId);
+    }
+  };
+}

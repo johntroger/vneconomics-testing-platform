@@ -224,7 +224,7 @@ export const DiscussionHubPanel: React.FC<DiscussionHubPanelProps> = ({
             </p>
           </div>
 
-          <form onSubmit={(e) => void handleJoinByPin(e)} className="space-y-2.5">
+          <form data-tour="discussion-join-form" onSubmit={(e) => void handleJoinByPin(e)} className="space-y-2.5">
             <div className="flex items-center gap-2">
               <input
                 type="text"
@@ -278,6 +278,7 @@ export const DiscussionHubPanel: React.FC<DiscussionHubPanelProps> = ({
 
             <button
               type="button"
+              data-tour="discussion-btn-create"
               onClick={() => void openCreateFromTemplate()}
               className="h-10 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-sm shrink-0"
             >
@@ -287,7 +288,7 @@ export const DiscussionHubPanel: React.FC<DiscussionHubPanelProps> = ({
           </div>
 
           {/* 4 Layout Highlights */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <div data-tour="discussion-layouts" className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {DISCUSSION_LAYOUT_SPECS.map((spec) => {
               const Icon =
                 spec.id === 'SHELF'

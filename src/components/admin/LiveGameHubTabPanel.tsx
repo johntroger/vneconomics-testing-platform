@@ -103,6 +103,7 @@ export const LiveGameHubTabPanel: React.FC<LiveGameHubTabPanelProps> = ({
       <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3">
         <button
           type="button"
+          data-tour="livegame-sub-kahoot"
           onClick={() => setLiveGameSubTab('KAHOOT')}
           className={`px-4 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition ${
             liveGameSubTab === 'KAHOOT'
@@ -115,6 +116,7 @@ export const LiveGameHubTabPanel: React.FC<LiveGameHubTabPanelProps> = ({
         </button>
         <button
           type="button"
+          data-tour="livegame-sub-minigame"
           onClick={() => setLiveGameSubTab('MINIGAME')}
           className={`px-4 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition ${
             liveGameSubTab === 'MINIGAME'
@@ -126,6 +128,7 @@ export const LiveGameHubTabPanel: React.FC<LiveGameHubTabPanelProps> = ({
         </button>
         <button
           type="button"
+          data-tour="livegame-sub-poll"
           onClick={() => setLiveGameSubTab('POLL')}
           className={`px-4 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition ${
             liveGameSubTab === 'POLL'
@@ -138,6 +141,7 @@ export const LiveGameHubTabPanel: React.FC<LiveGameHubTabPanelProps> = ({
         </button>
         <button
           type="button"
+          data-tour="livegame-sub-classpoints"
           onClick={() => setLiveGameSubTab('CLASS_POINTS')}
           className={`px-4 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition ${
             liveGameSubTab === 'CLASS_POINTS'

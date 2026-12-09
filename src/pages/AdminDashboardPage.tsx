@@ -135,6 +135,7 @@ import {
 import {
   hasSeenGuidedTour,
   runGuidedTour,
+  runGuidedTourWhenReady,
   stopActiveGuidedTour,
 } from '../utils/guidedTour';
 import { useExamPlatform } from '../context/ExamContext';
@@ -648,27 +649,38 @@ export const AdminDashboardPage: React.FC = () => {
     });
   }, [isAdminAuthenticated, activeTab, isMasterAdmin, isDemoMode, showMasterStats]);
 
+  const cancelPendingTourRef = useRef<(() => void) | null>(null);
+
   const startOverviewTour = () => {
+    cancelPendingTourRef.current?.();
     setShowMasterStats(false);
-    window.setTimeout(() => {
-      runGuidedTour(ADMIN_OVERVIEW_TOUR_ID, buildAdminOverviewTourSteps(), {
+    cancelPendingTourRef.current = runGuidedTourWhenReady(
+      ADMIN_OVERVIEW_TOUR_ID,
+      buildAdminOverviewTourSteps(),
+      { persistSeen: true },
+    );
+  };
+
+  const startSpecificTabTour = (targetTab: AdminTabId) => {
+    cancelPendingTourRef.current?.();
+    setShowMasterStats(false);
+    if (activeTab !== targetTab) {
+      setActiveTab(targetTab);
+    }
+    cancelPendingTourRef.current = runGuidedTourWhenReady(
+      `admin_tab_${targetTab.toLowerCase()}`,
+      buildAdminTabTourSteps(targetTab),
+      {
         persistSeen: true,
-      });
-    }, 60);
+        onEmpty: () => {
+          showToast('Chưa có phần tử phù hợp để hướng dẫn trên màn hình hiện tại.');
+        },
+      },
+    );
   };
 
   const startCurrentTabTour = () => {
-    setShowMasterStats(false);
-    window.setTimeout(() => {
-      const started = runGuidedTour(
-        `admin_tab_${activeTab.toLowerCase()}`,
-        buildAdminTabTourSteps(activeTab),
-        { persistSeen: true },
-      );
-      if (!started) {
-        showToast('Chưa có phần tử phù hợp để hướng dẫn trên màn hình hiện tại.');
-      }
-    }, 80);
+    startSpecificTabTour(activeTab);
   };
 
   useEffect(() => {
@@ -686,6 +698,7 @@ export const AdminDashboardPage: React.FC = () => {
 
   useEffect(() => {
     return () => {
+      cancelPendingTourRef.current?.();
       stopActiveGuidedTour();
     };
   }, []);
@@ -1176,6 +1189,7 @@ export const AdminDashboardPage: React.FC = () => {
               activeTab={activeTab}
               onStartCurrentTabTour={startCurrentTabTour}
               onStartOverviewTour={startOverviewTour}
+              onStartSpecificTabTour={startSpecificTabTour}
             />
 
             <Link
@@ -1770,7 +1784,7 @@ export const AdminDashboardPage: React.FC = () => {
             ) : (
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
                 {/* Left: Exam Matrix */}
-                <div className="lg:col-span-5">
+                <div className="lg:col-span-5" data-tour="exams-matrix-card">
                   <div className="bg-white rounded-2xl border border-slate-200 shadow-card p-5 space-y-4 text-xs">
                     <div className="flex items-center justify-between">
                       <h2 className="text-sm font-extrabold text-ink-900 flex items-center gap-1.5">
@@ -1999,7 +2013,7 @@ export const AdminDashboardPage: React.FC = () => {
                   </h3>
 
                   {/* 1-Click Presets */}
-                  <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-2">
+                  <div data-tour="exams-presets-box" className="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-2">
                     <p className="text-[11px] font-bold text-ink-700">
                       Chọn nhanh chế độ mẫu (1 chạm — khuyên dùng cho Giảng viên):
                     </p>
@@ -2795,6 +2809,7 @@ export const AdminDashboardPage: React.FC = () => {
                   </span>
                   <button
                     type="button"
+                    data-tour="exams-btn-save-config"
                     disabled={savingExamConfig}
                     onClick={() => void handleExplicitSaveExam()}
                     className="h-9 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs disabled:opacity-50 shrink-0"
@@ -2828,7 +2843,7 @@ export const AdminDashboardPage: React.FC = () => {
                 </button>
               </div>
             ) : (
-              <div className="bg-white rounded-2xl border border-slate-200 shadow-card p-5 space-y-4">
+              <div data-tour="analytics-chapter-card" className="bg-white rounded-2xl border border-slate-200 shadow-card p-5 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h2 className="text-sm font-extrabold text-ink-900 flex items-center gap-1.5">
@@ -3448,7 +3463,7 @@ export const AdminDashboardPage: React.FC = () => {
               />
             </Suspense>
 
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-card p-5 space-y-4">
+            <div data-tour="analytics-chapter-card" className="bg-white rounded-2xl border border-slate-200 shadow-card p-5 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="text-sm font-extrabold text-ink-900 flex items-center gap-1.5 flex-wrap">
@@ -3467,6 +3482,7 @@ export const AdminDashboardPage: React.FC = () => {
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
+                    data-tour="analytics-btn-export-xlsx"
                     onClick={() => {
                       void exportExamGradebookXlsx(
                         shiftScopedExam ?? selectedExam,
@@ -3488,6 +3504,7 @@ export const AdminDashboardPage: React.FC = () => {
                   </button>
                   <button
                     type="button"
+                    data-tour="analytics-btn-export-csv"
                     onClick={() => {
                       const activeExportExam = shiftScopedExam ?? selectedExam;
                       const csv = buildExamCsvContent(

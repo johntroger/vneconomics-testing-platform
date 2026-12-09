@@ -324,6 +324,7 @@ export const UnifiedGradebookPanel: React.FC<UnifiedGradebookPanelProps> = ({ on
 
         <div className="flex flex-wrap items-center gap-2">
           <select
+            data-tour="gradebook-select-class"
             value={selectedClassId}
             onChange={(e) => setSelectedClassId(e.target.value)}
             disabled={loadingClasses}
@@ -350,6 +351,7 @@ export const UnifiedGradebookPanel: React.FC<UnifiedGradebookPanelProps> = ({ on
 
           <button
             type="button"
+            data-tour="gradebook-btn-settings"
             onClick={() => setShowSettings((v) => !v)}
             className={`h-9 px-3 rounded-xl border text-xs font-bold flex items-center gap-1.5 ${
               showSettings
@@ -363,6 +365,7 @@ export const UnifiedGradebookPanel: React.FC<UnifiedGradebookPanelProps> = ({ on
 
           <button
             type="button"
+            data-tour="gradebook-btn-portal-link"
             onClick={handleCopyPortalLink}
             className="h-9 px-3 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 text-xs font-bold flex items-center gap-1.5 hover:bg-emerald-100"
             title={portalUrl}
