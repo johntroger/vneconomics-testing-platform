@@ -217,6 +217,9 @@ test('Firebase Hosting backup & 1-way Firestore realtime signal bus are configur
   assert.equal(sanitizeRealtimeChannelId('exam_123_abc'), 'exam_123_abc');
   assert.equal(sanitizeRealtimeChannelId('disc_998877'), 'disc_998877');
   assert.equal(sanitizeRealtimeChannelId('invalid_channel'), null);
+
+  const firebaseRealtimeCode = fs.readFileSync(path.resolve('src/services/firebaseRealtime.ts'), 'utf8');
+  assert.doesNotMatch(firebaseRealtimeCode, /AIza[0-9A-Za-z_-]{20,}/);
 });
 
 test('Adaptive Load Guard locks heavy/new features at HIGH/CRITICAL while protecting active exams', () => {

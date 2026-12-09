@@ -36,6 +36,8 @@ jobs:
           php tests/php_smoke.php
 
       - name: 5. Build Vite SPA
+        env:
+          VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
         run: npm run build
 
       - name: 6. Assemble Plesk Payload (SPA + PHP API + .htaccess)
