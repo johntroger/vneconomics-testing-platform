@@ -1,0 +1,14 @@
+{
+  "projects": {
+    "default": "vibelab-store"
+  },
+  "targets": {
+    "vibelab-store": {
+      "hosting": {
+        "vneconomics-testing": [
+          "vneconomics-testing"
+        ]
+      }
+    }
+  }
+}

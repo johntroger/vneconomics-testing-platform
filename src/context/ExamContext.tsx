@@ -27,6 +27,10 @@ import {
   SYNC_CHANNEL_NAME,
 } from '../services/apiClient';
 import {
+  publishRealtimeSignal,
+  subscribeRealtimeSignal,
+} from '../services/firebaseRealtime';
+import {
   canStudentEnterLobby,
   isAttemptEligibleForClockReset,
   pickDefaultAvatarId,
@@ -1891,8 +1895,22 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
     void tickPoll();
     scheduleNext();
 
+    const attForSignal = stateRef.current.attempts.find((a) => a.id === activePollAttemptId);
+    const unsubExamSignal = attForSignal?.examId
+      ? subscribeRealtimeSignal(`exam_${attForSignal.examId}`, () => {
+          void tickPoll();
+        })
+      : () => {};
+    const unsubShiftSignal = attForSignal?.shiftId
+      ? subscribeRealtimeSignal(`shift_${attForSignal.shiftId}`, () => {
+          void tickPoll();
+        })
+      : () => {};
+
     return () => {
       cancelled = true;
+      unsubExamSignal();
+      unsubShiftSignal();
       if (timeoutId !== null) {
         window.clearTimeout(timeoutId);
       }
@@ -2034,6 +2052,14 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
         void apiRequest('/api/proctor.php?action=decision', {
           method: 'POST',
           body: JSON.stringify({ attemptId, decision, extraSeconds }),
+        }).then(() => {
+          const att = stateRef.current.attempts.find((a) => a.id === attemptId);
+          if (att?.examId) {
+            void publishRealtimeSignal(`exam_${att.examId}`, 'EXAM_ROOM', 'DECISION');
+          }
+          if (att?.shiftId) {
+            void publishRealtimeSignal(`shift_${att.shiftId}`, 'EXAM_ROOM', 'DECISION');
+          }
         });
       }
     },
@@ -2702,6 +2728,7 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
             exams: prev.exams.map((e) => (e.id === exam.id ? saved : e)),
           }));
         }
+        void publishRealtimeSignal(`exam_${exam.id}`, 'EXAM_ROOM', exam.status);
       }
       return { ok: true };
     },
@@ -2806,9 +2833,13 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
                 : [saved, ...prev.shifts],
             };
           });
+          void publishRealtimeSignal(`shift_${saved.id}`, 'EXAM_ROOM', saved.status);
+          void publishRealtimeSignal(`exam_${saved.examId}`, 'EXAM_ROOM', saved.status);
           return { ok: true, shift: saved };
         }
       }
+      void publishRealtimeSignal(`shift_${shift.id}`, 'EXAM_ROOM', shift.status);
+      void publishRealtimeSignal(`exam_${shift.examId}`, 'EXAM_ROOM', shift.status);
       return { ok: true, shift };
     },
     [backendConnected, updateState],

@@ -16,6 +16,7 @@
     "@types/three": "^0.187.0",
     "driver.js": "^1.14.0",
     "fflate": "^0.8.3",
+    "firebase": "^13.4.0",
     "jsqr": "^1.4.0",
     "katex": "^0.19.1",
     "lucide-react": "^0.468.0",

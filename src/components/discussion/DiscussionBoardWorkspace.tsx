@@ -77,6 +77,7 @@ import {
   saveDiscussionStudentProfile,
   submitDiscussionPitchContribution,
   submitDiscussionPitchVote,
+  subscribeDiscussionRealtime,
   subscribeDiscussionUpdates,
   toggleDiscussionPostLike,
   updateDiscussionBoard,
@@ -263,16 +264,20 @@ export const DiscussionBoardWorkspace: React.FC<DiscussionBoardWorkspaceProps> =
         void refreshLive(true);
       }
     });
+    const unsubRealtime = subscribeDiscussionRealtime(board.boardPin, () => {
+      void refreshLive(false);
+    });
     const timer = window.setInterval(() => {
       if (document.visibilityState === 'visible') {
         void refreshLive(false);
       }
-    }, 2500);
+    }, 3500);
     return () => {
       unsub();
+      unsubRealtime();
       window.clearInterval(timer);
     };
-  }, [refreshLive]);
+  }, [board.boardPin, refreshLive]);
 
   const shareUrl = useMemo(() => {
     const origin = typeof window !== 'undefined' ? window.location.origin : '';

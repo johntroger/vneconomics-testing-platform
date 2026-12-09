@@ -25,6 +25,7 @@ import {
   pollGameStatus,
   sendGameReaction,
   submitGameAnswer,
+  subscribeGameRealtime,
   subscribeLocalGameUpdates,
   useGameFiftyFifty,
 } from '../services/gameApi';
@@ -129,6 +130,9 @@ export const GamePlayPage: React.FC = () => {
         void loadPlayerView();
       }
     });
+    const unsubRealtime = subscribeGameRealtime(sessionId, () => {
+      void loadPlayerView();
+    });
 
     let timer: number;
     let cancelled = false;
@@ -157,6 +161,7 @@ export const GamePlayPage: React.FC = () => {
     return () => {
       cancelled = true;
       unsub();
+      unsubRealtime();
       window.clearTimeout(timer);
     };
   }, [

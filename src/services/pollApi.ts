@@ -3,6 +3,10 @@ import {
   getOrCreateDeviceToken,
   pingPhpApi,
 } from './apiClient';
+import {
+  publishRealtimeSignal,
+  subscribeRealtimeSignal,
+} from './firebaseRealtime';
 import type {
   CreatePollPayload,
   OpenEndedLayout,
@@ -101,6 +105,15 @@ function broadcastPollUpdate(sessionId: string, pollPin?: string): void {
   } catch {
     // Ignore if BroadcastChannel unsupported
   }
+  const channel = pollPin ? `poll_${pollPin}` : `poll_${sessionId}`;
+  void publishRealtimeSignal(channel, 'POLL');
+}
+
+export function subscribePollRealtime(
+  pollPin: string,
+  onSignal: () => void,
+): () => void {
+  return subscribeRealtimeSignal(`poll_${pollPin}`, onSignal);
 }
 
 export function subscribeLocalPollUpdates(

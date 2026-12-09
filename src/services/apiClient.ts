@@ -21,6 +21,30 @@ export const BROWSER_ID_KEY = 'vne_browser_id';
 export const DEMO_MAILER_QUOTA_KEY = 'vne_demo_mailer_quota_v1';
 export const SYNC_CHANNEL_NAME = 'vne_exam_sync_channel';
 
+const DEFAULT_REMOTE_API_ORIGIN = 'https://staging-store.vneconomics.com';
+
+/**
+ * Resolve API URLs so the Firebase Hosting backup mirror (*.web.app / *.firebaseapp.com)
+ * seamlessly routes /api/* calls to the authoritative Plesk PHP/MySQL backend.
+ */
+export function resolveApiUrl(path: string): string {
+  if (/^https?:\/\//i.test(path)) {
+    return path;
+  }
+  const viteEnv = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
+  const envBase = viteEnv?.VITE_API_BASE_URL?.trim();
+  if (envBase) {
+    return `${envBase.replace(/\/+$/, '')}${path.startsWith('/') ? path : `/${path}`}`;
+  }
+  if (typeof window !== 'undefined') {
+    const host = window.location.hostname.toLowerCase();
+    if (host.endsWith('.web.app') || host.endsWith('.firebaseapp.com')) {
+      return `${DEFAULT_REMOTE_API_ORIGIN}${path.startsWith('/') ? path : `/${path}`}`;
+    }
+  }
+  return path;
+}
+
 let memoryDeviceToken = '';
 let memoryBrowserId = '';
 
@@ -123,7 +147,7 @@ export async function pingPhpApi(): Promise<boolean> {
   try {
     const controller = new AbortController();
     const timer = window.setTimeout(() => controller.abort(), 1200);
-    const res = await fetch('/api/exams.php?action=health', {
+    const res = await fetch(resolveApiUrl('/api/exams.php?action=health'), {
       method: 'GET',
       signal: controller.signal,
     });
@@ -175,7 +199,7 @@ export async function apiRequestDetailed<T>(
     if (token) {
       headers['Authorization'] = `Bearer ${token}`;
     }
-    const res = await fetch(path, {
+    const res = await fetch(resolveApiUrl(path), {
       ...options,
       signal: controller.signal,
       headers,

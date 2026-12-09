@@ -4,6 +4,10 @@ import {
   pingPhpApi,
 } from './apiClient';
 import {
+  publishRealtimeSignal,
+  subscribeRealtimeSignal,
+} from './firebaseRealtime';
+import {
   RUBRIC_DISCUSSION_PITCH,
   type CreateDiscussionBoardInput,
   type CreateDiscussionPostInput,
@@ -181,6 +185,8 @@ function broadcastDiscussionUpdate(boardId: string, boardPin?: string): void {
   } catch {
     // Ignore if unsupported
   }
+  const channel = boardPin ? `disc_${boardPin.toUpperCase()}` : `disc_${boardId}`;
+  void publishRealtimeSignal(channel, 'DISCUSSION');
 }
 
 export function subscribeDiscussionUpdates(
@@ -214,6 +220,13 @@ export function subscribeDiscussionUpdates(
       // Ignore
     }
   };
+}
+
+export function subscribeDiscussionRealtime(
+  boardPin: string,
+  onSignal: () => void,
+): () => void {
+  return subscribeRealtimeSignal(`disc_${boardPin.toUpperCase()}`, onSignal);
 }
 
 // ------------------------------------------------------------------

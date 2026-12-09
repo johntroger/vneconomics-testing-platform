@@ -13,6 +13,7 @@ import {
   sendPollReaction,
   submitPollVote,
   subscribeLocalPollUpdates,
+  subscribePollRealtime,
 } from '../services/pollApi';
 import type { PollLiveSnapshot, PollVotePayload } from '../types/poll';
 import { getPollTheme } from '../data/pollThemes';
@@ -116,10 +117,14 @@ export const PollVotePage: React.FC = () => {
         void sync();
       }
     });
+    const unsubRealtime = subscribePollRealtime(activePin, () => {
+      void sync();
+    });
     return () => {
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisibility);
       unsub();
+      unsubRealtime();
     };
   }, [activePin, activeSessionId]);
 

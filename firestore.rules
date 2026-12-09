@@ -1,0 +1,105 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// This security rules file assumes the following data structures:
+//
+// Collection: vne_realtime_signals
+// Document ID: {channelId} matching ^(exam|shift|game|poll|disc)_[a-zA-Z0-9_-]{2,80}$
+// Purpose: 1-way realtime wake-up/version-bump signal bus.
+//          The authoritative database is MySQL/PHP on Plesk.
+//          No PII, exam answers, or grades are stored in Firestore.
+// Fields:
+//   - kind: string (required, immutable on update) - Must be one of:
+//       'EXAM_ROOM', 'GAME', 'POLL', 'DISCUSSION'
+//   - version: int (required, monotonically increasing on update) - Range: 1..1000000000
+//   - updatedAt: int (required) - Epoch milliseconds >= 1700000000000
+//   - status: string (optional) - Short status label, max 32 chars
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Validate required fields exist
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Validate that the document contains only the allowed fields
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Validate optional string (if present, must be string and within max length)
+    function isValidOptionalString(field, maxLen) {
+      return !(field in request.resource.data) ||
+        (request.resource.data[field] is string &&
+         request.resource.data[field].size() <= maxLen);
+    }
+
+    // Validate realtime signal channel ID format
+    function isValidChannelId(channelId) {
+      return channelId is string &&
+        channelId.matches('^(exam|shift|game|poll|disc)_[a-zA-Z0-9_-]{2,80}$');
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    // Validate signal document schema, types, and anti-abuse bounds
+    function isValidSignal(data) {
+      return hasRequiredFields(['kind', 'version', 'updatedAt']) &&
+        hasOnlyAllowedFields(['kind', 'version', 'status', 'updatedAt']) &&
+        data.kind is string &&
+        data.kind in ['EXAM_ROOM', 'GAME', 'POLL', 'DISCUSSION'] &&
+        data.version is int &&
+        data.version >= 1 &&
+        data.version <= 1000000000 &&
+        data.updatedAt is int &&
+        data.updatedAt >= 1700000000000 &&
+        data.updatedAt <= 9999999999999 &&
+        isValidOptionalString('status', 32);
+    }
+
+    // Enforce monotonic version bump and immutable channel kind on update
+    function isValidSignalUpdate(newData, oldData) {
+      return newData.version > oldData.version &&
+        newData.kind == oldData.kind;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    match /vne_realtime_signals/{channelId} {
+      // Allow single-document reads for valid channel IDs; block collection-wide listing
+      allow get: if isValidChannelId(channelId);
+      allow list: if false;
+
+      // Allow signal creation and monotonic version-bump updates with strict schema validation
+      // (Instructors/hosts/students authenticate via external Plesk PHP API)
+      allow create: if isValidChannelId(channelId) &&
+        isValidSignal(request.resource.data);
+
+      allow update: if isValidChannelId(channelId) &&
+        isValidSignal(request.resource.data) &&
+        isValidSignalUpdate(request.resource.data, resource.data);
+
+      // Disallow client-side deletion of signal channels
+      allow delete: if false;
+    }
+
+    // Default deny fallback for all other paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -5,6 +5,10 @@ import {
   pingPhpApi,
 } from './apiClient';
 import {
+  publishRealtimeSignal,
+  subscribeRealtimeSignal,
+} from './firebaseRealtime';
+import {
   gradeMicroEssayRubric,
   normalizeDecimalInput,
 } from '../utils/dynamicQuestionEngine';
@@ -181,6 +185,14 @@ function broadcastGameUpdate(sessionId: string): void {
   } catch {
     // Ignore if BroadcastChannel unsupported
   }
+  void publishRealtimeSignal(`game_${sessionId}`, 'GAME');
+}
+
+export function subscribeGameRealtime(
+  sessionId: string,
+  onSignal: () => void,
+): () => void {
+  return subscribeRealtimeSignal(`game_${sessionId}`, onSignal);
 }
 
 export function subscribeLocalGameUpdates(

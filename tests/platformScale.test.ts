@@ -8,6 +8,7 @@ import {
   normalizeServerEmailLog,
   upsertById,
 } from '../src/features/exam/examNormalizers.ts';
+import { sanitizeRealtimeChannelId } from '../src/services/firebaseRealtime.ts';
 
 function collectTsFiles(dir: string): string[] {
   const entries = fs.readdirSync(dir, { withFileTypes: true });
@@ -186,4 +187,30 @@ test('Phase 3: extracted exam normalizers preserve active device attempts and de
     compacted.attempts.map((a) => a.id),
     ['own_active', 'other_new'],
   );
+});
+
+test('Firebase Hosting backup & 1-way Firestore realtime signal bus are configured', () => {
+  const firebaseJson = JSON.parse(fs.readFileSync(path.resolve('firebase.json'), 'utf8')) as {
+    hosting?: { target?: string; public?: string; rewrites?: Array<{ destination?: string }> };
+    firestore?: { rules?: string };
+  };
+  const firebaserc = JSON.parse(fs.readFileSync(path.resolve('.firebaserc'), 'utf8')) as {
+    projects?: { default?: string };
+  };
+  const rules = fs.readFileSync(path.resolve('firestore.rules'), 'utf8');
+  const dbPhp = fs.readFileSync(path.resolve('api/db.php'), 'utf8');
+  const apiClientCode = fs.readFileSync(path.resolve('src/services/apiClient.ts'), 'utf8');
+
+  assert.equal(firebaserc.projects?.default, 'vibelab-store');
+  assert.equal(firebaseJson.hosting?.target, 'vneconomics-testing');
+  assert.equal(firebaseJson.hosting?.public, 'dist');
+  assert.equal(firebaseJson.firestore?.rules, 'firestore.rules');
+  assert.match(rules, /vne_realtime_signals/);
+  assert.match(rules, /allow delete: if false;/);
+  assert.match(dbPhp, /https:\/\/vneconomics-testing\.web\.app/);
+  assert.match(apiClientCode, /function resolveApiUrl\(/);
+
+  assert.equal(sanitizeRealtimeChannelId('exam_123_abc'), 'exam_123_abc');
+  assert.equal(sanitizeRealtimeChannelId('disc_998877'), 'disc_998877');
+  assert.equal(sanitizeRealtimeChannelId('invalid_channel'), null);
 });
