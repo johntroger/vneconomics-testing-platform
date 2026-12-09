@@ -8,6 +8,7 @@ trigger: always_on
 1. **Gắn thuộc tính `data-tour="..."`** vào các nút bấm / khu vực thao tác chính của tính năng mới.
 2. **Bổ sung ngay bước hướng dẫn chi tiết** vào kịch bản Spotlight Tour tương ứng:
    - Cổng Giảng viên (`/admin` và các tab con): cập nhật `src/data/adminGuidedTours.ts` (và `src/data/adminGuideRegistry.ts` nếu có tab mới để `AdminTourMenu` tự hiển thị).
+   - Cửa sổ popup / modal thao tác mới: gắn `<ModalTourButton />` (`src/components/common/ModalTourButton.tsx`) ngay góc thanh tiêu đề modal và khai báo các bước hướng dẫn từng ô trong `src/data/modalGuidedTours.ts` (tự bật 1 lần đầu mở modal + cho bấm xem lại).
    - Trang chủ (`/`): cập nhật `src/data/homeGuidedTour.ts`.
    - Trang độc lập mới (nếu có): tích hợp nút `Tour` dùng chung engine `src/utils/guidedTour.ts` (`runGuidedTour` / `runGuidedTourWhenReady`).
 3. **Văn phong hướng dẫn:** Viết rõ ràng, dễ hiểu bằng tiếng Việt phổ thông (tránh thuật ngữ kỹ thuật khó hiểu), nêu cụ thể tác dụng từng nút, có ví dụ minh họa và hộp mẹo (`.vne-tour-tip`) hoặc cảnh báo hay quên (`.vne-tour-warn`) khi cần thiết.

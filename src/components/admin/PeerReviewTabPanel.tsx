@@ -26,6 +26,11 @@ import {
   type PeerVoteRecord,
 } from '../../utils/peerReviewEngine';
 import { InfoHint } from '../common/InfoHint';
+import { ModalTourButton } from '../common/ModalTourButton';
+import {
+  MODAL_TOUR_IDS,
+  PEER_CREATE_MODAL_STEPS,
+} from '../../data/modalGuidedTours';
 
 interface PeerSessionItem {
   id: string;
@@ -1170,20 +1175,26 @@ export const PeerReviewTabPanel: React.FC = () => {
             onSubmit={(e) => void handleCreateSession(e)}
             className="w-full max-w-md bg-white rounded-3xl border border-slate-200 shadow-2xl p-5 sm:p-6 space-y-4 text-xs"
           >
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
               <h3 className="text-base font-extrabold text-ink-900">
                 Tạo Phiên Chấm Thuyết Trình Mới
               </h3>
-              <button
-                type="button"
-                onClick={() => setCreateModalOpen(false)}
-                className="px-2 py-1 rounded-lg text-ink-500 hover:bg-slate-100 font-bold"
-              >
-                Đóng
-              </button>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <ModalTourButton
+                  tourId={MODAL_TOUR_IDS.PEER_CREATE}
+                  steps={PEER_CREATE_MODAL_STEPS}
+                />
+                <button
+                  type="button"
+                  onClick={() => setCreateModalOpen(false)}
+                  className="px-2 py-1 rounded-lg text-ink-500 hover:bg-slate-100 font-bold"
+                >
+                  Đóng
+                </button>
+              </div>
             </div>
 
-            <div className="space-y-1">
+            <div data-tour="peer-create-info" className="space-y-1">
               <label className="block font-bold text-ink-800">
                 Tên phiên / Buổi thuyết trình *
               </label>
@@ -1245,6 +1256,7 @@ export const PeerReviewTabPanel: React.FC = () => {
               </button>
               <button
                 type="submit"
+                data-tour="peer-create-submit"
                 disabled={saving}
                 className="h-9 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold"
               >

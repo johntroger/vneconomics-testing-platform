@@ -15,6 +15,11 @@ import {
   normalizeAiGeneratedQuestions,
   normalizeAiRubricSlots,
 } from '../../utils/aiAuthoringHelpers';
+import { ModalTourButton } from '../common/ModalTourButton';
+import {
+  AI_AUTHORING_MODAL_STEPS,
+  MODAL_TOUR_IDS,
+} from '../../data/modalGuidedTours';
 
 const GEMINI_KEY_STORAGE = 'vne_byok_gemini_key';
 
@@ -229,18 +234,24 @@ ${sampleAnswer}
             <Sparkles className="w-5 h-5 text-indigo-600" />
             Trợ Lý AI Soạn Đề &amp; Sinh Rubric (BYOK Gemini Flash)
           </h3>
-          <button
-            type="button"
-            onClick={onClose}
-            className="w-8 h-8 rounded-lg hover:bg-white/80 flex items-center justify-center text-ink-600"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <ModalTourButton
+              tourId={MODAL_TOUR_IDS.AI_AUTHORING}
+              steps={AI_AUTHORING_MODAL_STEPS}
+            />
+            <button
+              type="button"
+              onClick={onClose}
+              className="w-8 h-8 rounded-lg hover:bg-white/80 flex items-center justify-center text-ink-600"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
         <div className="p-4 sm:p-5 overflow-y-auto space-y-4 text-xs">
           {/* BYOK API Key Box */}
-          <div className="rounded-xl border border-indigo-200 bg-indigo-50/40 p-3 space-y-2">
+          <div data-tour="ai-modal-apikey" className="rounded-xl border border-indigo-200 bg-indigo-50/40 p-3 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-bold text-indigo-950 flex items-center gap-1.5">
                 <KeyRound className="w-3.5 h-3.5 text-indigo-600" />
@@ -265,7 +276,7 @@ ${sampleAnswer}
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl">
+          <div data-tour="ai-modal-tabs" className="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl">
             <button
               type="button"
               onClick={() => {
@@ -308,7 +319,7 @@ ${sampleAnswer}
 
           {tab === 'QUESTIONS' ? (
             <div className="space-y-3">
-              <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+              <div data-tour="ai-modal-config" className="grid grid-cols-1 sm:grid-cols-4 gap-2">
                 <div>
                   <label className="block font-semibold mb-1">Chương</label>
                   <input
@@ -356,6 +367,7 @@ ${sampleAnswer}
               </div>
 
               <textarea
+                data-tour="ai-modal-source"
                 rows={5}
                 value={sourceText}
                 onChange={(e) => setSourceText(e.target.value)}
@@ -365,6 +377,7 @@ ${sampleAnswer}
 
               <button
                 type="button"
+                data-tour="ai-modal-generate"
                 disabled={loading}
                 onClick={() => void handleGenerateQuestions()}
                 className="h-10 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold inline-flex items-center gap-2 disabled:opacity-50"
@@ -411,7 +424,7 @@ ${sampleAnswer}
             </div>
           ) : (
             <div className="space-y-3">
-              <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+              <div data-tour="ai-modal-config" className="grid grid-cols-1 sm:grid-cols-4 gap-2">
                 <div className="sm:col-span-3">
                   <label className="block font-semibold mb-1">Câu hỏi Tự luận ngắn</label>
                   <input
@@ -448,6 +461,7 @@ ${sampleAnswer}
 
               <button
                 type="button"
+                data-tour="ai-modal-generate"
                 disabled={loading}
                 onClick={() => void handleGenerateRubric()}
                 className="h-10 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold inline-flex items-center gap-2 disabled:opacity-50"

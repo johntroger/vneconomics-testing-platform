@@ -11,6 +11,11 @@ import {
 } from 'lucide-react';
 import type { Course, Question, QuestionType } from '../../types/exam';
 import { InfoHint } from '../common/InfoHint';
+import { ModalTourButton } from '../common/ModalTourButton';
+import {
+  EXCEL_BANK_MODAL_STEPS,
+  MODAL_TOUR_IDS,
+} from '../../data/modalGuidedTours';
 import {
   ALL_QUESTION_TYPES,
   downloadQuestionBankTemplateXlsx,
@@ -230,21 +235,27 @@ export const ExcelQuestionBankModal: React.FC<ExcelQuestionBankModalProps> = ({
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-2 rounded-xl hover:bg-slate-200 text-ink-600 shrink-0"
-            aria-label="Đóng cửa sổ Excel"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <ModalTourButton
+              tourId={MODAL_TOUR_IDS.EXCEL_BANK}
+              steps={EXCEL_BANK_MODAL_STEPS}
+            />
+            <button
+              type="button"
+              onClick={onClose}
+              className="p-2 rounded-xl hover:bg-slate-200 text-ink-600 shrink-0"
+              aria-label="Đóng cửa sổ Excel"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         </div>
 
         {/* Scrollable Body */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-5">
           {/* Step 1: Download Template or Export Current Bank */}
           <div className="grid grid-cols-1 lg:grid-cols-[1.55fr_1fr] gap-3 items-stretch">
-            <div className="p-4 rounded-xl border border-brand-200 bg-brand-50/50 space-y-3">
+            <div data-tour="excel-modal-template" className="p-4 rounded-xl border border-brand-200 bg-brand-50/50 space-y-3">
               <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                 <div>
                   <p className="text-xs font-extrabold text-brand-900 flex items-center gap-1.5 flex-wrap">
@@ -408,7 +419,7 @@ export const ExcelQuestionBankModal: React.FC<ExcelQuestionBankModalProps> = ({
                   }
                 />
               </p>
-              <div className="flex flex-wrap gap-1.5 bg-slate-100 p-1 rounded-xl text-xs">
+              <div data-tour="excel-modal-source-tabs" className="flex flex-wrap gap-1.5 bg-slate-100 p-1 rounded-xl text-xs">
                 <button
                   type="button"
                   onClick={() => setSourceTab('FILE')}
@@ -447,6 +458,7 @@ export const ExcelQuestionBankModal: React.FC<ExcelQuestionBankModalProps> = ({
 
             {sourceTab === 'FILE' ? (
               <div
+                data-tour="excel-modal-dropzone"
                 onDragOver={(e) => {
                   e.preventDefault();
                   setDragging(true);
@@ -786,6 +798,7 @@ export const ExcelQuestionBankModal: React.FC<ExcelQuestionBankModalProps> = ({
             </button>
             <button
               type="button"
+              data-tour="excel-modal-confirm"
               disabled={validQuestions.length === 0}
               onClick={handleConfirm}
               className={`px-5 py-2 rounded-xl text-white text-xs font-bold shadow-xs disabled:opacity-45 ${

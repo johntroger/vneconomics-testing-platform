@@ -124,9 +124,14 @@ const MasterAnalyticsTabPanel = lazy(() =>
 );
 import { CaptchaField } from '../components/common/CaptchaField';
 import { InfoHint } from '../components/common/InfoHint';
+import { ModalTourButton } from '../components/common/ModalTourButton';
 import { PaginationBar, paginateSlice } from '../components/common/PaginationBar';
 import { AdminTourMenu } from '../components/admin/AdminTourMenu';
 import { ADMIN_TAB_REGISTRY, type AdminTabId } from '../data/adminGuideRegistry';
+import {
+  CREATE_EXAM_MODAL_STEPS,
+  MODAL_TOUR_IDS,
+} from '../data/modalGuidedTours';
 import {
   ADMIN_OVERVIEW_TOUR_ID,
   buildAdminOverviewTourSteps,
@@ -4160,17 +4165,23 @@ export const AdminDashboardPage: React.FC = () => {
       {createExamModalOpen && (
         <div className="fixed inset-0 z-[100] bg-ink-900/60 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
           <div className="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-2xl p-4 sm:p-5 space-y-4 max-h-[92dvh] overflow-y-auto">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <h2 className="text-base font-extrabold text-ink-900">
                 Tạo Đề thi Chính thức Mới
               </h2>
-              <button
-                type="button"
-                onClick={() => setCreateExamModalOpen(false)}
-                className="p-1 rounded-lg hover:bg-slate-100"
-              >
-                <X className="w-4 h-4" />
-              </button>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <ModalTourButton
+                  tourId={MODAL_TOUR_IDS.CREATE_EXAM}
+                  steps={CREATE_EXAM_MODAL_STEPS}
+                />
+                <button
+                  type="button"
+                  onClick={() => setCreateExamModalOpen(false)}
+                  className="p-1 rounded-lg hover:bg-slate-100"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
             </div>
             <form
               onSubmit={async (e) => {
@@ -4249,7 +4260,7 @@ export const AdminDashboardPage: React.FC = () => {
               }}
               className="space-y-3 text-xs"
             >
-              <div>
+              <div data-tour="create-exam-course">
                 <div className="flex items-center justify-between gap-2 mb-1">
                   <label className="block font-bold text-ink-700">Học phần</label>
                   <button
@@ -4329,7 +4340,7 @@ export const AdminDashboardPage: React.FC = () => {
                   </div>
                 )}
               </div>
-              <div>
+              <div data-tour="create-exam-title">
                 <label className="block font-bold text-ink-700 mb-1">Tên kỳ thi / ca thi</label>
                 <input
                   type="text"
@@ -4340,7 +4351,7 @@ export const AdminDashboardPage: React.FC = () => {
                   className="w-full h-10 px-3 rounded-xl border border-slate-300"
                 />
               </div>
-              <div className="grid grid-cols-3 gap-2.5">
+              <div data-tour="create-exam-pin" className="grid grid-cols-3 gap-2.5">
                 <div>
                   <label className="block font-bold text-ink-700 mb-1">Mã PIN (6 số)</label>
                   <input
@@ -4386,6 +4397,7 @@ export const AdminDashboardPage: React.FC = () => {
                 </button>
                 <button
                   type="submit"
+                  data-tour="create-exam-submit"
                   className="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold"
                 >
                   Tạo Đề Chính Thức

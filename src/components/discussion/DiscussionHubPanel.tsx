@@ -19,6 +19,11 @@ import {
   X,
 } from 'lucide-react';
 import { InfoHint } from '../common/InfoHint';
+import { ModalTourButton } from '../common/ModalTourButton';
+import {
+  DISCUSSION_CREATE_MODAL_STEPS,
+  MODAL_TOUR_IDS,
+} from '../../data/modalGuidedTours';
 import { DiscussionBoardWorkspace } from './DiscussionBoardWorkspace';
 import {
   DISCUSSION_BOARD_TEMPLATES,
@@ -507,20 +512,26 @@ export const DiscussionHubPanel: React.FC<DiscussionHubPanelProps> = ({
             onSubmit={(e) => void handleCreateSubmit(e)}
             className="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 space-y-4"
           >
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <h3 className="text-base font-extrabold text-ink-900">
                 Khởi tạo Bảng Thảo Luận Nhóm mới
               </h3>
-              <button
-                type="button"
-                onClick={() => setCreateOpen(false)}
-                className="p-1.5 rounded-xl hover:bg-slate-100 text-ink-500"
-              >
-                <X className="w-4 h-4" />
-              </button>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <ModalTourButton
+                  tourId={MODAL_TOUR_IDS.DISCUSSION_CREATE}
+                  steps={DISCUSSION_CREATE_MODAL_STEPS}
+                />
+                <button
+                  type="button"
+                  onClick={() => setCreateOpen(false)}
+                  className="p-1.5 rounded-xl hover:bg-slate-100 text-ink-500"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
             </div>
 
-            <div>
+            <div data-tour="discussion-create-title">
               <label className="block text-xs font-bold text-ink-700 mb-1">
                 Tiêu đề Bảng thảo luận *
               </label>
@@ -547,7 +558,7 @@ export const DiscussionHubPanel: React.FC<DiscussionHubPanelProps> = ({
               />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div data-tour="discussion-create-layout" className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-bold text-ink-700 mb-1">
                   Bố cục bảng (Padlet Layout)
@@ -715,6 +726,7 @@ export const DiscussionHubPanel: React.FC<DiscussionHubPanelProps> = ({
               </button>
               <button
                 type="submit"
+                data-tour="discussion-create-submit"
                 disabled={creatingBusy}
                 className="h-10 px-5 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white text-xs font-extrabold shadow"
               >

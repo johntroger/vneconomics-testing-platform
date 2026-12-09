@@ -1,6 +1,11 @@
 import React, { useRef, useState } from 'react';
 import { FlaskConical, Image as ImageIcon, Plus, Sparkles, Trash2, Upload, X } from 'lucide-react';
 import { InfoHint } from '../common/InfoHint';
+import { ModalTourButton } from '../common/ModalTourButton';
+import {
+  MODAL_TOUR_IDS,
+  QUESTION_EDITOR_MODAL_STEPS,
+} from '../../data/modalGuidedTours';
 import { MathText } from '../common/MathText';
 import type {
   BlankSlot,
@@ -305,18 +310,24 @@ export const QuestionEditorModal: React.FC<QuestionEditorModalProps> = ({
           <h2 className="text-sm sm:text-base font-extrabold text-ink-900 truncate">
             {initialQuestion ? 'Chỉnh sửa câu hỏi' : 'Thêm câu hỏi mới vào Ngân hàng'}
           </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1.5 rounded-lg hover:bg-slate-200 text-ink-600 shrink-0"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <ModalTourButton
+              tourId={MODAL_TOUR_IDS.QUESTION_EDITOR}
+              steps={QUESTION_EDITOR_MODAL_STEPS}
+            />
+            <button
+              type="button"
+              onClick={onClose}
+              className="p-1.5 rounded-lg hover:bg-slate-200 text-ink-600 shrink-0"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         </div>
 
         <form onSubmit={handleSubmit} className="flex-1 flex flex-col min-h-0 overflow-hidden">
-          <div className="flex-1 p-4 sm:p-5 overflow-y-auto space-y-4 text-xs">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="flex-1 p-4 sm:p-5 overflow-y-auto space-y-4 text-xs" data-tour="qeditor-body">
+          <div data-tour="qeditor-meta-row" className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label className="flex items-center gap-1.5 font-bold text-ink-700 mb-1">
                 <span>Dạng câu hỏi</span>
@@ -387,7 +398,7 @@ export const QuestionEditorModal: React.FC<QuestionEditorModalProps> = ({
           </div>
 
           {/* Chapter Category & Variant Group */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div data-tour="qeditor-chapter-row" className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="sm:col-span-2">
               <div className="flex items-center justify-between gap-2 mb-1">
                 <label className="block font-bold text-ink-700">
@@ -1234,6 +1245,7 @@ export const QuestionEditorModal: React.FC<QuestionEditorModalProps> = ({
             </button>
             <button
               type="submit"
+              data-tour="qeditor-submit"
               className="px-5 py-2 rounded-xl bg-brand-600 text-white font-bold hover:bg-brand-700 shrink-0 whitespace-nowrap"
             >
               Lưu câu hỏi

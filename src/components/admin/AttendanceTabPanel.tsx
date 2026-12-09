@@ -52,6 +52,12 @@ import {
 } from '../../utils/attendanceXlsx';
 import { PaginationBar, paginateSlice } from '../common/PaginationBar';
 import { InfoHint } from '../common/InfoHint';
+import { ModalTourButton } from '../common/ModalTourButton';
+import {
+  ATTEND_CLASS_MODAL_STEPS,
+  ATTEND_SESSION_MODAL_STEPS,
+  MODAL_TOUR_IDS,
+} from '../../data/modalGuidedTours';
 
 interface AttendanceTabPanelProps {
   defaultInstructorName?: string;
@@ -979,20 +985,26 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
       {classModalOpen && (
         <div className="fixed inset-0 z-[105] bg-ink-900/60 flex items-center justify-center p-4">
           <div className="w-full max-w-lg bg-white rounded-2xl border border-slate-200 shadow-2xl p-5 space-y-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <h3 className="text-base font-extrabold text-ink-900">
                 {editingClassId ? 'Cập nhật Lớp điểm danh' : 'Tạo Lớp điểm danh mới'}
               </h3>
-              <button
-                type="button"
-                onClick={() => setClassModalOpen(false)}
-                className="p-1 rounded-lg hover:bg-slate-100"
-              >
-                <X className="w-4 h-4" />
-              </button>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <ModalTourButton
+                  tourId={MODAL_TOUR_IDS.ATTEND_CLASS}
+                  steps={ATTEND_CLASS_MODAL_STEPS}
+                />
+                <button
+                  type="button"
+                  onClick={() => setClassModalOpen(false)}
+                  className="p-1 rounded-lg hover:bg-slate-100"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
             </div>
 
-            <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 space-y-2 text-xs">
+            <div data-tour="attend-class-excel" className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 space-y-2 text-xs">
               <p className="font-bold text-emerald-900">
                 Bước 1: Nhập danh sách sinh viên từ Excel (tự động điền tên môn, học kỳ)
               </p>
@@ -1027,7 +1039,7 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
             </div>
 
             <form onSubmit={handleSaveClass} className="space-y-3 text-xs">
-              <div>
+              <div data-tour="attend-class-info">
                 <label className="block font-bold text-ink-700 mb-1">Tên lớp học phần *</label>
                 <input
                   type="text"
@@ -1092,6 +1104,7 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
                 </button>
                 <button
                   type="submit"
+                  data-tour="attend-class-save"
                   className="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold"
                 >
                   Lưu Lớp ({clsRoster.length} SV)
@@ -1106,20 +1119,26 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
       {sessionModalOpen && selectedClass && (
         <div className="fixed inset-0 z-[105] bg-ink-900/60 flex items-center justify-center p-4">
           <div className="w-full max-w-lg bg-white rounded-2xl border border-slate-200 shadow-2xl p-5 space-y-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <h3 className="text-base font-extrabold text-ink-900">
                 Tạo Buổi Điểm Danh QR Mới
               </h3>
-              <button
-                type="button"
-                onClick={() => setSessionModalOpen(false)}
-                className="p-1 rounded-lg hover:bg-slate-100"
-              >
-                <X className="w-4 h-4" />
-              </button>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <ModalTourButton
+                  tourId={MODAL_TOUR_IDS.ATTEND_SESSION}
+                  steps={ATTEND_SESSION_MODAL_STEPS}
+                />
+                <button
+                  type="button"
+                  onClick={() => setSessionModalOpen(false)}
+                  className="p-1 rounded-lg hover:bg-slate-100"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
             </div>
             <form onSubmit={handleCreateSession} className="space-y-3 text-xs">
-              <div>
+              <div data-tour="attend-session-info">
                 <label className="block font-bold text-ink-700 mb-1">Tên buổi điểm danh *</label>
                 <input
                   type="text"
@@ -1301,6 +1320,7 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
                 </button>
                 <button
                   type="submit"
+                  data-tour="attend-session-submit"
                   className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
                 >
                   Mở Buổi & Chiếu QR Ngay

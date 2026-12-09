@@ -8,6 +8,11 @@ import {
   type PaperExamExportConfig,
   type PaperLayoutMode,
 } from '../../utils/paperExamDocxExporter';
+import { ModalTourButton } from '../common/ModalTourButton';
+import {
+  MODAL_TOUR_IDS,
+  PAPER_EXPORT_MODAL_STEPS,
+} from '../../data/modalGuidedTours';
 
 interface PaperExamExportModalProps {
   open: boolean;
@@ -118,13 +123,19 @@ export const PaperExamExportModal: React.FC<PaperExamExportModalProps> = ({
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="w-8 h-8 rounded-lg border border-slate-200 text-ink-500 hover:bg-slate-100 flex items-center justify-center"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <ModalTourButton
+              tourId={MODAL_TOUR_IDS.PAPER_EXPORT}
+              steps={PAPER_EXPORT_MODAL_STEPS}
+            />
+            <button
+              type="button"
+              onClick={onClose}
+              className="w-8 h-8 rounded-lg border border-slate-200 text-ink-500 hover:bg-slate-100 flex items-center justify-center"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
         <div className="p-5 overflow-y-auto space-y-4 text-xs">
@@ -154,7 +165,7 @@ export const PaperExamExportModal: React.FC<PaperExamExportModalProps> = ({
           </div>
 
           {/* Header info */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div data-tour="paper-modal-config" className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block font-bold text-ink-700 mb-1">Tên Trường / Sở GD&amp;ĐT</label>
               <input
@@ -351,6 +362,7 @@ export const PaperExamExportModal: React.FC<PaperExamExportModalProps> = ({
           </button>
           <button
             type="button"
+            data-tour="paper-modal-export"
             disabled={exporting}
             onClick={handleExport}
             className="h-9 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold flex items-center gap-2 disabled:opacity-50"
