@@ -13,6 +13,8 @@ export interface GuidedTourStep {
 export interface RunGuidedTourOptions {
   /** Có lưu trạng thái đã xem vào localStorage khi hoàn tất hoặc bỏ qua không. Mặc định: true. */
   persistSeen?: boolean;
+  /** Selector của bước muốn nhảy thẳng tới (nếu muốn bắt đầu từ một nút cụ thể). */
+  startStepSelector?: string;
   /** Callback khi người dùng bấm Bỏ qua (Skip) hoặc đóng sớm. */
   onSkip?: () => void;
   /** Callback khi hoàn tất bước cuối cùng. */
@@ -79,11 +81,13 @@ export function runGuidedTour(
   steps: GuidedTourStep[],
   options: RunGuidedTourOptions = {},
 ): boolean {
-  const { persistSeen = true, onSkip, onComplete } = options;
+  const { persistSeen = true, startStepSelector, onSkip, onComplete } = options;
 
   stopActiveGuidedTour();
 
   const resolvedSteps: DriveStep[] = [];
+  let startIndex = 0;
+
   for (const step of steps) {
     if (!step.selector) {
       resolvedSteps.push({
@@ -99,6 +103,9 @@ export function runGuidedTour(
 
     const target = document.querySelector(step.selector);
     if (target && isElementVisible(target)) {
+      if (startStepSelector && step.selector === startStepSelector) {
+        startIndex = resolvedSteps.length;
+      }
       resolvedSteps.push({
         element: target,
         popover: {
@@ -179,7 +186,7 @@ export function runGuidedTour(
 
   const instance = driver(config);
   activeDriver = instance;
-  instance.drive();
+  instance.drive(startIndex);
   return true;
 }
 
@@ -205,11 +212,18 @@ export function runGuidedTourWhenReady(
       return Boolean(el && isElementVisible(el));
     });
 
+    const targetReady = tourOptions.startStepSelector
+      ? Boolean(
+          (() => {
+            const el = document.querySelector(tourOptions.startStepSelector);
+            return el && isElementVisible(el);
+          })(),
+        )
+      : visibleMatches.length >= Math.min(2, selectorSteps.length);
+
     const elapsed = Date.now() - startedAt;
     const readyEnough =
-      selectorSteps.length === 0 ||
-      visibleMatches.length >= Math.min(2, selectorSteps.length) ||
-      elapsed >= maxWaitMs;
+      selectorSteps.length === 0 || targetReady || elapsed >= maxWaitMs;
 
     if (!readyEnough) {
       timerId = window.setTimeout(tryStart, 90);

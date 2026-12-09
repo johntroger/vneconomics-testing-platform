@@ -661,7 +661,7 @@ export const AdminDashboardPage: React.FC = () => {
     );
   };
 
-  const startSpecificTabTour = (targetTab: AdminTabId) => {
+  const startSpecificTabTour = (targetTab: AdminTabId, startStepSelector?: string) => {
     cancelPendingTourRef.current?.();
     setShowMasterStats(false);
     if (activeTab !== targetTab) {
@@ -672,6 +672,7 @@ export const AdminDashboardPage: React.FC = () => {
       buildAdminTabTourSteps(targetTab),
       {
         persistSeen: true,
+        startStepSelector,
         onEmpty: () => {
           showToast('Chưa có phần tử phù hợp để hướng dẫn trên màn hình hiện tại.');
         },
