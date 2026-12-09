@@ -54,41 +54,56 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
         if ($includeLobbyPeers) {
             $eid = (string) $row['exam_id'];
             $sid = !empty($row['shift_id']) ? (string) $row['shift_id'] : null;
-            if ($sid !== null) {
-                $pStmt = $pdo->prepare(
-                    "SELECT id, student_code, student_name, class_name, login_devices_json
-                     FROM exam_attempts
-                     WHERE exam_id = :eid AND (shift_id = :sid OR shift_id IS NULL)
-                       AND status IN ('IN_PROGRESS', 'PAUSED', 'LOCKED')
-                     ORDER BY started_at DESC
-                     LIMIT 120"
-                );
-                $pStmt->execute([':eid' => $eid, ':sid' => $sid]);
-            } else {
-                $pStmt = $pdo->prepare(
-                    "SELECT id, student_code, student_name, class_name, login_devices_json
-                     FROM exam_attempts
-                     WHERE exam_id = :eid
-                       AND status IN ('IN_PROGRESS', 'PAUSED', 'LOCKED')
-                     ORDER BY started_at DESC
-                     LIMIT 120"
-                );
-                $pStmt->execute([':eid' => $eid]);
-            }
-            $peersOut = [];
-            foreach ($pStmt->fetchAll() as $pr) {
-                $devs = decodeJsonSafe($pr['login_devices_json'] ?? null, []);
-                $av = '';
-                if (is_array($devs) && isset($devs[0]['avatarId'])) {
-                    $av = preg_replace('/[^a-zA-Z0-9_-]/', '', (string) $devs[0]['avatarId']);
+            $lobbyCacheFile = lobbySnapshotPath($eid, $sid);
+            $peersOut = null;
+            if (is_file($lobbyCacheFile) && (time() - (int) @filemtime($lobbyCacheFile)) <= 12) {
+                $cachedRaw = @file_get_contents($lobbyCacheFile);
+                $decodedPeers = is_string($cachedRaw) ? json_decode($cachedRaw, true) : null;
+                if (is_array($decodedPeers)) {
+                    $peersOut = $decodedPeers;
                 }
-                $peersOut[] = [
-                    'id' => (string) $pr['id'],
-                    'code' => (string) $pr['student_code'],
-                    'name' => (string) $pr['student_name'],
-                    'cls' => (string) ($pr['class_name'] ?? ''),
-                    'av' => $av,
-                ];
+            }
+            if ($peersOut === null) {
+                if ($sid !== null) {
+                    $pStmt = $pdo->prepare(
+                        "SELECT id, student_code, student_name, class_name, login_devices_json
+                         FROM exam_attempts
+                         WHERE exam_id = :eid AND (shift_id = :sid OR shift_id IS NULL)
+                           AND status IN ('IN_PROGRESS', 'PAUSED', 'LOCKED')
+                         ORDER BY started_at DESC
+                         LIMIT 120"
+                    );
+                    $pStmt->execute([':eid' => $eid, ':sid' => $sid]);
+                } else {
+                    $pStmt = $pdo->prepare(
+                        "SELECT id, student_code, student_name, class_name, login_devices_json
+                         FROM exam_attempts
+                         WHERE exam_id = :eid
+                           AND status IN ('IN_PROGRESS', 'PAUSED', 'LOCKED')
+                         ORDER BY started_at DESC
+                         LIMIT 120"
+                    );
+                    $pStmt->execute([':eid' => $eid]);
+                }
+                $peersOut = [];
+                foreach ($pStmt->fetchAll() as $pr) {
+                    $devs = decodeJsonSafe($pr['login_devices_json'] ?? null, []);
+                    $av = '';
+                    if (is_array($devs) && isset($devs[0]['avatarId'])) {
+                        $av = preg_replace('/[^a-zA-Z0-9_-]/', '', (string) $devs[0]['avatarId']);
+                    }
+                    $peersOut[] = [
+                        'id' => (string) $pr['id'],
+                        'code' => (string) $pr['student_code'],
+                        'name' => (string) $pr['student_name'],
+                        'cls' => (string) ($pr['class_name'] ?? ''),
+                        'av' => $av,
+                    ];
+                }
+                atomicWriteFile(
+                    $lobbyCacheFile,
+                    (string) json_encode($peersOut, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
+                );
             }
             $out['peers'] = $peersOut;
         }
@@ -158,6 +173,7 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
             ':id' => $attemptId,
         ]);
 
+        bumpProctorLiveVersion();
         jsonResponse([
             'ok' => true,
             'locked' => $shouldLock,
@@ -176,6 +192,7 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
         }
         $pdo->prepare('UPDATE exam_attempts SET unlock_request_note = :note WHERE id = :id')
             ->execute([':note' => mb_substr($note, 0, 500, 'UTF-8'), ':id' => $attemptId]);
+        bumpProctorLiveVersion();
         jsonResponse(['ok' => true]);
     }
 
@@ -213,6 +230,7 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
         $pdo->prepare("UPDATE exam_attempts SET status='IN_PROGRESS', locked_at=NULL, locked_wait_seconds=locked_wait_seconds+:wd, extra_leave_allowance=:ea WHERE id=:id")
             ->execute([':wd' => $waitDelta, ':ea' => $newAllow, ':id' => $attemptId]);
 
+        bumpProctorLiveVersion();
         jsonResponse(['ok' => true, 'status' => 'IN_PROGRESS', 'extraLeaveAllowance' => $newAllow]);
     }
 
@@ -223,7 +241,7 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
             jsonError('Thiếu attemptId hoặc avatarId không hợp lệ.', 400);
         }
 
-        $stmt = $pdo->prepare('SELECT login_devices_json FROM exam_attempts WHERE id = :id LIMIT 1');
+        $stmt = $pdo->prepare('SELECT exam_id, shift_id, login_devices_json FROM exam_attempts WHERE id = :id LIMIT 1');
         $stmt->execute([':id' => $attemptId]);
         $att = $stmt->fetch();
         if (!$att) {
@@ -248,6 +266,8 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
                 ':id' => $attemptId,
             ]);
 
+        invalidateLobbySnapshot((string) ($att['exam_id'] ?? ''), !empty($att['shift_id']) ? (string) $att['shift_id'] : null);
+        bumpProctorLiveVersion();
         jsonResponse(['ok' => true, 'avatarId' => $avatarId]);
     }
 
@@ -257,6 +277,15 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
     $authActorId = (string) ($auth['instructorId'] ?? 'DEMO_INSTRUCTOR');
 
     if ($action === 'live') {
+        $sinceVersion = isset($_GET['sinceVersion']) ? (int) $_GET['sinceVersion'] : 0;
+        $curLiveVer = getProctorLiveVersion();
+        if ($curLiveVer === 0) {
+            $curLiveVer = bumpProctorLiveVersion();
+        }
+        if ($sinceVersion > 0 && $sinceVersion === $curLiveVer) {
+            jsonResponse(['ok' => true, 'unchanged' => true, 'stateVersion' => $curLiveVer]);
+        }
+
         $examId = trim((string) ($_GET['examId'] ?? ''));
         $scopeWhere = $authRole !== 'OFFICIAL'
             ? "e.owner_id = 'SYSTEM_DEMO'"
@@ -350,7 +379,7 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
             ];
         }
 
-        jsonResponse(['ok' => true, 'attempts' => $attOut]);
+        jsonResponse(['ok' => true, 'stateVersion' => $curLiveVer, 'attempts' => $attOut]);
     }
 
     if ($action === 'decision') {
@@ -371,6 +400,8 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
 
         if ($decision === 'REJECT') {
             $res = finalizeAndGradeAttempt($pdo, $attemptId, true);
+            invalidateLobbySnapshot((string) ($att['exam_id'] ?? ''), !empty($att['shift_id']) ? (string) $att['shift_id'] : null);
+            bumpProctorLiveVersion();
             jsonResponse(['ok' => true, 'decision' => 'REJECT', 'attempt' => $res['attempt']]);
         }
 
@@ -381,6 +412,7 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
         $pdo->prepare("UPDATE exam_attempts SET status='IN_PROGRESS', locked_at=NULL, locked_wait_seconds=locked_wait_seconds+:wd, bonus_seconds=bonus_seconds+:bd, extra_leave_allowance=:ea WHERE id=:id")
             ->execute([':wd' => $waitDelta, ':bd' => $bonusDelta, ':ea' => $newAllow, ':id' => $attemptId]);
 
+        bumpProctorLiveVersion();
         jsonResponse(['ok' => true, 'decision' => $decision, 'bonusAdded' => $bonusDelta, 'extraLeaveAllowance' => $newAllow]);
     }
 
@@ -390,6 +422,7 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
             jsonError('Thiếu attemptId.', 400);
         }
         $pdo->prepare("UPDATE exam_attempts SET device_token = '' WHERE id = :id")->execute([':id' => $attemptId]);
+        bumpProctorLiveVersion();
         jsonResponse(['ok' => true]);
     }
 
@@ -401,6 +434,7 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
         }
         $pdo->prepare('UPDATE exam_attempts SET bonus_seconds = bonus_seconds + :bs WHERE id = :id')
             ->execute([':bs' => $extraSeconds, ':id' => $attemptId]);
+        bumpProctorLiveVersion();
         jsonResponse(['ok' => true, 'addedSeconds' => $extraSeconds]);
     }
 
@@ -455,6 +489,7 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
         $pdo->prepare('UPDATE exam_attempts SET auto_score=:as, essay_score=:es, total_score=:ts, scale10_score=:s10 WHERE id=:id')
             ->execute([':as' => round($autoSum, 2), ':es' => round($essaySum, 2), ':ts' => $tot, ':s10' => $s10, ':id' => $attemptId]);
 
+        bumpProctorLiveVersion();
         jsonResponse([
             'ok' => true,
             'earnedPoints' => $clamped,

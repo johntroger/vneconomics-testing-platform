@@ -82,6 +82,7 @@ export const ExamTakePage: React.FC = () => {
   const [pauseReason, setPauseReason] = useState('');
   const [remainingSeconds, setRemainingSeconds] = useState(900);
   const [oneWaySeconds, setOneWaySeconds] = useState(exam?.perQuestionSeconds ?? 60);
+  const [timeExpiredSyncing, setTimeExpiredSyncing] = useState(false);
 
   const questionMap = useMemo(
     () => new Map(questions.map((q) => [q.id, q])),
@@ -136,22 +137,37 @@ export const ExamTakePage: React.FC = () => {
 
     const initialLeft = computeLeft();
     setRemainingSeconds(initialLeft);
-    if (initialLeft <= 0 && !autoSubmittedRef.current) {
+    let jitterTimerId: number | null = null;
+
+    const triggerFairAutoSubmit = (maxJitterMs: number) => {
+      if (autoSubmittedRef.current) return;
       autoSubmittedRef.current = true;
-      void submitAttempt(activeAttemptId, true);
-      return;
+      setTimeExpiredSyncing(true);
+      const jitterMs = 300 + Math.floor(Math.random() * maxJitterMs);
+      jitterTimerId = window.setTimeout(() => {
+        void submitAttempt(activeAttemptId, true);
+      }, jitterMs);
+    };
+
+    if (initialLeft <= 0 && !autoSubmittedRef.current) {
+      triggerFairAutoSubmit(1500);
+      return () => {
+        if (jitterTimerId !== null) window.clearTimeout(jitterTimerId);
+      };
     }
 
     const id = window.setInterval(() => {
       const left = computeLeft();
       setRemainingSeconds(left);
       if (left <= 0 && !autoSubmittedRef.current) {
-        autoSubmittedRef.current = true;
         window.clearInterval(id);
-        void submitAttempt(activeAttemptId, true);
+        triggerFairAutoSubmit(4200);
       }
     }, 1000);
-    return () => window.clearInterval(id);
+    return () => {
+      window.clearInterval(id);
+      if (jitterTimerId !== null) window.clearTimeout(jitterTimerId);
+    };
   }, [
     attemptBonusSeconds,
     activeAttemptId,
@@ -316,6 +332,23 @@ export const ExamTakePage: React.FC = () => {
 
   return (
     <div className="h-[100dvh] flex flex-col bg-surface-100 overflow-hidden relative select-none exam-secure-surface">
+      {timeExpiredSyncing && (
+        <div
+          className="fixed inset-0 z-50 bg-ink-900/85 backdrop-blur-sm flex items-center justify-center p-6 text-center"
+          role="status"
+          aria-live="assertive"
+        >
+          <div className="max-w-sm w-full bg-white rounded-2xl border border-slate-200 shadow-2xl p-6 space-y-3">
+            <div className="w-10 h-10 mx-auto rounded-full border-4 border-brand-600 border-t-transparent animate-spin" />
+            <h2 className="text-base font-extrabold text-ink-900">
+              Đã hết giờ làm bài
+            </h2>
+            <p className="text-xs text-ink-600 leading-relaxed">
+              Hệ thống đã khóa bài làm tại mốc 00:00 và đang đồng bộ bài nộp an toàn lên máy chủ. Vui lòng không đóng trình duyệt...
+            </p>
+          </div>
+        </div>
+      )}
       <DynamicWatermark
         studentCode={attempt.studentCode}
         studentName={attempt.studentName}

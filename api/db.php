@@ -197,6 +197,76 @@ function atomicWriteFile(string $path, string $content): bool
 }
 
 /**
+ * 2-File Versioned Snapshot Cache:
+ * - <jsonPath>.ver (<=16 bytes): monotonic version stamp for O(1) zero-decode unchanged checks.
+ * - <jsonPath>: pre-serialized JSON payload streamed directly on cache hit.
+ */
+function writeVersionedSnapshot(string $jsonPath, int $version, string $jsonPayload): void
+{
+    atomicWriteFile($jsonPath, $jsonPayload);
+    atomicWriteFile($jsonPath . '.ver', (string) $version);
+}
+
+function readVersionedSnapshotVersion(string $jsonPath): int
+{
+    $verPath = $jsonPath . '.ver';
+    if (!is_file($verPath)) {
+        return 0;
+    }
+    $raw = @file_get_contents($verPath);
+    return is_string($raw) ? (int) trim($raw) : 0;
+}
+
+function invalidateVersionedSnapshot(string $jsonPath): void
+{
+    @unlink($jsonPath . '.ver');
+    @unlink($jsonPath);
+}
+
+function lobbySnapshotPath(string $examId, ?string $shiftId = null): string
+{
+    $key = md5($examId . '|' . ($shiftId ?? ''));
+    return rtrim(sys_get_temp_dir(), '/\\') . DIRECTORY_SEPARATOR . 'vne_lobby_' . $key . '.json';
+}
+
+function invalidateLobbySnapshot(string $examId, ?string $shiftId = null): void
+{
+    if ($examId === '') {
+        return;
+    }
+    if ($shiftId !== null && $shiftId !== '') {
+        invalidateVersionedSnapshot(lobbySnapshotPath($examId, $shiftId));
+    }
+    invalidateVersionedSnapshot(lobbySnapshotPath($examId, null));
+}
+
+function proctorLiveVersionFile(): string
+{
+    return rtrim(sys_get_temp_dir(), '/\\') . DIRECTORY_SEPARATOR . 'vne_proctor_live.ver';
+}
+
+function getProctorLiveVersion(): int
+{
+    $file = proctorLiveVersionFile();
+    if (!is_file($file)) {
+        return 0;
+    }
+    $raw = @file_get_contents($file);
+    return is_string($raw) ? (int) trim($raw) : 0;
+}
+
+function bumpProctorLiveVersion(): int
+{
+    $next = (int) round(microtime(true) * 1000);
+    $prev = getProctorLiveVersion();
+    if ($next <= $prev) {
+        $next = $prev + 1;
+    }
+    atomicWriteFile(proctorLiveVersionFile(), (string) $next);
+    return $next;
+}
+
+/**
  * Lightweight file-backed sliding window IP rate limiter for public PIN lookup / join endpoints.
  */
 function checkIpRateLimit(string $bucket, int $maxHits = 45, int $windowSec = 60): void

@@ -836,6 +836,8 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
         if ($prevStatus !== 'OPEN' && $status === 'OPEN') {
             resetUntouchedWaitingRoomClocks($pdo, 'exam_id', $examId);
         }
+        invalidateLobbySnapshot($examId, null);
+        bumpProctorLiveVersion();
         jsonResponse(['ok' => true, 'examId' => $examId, 'status' => $status]);
     }
 
@@ -1049,6 +1051,8 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
             resetUntouchedWaitingRoomClocks($pdo, 'shift_id', $id);
         }
 
+        invalidateLobbySnapshot($examId, $id);
+        bumpProctorLiveVersion();
         $row = $pdo->prepare('SELECT * FROM exam_shifts WHERE id = :id LIMIT 1');
         $row->execute([':id' => $id]);
         jsonResponse(['ok' => true, 'shift' => formatShiftRow($row->fetch(), false)]);

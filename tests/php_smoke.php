@@ -26,10 +26,10 @@ try {
     ensureDiscussionSchema($pdo, 'sqlite');
 
     $hasFastFlag = (bool) $pdo
-        ->query("SELECT 1 FROM schema_migrations WHERE version LIKE 'v2026_12_02_%' LIMIT 1")
+        ->query("SELECT 1 FROM schema_migrations WHERE version = 'v2026_12_09_01_scale_indexes' LIMIT 1")
         ->fetchColumn();
     if (!$hasFastFlag) {
-        fwrite(STDERR, "Expected v2026_12_02_* marker in schema_migrations.\n");
+        fwrite(STDERR, "Expected v2026_12_09_01_scale_indexes marker in schema_migrations.\n");
         exit(1);
     }
 
@@ -52,7 +52,13 @@ try {
         @unlink($tmpCache);
         exit(1);
     }
-    @unlink($tmpCache);
+    writeVersionedSnapshot($tmpCache, 7, '{"ok":true,"v":7}');
+    if (readVersionedSnapshotVersion($tmpCache) !== 7) {
+        fwrite(STDERR, "writeVersionedSnapshot/readVersionedSnapshotVersion failed.\n");
+        invalidateVersionedSnapshot($tmpCache);
+        exit(1);
+    }
+    invalidateVersionedSnapshot($tmpCache);
 
     $formatted = formatStudentAnswerForReportPhp('opt_1', [
         'type' => 'SINGLE_CHOICE',

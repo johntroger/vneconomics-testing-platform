@@ -54,14 +54,39 @@ test('AdminDashboardPage lazy-loads heavy tab panels and modals', () => {
   }
 });
 
-test('PHP backend uses single-query schema fast path and modular seed_demo.php', () => {
+test('PHP backend uses single-query schema fast path, scale indexes, and modular seed_demo.php', () => {
   const schemaCode = fs.readFileSync(path.resolve('api/schema.php'), 'utf8');
   const dbCode = fs.readFileSync(path.resolve('api/db.php'), 'utf8');
-  assert.match(schemaCode, /v2026_12_02_\d+_/);
+  const attemptsCode = fs.readFileSync(path.resolve('api/attempts.php'), 'utf8');
+  const proctorCode = fs.readFileSync(path.resolve('api/proctor.php'), 'utf8');
+  const discussionCode = fs.readFileSync(path.resolve('api/discussion.php'), 'utf8');
+  const attendanceCode = fs.readFileSync(path.resolve('api/attendance.php'), 'utf8');
+  const mailerCode = fs.readFileSync(path.resolve('api/mailer.php'), 'utf8');
+  const examTakeCode = fs.readFileSync(path.resolve('src/pages/ExamTakePage.tsx'), 'utf8');
+
+  assert.match(schemaCode, /v2026_12_09_01_scale_indexes/);
+  assert.match(schemaCode, /idx_att_exam_shift_started/);
   assert.match(schemaCode, /seed_demo\.php/);
   assert.equal(fs.existsSync(path.resolve('api/seed_demo.php')), true);
+  assert.equal(fs.existsSync(path.resolve('api/bin/worker_mailer.php')), true);
+
   assert.match(dbCode, /function atomicWriteFile\(/);
+  assert.match(dbCode, /function writeVersionedSnapshot\(/);
+  assert.match(dbCode, /function readVersionedSnapshotVersion\(/);
+  assert.match(dbCode, /function bumpProctorLiveVersion\(/);
   assert.match(dbCode, /function checkIpRateLimit\(/);
+
+  assert.match(attemptsCode, /ON DUPLICATE KEY UPDATE/);
+  assert.match(attemptsCode, /ON CONFLICT\(attempt_id, question_id\) DO UPDATE/);
+  assert.match(attemptsCode, /enqueueEmailAndDrainBounded\(/);
+
+  assert.match(proctorCode, /lobbySnapshotPath\(/);
+  assert.match(proctorCode, /sinceVersion/);
+  assert.match(discussionCode, /readVersionedSnapshotVersion\(/);
+  assert.match(attendanceCode, /hasInstAnchor/);
+  assert.match(mailerCode, /function drainPendingEmailQueue\(/);
+  assert.match(mailerCode, /function enqueueEmailAndDrainBounded\(/);
+  assert.match(examTakeCode, /triggerFairAutoSubmit/);
 });
 
 test('public/sitemap.xml includes every minigame URL from registry.ts and public routes', () => {

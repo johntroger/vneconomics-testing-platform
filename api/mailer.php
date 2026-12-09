@@ -692,6 +692,132 @@ function runAfterResponse(callable $fn): void
     $fn();
 }
 
+/**
+ * Atomically claim and send a batch of PENDING emails from email_queue.
+ * Safe for concurrent PHP-FPM workers and CLI/Cron runs.
+ */
+function drainPendingEmailQueue(PDO $pdo, int $maxBatch = 25, int $maxSeconds = 20): array
+{
+    $started = time();
+    $processed = 0;
+    $sentCount = 0;
+
+    // Recover stale SENDING rows older than 5 minutes in case a previous worker crashed
+    try {
+        $staleCutoff = gmdate('Y-m-d\TH:i:s\Z', time() - 300);
+        $pdo->prepare("UPDATE email_queue SET status = 'PENDING' WHERE status = 'SENDING' AND created_at < :cutoff")
+            ->execute([':cutoff' => $staleCutoff]);
+    } catch (Throwable) {
+        // Non-fatal
+    }
+
+    $sel = $pdo->prepare("SELECT * FROM email_queue WHERE status = 'PENDING' ORDER BY created_at ASC LIMIT :lim");
+    $sel->bindValue(':lim', max(1, $maxBatch), PDO::PARAM_INT);
+    $sel->execute();
+    $rows = $sel->fetchAll();
+
+    $claim = $pdo->prepare("UPDATE email_queue SET status = 'SENDING' WHERE id = :id AND status = 'PENDING'");
+    $upd = $pdo->prepare('UPDATE email_queue SET status = :status, error_message = :err, sent_at = :sent_at WHERE id = :id');
+
+    foreach ($rows as $item) {
+        if ($maxSeconds > 0 && (time() - $started) >= $maxSeconds) {
+            break;
+        }
+        $claim->execute([':id' => $item['id']]);
+        if ($claim->rowCount() === 0) {
+            continue;
+        }
+        $processed++;
+        $res = dispatchSingleEmail(
+            (string) $item['recipient'],
+            (string) $item['subject'],
+            (string) $item['body_html'],
+            !empty($item['csv_attachment']) ? (string) $item['csv_attachment'] : null,
+            !empty($item['csv_filename']) ? (string) $item['csv_filename'] : null
+        );
+        $upd->execute([
+            ':status' => $res['ok'] ? 'SENT' : 'FAILED',
+            ':err' => $res['ok'] ? null : (string) ($res['error'] ?? ''),
+            ':sent_at' => $res['ok'] ? nowIso() : null,
+            ':id' => $item['id'],
+        ]);
+        if ($res['ok']) {
+            $sentCount++;
+        }
+    }
+
+    return ['processed' => $processed, 'sentCount' => $sentCount];
+}
+
+/**
+ * High-concurrency safe email dispatch for student submit bursts:
+ * 1) Inserts email into email_queue as PENDING (<2ms).
+ * 2) If external Cron worker is enabled in config ('email_queue_worker_enabled' => true), exits immediately.
+ * 3) Otherwise acquires 1 of at most $maxConcurrentSlots non-blocking semaphore locks so at most 4 PHP-FPM
+ *    workers ever hold SMTP sockets simultaneously even if 500 students submit in the same second.
+ */
+function enqueueEmailAndDrainBounded(
+    PDO $pdo,
+    string $recipient,
+    string $subject,
+    string $bodyHtml,
+    string $kind = 'STUDENT_SCORE',
+    string $summary = '',
+    ?string $csvAttachment = null,
+    ?string $csvFilename = null,
+    bool $demoSkip = false,
+    int $maxConcurrentSlots = 4
+): array {
+    $queued = enqueueAndSendEmail(
+        $pdo,
+        $recipient,
+        $subject,
+        $bodyHtml,
+        $kind,
+        $summary,
+        $csvAttachment,
+        $csvFilename,
+        false,
+        $demoSkip
+    );
+
+    if ($demoSkip) {
+        return $queued;
+    }
+
+    $cfg = getAppConfig();
+    if (!empty($cfg['email_queue_worker_enabled'])) {
+        return $queued;
+    }
+
+    $tmpDir = rtrim(sys_get_temp_dir(), '/\\');
+    $lockFp = null;
+    for ($slot = 0; $slot < max(1, $maxConcurrentSlots); $slot++) {
+        $fp = @fopen($tmpDir . DIRECTORY_SEPARATOR . 'vne_smtp_slot_' . $slot . '.lock', 'c+');
+        if ($fp && @flock($fp, LOCK_EX | LOCK_NB)) {
+            $lockFp = $fp;
+            break;
+        }
+        if ($fp) {
+            @fclose($fp);
+        }
+    }
+
+    if (!$lockFp) {
+        // All SMTP worker slots are busy; active workers (or cron) will drain this PENDING row
+        return $queued;
+    }
+
+    try {
+        drainPendingEmailQueue($pdo, 15, 18);
+    } finally {
+        @flock($lockFp, LOCK_UN);
+        @fclose($lockFp);
+    }
+
+    return $queued;
+}
+
 function resolveMailerClientIp(): string
 {
     $candidates = [

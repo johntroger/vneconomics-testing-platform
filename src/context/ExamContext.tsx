@@ -630,9 +630,13 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
   }, []);
 
   const mutationEpochRef = useRef(0);
+  const liveStateVersionRef = useRef(0);
 
   useEffect(() => {
-    if (!backendConnected || !isAdminAuthenticated) return;
+    if (!backendConnected || !isAdminAuthenticated) {
+      liveStateVersionRef.current = 0;
+      return;
+    }
 
     let cancelled = false;
     let inFlight = false;
@@ -691,10 +695,16 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
           }
         }
 
+        const liveUrl =
+          liveStateVersionRef.current > 0
+            ? `/api/proctor.php?action=live&sinceVersion=${liveStateVersionRef.current}`
+            : '/api/proctor.php?action=live';
         const liveRes = await apiRequestDetailed<{
           ok: boolean;
+          unchanged?: boolean;
+          stateVersion?: number;
           attempts?: Array<Record<string, unknown>>;
-        }>('/api/proctor.php?action=live', { method: 'GET' });
+        }>(liveUrl, { method: 'GET' });
 
         if (cancelled) return;
         if (liveRes.reachedJson && (liveRes.status === 401 || liveRes.status === 403)) {
@@ -703,8 +713,20 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
           return;
         }
 
+        if (
+          liveRes.ok &&
+          liveRes.data?.ok &&
+          typeof liveRes.data.stateVersion === 'number' &&
+          liveRes.data.stateVersion > 0
+        ) {
+          liveStateVersionRef.current = liveRes.data.stateVersion;
+        }
+
         const nextAttempts =
-          liveRes.ok && liveRes.data?.ok && Array.isArray(liveRes.data.attempts)
+          liveRes.ok &&
+          liveRes.data?.ok &&
+          !liveRes.data.unchanged &&
+          Array.isArray(liveRes.data.attempts)
             ? liveRes.data.attempts.map(normalizeServerAttempt)
             : undefined;
 
@@ -733,7 +755,7 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
         return;
       }
       tickCount += 1;
-      void pullAdminState(tickCount % 5 === 0);
+      void pullAdminState(tickCount % 12 === 0);
     }, 5000);
 
     const handleVisibilityChange = () => {

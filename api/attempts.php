@@ -1031,6 +1031,8 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
             ':started_at' => $startedAt,
         ]);
 
+        invalidateLobbySnapshot((string) $exam['id'], $resolvedShiftId);
+        bumpProctorLiveVersion();
         jsonResponse([
             'ok' => true,
             'resumed' => false,
@@ -1105,35 +1107,51 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
         if ($attemptId === '') {
             jsonError('Thiếu attemptId.', 400);
         }
-        if (isset($body['currentQuestionIndex'])) {
-            $pdo->prepare('UPDATE exam_attempts SET current_question_index = :idx WHERE id = :id')
-                ->execute([':idx' => (int) $body['currentQuestionIndex'], ':id' => $attemptId]);
+        $hasIndex = isset($body['currentQuestionIndex']);
+        $hasQuestion = isset($body['questionId']);
+        $startedTx = false;
+        if ($hasIndex && $hasQuestion && !$pdo->inTransaction()) {
+            $pdo->beginTransaction();
+            $startedTx = true;
         }
-        if (isset($body['questionId'])) {
-            $qid = (string) $body['questionId'];
-            $payload = json_encode($body['answerPayload'] ?? '', JSON_UNESCAPED_UNICODE);
-            $tel = isset($body['keystrokeTelemetry']) ? json_encode($body['keystrokeTelemetry'], JSON_UNESCAPED_UNICODE) : null;
-            $seedVars = isset($body['renderedSeedVars']) ? json_encode($body['renderedSeedVars'], JSON_UNESCAPED_UNICODE) : '{}';
-            $chk = $pdo->prepare('SELECT id FROM attempt_answers WHERE attempt_id=:aid AND question_id=:qid LIMIT 1');
-            $chk->execute([':aid' => $attemptId, ':qid' => $qid]);
-            $exist = $chk->fetch();
-            if ($exist) {
-                $pdo->prepare('UPDATE attempt_answers SET answer_payload=:ap, keystroke_telemetry=:kt WHERE id=:id')
-                    ->execute([':ap' => $payload, ':kt' => $tel, ':id' => $exist['id']]);
-            } else {
-                $pdo->prepare('INSERT INTO attempt_answers (id, attempt_id, question_id, chapter_category, rendered_seed_vars, answer_payload, keystroke_telemetry, max_points) VALUES (:id, :aid, :qid, :ch, :sv, :ap, :kt, :mp)')
-                    ->execute([
-                        ':id' => generateId('ans'),
-                        ':aid' => $attemptId,
-                        ':qid' => $qid,
-                        ':ch' => (string) ($body['chapterCategory'] ?? ''),
-                        ':sv' => $seedVars,
-                        ':ap' => $payload,
-                        ':kt' => $tel,
-                        ':mp' => (float) ($body['maxPoints'] ?? 1.0),
-                    ]);
+        try {
+            if ($hasIndex) {
+                $pdo->prepare('UPDATE exam_attempts SET current_question_index = :idx WHERE id = :id')
+                    ->execute([':idx' => (int) $body['currentQuestionIndex'], ':id' => $attemptId]);
             }
+            if ($hasQuestion) {
+                $qid = (string) $body['questionId'];
+                $payload = json_encode($body['answerPayload'] ?? '', JSON_UNESCAPED_UNICODE);
+                $tel = isset($body['keystrokeTelemetry']) ? json_encode($body['keystrokeTelemetry'], JSON_UNESCAPED_UNICODE) : null;
+                $seedVars = isset($body['renderedSeedVars']) ? json_encode($body['renderedSeedVars'], JSON_UNESCAPED_UNICODE) : '{}';
+                $upsertSql = getDbDriver() === 'mysql'
+                    ? 'INSERT INTO attempt_answers (id, attempt_id, question_id, chapter_category, rendered_seed_vars, answer_payload, keystroke_telemetry, max_points)
+                       VALUES (:id, :aid, :qid, :ch, :sv, :ap, :kt, :mp)
+                       ON DUPLICATE KEY UPDATE answer_payload = VALUES(answer_payload), keystroke_telemetry = VALUES(keystroke_telemetry)'
+                    : 'INSERT INTO attempt_answers (id, attempt_id, question_id, chapter_category, rendered_seed_vars, answer_payload, keystroke_telemetry, max_points)
+                       VALUES (:id, :aid, :qid, :ch, :sv, :ap, :kt, :mp)
+                       ON CONFLICT(attempt_id, question_id) DO UPDATE SET answer_payload = excluded.answer_payload, keystroke_telemetry = excluded.keystroke_telemetry';
+                $pdo->prepare($upsertSql)->execute([
+                    ':id' => generateId('ans'),
+                    ':aid' => $attemptId,
+                    ':qid' => $qid,
+                    ':ch' => (string) ($body['chapterCategory'] ?? ''),
+                    ':sv' => $seedVars,
+                    ':ap' => $payload,
+                    ':kt' => $tel,
+                    ':mp' => (float) ($body['maxPoints'] ?? 1.0),
+                ]);
+            }
+            if ($startedTx) {
+                $pdo->commit();
+            }
+        } catch (Throwable $txErr) {
+            if ($startedTx && $pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $txErr;
         }
+        bumpProctorLiveVersion();
         jsonResponse(['ok' => true, 'savedAt' => nowIso()]);
     }
 
@@ -1178,6 +1196,8 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
             is_array($body['answers'] ?? null) ? $body['answers'] : null,
             is_array($body['violations'] ?? null) ? $body['violations'] : null
         );
+        invalidateLobbySnapshot((string) ($result['exam']['id'] ?? ''), !empty($result['attempt']['shiftId']) ? (string) $result['attempt']['shiftId'] : null);
+        bumpProctorLiveVersion();
 
         // Return immediate HTTP response to student, then flush SMTP email cleanly if FastCGI supports it
         $payloadOut = json_encode(
@@ -1195,12 +1215,12 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
                 if ($result['isDelayed']) {
                     $subj = '[VNEconomics] Biên nhận nộp bài: ' . $examTitle;
                     $html = '<p>Hệ thống đã thu bài thành công cho <strong>' . htmlspecialchars((string) $result['attempt']['studentName'], ENT_QUOTES, 'UTF-8') . '</strong> lúc ' . nowIso() . '. Điểm chi tiết sẽ gửi sau khi kết thúc ca thi.</p>';
-                    enqueueAndSendEmail($pdo, $recipient, $subj, $html, 'STUDENT_RECEIPT', 'Biên nhận thu bài ' . $result['attempt']['studentCode'], null, null, true);
+                    enqueueEmailAndDrainBounded($pdo, $recipient, $subj, $html, 'STUDENT_RECEIPT', 'Biên nhận thu bài ' . $result['attempt']['studentCode']);
                 } else {
                     $subj = '[VNEconomics] Kết quả bài thi: ' . $examTitle;
                     $html = buildStudentScoreEmailHtml($result['exam'], $result['attempt'], $result['answers']);
                     $summary = 'Điểm hệ 10: ' . $result['attempt']['scale10Score'] . '/10 (' . $result['attempt']['totalScore'] . '/' . $result['attempt']['maxTotalScore'] . 'đ)';
-                    enqueueAndSendEmail($pdo, $recipient, $subj, $html, 'STUDENT_SCORE', $summary, null, null, true);
+                    enqueueEmailAndDrainBounded($pdo, $recipient, $subj, $html, 'STUDENT_SCORE', $summary);
                 }
             });
         }
@@ -1294,6 +1314,8 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
         $allAttempts = $allAttStmt->fetchAll();
 
         $instEmail = trim((string) ($examRow['instructor_email'] ?? ''));
+        invalidateLobbySnapshot($examId, $shiftId !== '' ? $shiftId : null);
+        bumpProctorLiveVersion();
 
         // Flush HTTP response immediately before slow batch SMTP sending (prevents 504 timeout at 300+ students)
         if (!headers_sent()) {

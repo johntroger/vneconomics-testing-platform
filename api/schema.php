@@ -15,7 +15,7 @@ function ensureExamSchema(PDO $pdo, string $driver): void
 
     // Fast single-query schema version check (eliminates 16+ metadata queries per request)
     try {
-        if ($pdo->query("SELECT 1 FROM schema_migrations WHERE version = 'v2026_12_02_05_peer_review' LIMIT 1")->fetchColumn()) {
+        if ($pdo->query("SELECT 1 FROM schema_migrations WHERE version = 'v2026_12_09_01_scale_indexes' LIMIT 1")->fetchColumn()) {
             $checked = true;
             return;
         }
@@ -949,12 +949,29 @@ function ensureExamSchema(PDO $pdo, string $driver): void
     require_once __DIR__ . '/seed_demo.php';
     seedDefaultEconomicsData($pdo);
 
+    // High-concurrency composite indexes (idempotent across MySQL & SQLite)
+    $scaleIndexes = [
+        'CREATE INDEX idx_att_exam_shift_started ON exam_attempts(exam_id, shift_id, started_at)',
+        'CREATE INDEX idx_att_shift_status ON exam_attempts(shift_id, status)',
+        'CREATE INDEX idx_att_rec_sess_device ON attendance_records(session_id, device_token)',
+        'CREATE INDEX idx_att_rec_sess_browser ON attendance_records(session_id, browser_id)',
+        'CREATE INDEX idx_pv2_sess_grp_voter ON peer_votes(session_id, group_id, voter_code)',
+        'CREATE INDEX idx_email_status_created ON email_queue(status, created_at)',
+    ];
+    foreach ($scaleIndexes as $idxSql) {
+        try {
+            $pdo->exec($idxSql);
+        } catch (Throwable) {
+            // Index already exists or table not yet created
+        }
+    }
+
     try {
         $markSql = $driver === 'mysql'
             ? 'INSERT IGNORE INTO schema_migrations (version, applied_at) VALUES (:v, :at)'
             : 'INSERT OR IGNORE INTO schema_migrations (version, applied_at) VALUES (:v, :at)';
         $pdo->prepare($markSql)->execute([
-            ':v' => 'v2026_12_02_05_peer_review',
+            ':v' => 'v2026_12_09_01_scale_indexes',
             ':at' => nowIso(),
         ]);
     } catch (Throwable) {
@@ -1609,8 +1626,14 @@ function ensureDiscussionSchema(PDO $pdo, string $driver): void
     }
 
     $discAlters = $driver === 'mysql'
-        ? ["ALTER TABLE discussion_boards ADD COLUMN pitch_state_json LONGTEXT NULL"]
-        : ["ALTER TABLE discussion_boards ADD COLUMN pitch_state_json TEXT NULL"];
+        ? [
+            "ALTER TABLE discussion_boards ADD COLUMN pitch_state_json LONGTEXT NULL",
+            "CREATE INDEX idx_dp_board_status_pin ON discussion_posts(board_id, approval_status, is_pinned, sort_order)",
+        ]
+        : [
+            "ALTER TABLE discussion_boards ADD COLUMN pitch_state_json TEXT NULL",
+            "CREATE INDEX IF NOT EXISTS idx_dp_board_status_pin ON discussion_posts(board_id, approval_status, is_pinned, sort_order)",
+        ];
     foreach ($discAlters as $alter) {
         try {
             $pdo->exec($alter);

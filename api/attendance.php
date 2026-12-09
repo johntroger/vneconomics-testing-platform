@@ -87,7 +87,7 @@ function attRecalculateSessionDistances(PDO $pdo, array $sessionRow): void
     $instLat = $sessionRow['instructor_lat'] !== null ? (float) $sessionRow['instructor_lat'] : null;
     $instLng = $sessionRow['instructor_lng'] !== null ? (float) $sessionRow['instructor_lng'] : null;
 
-    $stmt = $pdo->prepare('SELECT id, location_lat, location_lng, location_accuracy, check_in_source, attendance_status FROM attendance_records WHERE session_id = :sid');
+    $stmt = $pdo->prepare('SELECT id, location_lat, location_lng, location_accuracy, check_in_source, attendance_status, distance_meters, location_flag FROM attendance_records WHERE session_id = :sid');
     $stmt->execute([':sid' => $sid]);
     $rows = $stmt->fetchAll();
 
@@ -112,23 +112,42 @@ function attRecalculateSessionDistances(PDO $pdo, array $sessionRow): void
         }
     }
 
-    $upd = $pdo->prepare('UPDATE attendance_records SET distance_meters = :dm, location_flag = :lf WHERE id = :id');
-    foreach ($rows as $r) {
-        $hasGps = $r['location_lat'] !== null && $r['location_lng'] !== null;
-        if (!$hasGps) {
-            $flag = ($r['check_in_source'] === 'QR_SCAN') ? 'NO_GPS' : null;
-            $upd->execute([':dm' => null, ':lf' => $flag, ':id' => $r['id']]);
-            continue;
+    $startedTx = false;
+    if (!$pdo->inTransaction()) {
+        $pdo->beginTransaction();
+        $startedTx = true;
+    }
+    try {
+        $upd = $pdo->prepare('UPDATE attendance_records SET distance_meters = :dm, location_flag = :lf WHERE id = :id');
+        foreach ($rows as $r) {
+            $hasGps = $r['location_lat'] !== null && $r['location_lng'] !== null;
+            if (!$hasGps) {
+                $newDm = null;
+                $newLf = ($r['check_in_source'] === 'QR_SCAN') ? 'NO_GPS' : null;
+            } elseif ($centerLat === null || $centerLng === null) {
+                $newDm = 0;
+                $newLf = null;
+            } else {
+                $dist = attHaversineMeters($centerLat, $centerLng, (float) $r['location_lat'], (float) $r['location_lng']);
+                $acc = $r['location_accuracy'] !== null ? (float) $r['location_accuracy'] : 0.0;
+                $effectiveDist = max(0, $dist - min((int) round($acc), 150));
+                $newDm = $dist;
+                $newLf = $effectiveDist > $maxDist ? 'FAR_LOCATION' : null;
+            }
+            $oldDm = $r['distance_meters'] !== null ? (int) $r['distance_meters'] : null;
+            $oldLf = $r['location_flag'] !== null ? (string) $r['location_flag'] : null;
+            if ($oldDm !== $newDm || $oldLf !== $newLf) {
+                $upd->execute([':dm' => $newDm, ':lf' => $newLf, ':id' => $r['id']]);
+            }
         }
-        if ($centerLat === null || $centerLng === null) {
-            $upd->execute([':dm' => 0, ':lf' => null, ':id' => $r['id']]);
-            continue;
+        if ($startedTx) {
+            $pdo->commit();
         }
-        $dist = attHaversineMeters($centerLat, $centerLng, (float) $r['location_lat'], (float) $r['location_lng']);
-        $acc = $r['location_accuracy'] !== null ? (float) $r['location_accuracy'] : 0.0;
-        $effectiveDist = max(0, $dist - min((int) round($acc), 150));
-        $flag = $effectiveDist > $maxDist ? 'FAR_LOCATION' : null;
-        $upd->execute([':dm' => $dist, ':lf' => $flag, ':id' => $r['id']]);
+    } catch (Throwable $e) {
+        if ($startedTx && $pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $e;
     }
 }
 
@@ -458,6 +477,20 @@ if ($action === 'checkin') {
         }
     }
 
+    // Compute O(1) distance/flag immediately when instructor GPS anchor is fixed
+    $hasInstAnchor = $session['instructor_lat'] !== null && $session['instructor_lng'] !== null;
+    $singleDistanceMeters = null;
+    $singleLocationFlag = null;
+    if ($locLat === null || $locLng === null) {
+        $singleLocationFlag = 'NO_GPS';
+    } elseif ($hasInstAnchor) {
+        $maxDist = max(20, (int) ($session['max_distance_meters'] ?? 200));
+        $singleDistanceMeters = attHaversineMeters((float) $session['instructor_lat'], (float) $session['instructor_lng'], $locLat, $locLng);
+        $acc = $locAcc !== null ? $locAcc : 0.0;
+        $effectiveDist = max(0, $singleDistanceMeters - min((int) round($acc), 150));
+        $singleLocationFlag = $effectiveDist > $maxDist ? 'FAR_LOCATION' : null;
+    }
+
     if ($existingRec) {
         $upd = $pdo->prepare(
             'UPDATE attendance_records SET
@@ -471,7 +504,9 @@ if ($action === 'checkin') {
                 location_lat = :lat,
                 location_lng = :lng,
                 location_accuracy = :acc,
+                distance_meters = :dm,
                 device_flag = :df,
+                location_flag = :lf,
                 checked_in_at = COALESCE(checked_in_at, :now),
                 updated_at = :now2
              WHERE id = :id'
@@ -486,7 +521,9 @@ if ($action === 'checkin') {
             ':lat' => $locLat,
             ':lng' => $locLng,
             ':acc' => $locAcc,
+            ':dm' => $singleDistanceMeters,
             ':df' => $deviceFlag,
+            ':lf' => $singleLocationFlag,
             ':now' => $nowIso,
             ':now2' => $nowIso,
             ':id' => $existingRec['id'],
@@ -508,8 +545,8 @@ if ($action === 'checkin') {
             jsonError('Vui lòng nhập đầy đủ MSSV, Họ đệm, Tên và Lớp học.', 400);
         }
         $ins = $pdo->prepare(
-            'INSERT INTO attendance_records (id, session_id, student_code, student_name, last_name, first_name, class_name, attendance_status, check_in_source, device_token, browser_id, hardware_fingerprint, device_label, ip_address, location_lat, location_lng, location_accuracy, device_flag, checked_in_at, updated_at)
-             VALUES (:id, :sid, :code, :name, :ln, :fn, :cn, :st, \'QR_SCAN\', :dt, :bid, :fp, :dl, :ip, :lat, :lng, :acc, :df, :now, :now2)'
+            'INSERT INTO attendance_records (id, session_id, student_code, student_name, last_name, first_name, class_name, attendance_status, check_in_source, device_token, browser_id, hardware_fingerprint, device_label, ip_address, location_lat, location_lng, location_accuracy, distance_meters, device_flag, location_flag, checked_in_at, updated_at)
+             VALUES (:id, :sid, :code, :name, :ln, :fn, :cn, :st, \'QR_SCAN\', :dt, :bid, :fp, :dl, :ip, :lat, :lng, :acc, :dm, :df, :lf, :now, :now2)'
         );
         $ins->execute([
             ':id' => $recordId,
@@ -528,13 +565,23 @@ if ($action === 'checkin') {
             ':lat' => $locLat,
             ':lng' => $locLng,
             ':acc' => $locAcc,
+            ':dm' => $singleDistanceMeters,
             ':df' => $deviceFlag,
+            ':lf' => $singleLocationFlag,
             ':now' => $nowIso,
             ':now2' => $nowIso,
         ]);
     }
 
-    attRecalculateSessionDistances($pdo, $session);
+    // Only recalculate median cluster when instructor GPS anchor is not set (avoid O(N^2) write storm)
+    if (!$hasInstAnchor && $locLat !== null && $locLng !== null) {
+        $cntStmt = $pdo->prepare('SELECT COUNT(*) FROM attendance_records WHERE session_id = :sid AND location_lat IS NOT NULL');
+        $cntStmt->execute([':sid' => $sid]);
+        $gpsCount = (int) $cntStmt->fetchColumn();
+        if ($gpsCount <= 5 || ($gpsCount % 10) === 0) {
+            attRecalculateSessionDistances($pdo, $session);
+        }
+    }
 
     $finalStmt = $pdo->prepare('SELECT * FROM attendance_records WHERE id = :id LIMIT 1');
     $finalStmt->execute([':id' => $recordId]);

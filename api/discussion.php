@@ -578,8 +578,9 @@ function discBumpAndRefreshCache(PDO $pdo, string $boardId): array
     $publicPayload = discFormatBoardPayload($pdo, $row, false);
     $pin = (string) ($row['board_pin'] ?? '');
     if ($pin !== '') {
-        atomicWriteFile(
+        writeVersionedSnapshot(
             discCachePath($pin),
+            (int) ($row['state_version'] ?? 1),
             (string) json_encode($publicPayload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
         );
     }
@@ -591,33 +592,29 @@ if (PHP_SAPI === 'cli' && realpath((string) ($_SERVER['SCRIPT_FILENAME'] ?? ''))
     return;
 }
 
-// Ultra-fast file-cache path before DB connection for student/projector polling
+// Ultra-fast 2-file versioned cache path before DB connection for student/projector polling
 if (($_GET['action'] ?? '') === 'live_board') {
     applyCorsHeaders();
     $pin = preg_replace('/[^a-zA-Z0-9]/', '', strtoupper((string) ($_GET['pin'] ?? '')));
     $sinceVersion = isset($_GET['sinceVersion']) ? (int) $_GET['sinceVersion'] : 0;
     if ($pin !== '') {
         $cacheFile = discCachePath($pin);
-        if (is_file($cacheFile)) {
-            $raw = @file_get_contents($cacheFile);
-            if (is_string($raw) && $raw !== '') {
-                $decoded = json_decode($raw, true);
-                if (is_array($decoded) && !empty($decoded['ok'])) {
-                    $curVersion = (int) ($decoded['board']['stateVersion'] ?? 0);
-                    header('Content-Type: application/json; charset=utf-8');
-                    header('Cache-Control: no-store, no-cache, must-revalidate');
-                    if ($sinceVersion > 0 && $curVersion > 0 && $curVersion === $sinceVersion) {
-                        echo json_encode([
-                            'ok' => true,
-                            'unchanged' => true,
-                            'stateVersion' => $curVersion,
-                        ], JSON_UNESCAPED_UNICODE);
-                        exit;
-                    }
-                    echo $raw;
-                    exit;
-                }
-            }
+        $curVersion = readVersionedSnapshotVersion($cacheFile);
+        if ($sinceVersion > 0 && $curVersion > 0 && $curVersion === $sinceVersion && is_file($cacheFile)) {
+            header('Content-Type: application/json; charset=utf-8');
+            header('Cache-Control: no-store, no-cache, must-revalidate');
+            echo json_encode([
+                'ok' => true,
+                'unchanged' => true,
+                'stateVersion' => $curVersion,
+            ], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+        if ($curVersion > 0 && is_file($cacheFile) && @filesize($cacheFile) > 2) {
+            header('Content-Type: application/json; charset=utf-8');
+            header('Cache-Control: no-store, no-cache, must-revalidate');
+            @readfile($cacheFile);
+            exit;
         }
     }
 }
@@ -650,8 +647,9 @@ try {
             jsonError('Không tìm thấy bảng thảo luận với mã PIN này.', 404);
         }
         $payload = discFormatBoardPayload($pdo, $row, false);
-        atomicWriteFile(
+        writeVersionedSnapshot(
             discCachePath((string) $row['board_pin']),
+            (int) ($payload['board']['stateVersion'] ?? 1),
             (string) json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
         );
         $sinceVersion = isset($_GET['sinceVersion']) ? (int) $_GET['sinceVersion'] : 0;
@@ -858,8 +856,9 @@ try {
         $stmt->execute([':id' => $boardId]);
         $row = $stmt->fetch();
         $publicPayload = discFormatBoardPayload($pdo, $row, false);
-        atomicWriteFile(
+        writeVersionedSnapshot(
             discCachePath($pin),
+            (int) ($publicPayload['board']['stateVersion'] ?? 1),
             (string) json_encode($publicPayload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
         );
         $hostPayload = discFormatBoardPayload($pdo, $row, true);
@@ -970,7 +969,7 @@ try {
         $pdo->prepare('DELETE FROM discussion_posts WHERE board_id = :id')->execute([':id' => $boardId]);
         $pdo->prepare('DELETE FROM discussion_boards WHERE id = :id')->execute([':id' => $boardId]);
         if ($pin !== '') {
-            @unlink(discCachePath($pin));
+            invalidateVersionedSnapshot(discCachePath($pin));
         }
         jsonResponse(['ok' => true]);
     }
