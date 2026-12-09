@@ -5,6 +5,7 @@ dist
 api/config.php
 api/data/
 api/.data/
+uploads/
 *.sqlite
 *.sqlite-wal
 *.sqlite-shm

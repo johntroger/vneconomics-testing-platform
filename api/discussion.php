@@ -27,6 +27,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/admin_auth.php';
+require_once __DIR__ . '/media.php';
 
 function discCachePath(string $pin): string
 {
@@ -1020,9 +1021,10 @@ try {
         $linkLabel = mb_substr(trim((string) ($body['linkLabel'] ?? '')), 0, 200);
 
         if ($mediaImage !== '') {
-            if (!str_starts_with($mediaImage, 'data:image/') || strlen($mediaImage) > 1600000) {
+            if (!isAllowedMediaImageValue($mediaImage, 1600000)) {
                 jsonError('Ảnh/bản vẽ đính kèm không hợp lệ hoặc vượt quá giới hạn dung lượng (tối đa ~1.2MB sau nén).', 400);
             }
+            $mediaImage = persistBase64ImageToStaticUrl($mediaImage, 'disc', 1600000);
         }
         if ($linkUrl !== '' && !preg_match('#^https?://#i', $linkUrl)) {
             $linkUrl = 'https://' . $linkUrl;

@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/admin_auth.php';
+require_once __DIR__ . '/media.php';
 
 function pollCachePath(string $pin): string
 {
@@ -128,7 +129,7 @@ function normalizePollQuestions(mixed $rawQuestions): array
         $rawImg = trim((string) ($q['imageUrl'] ?? ''));
         $imageUrl = '';
         if ($rawImg !== '' && strlen($rawImg) <= 260000 && (str_starts_with($rawImg, 'https://') || str_starts_with($rawImg, '/') || str_starts_with($rawImg, 'data:image/'))) {
-            $imageUrl = $rawImg;
+            $imageUrl = persistBase64ImageToStaticUrl($rawImg, 'poll', 260000);
         }
         $chartType = in_array((string) ($q['chartType'] ?? ''), $validCharts, true)
             ? (string) $q['chartType']

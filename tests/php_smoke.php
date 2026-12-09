@@ -8,6 +8,7 @@ declare(strict_types=1);
  */
 
 require_once __DIR__ . '/../api/db.php';
+require_once __DIR__ . '/../api/media.php';
 require_once __DIR__ . '/../api/mailer.php';
 require_once __DIR__ . '/../api/game.php';
 require_once __DIR__ . '/../api/discussion.php';
@@ -56,9 +57,41 @@ try {
     if (readVersionedSnapshotVersion($tmpCache) !== 7) {
         fwrite(STDERR, "writeVersionedSnapshot/readVersionedSnapshotVersion failed.\n");
         invalidateVersionedSnapshot($tmpCache);
+
+    // Verify static media offload with a valid 1x1 PNG data URI
+    $tinyPng = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2dIAAAAASUVORK5CYII=';
+    $staticUrl = persistBase64ImageToStaticUrl($tinyPng, 'ci_smoke', 100000);
+    if (!str_starts_with($staticUrl, '/uploads/ci_smoke/') || !isAllowedMediaImageValue($staticUrl)) {
+        fwrite(STDERR, "persistBase64ImageToStaticUrl failed: got {$staticUrl}\n");
+        exit(1);
+    }
+    $savedFile = dirname(__DIR__) . str_replace('/', DIRECTORY_SEPARATOR, $staticUrl);
+    if (!is_file($savedFile)) {
+        fwrite(STDERR, "Expected uploaded static media file at {$savedFile}\n");
+        exit(1);
+    }
+    @unlink($savedFile);
+    @rmdir(dirname($savedFile));
+    @rmdir(dirname($savedFile, 2));
         exit(1);
     }
     invalidateVersionedSnapshot($tmpCache);
+
+    // Verify static media offload with a valid 1x1 PNG data URI
+    $tinyPng = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2dIAAAAASUVORK5CYII=';
+    $staticUrl = persistBase64ImageToStaticUrl($tinyPng, 'ci_smoke', 100000);
+    if (!str_starts_with($staticUrl, '/uploads/ci_smoke/') || !isAllowedMediaImageValue($staticUrl)) {
+        fwrite(STDERR, "persistBase64ImageToStaticUrl failed: got {$staticUrl}\n");
+        exit(1);
+    }
+    $savedFile = dirname(__DIR__) . str_replace('/', DIRECTORY_SEPARATOR, $staticUrl);
+    if (!is_file($savedFile)) {
+        fwrite(STDERR, "Expected uploaded static media file at {$savedFile}\n");
+        exit(1);
+    }
+    @unlink($savedFile);
+    @rmdir(dirname($savedFile));
+    @rmdir(dirname($savedFile, 2));
 
     $formatted = formatStudentAnswerForReportPhp('opt_1', [
         'type' => 'SINGLE_CHOICE',

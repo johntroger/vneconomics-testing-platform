@@ -32,7 +32,7 @@ jobs:
         run: |
           npm run typecheck
           npm test
-          for f in api/*.php; do php -l "$f"; done
+          for f in api/*.php api/bin/*.php; do php -l "$f"; done
           php tests/php_smoke.php
 
       - name: 5. Build Vite SPA
@@ -40,8 +40,9 @@ jobs:
 
       - name: 6. Assemble Plesk Payload (SPA + PHP API + .htaccess)
         run: |
-          mkdir -p dist/api
+          mkdir -p dist/api dist/api/bin
           cp -r api/*.php dist/api/ 2>/dev/null || true
+          cp -r api/bin/*.php dist/api/bin/ 2>/dev/null || true
           rm -f dist/api/config.php
           cp public/.htaccess dist/.htaccess 2>/dev/null || true
           echo "staging-store.vneconomics.com build completed at $(date -u) (${GITHUB_SHA::7})" > dist/build-info.txt
@@ -60,6 +61,7 @@ jobs:
             **/.git*
             **/.git*/**
             api/config.php
+            uploads/**
 
       - name: 8. Sync 'release-staging' & 'release-production' Branches
         run: |

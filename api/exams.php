@@ -11,6 +11,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/admin_auth.php';
 require_once __DIR__ . '/essay_grader.php';
+require_once __DIR__ . '/media.php';
 
 function decodeJsonSafe(?string $raw, mixed $fallback): mixed
 {
@@ -206,7 +207,9 @@ function upsertQuestionRow(PDO $pdo, array $body, string $actorId = 'SYSTEM_DEMO
         ':ai_honeypot_text' => $body['aiHoneypotText'] ?? null,
         ':ai_honeypot_option_id' => $body['aiHoneypotOptionId'] ?? null,
         ':ai_honeypot_keyword' => $body['aiHoneypotKeyword'] ?? null,
-        ':image_url' => !empty($body['imageUrl']) ? trim((string) $body['imageUrl']) : null,
+        ':image_url' => !empty($body['imageUrl'])
+            ? persistBase64ImageToStaticUrl(trim((string) $body['imageUrl']), 'questions', 1600000)
+            : null,
         ':explanation' => isset($body['explanation']) && trim((string) $body['explanation']) !== '' ? trim((string) $body['explanation']) : null,
         ':clo_code' => strtoupper(trim((string) ($body['cloCode'] ?? ''))),
         ':bloom_level' => strtoupper(trim((string) ($body['bloomLevel'] ?? ''))),

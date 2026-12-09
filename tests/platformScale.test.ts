@@ -120,3 +120,26 @@ test('resolvePageTitle provides distinct GA4 page titles for every minigame and 
     assert.notEqual(resolvePageTitle(route), DEFAULT_PAGE_TITLE, `Route ${route} should have distinct page title`);
   }
 });
+
+test('Phase 2: ExamProvider is route-scoped via lazy ExamScopeLayout and media offload is wired', () => {
+  const appCode = fs.readFileSync(path.resolve('src/App.tsx'), 'utf8');
+  const mediaCode = fs.readFileSync(path.resolve('api/media.php'), 'utf8');
+  const discussionCode = fs.readFileSync(path.resolve('api/discussion.php'), 'utf8');
+  const pollCode = fs.readFileSync(path.resolve('api/poll.php'), 'utf8');
+  const examsCode = fs.readFileSync(path.resolve('api/exams.php'), 'utf8');
+  const deployYml = fs.readFileSync(path.resolve('.github/workflows/deploy-plesk.yml'), 'utf8');
+
+  assert.doesNotMatch(appCode, /import\s+\{\s*ExamProvider\s*\}\s+from/);
+  assert.match(appCode, /ExamScopeLayout/);
+  assert.equal(fs.existsSync(path.resolve('src/components/common/ExamScopeLayout.tsx')), true);
+
+  assert.match(mediaCode, /function persistBase64ImageToStaticUrl\(/);
+  assert.match(mediaCode, /function isAllowedMediaImageValue\(/);
+  assert.match(mediaCode, /php_flag engine off/);
+  assert.match(discussionCode, /persistBase64ImageToStaticUrl\(/);
+  assert.match(pollCode, /persistBase64ImageToStaticUrl\(/);
+  assert.match(examsCode, /persistBase64ImageToStaticUrl\(/);
+
+  assert.match(deployYml, /uploads\/\*\*/);
+  assert.match(deployYml, /api\/bin/);
+});
