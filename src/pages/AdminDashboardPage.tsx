@@ -1079,7 +1079,7 @@ export const AdminDashboardPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar pb-0.5 md:pb-0 md:flex-wrap">
+          <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar pb-0.5 md:pb-0">
             {courses.length > 0 && (
               <label
                 data-tour="admin-course-select"
@@ -1099,7 +1099,7 @@ export const AdminDashboardPage: React.FC = () => {
                     }
                   }}
                   aria-label="Chọn học phần"
-                  className="bg-transparent text-xs font-bold text-ink-900 max-w-[160px] focus:outline-none"
+                  className="bg-transparent text-xs font-bold text-ink-900 max-w-[130px] focus:outline-none"
                 >
                   {courses.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -1127,7 +1127,7 @@ export const AdminDashboardPage: React.FC = () => {
                 }}
                 disabled={exams.length === 0}
                 aria-label="Chọn đề thi"
-                className="bg-transparent text-xs font-bold text-ink-900 min-w-[130px] max-w-[200px] focus:outline-none disabled:opacity-60"
+                className="bg-transparent text-xs font-bold text-ink-900 min-w-[120px] max-w-[170px] focus:outline-none disabled:opacity-60"
               >
                 {exams.length === 0 ? (
                   <option value="">Chưa có đề thi nào</option>

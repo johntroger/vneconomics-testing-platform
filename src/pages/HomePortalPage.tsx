@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -7,6 +7,7 @@ import {
   BookOpen,
   CheckCircle2,
   ChevronDown,
+  Compass,
   ExternalLink,
   Gamepad2,
   Globe,
@@ -25,6 +26,12 @@ import {
   UserCheck,
 } from 'lucide-react';
 import { RoomMatchOption, useExamPlatform } from '../context/ExamContext';
+import { HOME_PORTAL_TOUR_ID, buildHomePortalTourSteps } from '../data/homeGuidedTour';
+import {
+  hasSeenGuidedTour,
+  runGuidedTour,
+  stopActiveGuidedTour,
+} from '../utils/guidedTour';
 
 const DOMAIN_CHIPS = ['@gmail.com', '@icloud.com', '@nttu.edu.vn'];
 const COMMON_EMAIL_TYPOS = ['@gmai.com', '@gmial.com', '@gnail.com', '@yaho.com', '@gamil.com'];
@@ -180,6 +187,30 @@ export const HomePortalPage: React.FC = () => {
   }, []);
 
   const [bypassWebViewNotice, setBypassWebViewNotice] = useState(false);
+
+  const startHomeTour = () => {
+    runGuidedTour(HOME_PORTAL_TOUR_ID, buildHomePortalTourSteps(), {
+      persistSeen: true,
+    });
+  };
+
+  useEffect(() => {
+    if (hasSeenGuidedTour(HOME_PORTAL_TOUR_ID)) return;
+    const timer = window.setTimeout(() => {
+      runGuidedTour(HOME_PORTAL_TOUR_ID, buildHomePortalTourSteps(), {
+        persistSeen: true,
+      });
+    }, 650);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      stopActiveGuidedTour();
+    };
+  }, []);
 
   const matchedExam = useMemo(
     () =>
@@ -431,8 +462,19 @@ export const HomePortalPage: React.FC = () => {
             </div>
           </div>
           <nav className="grid grid-cols-3 sm:flex items-center gap-1.5 sm:gap-2 w-full sm:w-auto shrink-0">
+            <button
+              type="button"
+              data-tour="home-btn-tour"
+              onClick={startHomeTour}
+              title="Hướng dẫn nhanh các nút trên Trang chủ"
+              className="text-[11px] sm:text-xs font-bold px-2 sm:px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 flex items-center justify-center gap-1 sm:gap-1.5 transition whitespace-nowrap"
+            >
+              <Compass className="w-3.5 h-3.5 shrink-0" />
+              <span>Tour</span>
+            </button>
             <Link
               to="/huong-dan"
+              data-tour="home-btn-guide"
               className="text-[11px] sm:text-xs font-bold px-2 sm:px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-ink-700 flex items-center justify-center gap-1 sm:gap-1.5 transition whitespace-nowrap"
             >
               <BookOpen className="w-3.5 h-3.5 text-brand-600 shrink-0" />
@@ -441,6 +483,7 @@ export const HomePortalPage: React.FC = () => {
             </Link>
             <Link
               to="/attend"
+              data-tour="home-btn-attend"
               className="text-[11px] sm:text-xs font-bold px-2 sm:px-3 py-2 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 flex items-center justify-center gap-1 sm:gap-1.5 transition whitespace-nowrap"
             >
               <QrCode className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
@@ -449,6 +492,7 @@ export const HomePortalPage: React.FC = () => {
             </Link>
             <Link
               to="/tra-cuu"
+              data-tour="home-btn-passport"
               className="text-[11px] sm:text-xs font-bold px-2 sm:px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 flex items-center justify-center gap-1 sm:gap-1.5 transition whitespace-nowrap"
             >
               <GraduationCap className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
@@ -457,6 +501,7 @@ export const HomePortalPage: React.FC = () => {
             </Link>
             <Link
               to="/play"
+              data-tour="home-btn-kahoot"
               className="text-[11px] sm:text-xs font-bold px-2 sm:px-3 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white flex items-center justify-center gap-1 sm:gap-1.5 transition shadow-sm whitespace-nowrap"
             >
               <Gamepad2 className="w-3.5 h-3.5 shrink-0" />
@@ -465,6 +510,7 @@ export const HomePortalPage: React.FC = () => {
             </Link>
             <Link
               to="/minigame"
+              data-tour="home-btn-minigame"
               className="text-[11px] sm:text-xs font-bold px-2 sm:px-3 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white flex items-center justify-center gap-1 sm:gap-1.5 transition shadow-sm whitespace-nowrap"
             >
               <Sparkles className="w-3.5 h-3.5 shrink-0" />
@@ -472,6 +518,7 @@ export const HomePortalPage: React.FC = () => {
             </Link>
             <Link
               to="/poll"
+              data-tour="home-btn-poll"
               className="text-[11px] sm:text-xs font-bold px-2 sm:px-3 py-2 rounded-xl bg-gradient-to-r from-cyan-600 to-teal-600 hover:from-cyan-700 hover:to-teal-700 text-white flex items-center justify-center gap-1 sm:gap-1.5 transition shadow-sm whitespace-nowrap"
             >
               <BarChart3 className="w-3.5 h-3.5 shrink-0" />
@@ -479,6 +526,7 @@ export const HomePortalPage: React.FC = () => {
             </Link>
             <Link
               to="/thao-luan-nhom"
+              data-tour="home-btn-discussion"
               className="text-[11px] sm:text-xs font-bold px-2 sm:px-3 py-2 rounded-xl bg-gradient-to-r from-rose-500 to-pink-600 hover:from-rose-600 hover:to-pink-700 text-white flex items-center justify-center gap-1 sm:gap-1.5 transition shadow-sm whitespace-nowrap"
             >
               <MessageSquare className="w-3.5 h-3.5 shrink-0" />
@@ -487,6 +535,7 @@ export const HomePortalPage: React.FC = () => {
             </Link>
             <Link
               to="/admin"
+              data-tour="home-btn-admin"
               className="text-[11px] sm:text-xs font-bold px-2 sm:px-4 py-2 rounded-xl bg-support-600 hover:bg-support-700 text-white flex items-center justify-center gap-1 sm:gap-1.5 transition shadow-sm whitespace-nowrap"
             >
               <Lock className="w-3.5 h-3.5 shrink-0" />
@@ -535,7 +584,10 @@ export const HomePortalPage: React.FC = () => {
           )}
 
           {/* Main Student Entry Card (No Account Needed) */}
-          <div className="bg-white rounded-2xl shadow-card border border-slate-200 p-5 sm:p-6">
+          <div
+            data-tour="home-exam-card"
+            className="bg-white rounded-2xl shadow-card border border-slate-200 p-5 sm:p-6"
+          >
             <div className="flex items-center justify-between mb-4">
               <div>
                 <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-support-600 bg-support-50 px-2.5 py-1 rounded-full">
