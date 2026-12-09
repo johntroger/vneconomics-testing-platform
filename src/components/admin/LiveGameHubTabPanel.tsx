@@ -190,10 +190,10 @@ export const LiveGameHubTabPanel: React.FC<LiveGameHubTabPanelProps> = ({
           />
         </Suspense>
       ) : (
-        <div className="space-y-5">
+        <div data-tour="livegame-kahoot-workspace" className="space-y-5">
           {/* Quick-Launch Shortcuts from Current Course / Exam when available */}
           {selectedCourse && courseQuestions.length > 0 && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div data-tour="livegame-quick-launch" className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div className="p-4 rounded-2xl border border-indigo-200 bg-gradient-to-br from-indigo-50/80 to-white flex flex-col justify-between gap-3">
                 <div>
                   <div className="text-[11px] font-bold uppercase tracking-wider text-indigo-600 flex items-center gap-1">

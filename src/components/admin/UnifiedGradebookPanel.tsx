@@ -392,6 +392,7 @@ export const UnifiedGradebookPanel: React.FC<UnifiedGradebookPanelProps> = ({ on
 
           <button
             type="button"
+            data-tour="gradebook-btn-export-xlsx"
             onClick={() => void handleExportExcel()}
             disabled={filteredRows.length === 0}
             className="h-9 px-3.5 rounded-xl bg-indigo-600 text-white text-xs font-bold flex items-center gap-1.5 hover:bg-indigo-700 disabled:opacity-50"
@@ -410,7 +411,7 @@ export const UnifiedGradebookPanel: React.FC<UnifiedGradebookPanelProps> = ({ on
 
       {/* Weight & Formula Configurator */}
       {showSettings && payload && (
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-4">
+        <div data-tour="gradebook-settings-panel" className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
             <div>
               <h3 className="text-sm font-extrabold text-ink-900">

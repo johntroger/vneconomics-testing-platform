@@ -1541,6 +1541,7 @@ export const AdminDashboardPage: React.FC = () => {
             </div>
 
             {selectedShift && shiftScopedExam && (
+            <div data-tour="live-proctor-table">
             <LiveProctorTable
             exam={shiftScopedExam}
             attempts={shiftScopedAttempts}
@@ -1601,6 +1602,7 @@ export const AdminDashboardPage: React.FC = () => {
               );
             }}
           />
+            </div>
             )}
           </div>
         )}
@@ -1987,6 +1989,7 @@ export const AdminDashboardPage: React.FC = () => {
                   </span>
                   <button
                     type="button"
+                    data-tour="exams-btn-save-matrix"
                     disabled={savingExamConfig}
                     onClick={() => void handleExplicitSaveExam()}
                     className="h-9 px-3.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs disabled:opacity-50 shrink-0"
@@ -2105,7 +2108,7 @@ export const AdminDashboardPage: React.FC = () => {
 
                   {/* Basic Always-Visible Settings (4 key controls) */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    <div>
+                    <div data-tour="exams-pin-duration-box">
                       <label className="flex items-center gap-1.5 font-semibold mb-1">
                         <span>Mã phòng thi (6 số)</span>
                         <InfoHint
@@ -2130,7 +2133,7 @@ export const AdminDashboardPage: React.FC = () => {
                         className="w-full h-9 px-2.5 rounded-lg border border-slate-300 font-mono font-bold tracking-wider"
                       />
                     </div>
-                    <div>
+                    <div data-tour="exams-duration-box">
                       <label className="flex items-center gap-1.5 font-semibold mb-1">
                         <span>Thời lượng làm bài (phút)</span>
                         <InfoHint
@@ -2178,7 +2181,7 @@ export const AdminDashboardPage: React.FC = () => {
                         className="w-full h-9 px-2.5 rounded-lg border border-slate-300 font-mono font-bold"
                       />
                     </div>
-                    <div>
+                    <div data-tour="exams-status-box">
                       <label className="flex items-center gap-1.5 font-semibold mb-1">
                         <span>Trạng thái phòng thi</span>
                         <InfoHint
@@ -3174,7 +3177,7 @@ export const AdminDashboardPage: React.FC = () => {
                 )}
 
                 {/* Search + Chapter & Type Filter Bar */}
-                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5 text-xs">
+                <div data-tour="bank-filter-bar" className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5 text-xs">
                   <div className="flex flex-wrap gap-2">
                     <div className="relative flex-1 min-w-[200px]">
                       <Search className="w-3.5 h-3.5 text-ink-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -3455,6 +3458,7 @@ export const AdminDashboardPage: React.FC = () => {
               </div>
             </div>
 
+            <div data-tour="analytics-charts-box">
             <Suspense fallback={<div className="p-6 text-center text-xs text-ink-500">Đang tải biểu đồ phân tích...</div>}>
               <ExamAnalyticsCharts
                 exam={shiftScopedExam ?? selectedExam}
@@ -3463,6 +3467,7 @@ export const AdminDashboardPage: React.FC = () => {
                 questions={questions}
               />
             </Suspense>
+            </div>
 
             <div data-tour="analytics-chapter-card" className="bg-white rounded-2xl border border-slate-200 shadow-card p-5 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -3771,6 +3776,7 @@ export const AdminDashboardPage: React.FC = () => {
             </div>
 
             {/* Per-Student Per-Question Matrix */}
+            <div data-tour="analytics-student-matrix">
             <Suspense fallback={<div className="p-6 text-center text-xs text-ink-500">Đang tải ma trận kết quả...</div>}>
               <StudentQuestionMatrixCard
                 exam={shiftScopedExam ?? selectedExam}
@@ -3778,8 +3784,9 @@ export const AdminDashboardPage: React.FC = () => {
                 questions={questions}
               />
             </Suspense>
+            </div>
 
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-card p-5 space-y-3">
+            <div data-tour="analytics-essay-card" className="bg-white rounded-2xl border border-slate-200 shadow-card p-5 space-y-3">
               {(() => {
                 const qTypeMap = new Map(questions.map((q) => [q.id, q.type]));
                 const essayAttempts = (

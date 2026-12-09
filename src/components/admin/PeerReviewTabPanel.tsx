@@ -618,7 +618,7 @@ export const PeerReviewTabPanel: React.FC = () => {
 
               {/* Active Group Rubric Grading + Live Class Median */}
               {selectedGroup && selectedGroupSummary && (
-                <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-4 text-xs">
+                <div data-tour="peer-rubric-card" className="bg-white rounded-2xl border border-slate-200 p-4 space-y-4 text-xs">
                   <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
                     <div className="flex-1 min-w-[240px] space-y-1.5">
                       <div className="flex flex-wrap items-center gap-2">

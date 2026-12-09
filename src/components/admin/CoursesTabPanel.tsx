@@ -178,6 +178,7 @@ export const CoursesTabPanel: React.FC<CoursesTabPanelProps> = ({
               </label>
               <input
                 type="text"
+                data-tour="courses-input-code"
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
                 placeholder="VD: ECO101"
@@ -201,6 +202,7 @@ export const CoursesTabPanel: React.FC<CoursesTabPanelProps> = ({
             <label className="block font-bold text-ink-700 mb-1">Tên học phần *</label>
             <input
               type="text"
+              data-tour="courses-input-name"
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="VD: Kinh tế Vi mô 1"
@@ -221,6 +223,7 @@ export const CoursesTabPanel: React.FC<CoursesTabPanelProps> = ({
 
           <button
             type="submit"
+            data-tour="courses-btn-submit"
             className="w-full h-10 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold flex items-center justify-center gap-1.5 shadow-2xs"
           >
             <Plus className="w-4 h-4" /> Tạo Học phần

@@ -689,7 +689,7 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
           </div>
 
           {/* Right: Session Detail + Post-check Table */}
-          <div className="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-card p-4 sm:p-5 space-y-4">
+          <div data-tour="attend-session-detail" className="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-card p-4 sm:p-5 space-y-4">
             {!activeSession ? (
               <div className="py-12 text-center text-xs text-ink-500">
                 Chọn một buổi điểm danh bên trái để xem chi tiết, chiếu QR và hậu kiểm vắng.

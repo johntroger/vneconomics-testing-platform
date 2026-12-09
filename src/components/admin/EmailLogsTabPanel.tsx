@@ -113,6 +113,7 @@ export const EmailLogsTabPanel: React.FC<EmailLogsTabPanelProps> = ({
         </select>
       </div>
 
+      <div data-tour="emails-log-list">
       {filteredLogs.length === 0 ? (
         <div className="p-6 text-center rounded-xl border border-dashed border-slate-200 text-xs text-ink-500">
           Không có bản ghi Email nào khớp bộ lọc hiện tại.
@@ -165,6 +166,7 @@ export const EmailLogsTabPanel: React.FC<EmailLogsTabPanelProps> = ({
           />
         </>
       )}
+      </div>
     </div>
   );
 };

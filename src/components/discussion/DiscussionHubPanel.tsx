@@ -327,7 +327,7 @@ export const DiscussionHubPanel: React.FC<DiscussionHubPanelProps> = ({
       )}
 
       {/* 1-Click Padlet Templates */}
-      <section className="space-y-3">
+      <section data-tour="discussion-templates-section" className="space-y-3">
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-extrabold text-ink-900">
             Khởi tạo nhanh từ Mẫu kịch bản lớp học (1 chạm)
@@ -370,7 +370,7 @@ export const DiscussionHubPanel: React.FC<DiscussionHubPanelProps> = ({
       </section>
 
       {/* Saved / Instructor Boards List */}
-      <section className="space-y-3">
+      <section data-tour="discussion-boards-section" className="space-y-3">
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-sm font-extrabold text-ink-900">
             Bảng Thảo Luận Của Tôi ({boards.length})
