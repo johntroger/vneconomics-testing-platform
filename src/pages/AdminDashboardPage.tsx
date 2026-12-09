@@ -125,7 +125,18 @@ const MasterAnalyticsTabPanel = lazy(() =>
 import { CaptchaField } from '../components/common/CaptchaField';
 import { InfoHint } from '../components/common/InfoHint';
 import { PaginationBar, paginateSlice } from '../components/common/PaginationBar';
+import { AdminTourMenu } from '../components/admin/AdminTourMenu';
 import { ADMIN_TAB_REGISTRY, type AdminTabId } from '../data/adminGuideRegistry';
+import {
+  ADMIN_OVERVIEW_TOUR_ID,
+  buildAdminOverviewTourSteps,
+  buildAdminTabTourSteps,
+} from '../data/adminGuidedTours';
+import {
+  hasSeenGuidedTour,
+  runGuidedTour,
+  stopActiveGuidedTour,
+} from '../utils/guidedTour';
 import { useExamPlatform } from '../context/ExamContext';
 import type {
   ChapterQuotaRule,
@@ -637,6 +648,48 @@ export const AdminDashboardPage: React.FC = () => {
     });
   }, [isAdminAuthenticated, activeTab, isMasterAdmin, isDemoMode, showMasterStats]);
 
+  const startOverviewTour = () => {
+    setShowMasterStats(false);
+    window.setTimeout(() => {
+      runGuidedTour(ADMIN_OVERVIEW_TOUR_ID, buildAdminOverviewTourSteps(), {
+        persistSeen: true,
+      });
+    }, 60);
+  };
+
+  const startCurrentTabTour = () => {
+    setShowMasterStats(false);
+    window.setTimeout(() => {
+      const started = runGuidedTour(
+        `admin_tab_${activeTab.toLowerCase()}`,
+        buildAdminTabTourSteps(activeTab),
+        { persistSeen: true },
+      );
+      if (!started) {
+        showToast('Chưa có phần tử phù hợp để hướng dẫn trên màn hình hiện tại.');
+      }
+    }, 80);
+  };
+
+  useEffect(() => {
+    if (!isAdminAuthenticated) return;
+    if (hasSeenGuidedTour(ADMIN_OVERVIEW_TOUR_ID)) return;
+    const timer = window.setTimeout(() => {
+      runGuidedTour(ADMIN_OVERVIEW_TOUR_ID, buildAdminOverviewTourSteps(), {
+        persistSeen: true,
+      });
+    }, 700);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [isAdminAuthenticated]);
+
+  useEffect(() => {
+    return () => {
+      stopActiveGuidedTour();
+    };
+  }, []);
+
   const requireOfficialOrPrompt = (): boolean => {
     if (!isDemoMode) return true;
     setAuthError('');
@@ -1028,7 +1081,10 @@ export const AdminDashboardPage: React.FC = () => {
 
           <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar pb-0.5 md:pb-0 md:flex-wrap">
             {courses.length > 0 && (
-              <label className="inline-flex items-center h-9 px-2.5 sm:px-3 rounded-xl border border-slate-300 bg-slate-50 shrink-0">
+              <label
+                data-tour="admin-course-select"
+                className="inline-flex items-center h-9 px-2.5 sm:px-3 rounded-xl border border-slate-300 bg-slate-50 shrink-0"
+              >
                 <span className="text-[11px] font-semibold text-ink-500 mr-1.5 whitespace-nowrap">
                   Học phần:
                 </span>
@@ -1054,7 +1110,10 @@ export const AdminDashboardPage: React.FC = () => {
               </label>
             )}
 
-            <label className="inline-flex items-center h-9 px-2.5 sm:px-3 rounded-xl border border-slate-300 bg-slate-50 shrink-0">
+            <label
+              data-tour="admin-exam-select"
+              className="inline-flex items-center h-9 px-2.5 sm:px-3 rounded-xl border border-slate-300 bg-slate-50 shrink-0"
+            >
               <span className="text-[11px] font-semibold text-ink-500 mr-1.5 whitespace-nowrap">
                 Đề thi:
               </span>
@@ -1113,6 +1172,12 @@ export const AdminDashboardPage: React.FC = () => {
               </button>
             )}
 
+            <AdminTourMenu
+              activeTab={activeTab}
+              onStartCurrentTabTour={startCurrentTabTour}
+              onStartOverviewTour={startOverviewTour}
+            />
+
             <Link
               to={`/huong-dan#${ADMIN_TAB_REGISTRY.find((t) => t.id === activeTab)?.guideAnchor ?? 'buoc-1'}`}
               target="_blank"
@@ -1136,7 +1201,10 @@ export const AdminDashboardPage: React.FC = () => {
         </div>
 
         {/* Navigation Tabs (synced from ADMIN_TAB_REGISTRY — 1 single row on desktop) */}
-        <div className="w-full px-3 sm:px-6 lg:px-8 flex xl:grid xl:grid-cols-11 gap-1 overflow-x-auto xl:overflow-visible no-scrollbar border-t border-slate-100">
+        <div
+          data-tour="admin-nav-tabs"
+          className="w-full px-3 sm:px-6 lg:px-8 flex xl:grid xl:grid-cols-11 gap-1 overflow-x-auto xl:overflow-visible no-scrollbar border-t border-slate-100"
+        >
           {ADMIN_TAB_REGISTRY.map((spec) => {
             const iconMap: Record<AdminTabId, typeof BookOpen> = {
               COURSES: BookOpen,
@@ -1165,6 +1233,7 @@ export const AdminDashboardPage: React.FC = () => {
               <button
                 key={spec.id}
                 type="button"
+                data-tour={`admin-tab-${spec.id}`}
                 onClick={() => {
                   setShowMasterStats(false);
                   setActiveTab(spec.id);
@@ -1188,7 +1257,10 @@ export const AdminDashboardPage: React.FC = () => {
         </div>
       </header>
 
-      <main className="w-full px-3 sm:px-6 lg:px-8 pt-4 sm:pt-5 space-y-5">
+      <main
+        data-tour="admin-main-content"
+        className="w-full px-3 sm:px-6 lg:px-8 pt-4 sm:pt-5 space-y-5"
+      >
         {isMasterAdmin && showMasterStats ? (
           <Suspense fallback={<div className="p-6 text-center text-xs text-ink-500">Đang tải Bảng thống kê hệ thống...</div>}>
             <MasterAnalyticsTabPanel />
@@ -1289,6 +1361,7 @@ export const AdminDashboardPage: React.FC = () => {
                   {(selectedShift || selectedExam) && (
                     <button
                       type="button"
+                      data-tour="live-btn-projector"
                       onClick={() => {
                         setProjectorModalOpen(true);
                       }}
@@ -1302,6 +1375,7 @@ export const AdminDashboardPage: React.FC = () => {
                     <div className="inline-flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200">
                       <button
                         type="button"
+                        data-tour="live-btn-waiting"
                         onClick={() => {
                           void upsertShift({ ...selectedShift, status: 'WAITING' });
                           showToast(
@@ -1320,6 +1394,7 @@ export const AdminDashboardPage: React.FC = () => {
                       </button>
                       <button
                         type="button"
+                        data-tour="live-btn-open"
                         onClick={() => {
                           void upsertShift({ ...selectedShift, status: 'OPEN' });
                           showToast(
@@ -1343,6 +1418,7 @@ export const AdminDashboardPage: React.FC = () => {
                   )}
                   <button
                     type="button"
+                    data-tour="live-btn-new-shift"
                     onClick={async () => {
                       if (!requireOfficialOrPrompt() || !selectedExam) return;
                       const sameExamShifts = courseShifts.filter((s) => s.examId === selectedExam.id).length;
@@ -1529,6 +1605,7 @@ export const AdminDashboardPage: React.FC = () => {
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
+                  data-tour="exams-btn-create"
                   onClick={() => {
                     if (!requireOfficialOrPrompt()) return;
                     setNewExamCourseId(selectedCourse?.id || selectedExam?.courseId || courses[0]?.id || '');
@@ -1549,6 +1626,7 @@ export const AdminDashboardPage: React.FC = () => {
                 </button>
                 <button
                   type="button"
+                  data-tour="exams-btn-new-shift"
                   disabled={!selectedExam}
                   onClick={async () => {
                     if (!requireOfficialOrPrompt() || !selectedExam) return;
@@ -1572,6 +1650,7 @@ export const AdminDashboardPage: React.FC = () => {
                 </button>
                 <button
                   type="button"
+                  data-tour="exams-btn-clone"
                   disabled={!selectedExam}
                   onClick={async () => {
                     if (!requireOfficialOrPrompt() || !selectedExam) return;
@@ -1596,6 +1675,7 @@ export const AdminDashboardPage: React.FC = () => {
                 </button>
                 <button
                   type="button"
+                  data-tour="exams-btn-preview"
                   disabled={!selectedExam}
                   onClick={() => setPreviewOpen(true)}
                   className="h-9 px-3 rounded-xl border border-brand-200 bg-brand-50 text-brand-700 text-xs font-bold flex items-center gap-1.5 disabled:opacity-40"
@@ -1610,6 +1690,7 @@ export const AdminDashboardPage: React.FC = () => {
                 </button>
                 <button
                   type="button"
+                  data-tour="exams-btn-paper"
                   disabled={!selectedExam}
                   onClick={() => setPaperExportOpen(true)}
                   className="h-9 px-3 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700 text-xs font-bold flex items-center gap-1.5 hover:border-emerald-300 disabled:opacity-40"
@@ -2762,6 +2843,7 @@ export const AdminDashboardPage: React.FC = () => {
                   <div className="flex flex-wrap gap-2 text-xs">
                     <button
                       type="button"
+                      data-tour="bank-btn-livegame"
                       onClick={() => {
                         if (courseQuestions.length === 0) {
                           setActiveTab('LIVE_GAME');
@@ -2782,6 +2864,7 @@ export const AdminDashboardPage: React.FC = () => {
                     </button>
                     <button
                       type="button"
+                      data-tour="bank-btn-chapter"
                       onClick={() => {
                         if (!requireOfficialOrPrompt()) return;
                         setNewChapterName(`Chương ${chapterGroups.length + 1}: `);
@@ -2800,6 +2883,7 @@ export const AdminDashboardPage: React.FC = () => {
                     <div ref={bankMoreMenuRef} className="relative">
                       <button
                         type="button"
+                        data-tour="bank-btn-tools"
                         onClick={() => setBankMoreMenuOpen((o) => !o)}
                         className="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-ink-700 font-bold flex items-center gap-1.5 hover:bg-slate-50"
                       >
@@ -2866,6 +2950,7 @@ export const AdminDashboardPage: React.FC = () => {
                     </div>
                     <button
                       type="button"
+                      data-tour="bank-btn-ai"
                       onClick={() => {
                         if (!requireOfficialOrPrompt()) return;
                         setAiAuthoringOpen(true);
@@ -2882,6 +2967,7 @@ export const AdminDashboardPage: React.FC = () => {
                     </button>
                     <button
                       type="button"
+                      data-tour="bank-btn-import"
                       onClick={() => setExcelModalOpen(true)}
                       className="px-3 py-1.5 rounded-xl bg-support-600 hover:bg-support-700 text-white font-bold flex items-center gap-1 shadow-xs"
                     >
@@ -2895,6 +2981,7 @@ export const AdminDashboardPage: React.FC = () => {
                     </button>
                     <button
                       type="button"
+                      data-tour="bank-btn-add"
                       onClick={() => {
                         if (!requireOfficialOrPrompt()) return;
                         setEditingQuestion(undefined);

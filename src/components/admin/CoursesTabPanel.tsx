@@ -142,7 +142,10 @@ export const CoursesTabPanel: React.FC<CoursesTabPanelProps> = ({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
       {/* Left: Create Course Form */}
-      <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-2xs p-4 sm:p-5 h-fit space-y-4">
+      <div
+        data-tour="courses-create-form"
+        className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-2xs p-4 sm:p-5 h-fit space-y-4"
+      >
         <div className="flex items-center gap-2">
           <div className="w-8 h-8 rounded-xl bg-brand-50 text-brand-700 flex items-center justify-center shrink-0">
             <Plus className="w-4 h-4" />
@@ -226,7 +229,10 @@ export const CoursesTabPanel: React.FC<CoursesTabPanelProps> = ({
       </div>
 
       {/* Right: Course List */}
-      <div className="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-2xs p-4 sm:p-5 space-y-4">
+      <div
+        data-tour="courses-list"
+        className="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-2xs p-4 sm:p-5 space-y-4"
+      >
         <div className="flex items-center justify-between gap-2">
           <div>
             <h2 className="text-sm font-extrabold text-ink-900 flex items-center gap-1.5 flex-wrap">
