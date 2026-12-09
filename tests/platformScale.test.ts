@@ -9,6 +9,10 @@ import {
   upsertById,
 } from '../src/features/exam/examNormalizers.ts';
 import { sanitizeRealtimeChannelId } from '../src/services/firebaseRealtime.ts';
+import {
+  DEFAULT_LOAD_STATUS,
+  isFeatureLockedByLoad,
+} from '../src/services/loadGuardApi.ts';
 
 function collectTsFiles(dir: string): string[] {
   const entries = fs.readdirSync(dir, { withFileTypes: true });
@@ -213,4 +217,40 @@ test('Firebase Hosting backup & 1-way Firestore realtime signal bus are configur
   assert.equal(sanitizeRealtimeChannelId('exam_123_abc'), 'exam_123_abc');
   assert.equal(sanitizeRealtimeChannelId('disc_998877'), 'disc_998877');
   assert.equal(sanitizeRealtimeChannelId('invalid_channel'), null);
+});
+
+test('Adaptive Load Guard locks heavy/new features at HIGH/CRITICAL while protecting active exams', () => {
+  assert.equal(isFeatureLockedByLoad(DEFAULT_LOAD_STATUS, 'CREATE_EXAM'), false);
+  assert.equal(
+    isFeatureLockedByLoad(
+      { level: 'ELEVATED', lockedFeatures: [] },
+      'CREATE_EXAM',
+    ),
+    false,
+  );
+  assert.equal(
+    isFeatureLockedByLoad(
+      { level: 'HIGH', lockedFeatures: ['CREATE_EXAM', 'CREATE_GAME'] },
+      'CREATE_EXAM',
+    ),
+    true,
+  );
+  assert.equal(
+    isFeatureLockedByLoad(
+      { level: 'HIGH', lockedFeatures: ['CREATE_EXAM', 'CREATE_GAME'] },
+      'ACTIVE_EXAM_SUBMIT',
+    ),
+    false,
+  );
+
+  const loadGuardPhp = fs.readFileSync(path.resolve('api/src/Core/LoadGuard.php'), 'utf8');
+  const loadStatusPhp = fs.readFileSync(path.resolve('api/load_status.php'), 'utf8');
+  const attemptsPhp = fs.readFileSync(path.resolve('api/attempts.php'), 'utf8');
+  const examsPhp = fs.readFileSync(path.resolve('api/exams.php'), 'utf8');
+
+  assert.match(loadGuardPhp, /function enforceLoadGuardForFeature\(/);
+  assert.match(loadGuardPhp, /Retry-After:/);
+  assert.match(loadStatusPhp, /evaluateSystemLoadStatus/);
+  assert.match(examsPhp, /enforceLoadGuardForFeature\('IMPORT_BANK'\)/);
+  assert.doesNotMatch(attemptsPhp, /enforceLoadGuardForFeature/);
 });

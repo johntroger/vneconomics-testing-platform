@@ -1,0 +1,290 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * VNEconomics Testing Platform - Adaptive Load Shedding & Admission Control
+ *
+ * Zero-DB, rolling 60-second request rate + Linux CPU load monitor backed by a
+ * tiny atomic JSON file in sys_get_temp_dir(). Protects ongoing exams (heartbeat,
+ * submit, live proctoring) by temporarily gating new/heavy non-critical actions
+ * when server load approaches saturation.
+ */
+
+function loadGuardMetricsFile(): string
+{
+    return rtrim(sys_get_temp_dir(), '/\\') . DIRECTORY_SEPARATOR . 'vne_load_metrics.json';
+}
+
+function loadGuardOverrideFile(): string
+{
+    return rtrim(sys_get_temp_dir(), '/\\') . DIRECTORY_SEPARATOR . 'vne_load_override.json';
+}
+
+function getLoadGuardConfig(): array
+{
+    $cfg = function_exists('getAppConfig') ? getAppConfig() : [];
+    $lg = is_array($cfg['load_guard'] ?? null) ? $cfg['load_guard'] : [];
+    return [
+        'enabled' => ($lg['enabled'] ?? true) !== false,
+        'warn_rps' => max(10, (int) ($lg['warn_rps'] ?? 60)),
+        'shed_rps' => max(20, (int) ($lg['shed_rps'] ?? 95)),
+        'critical_rps' => max(30, (int) ($lg['critical_rps'] ?? 140)),
+        'warn_cpu_load' => max(1.0, (float) ($lg['warn_cpu_load'] ?? 4.0)),
+        'shed_cpu_load' => max(2.0, (float) ($lg['shed_cpu_load'] ?? 6.5)),
+        'critical_cpu_load' => max(3.0, (float) ($lg['critical_cpu_load'] ?? 9.5)),
+        'retry_after_seconds' => max(10, min(180, (int) ($lg['retry_after_seconds'] ?? 30))),
+        'manual_override' => strtoupper(trim((string) ($lg['manual_override'] ?? ''))),
+    ];
+}
+
+function readLoadGuardManualOverride(): ?array
+{
+    $cfg = getLoadGuardConfig();
+    if (in_array($cfg['manual_override'], ['NORMAL', 'ELEVATED', 'HIGH', 'CRITICAL'], true)) {
+        return [
+            'level' => $cfg['manual_override'],
+            'reason' => 'Cấu hình bảo vệ tải từ máy chủ.',
+            'expiresAt' => null,
+            'source' => 'CONFIG',
+        ];
+    }
+    $file = loadGuardOverrideFile();
+    if (!is_file($file)) {
+        return null;
+    }
+    $raw = @file_get_contents($file);
+    $data = is_string($raw) ? json_decode($raw, true) : null;
+    if (!is_array($data)) {
+        return null;
+    }
+    $exp = isset($data['expiresAt']) ? (int) $data['expiresAt'] : 0;
+    if ($exp > 0 && time() > $exp) {
+        @unlink($file);
+        return null;
+    }
+    $lvl = strtoupper(trim((string) ($data['level'] ?? '')));
+    if (!in_array($lvl, ['NORMAL', 'ELEVATED', 'HIGH', 'CRITICAL'], true)) {
+        return null;
+    }
+    return [
+        'level' => $lvl,
+        'reason' => (string) ($data['reason'] ?? 'Quản trị viên bật chế độ bảo vệ tải tạm thời.'),
+        'expiresAt' => $exp > 0 ? $exp : null,
+        'source' => 'ADMIN',
+    ];
+}
+
+function setLoadGuardManualOverride(string $level, int $durationSec = 600, string $reason = ''): void
+{
+    $clean = strtoupper(trim($level));
+    $file = loadGuardOverrideFile();
+    if ($clean === '' || $clean === 'AUTO') {
+        @unlink($file);
+        return;
+    }
+    if (!in_array($clean, ['NORMAL', 'ELEVATED', 'HIGH', 'CRITICAL'], true)) {
+        return;
+    }
+    $payload = [
+        'level' => $clean,
+        'reason' => trim($reason) !== '' ? trim($reason) : 'Quản trị viên kích hoạt chế độ điều tiết tải.',
+        'expiresAt' => $durationSec > 0 ? (time() + min(3600, max(30, $durationSec))) : 0,
+        'updatedAt' => time(),
+    ];
+    atomicWriteFile($file, (string) json_encode($payload, JSON_UNESCAPED_UNICODE));
+}
+
+/**
+ * Record 1 incoming API hit into a 5-second rolling bucket (kept for 60s) and return recent 15s RPS.
+ */
+function recordLoadGuardHit(int $weight = 1): float
+{
+    $file = loadGuardMetricsFile();
+    $now = time();
+    $bucketKey = (string) (intdiv($now, 5) * 5);
+    $cutoff = $now - 60;
+    $recentCutoff = $now - 15;
+    $recentHits = $weight;
+
+    $fp = @fopen($file, 'c+');
+    if ($fp) {
+        if (@flock($fp, LOCK_EX)) {
+            $raw = stream_get_contents($fp);
+            $buckets = is_string($raw) && $raw !== '' ? json_decode($raw, true) : null;
+            if (!is_array($buckets)) {
+                $buckets = [];
+            }
+            $pruned = [];
+            foreach ($buckets as $k => $v) {
+                $ts = (int) $k;
+                if ($ts >= $cutoff) {
+                    $pruned[(string) $ts] = (int) $v;
+                }
+            }
+            $pruned[$bucketKey] = ($pruned[$bucketKey] ?? 0) + $weight;
+            $recentHits = 0;
+            foreach ($pruned as $k => $v) {
+                if ((int) $k >= $recentCutoff) {
+                    $recentHits += (int) $v;
+                }
+            }
+            ftruncate($fp, 0);
+            rewind($fp);
+            fwrite($fp, (string) json_encode($pruned));
+            fflush($fp);
+            @flock($fp, LOCK_UN);
+        }
+        @fclose($fp);
+    }
+
+    return round($recentHits / 15.0, 2);
+}
+
+function readCurrentRollingRps(): float
+{
+    $file = loadGuardMetricsFile();
+    if (!is_file($file)) {
+        return 0.0;
+    }
+    $raw = @file_get_contents($file);
+    $buckets = is_string($raw) ? json_decode($raw, true) : null;
+    if (!is_array($buckets)) {
+        return 0.0;
+    }
+    $recentCutoff = time() - 15;
+    $sum = 0;
+    foreach ($buckets as $k => $v) {
+        if ((int) $k >= $recentCutoff) {
+            $sum += (int) $v;
+        }
+    }
+    return round($sum / 15.0, 2);
+}
+
+function readSystemCpuLoad1m(): ?float
+{
+    if (!function_exists('sys_getloadavg')) {
+        return null;
+    }
+    $avg = @sys_getloadavg();
+    if (is_array($avg) && isset($avg[0]) && is_numeric($avg[0])) {
+        return round((float) $avg[0], 2);
+    }
+    return null;
+}
+
+/**
+ * Evaluate current system load status without touching the database.
+ */
+function evaluateSystemLoadStatus(bool $recordHit = false, int $hitWeight = 1): array
+{
+    $cfg = getLoadGuardConfig();
+    $rps = $recordHit ? recordLoadGuardHit($hitWeight) : readCurrentRollingRps();
+    $cpuLoad = readSystemCpuLoad1m();
+
+    $rpsRatio = $cfg['shed_rps'] > 0 ? ($rps / $cfg['shed_rps']) * 85.0 : 0.0;
+    $cpuRatio = ($cpuLoad !== null && $cfg['shed_cpu_load'] > 0)
+        ? ($cpuLoad / $cfg['shed_cpu_load']) * 85.0
+        : 0.0;
+    $loadPercent = (int) min(100, max(0, round(max($rpsRatio, $cpuRatio))));
+
+    $level = 'NORMAL';
+    if ($cfg['enabled']) {
+        if ($rps >= $cfg['critical_rps'] || ($cpuLoad !== null && $cpuLoad >= $cfg['critical_cpu_load'])) {
+            $level = 'CRITICAL';
+        } elseif ($rps >= $cfg['shed_rps'] || ($cpuLoad !== null && $cpuLoad >= $cfg['shed_cpu_load'])) {
+            $level = 'HIGH';
+        } elseif ($rps >= $cfg['warn_rps'] || ($cpuLoad !== null && $cpuLoad >= $cfg['warn_cpu_load'])) {
+            $level = 'ELEVATED';
+        }
+    }
+
+    $override = readLoadGuardManualOverride();
+    $isOverride = false;
+    $overrideExpiresIn = null;
+    if ($override !== null) {
+        $level = $override['level'];
+        $isOverride = true;
+        if ($override['expiresAt'] !== null) {
+            $overrideExpiresIn = max(0, $override['expiresAt'] - time());
+        }
+        if ($level === 'ELEVATED') {
+            $loadPercent = max($loadPercent, 75);
+        } elseif ($level === 'HIGH') {
+            $loadPercent = max($loadPercent, 88);
+        } elseif ($level === 'CRITICAL') {
+            $loadPercent = max($loadPercent, 96);
+        } elseif ($level === 'NORMAL') {
+            $loadPercent = min($loadPercent, 35);
+        }
+    }
+
+    $lockedFeatures = [];
+    $retryAfterSec = 0;
+    $message = 'Hệ thống đang hoạt động ổn định.';
+
+    if ($level === 'ELEVATED') {
+        $message = 'Hệ thống đang có lượng truy cập cao. Các ca thi đang diễn ra vẫn ổn định; giảng viên nên hạn chế mở thêm phiên nặng cùng lúc.';
+    } elseif ($level === 'HIGH') {
+        $lockedFeatures = ['CREATE_EXAM', 'IMPORT_BANK', 'CREATE_GAME', 'CREATE_POLL', 'CREATE_DISCUSSION', 'CREATE_ATTENDANCE', 'HEAVY_REGRADE'];
+        $retryAfterSec = $cfg['retry_after_seconds'];
+        $message = 'Hệ thống đang gần đạt ngưỡng chịu tải tối đa. Để đảm bảo các ca thi đang diễn ra mượt mà, tính năng tạo mới đề thi, game, khảo sát, thảo luận và nhập file lớn được tạm khóa trong ít giây. Vui lòng đợi hệ thống giảm tải rồi thử lại.';
+    } elseif ($level === 'CRITICAL') {
+        $lockedFeatures = ['CREATE_EXAM', 'IMPORT_BANK', 'CREATE_GAME', 'CREATE_POLL', 'CREATE_DISCUSSION', 'CREATE_ATTENDANCE', 'HEAVY_REGRADE', 'NEW_NON_EXAM_SESSION'];
+        $retryAfterSec = max(45, $cfg['retry_after_seconds']);
+        $message = 'Hệ thống đang ở ngưỡng chịu tải rất cao. Hiện chỉ ưu tiên 100% tài nguyên cho sinh viên đang làm bài và nộp bài thi. Vui lòng đợi khoảng ' . $retryAfterSec . ' giây để hệ thống giảm tải trước khi thực hiện tiếp.';
+    }
+
+    return [
+        'ok' => true,
+        'enabled' => $cfg['enabled'],
+        'level' => $level,
+        'loadPercent' => $loadPercent,
+        'rps' => $rps,
+        'cpuLoad' => $cpuLoad,
+        'lockedFeatures' => $lockedFeatures,
+        'retryAfterSec' => $retryAfterSec,
+        'message' => $message,
+        'isOverride' => $isOverride,
+        'overrideExpiresIn' => $overrideExpiresIn,
+        'updatedAt' => nowIso(),
+    ];
+}
+
+/**
+ * Guard a non-critical or heavy endpoint action.
+ * Never call this on active exam heartbeat/submit/proctoring endpoints!
+ *
+ * @param string $featureKey Feature code (e.g. 'CREATE_GAME', 'CREATE_DISCUSSION', 'IMPORT_BANK')
+ * @param string $minBlockLevel 'HIGH' (default) or 'CRITICAL'
+ */
+function enforceLoadGuardForFeature(string $featureKey, string $minBlockLevel = 'HIGH'): void
+{
+    $status = evaluateSystemLoadStatus(true, 1);
+    if (!$status['enabled']) {
+        return;
+    }
+
+    $level = $status['level'];
+    $shouldBlock = ($minBlockLevel === 'CRITICAL')
+        ? ($level === 'CRITICAL')
+        : ($level === 'HIGH' || $level === 'CRITICAL');
+
+    if (!$shouldBlock) {
+        return;
+    }
+
+    $retry = max(15, (int) ($status['retryAfterSec'] ?: 30));
+    if (!headers_sent()) {
+        header('Retry-After: ' . $retry);
+    }
+    jsonResponse([
+        'ok' => false,
+        'loadShed' => true,
+        'featureKey' => $featureKey,
+        'loadLevel' => $level,
+        'loadPercent' => $status['loadPercent'],
+        'retryAfterSec' => $retry,
+        'error' => $status['message'],
+    ], 503);
+}

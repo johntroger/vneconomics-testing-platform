@@ -1103,6 +1103,7 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
     }
 
     if ($action === 'heartbeat') {
+        recordLoadGuardHit(1);
         $attemptId = trim((string) ($body['attemptId'] ?? ''));
         if ($attemptId === '') {
             jsonError('Thiếu attemptId.', 400);
@@ -1156,6 +1157,7 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
     }
 
     if ($action === 'submit') {
+        recordLoadGuardHit(1);
         $attemptId = trim((string) ($body['attemptId'] ?? ($body['id'] ?? '')));
         if ($attemptId === '') {
             jsonError('Thiếu attemptId.', 400);

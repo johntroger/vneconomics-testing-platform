@@ -143,6 +143,8 @@ import { CaptchaField } from '../components/common/CaptchaField';
 import { InfoHint } from '../components/common/InfoHint';
 import { ModalTourButton } from '../components/common/ModalTourButton';
 import { PaginationBar, paginateSlice } from '../components/common/PaginationBar';
+import { SystemLoadBanner } from '../components/common/SystemLoadBanner';
+import { useSystemLoadGuard } from '../hooks/useSystemLoadGuard';
 import { AdminTourMenu } from '../components/admin/AdminTourMenu';
 import { ADMIN_TAB_REGISTRY, type AdminTabId } from '../data/adminGuideRegistry';
 import {
@@ -213,6 +215,7 @@ export const AdminDashboardPage: React.FC = () => {
     shifts,
     attempts,
     emailLogs,
+    backendConnected,
     isAdminAuthenticated,
     instructorUser,
     googleClientId,
@@ -296,6 +299,7 @@ export const AdminDashboardPage: React.FC = () => {
   const bankMoreMenuRef = useRef<HTMLDivElement | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+  const loadGuard = useSystemLoadGuard(isAdminAuthenticated && backendConnected);
 
   useEffect(() => {
     if (!bankMoreMenuOpen) return;
@@ -1067,6 +1071,14 @@ export const AdminDashboardPage: React.FC = () => {
           </Suspense>
         ) : (
           <>
+        <SystemLoadBanner
+          status={loadGuard.status}
+          countdownSec={loadGuard.countdownSec}
+          checking={loadGuard.checking}
+          isMasterAdmin={isMasterAdmin}
+          onRefresh={() => void loadGuard.refresh()}
+          onSetOverride={(lvl) => void loadGuard.applyOverride(lvl, 600)}
+        />
         {toast && (
           <div className="bg-support-600 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
@@ -1412,7 +1424,19 @@ export const AdminDashboardPage: React.FC = () => {
                 <button
                   type="button"
                   data-tour="exams-btn-create"
+                  disabled={loadGuard.isFeatureLocked('CREATE_EXAM')}
+                  title={
+                    loadGuard.isFeatureLocked('CREATE_EXAM')
+                      ? `Hệ thống đang tải cao (${loadGuard.status.loadPercent}%). Vui lòng đợi ${loadGuard.countdownSec || 30}s để giảm tải.`
+                      : undefined
+                  }
                   onClick={() => {
+                    if (loadGuard.isFeatureLocked('CREATE_EXAM')) {
+                      showToast(
+                        `Hệ thống đang tải cao (${loadGuard.status.loadPercent}%). Vui lòng đợi khoảng ${loadGuard.countdownSec || 30} giây để giảm tải rồi tạo đề mới.`,
+                      );
+                      return;
+                    }
                     if (!requireOfficialOrPrompt()) return;
                     setNewExamCourseId(selectedCourse?.id || selectedExam?.courseId || courses[0]?.id || '');
                     setNewExamPin(String(Math.floor(100000 + Math.random() * 900000)));
@@ -1420,7 +1444,7 @@ export const AdminDashboardPage: React.FC = () => {
                     setModalCourseOpen(courses.length === 0);
                     setCreateExamModalOpen(true);
                   }}
-                  className="h-9 px-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold flex items-center gap-1.5"
+                  className="h-9 px-3 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold flex items-center gap-1.5"
                 >
                   <Plus className="w-3.5 h-3.5" /> Tạo Đề thi mới
                   <InfoHint

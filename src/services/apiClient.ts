@@ -214,7 +214,31 @@ export async function apiRequestDetailed<T>(
         error: `Máy chủ phản hồi lỗi HTTP ${res.status} (không phải JSON).`,
       };
     }
-    const json = (await res.json()) as T & { error?: string };
+    const json = (await res.json()) as T & {
+      error?: string;
+      loadShed?: boolean;
+      loadLevel?: string;
+      loadPercent?: number;
+      retryAfterSec?: number;
+      featureKey?: string;
+    };
+    if (res.status === 503 && json?.loadShed && typeof window !== 'undefined') {
+      try {
+        window.dispatchEvent(
+          new CustomEvent('vne:load-shed', {
+            detail: {
+              level: json.loadLevel || 'HIGH',
+              loadPercent: typeof json.loadPercent === 'number' ? json.loadPercent : 90,
+              retryAfterSec: typeof json.retryAfterSec === 'number' ? json.retryAfterSec : 30,
+              message: json.error || 'Hệ thống đang gần đạt ngưỡng chịu tải tối đa. Vui lòng đợi một chút rồi thử lại.',
+              featureKey: json.featureKey || '',
+            },
+          }),
+        );
+      } catch {
+        // Ignore event dispatch issues
+      }
+    }
     return {
       reachedJson: true,
       ok: res.ok,

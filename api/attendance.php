@@ -380,6 +380,7 @@ if ($action === 'lookup_pin') {
 }
 
 if ($action === 'checkin') {
+    recordLoadGuardHit(1);
     $body = readJsonBody();
     $pin = preg_replace('/\D/', '', (string) ($body['pin'] ?? ''));
     $passcode = trim((string) ($body['passcode'] ?? ''));
@@ -701,6 +702,7 @@ if ($action === 'list_sessions') {
 }
 
 if ($action === 'create_session') {
+    enforceLoadGuardForFeature('CREATE_ATTENDANCE');
     $body = readJsonBody();
     $classId = trim((string) ($body['classId'] ?? ''));
     $clsStmt = $pdo->prepare('SELECT * FROM attendance_classes WHERE id = :id AND owner_id = :oid LIMIT 1');

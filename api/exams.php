@@ -580,6 +580,7 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
     }
 
     if ($action === 'import_questions_bulk') {
+        enforceLoadGuardForFeature('IMPORT_BANK');
         $official = requireOfficialInstructor();
         $actorId = (string) $official['instructorId'];
         $isMaster = ($actorId === 'MASTER_ADMIN');
@@ -766,6 +767,7 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
     }
 
     if ($action === 'clone_exam') {
+        enforceLoadGuardForFeature('CREATE_EXAM');
         $official = requireOfficialInstructor();
         $actorId = (string) $official['instructorId'];
         $sourceId = trim((string) ($body['examId'] ?? ''));
@@ -845,6 +847,7 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
     }
 
     if ($action === 'regrade_rubric') {
+        enforceLoadGuardForFeature('HEAVY_REGRADE');
         $questionId = trim((string) ($body['questionId'] ?? ''));
         $rubric = $body['gradingRubric'] ?? null;
         $sampleAnswer = $body['sampleAnswer'] ?? null;
@@ -937,6 +940,7 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
     }
 
     if ($action === 'regrade_exam') {
+        enforceLoadGuardForFeature('HEAVY_REGRADE');
         $official = requireOfficialInstructor();
         $actorId = (string) $official['instructorId'];
         $isMaster = ($actorId === 'MASTER_ADMIN');

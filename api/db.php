@@ -185,6 +185,7 @@ function getClientIpAddress(): string
  * never observe a half-written or truncated 0-byte file.
  */
 require_once __DIR__ . '/src/Cache/VersionedSnapshotStore.php';
+require_once __DIR__ . '/src/Core/LoadGuard.php';
 
 /**
  * Lightweight file-backed sliding window IP rate limiter for public PIN lookup / join endpoints.

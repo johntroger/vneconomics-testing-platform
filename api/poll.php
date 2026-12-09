@@ -583,6 +583,7 @@ if ($action === 'lookup_pin' && $method === 'GET') {
 }
 
 if ($action === 'create' && $method === 'POST') {
+    enforceLoadGuardForFeature('CREATE_POLL');
     cleanupExpiredPolls($pdo);
     $body = readJsonBody();
     $auth = getOptionalAdminAuth();

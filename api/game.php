@@ -1221,6 +1221,7 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
     }
 
     if ($action === 'create') {
+        enforceLoadGuardForFeature('CREATE_GAME');
         if ($optionalAuth === null) {
             checkIpRateLimit('game_create_public', 15, 60);
         }

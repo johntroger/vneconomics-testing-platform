@@ -798,6 +798,7 @@ try {
     // 5. CREATE BOARD
     // ---------------------------------------------------------
     if ($action === 'create_board' && $method === 'POST') {
+        enforceLoadGuardForFeature('CREATE_DISCUSSION');
         $title = mb_substr(trim((string) ($body['title'] ?? '')), 0, 200);
         if ($title === '') {
             jsonError('Vui lòng nhập tiêu đề bảng thảo luận.', 400);

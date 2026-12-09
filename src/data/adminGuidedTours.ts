@@ -79,6 +79,14 @@ export function buildAdminOverviewTourSteps(): GuidedTourStep[] {
       align: 'center',
     },
     {
+      selector: '[data-tour="system-load-guard"]',
+      title: 'Thanh Bảo vệ Tải Hệ thống (Tự động khóa tạm khi quá đông)',
+      description:
+        'Khi hệ thống gần đạt ngưỡng chịu tải tối đa, thanh này sẽ tự động báo mức tải (%) và tạm khóa các thao tác tạo mới nặng (như Import Excel, tạo thêm đề/game/bảng thảo luận mới) kèm đồng hồ đếm ngược vài chục giây để hệ thống hạ tải.<div class="vne-tour-tip"><b>An toàn tuyệt đối:</b> Sinh viên đang làm bài thi, nộp bài và màn hình Giám sát Live <b>không bao giờ bị khóa</b>.</div>',
+      side: 'bottom',
+      align: 'center',
+    },
+    {
       selector: '[data-tour="admin-tour-trigger"]',
       title: 'Nút Tour — Mở quy trình hoàn chỉnh của từng Tab bất cứ lúc nào!',
       description:
