@@ -40,6 +40,13 @@ return [
         'http://127.0.0.1:5173',
     ],
 
+    // Optional: GA4 Realtime concurrent users feed for LoadGuard (service account must be Viewer on the property)
+    // 'ga4' => [
+    //     'property_id' => '123456789',
+    //     'service_account_json_path' => '/var/www/vhosts/vneconomics.com/.secrets/ga4-sa.json',
+    //     'cache_seconds' => 45,
+    // ],
+
     // Default instructor email for aggregate CSV reports
     'default_instructor_email' => 'giangvien@vneconomics.com',
 

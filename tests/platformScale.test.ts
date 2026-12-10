@@ -252,6 +252,10 @@ test('Adaptive Load Guard locks heavy/new features at HIGH/CRITICAL while protec
   const examsPhp = fs.readFileSync(path.resolve('api/exams.php'), 'utf8');
 
   assert.match(loadGuardPhp, /function enforceLoadGuardForFeature\(/);
+  assert.match(loadGuardPhp, /fetchGa4RealtimeActiveUsers\(\)/);
+  const ga4Php = fs.readFileSync(path.resolve('api/src/Core/Ga4Realtime.php'), 'utf8');
+  assert.match(ga4Php, /runRealtimeReport/);
+  assert.doesNotMatch(ga4Php, /BEGIN PRIVATE KEY/);
   assert.match(loadGuardPhp, /Retry-After:/);
   assert.match(loadStatusPhp, /evaluateSystemLoadStatus/);
   assert.match(examsPhp, /enforceLoadGuardForFeature\('IMPORT_BANK'\)/);

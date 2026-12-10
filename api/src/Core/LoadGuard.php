@@ -33,6 +33,10 @@ function getLoadGuardConfig(): array
         'shed_cpu_per_core' => max(0.5, (float) ($lg['shed_cpu_per_core'] ?? 1.35)),
         'critical_cpu_per_core' => max(0.8, (float) ($lg['critical_cpu_per_core'] ?? 1.90)),
         'min_rps_for_cpu_shed' => max(0.0, (float) ($lg['min_rps_for_cpu_shed'] ?? 8.0)),
+        // GA4 realtime concurrent users (last 5 min) -> capacity thresholds (EP=40 plan ~ 1000-1500 CCU)
+        'ga4_warn_users' => max(10, (int) ($lg['ga4_warn_users'] ?? 500)),
+        'ga4_shed_users' => max(20, (int) ($lg['ga4_shed_users'] ?? 900)),
+        'ga4_critical_users' => max(30, (int) ($lg['ga4_critical_users'] ?? 1300)),
         'retry_after_seconds' => max(10, min(180, (int) ($lg['retry_after_seconds'] ?? 30))),
         'manual_override' => strtoupper(trim((string) ($lg['manual_override'] ?? ''))),
     ];
@@ -206,6 +210,14 @@ function evaluateSystemLoadStatus(bool $recordHit = false, int $hitWeight = 1): 
     $cpuCores = readSystemCpuCoreCount();
     $cpuPerCore = $cpuLoad !== null ? round($cpuLoad / $cpuCores, 2) : null;
 
+    require_once __DIR__ . '/Ga4Realtime.php';
+    $ga4 = fetchGa4RealtimeActiveUsers();
+    $ga4Users5m = $ga4 !== null ? (int) $ga4['activeUsers5m'] : null;
+    $ga4Users30m = $ga4 !== null ? (int) $ga4['activeUsers30m'] : null;
+    $ga4Ratio = $ga4Users5m !== null && $cfg['ga4_shed_users'] > 0
+        ? ($ga4Users5m / $cfg['ga4_shed_users']) * 85.0
+        : 0.0;
+
     $rpsRatio = $cfg['shed_rps'] > 0 ? ($rps / $cfg['shed_rps']) * 85.0 : 0.0;
     $cpuRatio = ($cpuPerCore !== null && $cfg['shed_cpu_per_core'] > 0)
         ? ($cpuPerCore / $cfg['shed_cpu_per_core']) * 85.0
@@ -216,8 +228,8 @@ function evaluateSystemLoadStatus(bool $recordHit = false, int $hitWeight = 1): 
     // (rps >= min_rps_for_cpu_shed), so 1 user / idle traffic reports 0-2% instead of shared-host noise.
     $appIsBusy = $rps >= $cfg['min_rps_for_cpu_shed'];
     $loadPercent = $appIsBusy
-        ? (int) min(100, max(0, round(max($rpsRatio, $cpuRatio))))
-        : (int) min(100, max(0, round($rpsRatio)));
+        ? (int) min(100, max(0, round(max($rpsRatio, $cpuRatio, $ga4Ratio))))
+        : (int) min(100, max(0, round(max($rpsRatio, $ga4Ratio))));
 
     $level = 'NORMAL';
     if ($cfg['enabled']) {
@@ -225,11 +237,15 @@ function evaluateSystemLoadStatus(bool $recordHit = false, int $hitWeight = 1): 
         $cpuHigh = $appIsBusy && $cpuPerCore !== null && $cpuPerCore >= $cfg['shed_cpu_per_core'];
         $cpuElevated = $appIsBusy && $cpuPerCore !== null && $cpuPerCore >= $cfg['warn_cpu_per_core'];
 
-        if ($rps >= $cfg['critical_rps'] || $cpuCritical) {
+        $ga4Critical = $ga4Users5m !== null && $ga4Users5m >= $cfg['ga4_critical_users'];
+        $ga4High = $ga4Users5m !== null && $ga4Users5m >= $cfg['ga4_shed_users'];
+        $ga4Elevated = $ga4Users5m !== null && $ga4Users5m >= $cfg['ga4_warn_users'];
+
+        if ($rps >= $cfg['critical_rps'] || $cpuCritical || $ga4Critical) {
             $level = 'CRITICAL';
-        } elseif ($rps >= $cfg['shed_rps'] || $cpuHigh) {
+        } elseif ($rps >= $cfg['shed_rps'] || $cpuHigh || $ga4High) {
             $level = 'HIGH';
-        } elseif ($rps >= $cfg['warn_rps'] || $cpuElevated) {
+        } elseif ($rps >= $cfg['warn_rps'] || $cpuElevated || $ga4Elevated) {
             $level = 'ELEVATED';
         }
     }
@@ -277,6 +293,9 @@ function evaluateSystemLoadStatus(bool $recordHit = false, int $hitWeight = 1): 
         'loadPercent' => $loadPercent,
         'rps' => $rps,
         'cpuLoad' => $cpuLoad,
+        'ga4Configured' => $ga4 !== null,
+        'activeUsers5m' => $ga4Users5m,
+        'activeUsers30m' => $ga4Users30m,
         'cpuCores' => $cpuCores,
         'cpuPerCore' => $cpuPerCore,
         'lockedFeatures' => $lockedFeatures,

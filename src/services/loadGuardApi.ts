@@ -9,6 +9,9 @@ export interface SystemLoadStatus {
   loadPercent: number;
   rps: number;
   cpuLoad: number | null;
+  ga4Configured?: boolean;
+  activeUsers5m?: number | null;
+  activeUsers30m?: number | null;
   lockedFeatures: string[];
   retryAfterSec: number;
   message: string;
