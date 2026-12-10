@@ -29,9 +29,10 @@ function getLoadGuardConfig(): array
         'warn_rps' => max(10, (int) ($lg['warn_rps'] ?? 60)),
         'shed_rps' => max(20, (int) ($lg['shed_rps'] ?? 95)),
         'critical_rps' => max(30, (int) ($lg['critical_rps'] ?? 140)),
-        'warn_cpu_load' => max(1.0, (float) ($lg['warn_cpu_load'] ?? 4.0)),
-        'shed_cpu_load' => max(2.0, (float) ($lg['shed_cpu_load'] ?? 6.5)),
-        'critical_cpu_load' => max(3.0, (float) ($lg['critical_cpu_load'] ?? 9.5)),
+        'warn_cpu_per_core' => max(0.3, (float) ($lg['warn_cpu_per_core'] ?? 0.90)),
+        'shed_cpu_per_core' => max(0.5, (float) ($lg['shed_cpu_per_core'] ?? 1.35)),
+        'critical_cpu_per_core' => max(0.8, (float) ($lg['critical_cpu_per_core'] ?? 1.90)),
+        'min_rps_for_cpu_shed' => max(0.0, (float) ($lg['min_rps_for_cpu_shed'] ?? 8.0)),
         'retry_after_seconds' => max(10, min(180, (int) ($lg['retry_after_seconds'] ?? 30))),
         'manual_override' => strtoupper(trim((string) ($lg['manual_override'] ?? ''))),
     ];
@@ -173,6 +174,27 @@ function readSystemCpuLoad1m(): ?float
     return null;
 }
 
+function readSystemCpuCoreCount(): int
+{
+    static $cachedCores = null;
+    if ($cachedCores !== null) {
+        return $cachedCores;
+    }
+    $cores = 0;
+    if (@is_readable('/proc/cpuinfo')) {
+        $info = @file_get_contents('/proc/cpuinfo');
+        if (is_string($info) && $info !== '') {
+            $cores = preg_match_all('/^processor\s*:/m', $info);
+        }
+    }
+    if ($cores < 1) {
+        $envCores = (int) getenv('NUMBER_OF_PROCESSORS');
+        $cores = $envCores >= 1 ? $envCores : 8;
+    }
+    $cachedCores = max(1, $cores);
+    return $cachedCores;
+}
+
 /**
  * Evaluate current system load status without touching the database.
  */
@@ -181,20 +203,35 @@ function evaluateSystemLoadStatus(bool $recordHit = false, int $hitWeight = 1): 
     $cfg = getLoadGuardConfig();
     $rps = $recordHit ? recordLoadGuardHit($hitWeight) : readCurrentRollingRps();
     $cpuLoad = readSystemCpuLoad1m();
+    $cpuCores = readSystemCpuCoreCount();
+    $cpuPerCore = $cpuLoad !== null ? round($cpuLoad / $cpuCores, 2) : null;
 
     $rpsRatio = $cfg['shed_rps'] > 0 ? ($rps / $cfg['shed_rps']) * 85.0 : 0.0;
-    $cpuRatio = ($cpuLoad !== null && $cfg['shed_cpu_load'] > 0)
-        ? ($cpuLoad / $cfg['shed_cpu_load']) * 85.0
+    $cpuRatio = ($cpuPerCore !== null && $cfg['shed_cpu_per_core'] > 0)
+        ? ($cpuPerCore / $cfg['shed_cpu_per_core']) * 85.0
         : 0.0;
-    $loadPercent = (int) min(100, max(0, round(max($rpsRatio, $cpuRatio))));
+
+    // On shared Plesk hosts, host-level CPU load can include unrelated tenants;
+    // avoid inflating loadPercent when this app itself has near-zero traffic.
+    $effectiveCpuRatio = $rps >= $cfg['min_rps_for_cpu_shed']
+        ? $cpuRatio
+        : min($cpuRatio, 45.0);
+    $loadPercent = (int) min(100, max(0, round(max($rpsRatio, $effectiveCpuRatio))));
 
     $level = 'NORMAL';
     if ($cfg['enabled']) {
-        if ($rps >= $cfg['critical_rps'] || ($cpuLoad !== null && $cpuLoad >= $cfg['critical_cpu_load'])) {
+        $cpuCritical = $cpuPerCore !== null && (
+            ($rps >= $cfg['min_rps_for_cpu_shed'] && $cpuPerCore >= $cfg['critical_cpu_per_core'])
+            || $cpuPerCore >= ($cfg['critical_cpu_per_core'] + 0.6)
+        );
+        $cpuHigh = $cpuPerCore !== null && $rps >= $cfg['min_rps_for_cpu_shed'] && $cpuPerCore >= $cfg['shed_cpu_per_core'];
+        $cpuElevated = $cpuPerCore !== null && $rps >= ($cfg['min_rps_for_cpu_shed'] * 0.5) && $cpuPerCore >= $cfg['warn_cpu_per_core'];
+
+        if ($rps >= $cfg['critical_rps'] || $cpuCritical) {
             $level = 'CRITICAL';
-        } elseif ($rps >= $cfg['shed_rps'] || ($cpuLoad !== null && $cpuLoad >= $cfg['shed_cpu_load'])) {
+        } elseif ($rps >= $cfg['shed_rps'] || $cpuHigh) {
             $level = 'HIGH';
-        } elseif ($rps >= $cfg['warn_rps'] || ($cpuLoad !== null && $cpuLoad >= $cfg['warn_cpu_load'])) {
+        } elseif ($rps >= $cfg['warn_rps'] || $cpuElevated) {
             $level = 'ELEVATED';
         }
     }
@@ -242,6 +279,8 @@ function evaluateSystemLoadStatus(bool $recordHit = false, int $hitWeight = 1): 
         'loadPercent' => $loadPercent,
         'rps' => $rps,
         'cpuLoad' => $cpuLoad,
+        'cpuCores' => $cpuCores,
+        'cpuPerCore' => $cpuPerCore,
         'lockedFeatures' => $lockedFeatures,
         'retryAfterSec' => $retryAfterSec,
         'message' => $message,
