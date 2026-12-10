@@ -211,21 +211,19 @@ function evaluateSystemLoadStatus(bool $recordHit = false, int $hitWeight = 1): 
         ? ($cpuPerCore / $cfg['shed_cpu_per_core']) * 85.0
         : 0.0;
 
-    // On shared Plesk hosts, host-level CPU load can include unrelated tenants;
-    // avoid inflating loadPercent when this app itself has near-zero traffic.
-    $effectiveCpuRatio = $rps >= $cfg['min_rps_for_cpu_shed']
-        ? $cpuRatio
-        : min($cpuRatio, 45.0);
-    $loadPercent = (int) min(100, max(0, round(max($rpsRatio, $effectiveCpuRatio))));
+    // On shared Plesk hosts, host-level sys_getloadavg() includes unrelated tenants.
+    // Base loadPercent strictly on THIS app's own RPS unless our app is actively under load
+    // (rps >= min_rps_for_cpu_shed), so 1 user / idle traffic reports 0-2% instead of shared-host noise.
+    $appIsBusy = $rps >= $cfg['min_rps_for_cpu_shed'];
+    $loadPercent = $appIsBusy
+        ? (int) min(100, max(0, round(max($rpsRatio, $cpuRatio))))
+        : (int) min(100, max(0, round($rpsRatio)));
 
     $level = 'NORMAL';
     if ($cfg['enabled']) {
-        $cpuCritical = $cpuPerCore !== null && (
-            ($rps >= $cfg['min_rps_for_cpu_shed'] && $cpuPerCore >= $cfg['critical_cpu_per_core'])
-            || $cpuPerCore >= ($cfg['critical_cpu_per_core'] + 0.6)
-        );
-        $cpuHigh = $cpuPerCore !== null && $rps >= $cfg['min_rps_for_cpu_shed'] && $cpuPerCore >= $cfg['shed_cpu_per_core'];
-        $cpuElevated = $cpuPerCore !== null && $rps >= ($cfg['min_rps_for_cpu_shed'] * 0.5) && $cpuPerCore >= $cfg['warn_cpu_per_core'];
+        $cpuCritical = $appIsBusy && $cpuPerCore !== null && $cpuPerCore >= $cfg['critical_cpu_per_core'];
+        $cpuHigh = $appIsBusy && $cpuPerCore !== null && $cpuPerCore >= $cfg['shed_cpu_per_core'];
+        $cpuElevated = $appIsBusy && $cpuPerCore !== null && $cpuPerCore >= $cfg['warn_cpu_per_core'];
 
         if ($rps >= $cfg['critical_rps'] || $cpuCritical) {
             $level = 'CRITICAL';
