@@ -18,7 +18,9 @@ function base64UrlDecode(string $data): string|false
     return base64_decode($padded, true);
 }
 
-function issueAdminToken(array $claims = [], int $ttlSeconds = 43200): string
+const ADMIN_TOKEN_TTL_SECONDS = 2592000; // 30 days
+
+function issueAdminToken(array $claims = [], int $ttlSeconds = ADMIN_TOKEN_TTL_SECONDS): string
 {
     $cfg = getAppConfig();
     $secret = (string) $cfg['hmac_secret'];
@@ -539,7 +541,7 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
             jsonResponse([
                 'ok' => true,
                 'token' => $token,
-                'expiresIn' => 43200,
+                'expiresIn' => ADMIN_TOKEN_TTL_SECONDS,
                 'user' => array_merge(['id' => $id], $claims),
             ]);
         }
@@ -591,7 +593,7 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
             jsonResponse([
                 'ok' => true,
                 'token' => $token,
-                'expiresIn' => 43200,
+                'expiresIn' => ADMIN_TOKEN_TTL_SECONDS,
                 'user' => array_merge(['id' => (string) $row['id']], $claims),
             ]);
         }
@@ -669,7 +671,7 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
             jsonResponse([
                 'ok' => true,
                 'token' => $token,
-                'expiresIn' => 43200,
+                'expiresIn' => ADMIN_TOKEN_TTL_SECONDS,
                 'user' => array_merge(['id' => $id], $claims),
             ]);
         }
@@ -727,7 +729,7 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
         jsonResponse([
             'ok' => true,
             'token' => $token,
-            'expiresIn' => 43200,
+            'expiresIn' => ADMIN_TOKEN_TTL_SECONDS,
             'user' => array_merge(['id' => $claims['instructorId']], $claims),
         ]);
     }

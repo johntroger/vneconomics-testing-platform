@@ -14,7 +14,7 @@ import {
 import { FaceDetector, FilesetResolver } from '@mediapipe/tasks-vision';
 import { ConfettiBurst } from '../../components/game/ConfettiBurst';
 import { useExamPlatform } from '../../context/ExamContext';
-import { ADMIN_TOKEN_KEY } from '../../services/apiClient';
+import { getStoredAdminToken } from '../../services/apiClient';
 import type { Question } from '../../types/exam';
 import {
   evaluateFormula,
@@ -57,8 +57,7 @@ const DEFAULT_SEC_BY_PACE: Record<PaceMode, number> = {
 export const LuckyLensGame: React.FC<MinigameProps> = ({ muted }) => {
   const { paceMode } = useMinigameStageSettings();
   const { courses, questions } = useExamPlatform();
-  const isInstructor =
-    typeof window !== 'undefined' && Boolean(localStorage.getItem(ADMIN_TOKEN_KEY));
+  const isInstructor = Boolean(getStoredAdminToken());
 
   // Mode & Config
   const [mode, setMode] = useState<LensMode>('SINGLE');

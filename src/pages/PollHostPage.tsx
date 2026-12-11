@@ -48,7 +48,7 @@ import type {
 } from '../types/poll';
 import { getPollTheme, POLL_THEME_LIST } from '../data/pollThemes';
 import { PollResultChart } from '../components/poll/PollResultChart';
-import { ADMIN_TOKEN_KEY } from '../services/apiClient';
+import { getStoredAdminToken } from '../services/apiClient';
 
 function playSoftPopChime(): void {
   try {
@@ -91,9 +91,7 @@ export const PollHostPage: React.FC = () => {
   const prevVotesRef = useRef<number | null>(null);
   const seenRxIdsRef = useRef<Set<string>>(new Set());
 
-  const isLoggedIn = Boolean(
-    typeof window !== 'undefined' && sessionStorage.getItem(ADMIN_TOKEN_KEY),
-  );
+  const isLoggedIn = Boolean(getStoredAdminToken());
 
   const refresh = useCallback(async () => {
     if (!sessionId) return;

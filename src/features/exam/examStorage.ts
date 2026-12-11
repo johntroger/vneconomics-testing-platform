@@ -81,13 +81,63 @@ export function clearDemoStatusOverrides(): void {
 }
 
 export function loadStoredInstructorUser(): InstructorUser | null {
+  if (typeof window === 'undefined') return null;
+  let raw: string | null = null;
   try {
-    const raw = sessionStorage.getItem(INSTRUCTOR_USER_KEY);
-    if (!raw) return null;
+    raw = localStorage.getItem(INSTRUCTOR_USER_KEY);
+  } catch {
+    raw = null;
+  }
+  if (!raw) {
+    try {
+      const legacy = sessionStorage.getItem(INSTRUCTOR_USER_KEY);
+      if (legacy) {
+        raw = legacy;
+        try {
+          localStorage.setItem(INSTRUCTOR_USER_KEY, legacy);
+          sessionStorage.removeItem(INSTRUCTOR_USER_KEY);
+        } catch {
+          // ignore
+        }
+      }
+    } catch {
+      // ignore
+    }
+  }
+  if (!raw) return null;
+  try {
     const parsed = JSON.parse(raw) as InstructorUser;
     if (parsed && typeof parsed.role === 'string') return parsed;
   } catch {
     // ignore
   }
   return null;
+}
+
+export function saveStoredInstructorUser(user: InstructorUser): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(INSTRUCTOR_USER_KEY, JSON.stringify(user));
+  } catch {
+    // ignore
+  }
+  try {
+    sessionStorage.removeItem(INSTRUCTOR_USER_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+export function clearStoredInstructorUser(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.removeItem(INSTRUCTOR_USER_KEY);
+  } catch {
+    // ignore
+  }
+  try {
+    sessionStorage.removeItem(INSTRUCTOR_USER_KEY);
+  } catch {
+    // ignore
+  }
 }

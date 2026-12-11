@@ -41,7 +41,7 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
-import { ADMIN_TOKEN_KEY } from '../services/apiClient';
+import { getStoredAdminToken } from '../services/apiClient';
 import { listFixedClasses, recordClassPoints } from '../services/classPointsApi';
 import {
   adjustGameTimer,
@@ -93,9 +93,7 @@ function getQuestionTypeBadge(q: GameQuestionSnapshot | null): string {
 export const GameHostPage: React.FC = () => {
   const { sessionId } = useParams<{ sessionId: string }>();
   const navigate = useNavigate();
-  const isLoggedInInstructor = Boolean(
-    typeof window !== 'undefined' && sessionStorage.getItem(ADMIN_TOKEN_KEY),
-  );
+  const isLoggedInInstructor = Boolean(getStoredAdminToken());
   const backPath = isLoggedInInstructor ? '/admin?tab=LIVE_GAME' : '/kahoot';
 
   const [view, setView] = useState<GameHostView | null>(null);

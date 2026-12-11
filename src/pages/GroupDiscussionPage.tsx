@@ -9,7 +9,7 @@ import {
   MessageSquarePlus,
   RefreshCw,
 } from 'lucide-react';
-import { ADMIN_TOKEN_KEY } from '../services/apiClient';
+import { getStoredAdminToken } from '../services/apiClient';
 import { fetchDiscussionBoardByPin } from '../services/discussionApi';
 import type { DiscussionBoardSnapshot } from '../types/discussion';
 import { DiscussionHubPanel } from '../components/discussion/DiscussionHubPanel';
@@ -21,9 +21,7 @@ export const GroupDiscussionPage: React.FC = () => {
   const navigate = useNavigate();
 
   const resolvedPin = (paramPin || searchParams.get('pin') || '').trim().toUpperCase();
-  const isLoggedIn = Boolean(
-    typeof window !== 'undefined' && sessionStorage.getItem(ADMIN_TOKEN_KEY),
-  );
+  const isLoggedIn = Boolean(getStoredAdminToken());
 
   const [snapshot, setSnapshot] = useState<DiscussionBoardSnapshot | null>(null);
   const [loadingPin, setLoadingPin] = useState(false);

@@ -261,3 +261,21 @@ test('Adaptive Load Guard locks heavy/new features at HIGH/CRITICAL while protec
   assert.match(examsPhp, /enforceLoadGuardForFeature\('IMPORT_BANK'\)/);
   assert.doesNotMatch(attemptsPhp, /enforceLoadGuardForFeature/);
 });
+
+test('Instructor login persists across browser sessions for 30 days in localStorage', () => {
+  const adminAuthPhp = fs.readFileSync(path.resolve('api/admin_auth.php'), 'utf8');
+  assert.match(adminAuthPhp, /ADMIN_TOKEN_TTL_SECONDS\s*=\s*2592000/);
+  assert.doesNotMatch(adminAuthPhp, /'expiresIn'\s*=>\s*43200/);
+
+  const apiClientCode = fs.readFileSync(path.resolve('src/services/apiClient.ts'), 'utf8');
+  assert.match(apiClientCode, /export function getStoredAdminToken\(/);
+  assert.match(apiClientCode, /export function setStoredAdminToken\(/);
+  assert.match(apiClientCode, /export function clearStoredAdminToken\(/);
+  assert.match(apiClientCode, /localStorage\.setItem\(ADMIN_TOKEN_KEY,\s*token\)/);
+
+  const examContextCode = fs.readFileSync(path.resolve('src/context/ExamContext.tsx'), 'utf8');
+  assert.doesNotMatch(examContextCode, /sessionStorage\.(get|set|remove)Item\((ADMIN_TOKEN_KEY|INSTRUCTOR_USER_KEY)/);
+  assert.match(examContextCode, /getStoredAdminToken\(\)/);
+  assert.match(examContextCode, /setStoredAdminToken\(token\)/);
+  assert.match(examContextCode, /clearStoredAdminToken\(\)/);
+});

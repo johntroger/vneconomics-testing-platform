@@ -9,13 +9,11 @@ const TeacherStageToolbar = lazy(() =>
 import { ArrowLeft, Gamepad2, GraduationCap, Lock, Sparkles } from 'lucide-react';
 import { MinigameHubPanel } from '../components/admin/MinigameHubPanel';
 import { useExamPlatform } from '../context/ExamContext';
-import { ADMIN_TOKEN_KEY } from '../services/apiClient';
+import { getStoredAdminToken } from '../services/apiClient';
 
 export const MinigameHubPage: React.FC = () => {
   const { exams } = useExamPlatform();
-  const isLoggedIn = Boolean(
-    typeof window !== 'undefined' && sessionStorage.getItem(ADMIN_TOKEN_KEY),
-  );
+  const isLoggedIn = Boolean(getStoredAdminToken());
 
   return (
     <div className="min-h-screen bg-surface-100 text-ink-900 flex flex-col">

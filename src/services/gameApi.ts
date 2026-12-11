@@ -1,7 +1,7 @@
 import {
-  ADMIN_TOKEN_KEY,
   apiRequestDetailed,
   getOrCreateDeviceToken,
+  getStoredAdminToken,
   pingPhpApi,
 } from './apiClient';
 import {
@@ -1442,7 +1442,7 @@ export async function submitGameAnswer(params: {
 // ==================== KAHOOT CLASSES & MULTI-QUIZ API ====================
 
 function hasInstructorToken(): boolean {
-  return typeof window !== 'undefined' && Boolean(sessionStorage.getItem(ADMIN_TOKEN_KEY));
+  return Boolean(getStoredAdminToken());
 }
 
 function readLocalKahootClasses(): KahootClassItem[] {

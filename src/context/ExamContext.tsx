@@ -18,11 +18,14 @@ import {
   ADMIN_TOKEN_KEY,
   apiRequest,
   apiRequestDetailed,
+  clearStoredAdminToken,
   getOrCreateBrowserId,
   getOrCreateDeviceToken,
+  getStoredAdminToken,
   pingPhpApi,
   readLocalDemoMailerQuota,
   saveLocalDemoMailerQuota,
+  setStoredAdminToken,
   STORAGE_KEY,
   SYNC_CHANNEL_NAME,
 } from '../services/apiClient';
@@ -78,10 +81,12 @@ import {
 } from '../features/exam/examNormalizers';
 import {
   clearDemoStatusOverrides,
+  clearStoredInstructorUser,
   INSTRUCTOR_USER_KEY,
   loadInitialExamState,
   loadStoredInstructorUser,
   readDemoStatusOverrides,
+  saveStoredInstructorUser,
   writeDemoStatusOverrides,
 } from '../features/exam/examStorage';
 
@@ -126,7 +131,7 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
   const [serverClockOffsetMs, setServerClockOffsetMs] = useState(0);
   const [syncStatus, setSyncStatus] = useState<'SAVED' | 'SAVING' | 'OFFLINE'>('SAVED');
   const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(() =>
-    Boolean(sessionStorage.getItem(ADMIN_TOKEN_KEY)),
+    Boolean(getStoredAdminToken()),
   );
   const [instructorUser, setInstructorUser] = useState<InstructorUser | null>(
     loadStoredInstructorUser,
@@ -222,19 +227,19 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
           }
         });
 
-        if (sessionStorage.getItem(ADMIN_TOKEN_KEY)) {
+        if (getStoredAdminToken()) {
           void apiRequestDetailed<{
             ok: boolean;
             user?: InstructorUser | null;
           }>('/api/admin_auth.php', { method: 'GET' }).then((meRes) => {
             if (meRes.reachedJson) {
               if (meRes.ok && meRes.data?.ok && meRes.data.user) {
-                sessionStorage.setItem(INSTRUCTOR_USER_KEY, JSON.stringify(meRes.data.user));
+                saveStoredInstructorUser(meRes.data.user);
                 setInstructorUser(meRes.data.user);
                 setIsAdminAuthenticated(true);
               } else {
-                sessionStorage.removeItem(ADMIN_TOKEN_KEY);
-                sessionStorage.removeItem(INSTRUCTOR_USER_KEY);
+                clearStoredAdminToken();
+                clearStoredInstructorUser();
                 setInstructorUser(null);
                 setIsAdminAuthenticated(false);
               }
@@ -252,6 +257,16 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
         } catch {
           // Ignore malformed external update
         }
+      } else if (e.key === ADMIN_TOKEN_KEY) {
+        if (!e.newValue) {
+          setInstructorUser(null);
+          setIsAdminAuthenticated(false);
+        } else {
+          setIsAdminAuthenticated(true);
+          setInstructorUser(loadStoredInstructorUser());
+        }
+      } else if (e.key === INSTRUCTOR_USER_KEY) {
+        setInstructorUser(loadStoredInstructorUser());
       }
     };
 
@@ -305,7 +320,9 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
 
           if (cancelled) return;
           if (bootRes.reachedJson && (bootRes.status === 401 || bootRes.status === 403)) {
-            sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+            clearStoredAdminToken();
+            clearStoredInstructorUser();
+            setInstructorUser(null);
             setIsAdminAuthenticated(false);
             return;
           }
@@ -349,7 +366,9 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
 
         if (cancelled) return;
         if (liveRes.reachedJson && (liveRes.status === 401 || liveRes.status === 403)) {
-          sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+          clearStoredAdminToken();
+          clearStoredInstructorUser();
+          setInstructorUser(null);
           setIsAdminAuthenticated(false);
           return;
         }
@@ -417,8 +436,8 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
     if (user.role === 'OFFICIAL') {
       clearDemoStatusOverrides();
     }
-    sessionStorage.setItem(ADMIN_TOKEN_KEY, token);
-    sessionStorage.setItem(INSTRUCTOR_USER_KEY, JSON.stringify(user));
+    setStoredAdminToken(token);
+    saveStoredInstructorUser(user);
     setInstructorUser(user);
     setIsAdminAuthenticated(true);
   }, []);
@@ -564,8 +583,8 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
   );
 
   const adminLogout = useCallback(() => {
-    sessionStorage.removeItem(ADMIN_TOKEN_KEY);
-    sessionStorage.removeItem(INSTRUCTOR_USER_KEY);
+    clearStoredAdminToken();
+    clearStoredInstructorUser();
     setInstructorUser(null);
     setIsAdminAuthenticated(false);
   }, []);

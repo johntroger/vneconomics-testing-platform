@@ -9,12 +9,10 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { QuickPollHubPanel } from '../components/poll/QuickPollHubPanel';
-import { ADMIN_TOKEN_KEY } from '../services/apiClient';
+import { getStoredAdminToken } from '../services/apiClient';
 
 export const QuickPollHubPage: React.FC = () => {
-  const isLoggedIn = Boolean(
-    typeof window !== 'undefined' && sessionStorage.getItem(ADMIN_TOKEN_KEY),
-  );
+  const isLoggedIn = Boolean(getStoredAdminToken());
 
   return (
     <div className="min-h-[100dvh] bg-surface-100 text-ink-900 flex flex-col">

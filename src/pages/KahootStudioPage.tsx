@@ -11,14 +11,12 @@ import {
 } from 'lucide-react';
 import { KahootStudioPanel } from '../components/game/KahootStudioPanel';
 import { useExamPlatform } from '../context/ExamContext';
-import { ADMIN_TOKEN_KEY } from '../services/apiClient';
+import { getStoredAdminToken } from '../services/apiClient';
 
 export const KahootStudioPage: React.FC = () => {
   const { courses, exams, questions, instructorUser, importQuestionsBulk, addCourse } =
     useExamPlatform();
-  const isLoggedIn = Boolean(
-    typeof window !== 'undefined' && sessionStorage.getItem(ADMIN_TOKEN_KEY),
-  );
+  const isLoggedIn = Boolean(getStoredAdminToken());
   const isOfficial = Boolean(instructorUser && instructorUser.role === 'OFFICIAL');
 
   return (

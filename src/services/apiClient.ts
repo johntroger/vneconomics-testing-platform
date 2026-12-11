@@ -21,6 +21,63 @@ export const BROWSER_ID_KEY = 'vne_browser_id';
 export const DEMO_MAILER_QUOTA_KEY = 'vne_demo_mailer_quota_v1';
 export const SYNC_CHANNEL_NAME = 'vne_exam_sync_channel';
 
+/**
+ * Persistent instructor bearer token storage helpers (localStorage with
+ * one-time transparent migration from legacy sessionStorage).
+ */
+export function getStoredAdminToken(): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const persisted = localStorage.getItem(ADMIN_TOKEN_KEY);
+    if (persisted) return persisted;
+  } catch {
+    // ignore storage access errors
+  }
+  try {
+    const legacy = sessionStorage.getItem(ADMIN_TOKEN_KEY);
+    if (legacy) {
+      try {
+        localStorage.setItem(ADMIN_TOKEN_KEY, legacy);
+        sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+      } catch {
+        // ignore migration errors
+      }
+      return legacy;
+    }
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
+export function setStoredAdminToken(token: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(ADMIN_TOKEN_KEY, token);
+  } catch {
+    // ignore
+  }
+  try {
+    sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+export function clearStoredAdminToken(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.removeItem(ADMIN_TOKEN_KEY);
+  } catch {
+    // ignore
+  }
+  try {
+    sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+  } catch {
+    // ignore
+  }
+}
+
 const DEFAULT_REMOTE_API_ORIGIN = 'https://staging-store.vneconomics.com';
 
 /**
@@ -186,12 +243,7 @@ export async function apiRequestDetailed<T>(
   const timer = window.setTimeout(() => controller.abort(), timeoutMs);
 
   try {
-    let token: string | null = null;
-    try {
-      token = sessionStorage.getItem(ADMIN_TOKEN_KEY);
-    } catch {
-      token = null;
-    }
+    const token = getStoredAdminToken();
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
       ...((options.headers as Record<string, string>) ?? {}),

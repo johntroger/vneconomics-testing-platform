@@ -37,7 +37,7 @@ import {
   collectColumnMembers,
   computeColumnPitchResult,
 } from '../../utils/discussionEngine';
-import { ADMIN_TOKEN_KEY } from '../../services/apiClient';
+import { getStoredAdminToken } from '../../services/apiClient';
 import {
   deleteSavedDiscussionRubric,
   getSavedDiscussionStudentProfile,
@@ -129,9 +129,7 @@ export const DiscussionPitchStageModal: React.FC<DiscussionPitchStageModalProps>
   const [savingTeacher, setSavingTeacher] = useState(false);
 
   // Custom Rubric Editor & Personal Account Library state
-  const isInstructorLoggedIn = Boolean(
-    typeof window !== 'undefined' && sessionStorage.getItem(ADMIN_TOKEN_KEY),
-  );
+  const isInstructorLoggedIn = Boolean(getStoredAdminToken());
   const [rubricEditorOpen, setRubricEditorOpen] = useState(false);
   const [draftRubric, setDraftRubric] = useState<PeerCriterion[]>(() =>
     pitchState.rubric.map((c) => ({ ...c })),

@@ -18,7 +18,7 @@ import {
 import { ConfettiBurst } from '../components/game/ConfettiBurst';
 import { GameAvatarBadge } from '../components/game/GameAvatarBadge';
 import { useExamPlatform } from '../context/ExamContext';
-import { ADMIN_TOKEN_KEY } from '../services/apiClient';
+import { getStoredAdminToken } from '../services/apiClient';
 import { deleteClassPointEntry, recordClassPoints } from '../services/classPointsApi';
 import type { AddPointsEntryInput } from '../types/classPoints';
 import type { Question } from '../types/exam';
@@ -140,9 +140,7 @@ export const MinigameStageLayout: React.FC = () => {
   );
 
   const { courses, questions } = useExamPlatform();
-  const isInstructor = Boolean(
-    typeof window !== 'undefined' && sessionStorage.getItem(ADMIN_TOKEN_KEY),
-  );
+  const isInstructor = Boolean(getStoredAdminToken());
 
   const [store, setStore] = useState<MinigameStateStore>(() => readMinigameStore());
   const [theme, setTheme] = useState<StageTheme>('NEON');
