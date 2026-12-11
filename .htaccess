@@ -1,0 +1,48 @@
+DirectoryIndex index.html index.php
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+
+  # Preserve Authorization header for PHP-FPM / FastCGI on Plesk Apache
+  RewriteCond %{HTTP:Authorization} ^(.*)
+  RewriteRule .* - [e=HTTP_AUTHORIZATION:%1]
+
+  # Security Headers
+  <IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+    Header set X-Frame-Options "SAMEORIGIN"
+    Header set X-XSS-Protection "1; mode=block"
+    Header set Referrer-Policy "strict-origin-when-cross-origin"
+  </IfModule>
+
+  # SPA Routing: Route non-existing paths to index.html, keeping /api/ handled by PHP
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteCond %{REQUEST_URI} !^/api/
+  RewriteRule ^ index.html [L]
+</IfModule>
+
+# Bảo vệ tuyệt đối tệp cấu hình, cơ sở dữ liệu và file nhạy cảm
+<FilesMatch "(\.env|\.sql|\.sqlite|\.sqlite-wal|\.sqlite-shm|\.db|\.jsonl|_store\.json|config\.php|config\.sample\.php)$">
+  Order allow,deny
+  Deny from all
+</FilesMatch>
+
+# Nén Gzip cho SPA, API JSON & MediaPipe WASM (~29MB -> ~9MB trên đường truyền)
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/plain text/css application/javascript application/json image/svg+xml application/wasm
+</IfModule>
+
+# Cache 1 năm cho JS/CSS/font có hash của Vite; ảnh/âm thanh/WASM tĩnh cache 1 ngày (dễ cập nhật mà không kẹt cache)
+<IfModule mod_headers.c>
+  <FilesMatch "\.(js|css|woff2)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+  <FilesMatch "\.(svg|png|jpg|jpeg|webp|mp3|wasm)$">
+    Header set Cache-Control "public, max-age=86400, stale-while-revalidate=604800"
+  </FilesMatch>
+  <FilesMatch "^(index\.html|build-info\.txt)$">
+    Header set Cache-Control "no-cache, no-store, must-revalidate"
+  </FilesMatch>
+</IfModule>

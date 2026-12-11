@@ -1,0 +1,1 @@
+import{j as o,O as r}from"./vendor-react-fPdBF2rE.js";import{E as t}from"./ExamContext-CRn324s6.js";import"./exam-seed-data-UkmYyQ9y.js";import"./apiClient-CIgkO61w.js";import"./firebaseRealtime-BG0Ex4mU.js";import"./index-FEvRjOC7.js";const e=()=>o.jsx(t,{children:o.jsx(r,{})});export{e as ExamScopeLayout};
