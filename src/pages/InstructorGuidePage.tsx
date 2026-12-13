@@ -20,9 +20,13 @@ import {
   INSTRUCTOR_FAQ_ITEMS,
   PRE_EXAM_CHECKLIST,
   STANDALONE_TOOLS,
+  getLocalizedAdminTabLabel,
 } from '../data/adminGuideRegistry';
+import { LanguageSwitcher } from '../components/common/LanguageSwitcher';
+import { useTranslation } from '../i18n';
 
 export const InstructorGuidePage: React.FC = () => {
+  const { tx } = useTranslation();
   const [checkedItems, setCheckedItems] = useState<Record<number, boolean>>({});
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
@@ -43,36 +47,47 @@ export const InstructorGuidePage: React.FC = () => {
             </div>
             <div className="min-w-0">
               <p className="text-sm font-extrabold text-ink-900 truncate">
-                Cẩm nang Hướng dẫn Giảng viên
+                {tx({
+                  vi: 'Cẩm nang Hướng dẫn Giảng viên',
+                  en: 'Instructor Handbook & User Guide',
+                  zh: '教师操作指南与使用手册',
+                })}
               </p>
               <p className="text-[11px] text-ink-500 truncate">
-                Đồng bộ theo giao diện hiện hành (Phiên bản {GUIDE_VERSION})
+                {tx({
+                  vi: `Đồng bộ theo giao diện hiện hành (Phiên bản ${GUIDE_VERSION})`,
+                  en: `Synced with current interface (Version ${GUIDE_VERSION})`,
+                  zh: `与当前界面同步（版本 ${GUIDE_VERSION}）`,
+                })}
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <LanguageSwitcher variant="compact" />
             <button
               type="button"
               onClick={() => window.print()}
               className="h-9 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-ink-700 text-xs font-bold inline-flex items-center gap-1.5"
             >
               <Printer className="w-3.5 h-3.5" />
-              <span>In / Lưu PDF</span>
+              <span>{tx({ vi: 'In / Lưu PDF', en: 'Print / Save PDF', zh: '打印 / 导出 PDF' })}</span>
             </button>
             <Link
               to="/"
               className="h-9 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-ink-700 text-xs font-bold inline-flex items-center gap-1.5"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Trang chủ</span>
+              <span>{tx({ vi: 'Trang chủ', en: 'Home', zh: '首页' })}</span>
             </Link>
             <Link
               to="/admin"
               className="h-9 px-3.5 rounded-xl bg-support-600 hover:bg-support-700 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-xs"
             >
               <Lock className="w-3.5 h-3.5" />
-              <span>Vào Cổng Giảng viên</span>
+              <span>
+                {tx({ vi: 'Vào Cổng Giảng viên', en: 'Open Instructor Portal', zh: '进入教师后台' })}
+              </span>
             </Link>
           </div>
         </div>
@@ -84,25 +99,27 @@ export const InstructorGuidePage: React.FC = () => {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-brand-700 bg-brand-100 px-3 py-1 rounded-full">
               <Sparkles className="w-3.5 h-3.5" />
-              Dành cho Giảng viên — Đủ {ADMIN_TAB_REGISTRY.length} Tab từ trái sang phải
+              {tx({
+                vi: `Dành cho Giảng viên — Đủ ${ADMIN_TAB_REGISTRY.length} Tab từ trái sang phải`,
+                en: `For Instructors — Complete ${ADMIN_TAB_REGISTRY.length} Tabs Left to Right`,
+                zh: `教师专用 — 从左到右完整覆盖 ${ADMIN_TAB_REGISTRY.length} 个标签页`,
+              })}
             </span>
           </div>
           <div>
             <h1 className="text-xl sm:text-2xl font-extrabold text-ink-900">
-              Hướng dẫn Giảng dạy, Điểm danh &amp; Tổ chức Thi VNEconomics
+              {tx({
+                vi: 'Hướng dẫn Giảng dạy, Điểm danh & Tổ chức Thi VNEconomics',
+                en: 'VNEconomics Guide to Teaching, Attendance & Exam Hosting',
+                zh: 'VNEconomics 教学、考勤与考试组织指南',
+              })}
             </h1>
             <p className="text-sm text-ink-600 mt-1.5 leading-relaxed">
-              Thầy/cô không cần rành kỹ thuật: để tổ chức một buổi thi, chỉ cần đi lần lượt từ trái sang phải{' '}
-              <strong className="text-ink-900">Tab 1 → Tab 2 → Tab 3 → Tab 4 → Tab 5</strong> trên{' '}
-              <Link to="/admin" className="text-brand-700 font-bold underline">
-                Cổng Giảng viên (/admin)
-              </Link>
-              . Các thẻ tiếp theo gồm <strong>Tab 6 (Nhật ký Email)</strong>,{' '}
-              <strong>Tab 7 (Live Game, Minigame, Quick Poll &amp; Sổ Điểm Lớp)</strong>,{' '}
-              <strong>Tab 8 (Điểm danh QR)</strong>, <strong>Tab 9 (Sổ điểm tổng hợp)</strong>,{' '}
-              <strong>Tab 10 (Thuyết trình Nhóm)</strong> và{' '}
-              <strong>Tab 11 (Thảo luận nhóm kiểu Padlet)</strong>. Ở mỗi nút đều có biểu tượng{' '}
-              <strong className="text-brand-700">(i)</strong> — thầy/cô rê chuột hoặc bấm vào để xem giải thích ngay tại chỗ.
+              {tx({
+                vi: 'Thầy/cô không cần rành kỹ thuật: để tổ chức một buổi thi, chỉ cần đi lần lượt từ trái sang phải Tab 1 → Tab 2 → Tab 3 → Tab 4 → Tab 5 trên Cổng Giảng viên (/admin). Các thẻ tiếp theo gồm Tab 6 (Nhật ký Email), Tab 7 (Live Game, Minigame, Quick Poll & Sổ Điểm Lớp), Tab 8 (Điểm danh QR), Tab 9 (Sổ điểm tổng hợp), Tab 10 (Thuyết trình Nhóm) và Tab 11 (Thảo luận nhóm kiểu Padlet). Ở mỗi nút đều có biểu tượng (i) hoặc Hướng dẫn tương tác — thầy/cô bấm để xem giải thích ngay tại chỗ.',
+                en: 'No technical background needed: to host an exam, simply follow Tabs 1 → 2 → 3 → 4 → 5 left-to-right in the Instructor Portal (/admin). Additional tabs include Tab 6 (Email Logs), Tab 7 (Live Game, Minigame, Quick Poll & Class Gradebook), Tab 8 (QR Attendance), Tab 9 (Master Gradebook), Tab 10 (Group Presentations), and Tab 11 (Padlet-style Group Discussions).',
+                zh: '无需技术背景：要组织一场考试，只需在教师后台 (/admin) 从左到右依次操作 Tab 1 → Tab 2 → Tab 3 → Tab 4 → Tab 5。后续标签页包括 Tab 6（邮件日志）、Tab 7（实时游戏、小游戏、快速投票与班级成绩册）、Tab 8（二维码考勤）、Tab 9（综合成绩册）、Tab 10（小组汇报）以及 Tab 11（Padlet 式小组讨论）。',
+              })}
             </p>
           </div>
 
@@ -112,13 +129,13 @@ export const InstructorGuidePage: React.FC = () => {
               href="#cap-nhat-moi"
               className="px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 hover:border-emerald-400 text-xs font-bold text-emerald-800"
             >
-              Có gì mới?
+              {tx({ vi: 'Có gì mới?', en: "What's New?", zh: '最新更新' })}
             </a>
             <a
               href="#dang-nhap"
               className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-brand-300 text-xs font-bold text-ink-700"
             >
-              0. Đăng nhập
+              {tx({ vi: '0. Đăng nhập', en: '0. Sign In', zh: '0. 登录' })}
             </a>
             {ADMIN_TAB_REGISTRY.map((step) => (
               <a
@@ -126,26 +143,26 @@ export const InstructorGuidePage: React.FC = () => {
                 href={`#${step.guideAnchor}`}
                 className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-brand-300 text-xs font-bold text-ink-700"
               >
-                {step.baseLabel}
+                {getLocalizedAdminTabLabel(step.id)}
               </a>
             ))}
             <a
               href="#cong-cu-doc-lap"
               className="px-3 py-1.5 rounded-lg bg-indigo-50 border border-indigo-200 hover:border-indigo-400 text-xs font-bold text-indigo-800"
             >
-              Công cụ URL riêng
+              {tx({ vi: 'Công cụ URL riêng', en: 'Standalone URL Tools', zh: '独立链接工具' })}
             </a>
             <a
               href="#checklist"
               className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-brand-300 text-xs font-bold text-ink-700"
             >
-              Checklist trước giờ thi
+              {tx({ vi: 'Checklist trước giờ thi', en: 'Pre-Exam Checklist', zh: '考前检查清单' })}
             </a>
             <a
               href="#faq"
               className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-brand-300 text-xs font-bold text-ink-700"
             >
-              Hỏi đáp (FAQ)
+              {tx({ vi: 'Hỏi đáp (FAQ)', en: 'FAQ', zh: '常见问题' })}
             </a>
           </div>
         </section>
@@ -163,7 +180,7 @@ export const InstructorGuidePage: React.FC = () => {
                 {note.title}
               </h2>
               <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white text-emerald-800 border border-emerald-200">
-                Cập nhật: {note.date}
+                {tx({ vi: 'Cập nhật:', en: 'Updated:', zh: '更新日期：' })} {note.date}
               </span>
             </div>
             <ul className="space-y-1.5 text-xs sm:text-sm text-emerald-950">
@@ -181,27 +198,38 @@ export const InstructorGuidePage: React.FC = () => {
         <section className="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-3">
           <h2 className="text-base font-extrabold text-ink-900 flex items-center gap-2">
             <BookOpen className="w-4 h-4 text-brand-600" />
-            Tóm tắt nhanh toàn bộ {ADMIN_TAB_REGISTRY.length} thẻ (Tab) trong Cổng Giảng viên
+            {tx({
+              vi: `Tóm tắt nhanh toàn bộ ${ADMIN_TAB_REGISTRY.length} thẻ (Tab) trong Cổng Giảng viên`,
+              en: `Quick Summary of All ${ADMIN_TAB_REGISTRY.length} Instructor Portal Tabs`,
+              zh: `教师后台全部 ${ADMIN_TAB_REGISTRY.length} 个标签页快速概览`,
+            })}
           </h2>
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs sm:text-sm">
               <thead>
                 <tr className="border-b-2 border-slate-200 text-ink-600">
-                  <th className="py-2 pr-3 font-bold">Mục</th>
-                  <th className="py-2 pr-3 font-bold">Tên Tab trên màn hình</th>
-                  <th className="py-2 pr-3 font-bold">Chức năng chính</th>
-                  <th className="py-2 font-bold">Khi nào dùng</th>
+                  <th className="py-2 pr-3 font-bold">{tx({ vi: 'Mục', en: 'Step', zh: '步骤' })}</th>
+                  <th className="py-2 pr-3 font-bold">
+                    {tx({ vi: 'Tên Tab trên màn hình', en: 'Tab Label', zh: '标签名称' })}
+                  </th>
+                  <th className="py-2 pr-3 font-bold">
+                    {tx({ vi: 'Chức năng chính', en: 'Main Purpose', zh: '主要功能' })}
+                  </th>
+                  <th className="py-2 font-bold">
+                    {tx({ vi: 'Khi nào dùng', en: 'When to Use', zh: '使用时机' })}
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {ADMIN_TAB_REGISTRY.map((s) => (
                   <tr key={s.id} className="hover:bg-slate-50/70">
                     <td className="py-2.5 pr-3 font-extrabold text-brand-700 whitespace-nowrap">
-                      Bước {s.stepNumber}
+                      {tx({ vi: 'Bước', en: 'Step', zh: '第' })} {s.stepNumber}
+                      {tx({ vi: '', en: '', zh: ' 步' })}
                     </td>
                     <td className="py-2.5 pr-3 font-bold text-ink-900 whitespace-nowrap">
                       <a href={`#${s.guideAnchor}`} className="hover:underline text-brand-700">
-                        {s.baseLabel}
+                        {getLocalizedAdminTabLabel(s.id)}
                       </a>
                     </td>
                     <td className="py-2.5 pr-3 text-ink-700">{s.title}</td>
@@ -220,33 +248,53 @@ export const InstructorGuidePage: React.FC = () => {
         >
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <h2 className="text-base font-extrabold text-ink-900">
-              Bước 0. Cách đăng nhập vào Cổng Giảng viên (/admin)
+              {tx({
+                vi: 'Bước 0. Cách đăng nhập vào Cổng Giảng viên (/admin)',
+                en: 'Step 0. How to Sign In to the Instructor Portal (/admin)',
+                zh: '第 0 步：如何登录教师后台 (/admin)',
+              })}
             </h2>
             <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-ink-600">
-              Chuẩn bị
+              {tx({ vi: 'Chuẩn bị', en: 'Setup', zh: '准备阶段' })}
             </span>
           </div>
           <ol className="list-decimal list-inside space-y-1.5 text-sm text-ink-700 leading-relaxed">
             <li>
-              Mở trình duyệt <strong>Google Chrome</strong> hoặc <strong>Microsoft Edge</strong> trên máy tính và bấm nút{' '}
-              <strong>Giảng viên</strong> ở góc trên bên phải trang chủ.
+              {tx({
+                vi: 'Mở trình duyệt Google Chrome hoặc Microsoft Edge trên máy tính và bấm nút Giảng viên ở góc trên bên phải trang chủ.',
+                en: 'Open Google Chrome or Microsoft Edge and click the Instructor button in the top-right corner of the home page.',
+                zh: '使用电脑上的 Google Chrome 或 Microsoft Edge 打开平台，点击首页右上角的“教师后台”按钮。',
+              })}
             </li>
             <li>
-              <strong>Cách nhanh nhất (khuyên dùng):</strong> Bấm <strong>Đăng nhập bằng Google</strong> rồi chọn tài khoản Gmail của thầy/cô — không cần nhớ thêm mật khẩu mới.
+              {tx({
+                vi: 'Cách nhanh nhất (khuyên dùng): Bấm Đăng nhập bằng Google rồi chọn tài khoản Gmail của thầy/cô — không cần nhớ thêm mật khẩu mới.',
+                en: 'Fastest option (recommended): Click Sign in with Google and pick your Gmail account — no extra password to remember.',
+                zh: '最快方式（推荐）：点击“使用 Google 登录”并选择您的 Gmail 账号，无需记忆新密码。',
+              })}
             </li>
             <li>
-              Hoặc chọn thẻ <strong>Đăng ký tài khoản mới</strong> ở lần đầu để tạo tài khoản bằng Email &amp; Mật khẩu riêng.
+              {tx({
+                vi: 'Hoặc chọn thẻ Đăng ký tài khoản mới ở lần đầu để tạo tài khoản bằng Email & Mật khẩu riêng.',
+                en: 'Or choose Register on your first visit to create an account with your own Email & Password.',
+                zh: '或在首次使用时选择“注册新账号”，使用您的邮箱和密码创建个人账号。',
+              })}
             </li>
           </ol>
           <div className="rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900 flex items-start gap-2.5">
             <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
             <div>
-              <strong>Lưu ý quan trọng:</strong> Nút <em>"Vào Quản trị Giảng viên Demo"</em> ngoài trang chủ chỉ dùng để xem thử. Khi tổ chức kiểm tra thật cho lớp, thầy/cô hãy đăng nhập bằng tài khoản Google hoặc Email cá nhân để lưu đề thi và bảng điểm lâu dài.
+              <strong>{tx({ vi: 'Lưu ý quan trọng:', en: 'Important Note:', zh: '重要提示：' })}</strong>{' '}
+              {tx({
+                vi: 'Nút "Vào Quản trị Giảng viên Demo" ngoài trang chủ chỉ dùng để xem thử. Khi tổ chức kiểm tra thật cho lớp, thầy/cô hãy đăng nhập bằng tài khoản Google hoặc Email cá nhân để lưu đề thi và bảng điểm lâu dài.',
+                en: 'The "Enter Instructor Demo" button on the home page is for preview only. For real class exams, please sign in with Google or your personal Email account so exams and grades persist permanently.',
+                zh: '首页的“进入教师演示”按钮仅用于体验预览。组织正式班级考试时，请使用 Google 或个人邮箱登录，以长期保存试卷和成绩数据。',
+              })}
             </div>
           </div>
         </section>
 
-        {/* Detailed Steps 1 -> 7 */}
+        {/* Detailed Steps 1 -> 11 */}
         {ADMIN_TAB_REGISTRY.map((step) => (
           <section
             key={step.id}
@@ -260,7 +308,7 @@ export const InstructorGuidePage: React.FC = () => {
                 </span>
                 <div>
                   <p className="text-[11px] font-bold uppercase tracking-wider text-brand-700">
-                    Tab: {step.baseLabel}
+                    Tab: {getLocalizedAdminTabLabel(step.id)}
                   </p>
                   <h2 className="text-base sm:text-lg font-extrabold text-ink-900">
                     {step.title}
@@ -277,7 +325,7 @@ export const InstructorGuidePage: React.FC = () => {
             {/* Step-by-step instructions */}
             <div className="space-y-2">
               <p className="text-xs font-extrabold uppercase tracking-wider text-ink-500">
-                Các thao tác thực hiện:
+                {tx({ vi: 'Các thao tác thực hiện:', en: 'Step-by-Step Actions:', zh: '操作步骤：' })}
               </p>
               <ol className="space-y-2">
                 {step.actions.map((action, idx) => (
@@ -308,7 +356,7 @@ export const InstructorGuidePage: React.FC = () => {
               <div className="rounded-xl border border-emerald-200 bg-emerald-50/80 p-3.5 text-xs text-emerald-900 flex items-start gap-2.5">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                 <div>
-                  <strong>Mẹo hay:</strong> {step.tip}
+                  <strong>{tx({ vi: 'Mẹo hay:', en: 'Pro Tip:', zh: '实用技巧：' })}</strong> {step.tip}
                 </div>
               </div>
             )}
@@ -317,7 +365,8 @@ export const InstructorGuidePage: React.FC = () => {
               <div className="rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-xs text-rose-900 flex items-start gap-2.5">
                 <ShieldAlert className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
                 <div>
-                  <strong>Chú ý tránh lỗi:</strong> {step.warning}
+                  <strong>{tx({ vi: 'Chú ý tránh lỗi:', en: 'Common Pitfall:', zh: '避坑提示：' })}</strong>{' '}
+                  {step.warning}
                 </div>
               </div>
             )}
@@ -332,11 +381,19 @@ export const InstructorGuidePage: React.FC = () => {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-base font-extrabold text-ink-900 flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-indigo-600" />
-              Các công cụ mở nhanh bằng URL riêng (không cần vào /admin)
+              {tx({
+                vi: 'Các công cụ mở nhanh bằng URL riêng (không cần vào /admin)',
+                en: 'Quick-Launch Tools via Direct URLs (No /admin Required)',
+                zh: '通过独立链接快速开启的工具（无需进入 /admin）',
+              })}
             </h2>
           </div>
           <p className="text-xs text-ink-500">
-            Thầy/cô hoặc nhóm sinh viên thuyết trình có thể mở trực tiếp các đường dẫn dưới đây trên trình duyệt:
+            {tx({
+              vi: 'Thầy/cô hoặc nhóm sinh viên thuyết trình có thể mở trực tiếp các đường dẫn dưới đây trên trình duyệt:',
+              en: 'Instructors or student presenters can open any of the direct URLs below in their browser:',
+              zh: '教师或汇报学生小组可在浏览器中直接打开以下链接：',
+            })}
           </p>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
             {STANDALONE_TOOLS.map((tool) => (
@@ -368,14 +425,22 @@ export const InstructorGuidePage: React.FC = () => {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-base font-extrabold text-ink-900 flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 text-support-600" />
-              Checklist kiểm tra 5 phút trước giờ thi
+              {tx({
+                vi: 'Checklist kiểm tra 5 phút trước giờ thi',
+                en: '5-Minute Pre-Exam Checklist',
+                zh: '考前 5 分钟核对清单',
+              })}
             </h2>
             <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-ink-700">
-              Đã kiểm tra: {checkedCount}/{PRE_EXAM_CHECKLIST.length}
+              {tx({ vi: 'Đã kiểm tra:', en: 'Checked:', zh: '已核对：' })} {checkedCount}/{PRE_EXAM_CHECKLIST.length}
             </span>
           </div>
           <p className="text-xs text-ink-500">
-            Thầy/cô có thể bấm đánh dấu trực tiếp vào từng ô dưới đây trước khi đọc Mã PIN cho lớp:
+            {tx({
+              vi: 'Thầy/cô có thể bấm đánh dấu trực tiếp vào từng ô dưới đây trước khi đọc Mã PIN cho lớp:',
+              en: 'Check off each item below before announcing the Room PIN to your class:',
+              zh: '向班级宣布房间 PIN 码前，可先逐项勾选以下检查项：',
+            })}
           </p>
           <div className="space-y-2">
             {PRE_EXAM_CHECKLIST.map((item, idx) => {
@@ -411,7 +476,11 @@ export const InstructorGuidePage: React.FC = () => {
         >
           <h2 className="text-base font-extrabold text-ink-900 flex items-center gap-2">
             <HelpCircle className="w-4 h-4 text-brand-600" />
-            Giải đáp nhanh các tình huống thường gặp (FAQ)
+            {tx({
+              vi: 'Giải đáp nhanh các tình huống thường gặp (FAQ)',
+              en: 'Frequently Asked Questions (FAQ)',
+              zh: '常见情况快速解答 (FAQ)',
+            })}
           </h2>
           <div className="space-y-2">
             {INSTRUCTOR_FAQ_ITEMS.map((faq, idx) => {
@@ -444,9 +513,19 @@ export const InstructorGuidePage: React.FC = () => {
         {/* Footer CTA */}
         <div className="bg-brand-600 text-white rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4 print:hidden">
           <div>
-            <p className="text-sm font-extrabold">Sẵn sàng tạo đề và mở phòng thi ngay?</p>
+            <p className="text-sm font-extrabold">
+              {tx({
+                vi: 'Sẵn sàng tạo đề và mở phòng thi ngay?',
+                en: 'Ready to create an exam and open your test room?',
+                zh: '准备好创建试卷并立即开启考场了吗？',
+              })}
+            </p>
             <p className="text-xs text-white/85 mt-0.5">
-              Thầy/cô có thể mở Cổng Giảng viên ở tab mới để vừa làm vừa đối chiếu hướng dẫn này.
+              {tx({
+                vi: 'Thầy/cô có thể mở Cổng Giảng viên ở tab mới để vừa làm vừa đối chiếu hướng dẫn này.',
+                en: 'Open the Instructor Portal in a new tab so you can follow along step by step.',
+                zh: '您可以在新标签页中打开教师后台，对照本指南一步步操作。',
+              })}
             </p>
           </div>
           <Link
@@ -454,7 +533,11 @@ export const InstructorGuidePage: React.FC = () => {
             className="h-10 px-4 rounded-xl bg-white text-brand-700 hover:bg-slate-100 text-xs font-extrabold inline-flex items-center gap-1.5 shadow-sm"
           >
             <Lock className="w-3.5 h-3.5" />
-            Mở Cổng Giảng viên (/admin)
+            {tx({
+              vi: 'Mở Cổng Giảng viên (/admin)',
+              en: 'Open Instructor Portal (/admin)',
+              zh: '打开教师后台 (/admin)',
+            })}
           </Link>
         </div>
       </main>

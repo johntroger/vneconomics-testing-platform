@@ -4,6 +4,7 @@ import { Activity, Copy, X } from 'lucide-react';
 import type { Course, Exam, ExamAttempt, ExamShift } from '../../types/exam';
 import { resolveAttemptAvatarId } from '../../utils/examWaitingRoom';
 import { GameAvatarBadge } from '../game/GameAvatarBadge';
+import { useTranslation } from '../../i18n';
 
 interface ExamProjectorModalProps {
   selectedCourse?: Course;
@@ -20,6 +21,7 @@ export const ExamProjectorModal: React.FC<ExamProjectorModalProps> = ({
   shiftScopedAttempts,
   onClose,
 }) => {
+  const { tx } = useTranslation();
   const [copied, setCopied] = useState(false);
   const [qrDataUrl, setQrDataUrl] = useState('');
 
@@ -59,20 +61,27 @@ export const ExamProjectorModal: React.FC<ExamProjectorModalProps> = ({
         onClick={onClose}
         className="fixed top-4 right-4 z-10 h-10 px-4 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold flex items-center gap-1.5"
       >
-        <X className="w-4 h-4" /> Đóng màn hình chiếu
+        <X className="w-4 h-4" />{' '}
+        {tx({ vi: 'Đóng màn hình chiếu', en: 'Close Projector View', zh: '关闭投影视图' })}
       </button>
 
       <div className="max-w-4xl w-full bg-slate-900/90 border border-white/15 rounded-3xl p-6 sm:p-8 shadow-2xl flex flex-col md:flex-row items-center justify-between gap-6 text-center md:text-left">
         <div className="flex-1 space-y-4">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-500/20 border border-brand-400/30 text-brand-200 text-xs font-bold">
-            {selectedCourse ? `${selectedCourse.code} — ${selectedCourse.name}` : 'Phòng thi trực tuyến'}
+            {selectedCourse
+              ? `${selectedCourse.code} — ${selectedCourse.name}`
+              : tx({ vi: 'Phòng thi trực tuyến', en: 'Online Exam Room', zh: '在线考场' })}
           </div>
           <h2 className="text-xl sm:text-2xl font-extrabold text-white">
             {activeTitle}
           </h2>
           <div>
             <p className="text-xs font-bold uppercase tracking-widest text-slate-400">
-              Sinh viên quét mã QR hoặc nhập Mã phòng thi (6 số):
+              {tx({
+                vi: 'Sinh viên quét mã QR hoặc nhập Mã phòng thi (6 số):',
+                en: 'Students scan the QR code or enter the 6-digit Room Code:',
+                zh: '学生扫描二维码或输入 6 位考场码：',
+              })}
             </p>
             <div className="text-6xl sm:text-8xl font-mono font-black tracking-[0.18em] text-amber-300 mt-2 select-all">
               {activePin}
@@ -90,7 +99,9 @@ export const ExamProjectorModal: React.FC<ExamProjectorModalProps> = ({
               className="h-10 px-4 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-bold flex items-center gap-2"
             >
               <Copy className="w-4 h-4" />
-              {copied ? 'Đã sao chép đường dẫn!' : 'Sao chép link vào phòng'}
+              {copied
+                ? tx({ vi: 'Đã sao chép đường dẫn!', en: 'Link copied!', zh: '链接已复制！' })
+                : tx({ vi: 'Sao chép link vào phòng', en: 'Copy room link', zh: '复制考场链接' })}
             </button>
             <span
               className={`px-3 py-2 rounded-xl text-xs font-bold ${
@@ -102,10 +113,18 @@ export const ExamProjectorModal: React.FC<ExamProjectorModalProps> = ({
               }`}
             >
               {activeStatus === 'OPEN'
-                ? '● Đang mở cho sinh viên'
+                ? tx({
+                    vi: '● Đang mở cho sinh viên',
+                    en: '● Open for students',
+                    zh: '● 考场已向学生开放',
+                  })
                 : activeStatus === 'WAITING'
-                  ? '● Đang mở Phòng chờ Điểm danh (Chưa tính giờ)'
-                  : `Trạng thái: ${activeStatus}`}
+                  ? tx({
+                      vi: '● Đang mở Phòng chờ Điểm danh (Chưa tính giờ)',
+                      en: '● Waiting Room Open (Timer paused)',
+                      zh: '● 集中候考室开放中（尚未计时）',
+                    })
+                  : `${tx({ vi: 'Trạng thái:', en: 'Status:', zh: '状态：' })} ${activeStatus}`}
             </span>
           </div>
           <p className="text-xs font-mono text-slate-400 break-all">
@@ -117,14 +136,18 @@ export const ExamProjectorModal: React.FC<ExamProjectorModalProps> = ({
           {qrDataUrl ? (
             <img
               src={qrDataUrl}
-              alt={`QR vào phòng ${activePin}`}
+              alt={`QR ${activePin}`}
               className="w-48 h-48 sm:w-56 sm:h-56 rounded-xl"
             />
           ) : (
             <div className="w-48 h-48 sm:w-56 sm:h-56 rounded-xl bg-slate-100 animate-pulse" />
           )}
           <p className="text-[11px] font-bold text-ink-700 text-center mt-2">
-            Quét Camera để điền sẵn PIN {activePin}
+            {tx({
+              vi: `Quét Camera để điền sẵn PIN ${activePin}`,
+              en: `Scan with Camera to prefill PIN ${activePin}`,
+              zh: `相机扫码自动填入 PIN ${activePin}`,
+            })}
           </p>
         </div>
       </div>
@@ -134,15 +157,29 @@ export const ExamProjectorModal: React.FC<ExamProjectorModalProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm sm:text-base font-extrabold text-white flex items-center gap-2">
             <Activity className="w-4 h-4 text-emerald-400" />
-            <span>Sảnh Thí sinh Đã Vào Phòng ({activeParticipants.length})</span>
+            <span>
+              {tx({
+                vi: `Sảnh Thí sinh Đã Vào Phòng (${activeParticipants.length})`,
+                en: `Students Checked In (${activeParticipants.length})`,
+                zh: `已入场考生大厅 (${activeParticipants.length})`,
+              })}
+            </span>
           </h3>
           <span className="text-xs text-slate-400">
-            Sinh viên có thể chọn linh vật riêng ngay trên màn hình chờ
+            {tx({
+              vi: 'Sinh viên có thể chọn linh vật riêng ngay trên màn hình chờ',
+              en: 'Students can pick their mascot avatar in the waiting room',
+              zh: '学生可在候考室自选专属虚拟形象',
+            })}
           </span>
         </div>
         {activeParticipants.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-white/15 p-6 text-center text-xs sm:text-sm text-slate-400">
-            Đang chờ sinh viên quét QR hoặc nhập mã PIN {activePin} để vào phòng...
+            {tx({
+              vi: `Đang chờ sinh viên quét QR hoặc nhập mã PIN ${activePin} để vào phòng...`,
+              en: `Waiting for students to scan QR or enter PIN ${activePin}...`,
+              zh: `正在等待学生扫码或输入 PIN 码 ${activePin} 进入考场...`,
+            })}
           </div>
         ) : (
           <div className="flex flex-wrap gap-2.5 max-h-56 overflow-y-auto pr-1">

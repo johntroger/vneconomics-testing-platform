@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronDown, ChevronRight, Compass, Layers, Map, Play } from 'lucide-react';
-import { ADMIN_TAB_REGISTRY, type AdminTabId } from '../../data/adminGuideRegistry';
+import { ADMIN_TAB_REGISTRY, getLocalizedAdminTabLabel, type AdminTabId } from '../../data/adminGuideRegistry';
 import { buildAdminTabTourSteps } from '../../data/adminGuidedTours';
+import { useTranslation } from '../../i18n';
 
 interface AdminTourMenuProps {
   activeTab: AdminTabId;
@@ -17,6 +18,7 @@ export const AdminTourMenu: React.FC<AdminTourMenuProps> = ({
   onStartOverviewTour,
   onStartSpecificTabTour,
 }) => {
+  const { tx } = useTranslation();
   const [open, setOpen] = useState(false);
   const [expandedTabId, setExpandedTabId] = useState<AdminTabId | null>(null);
   const btnRef = useRef<HTMLButtonElement | null>(null);
@@ -81,7 +83,11 @@ export const AdminTourMenu: React.FC<AdminTourMenuProps> = ({
         ref={btnRef}
         type="button"
         onClick={handleToggle}
-        title="Hướng dẫn tương tác từng nút trên màn hình"
+        title={tx({
+          vi: 'Hướng dẫn tương tác từng nút trên màn hình',
+          en: 'Interactive button-by-button screen guide',
+          zh: '屏幕按钮交互式分步导览',
+        })}
         aria-expanded={open}
         aria-haspopup="menu"
         className={`h-9 px-3 rounded-xl border text-xs font-bold flex items-center gap-1.5 shrink-0 whitespace-nowrap transition ${
@@ -91,7 +97,7 @@ export const AdminTourMenu: React.FC<AdminTourMenuProps> = ({
         }`}
       >
         <Compass className="w-3.5 h-3.5" />
-        <span className="hidden sm:inline">Tour</span>
+        <span className="hidden sm:inline">{tx({ vi: 'Tour', en: 'Tour', zh: '导览' })}</span>
       </button>
 
       {open &&
@@ -110,10 +116,18 @@ export const AdminTourMenu: React.FC<AdminTourMenuProps> = ({
           >
             <div className="px-2.5 py-1.5 border-b border-slate-100 shrink-0">
               <p className="text-[11.5px] font-extrabold text-ink-900">
-                Hướng dẫn cầm tay chỉ việc (Spotlight)
+                {tx({
+                  vi: 'Hướng dẫn cầm tay chỉ việc (Spotlight)',
+                  en: 'Interactive Step-by-Step Guide (Spotlight)',
+                  zh: '手把手交互式导览（聚光灯指引）',
+                })}
               </p>
               <p className="text-[10.5px] text-ink-500">
-                Bấm từng Tab để xổ danh sách nút cần học • Bấm Next/Skip tùy ý
+                {tx({
+                  vi: 'Bấm từng Tab để xổ danh sách nút cần học • Bấm Next/Skip tùy ý',
+                  en: 'Click any Tab to expand its controls • Click Next/Skip anytime',
+                  zh: '点击任意标签页展开操作步骤 • 可随时点击下一步或跳过',
+                })}
               </p>
             </div>
 
@@ -130,10 +144,16 @@ export const AdminTourMenu: React.FC<AdminTourMenuProps> = ({
                 <Layers className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" />
                 <div className="min-w-0">
                   <p className="font-extrabold text-indigo-950 leading-tight">
-                    Hướng dẫn tab đang mở
+                    {tx({
+                      vi: 'Hướng dẫn tab đang mở',
+                      en: 'Tour Current Tab',
+                      zh: '导览当前标签页',
+                    })}
                   </p>
                   <p className="text-[10.5px] text-indigo-700 mt-0.5 truncate">
-                    {currentTabSpec?.baseLabel ?? 'Tab hiện tại'}
+                    {currentTabSpec
+                      ? getLocalizedAdminTabLabel(currentTabSpec.id)
+                      : tx({ vi: 'Tab hiện tại', en: 'Current Tab', zh: '当前标签页' })}
                   </p>
                 </div>
               </button>
@@ -150,10 +170,18 @@ export const AdminTourMenu: React.FC<AdminTourMenuProps> = ({
                 <Map className="w-4 h-4 text-brand-600 shrink-0 mt-0.5" />
                 <div>
                   <p className="font-bold text-ink-900 leading-tight">
-                    Tour tổng quan Cổng Giảng viên
+                    {tx({
+                      vi: 'Tour tổng quan Cổng Giảng viên',
+                      en: 'Instructor Portal Overview Tour',
+                      zh: '教师端总览导览',
+                    })}
                   </p>
                   <p className="text-[10.5px] text-ink-500 mt-0.5">
-                    Nắm nhanh bố cục &amp; quy trình 4 bước thi cử
+                    {tx({
+                      vi: 'Nắm nhanh bố cục & quy trình 5 bước thi cử',
+                      en: 'Quickly learn the layout & 5-step exam workflow',
+                      zh: '快速掌握界面布局与 5 步组卷考试流程',
+                    })}
                   </p>
                 </div>
               </button>
@@ -161,7 +189,11 @@ export const AdminTourMenu: React.FC<AdminTourMenuProps> = ({
 
             <div className="pt-1.5 overflow-y-auto flex-1 space-y-1 pr-0.5">
               <p className="px-2.5 pb-1 text-[10px] font-extrabold uppercase tracking-wider text-ink-400">
-                Chọn Tab để xổ menu hướng dẫn chi tiết (11 Tab)
+                {tx({
+                  vi: 'Chọn Tab để xổ menu hướng dẫn chi tiết (11 Tab)',
+                  en: 'Select a Tab to view step-by-step guides (11 Tabs)',
+                  zh: '选择标签页查看详细步骤导览（共 11 项）',
+                })}
               </p>
               {ADMIN_TAB_REGISTRY.map((spec) => {
                 const isCurrent = spec.id === activeTab;
@@ -191,7 +223,7 @@ export const AdminTourMenu: React.FC<AdminTourMenuProps> = ({
                             : 'text-ink-700 hover:bg-slate-50 font-semibold'
                       }`}
                     >
-                      <span className="truncate">{spec.baseLabel}</span>
+                      <span className="truncate">{getLocalizedAdminTabLabel(spec.id)}</span>
                       {isExpanded ? (
                         <ChevronDown className="w-4 h-4 text-indigo-600 shrink-0" />
                       ) : (
@@ -211,7 +243,13 @@ export const AdminTourMenu: React.FC<AdminTourMenuProps> = ({
                           className="w-full text-left px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold flex items-center gap-1.5 transition shadow-2xs"
                         >
                           <Play className="w-3 h-3 fill-current shrink-0" />
-                          <span>Chạy toàn bộ ({tabSteps.length} bước)</span>
+                          <span>
+                            {tx({
+                              vi: `Chạy toàn bộ (${tabSteps.length} bước)`,
+                              en: `Run Full Tour (${tabSteps.length} steps)`,
+                              zh: `运行完整导览（${tabSteps.length} 步）`,
+                            })}
+                          </span>
                         </button>
 
                         <div className="pl-1 space-y-0.5 border-l-2 border-indigo-200 ml-2">

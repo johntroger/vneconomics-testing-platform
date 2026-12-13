@@ -1,3 +1,5 @@
+import { tx } from '../i18n/i18nService.ts';
+
 export type AdminTabId =
   | 'COURSES'
   | 'BANK'
@@ -372,3 +374,21 @@ export const STANDALONE_TOOLS: StandaloneToolLink[] = [
     description: 'Sinh viên nhập MSSV để xem điểm chuyên cần, điểm cộng Minigame, điểm thi và cảnh báo cấm thi.',
   },
 ];
+
+const ADMIN_TAB_I18N: Record<AdminTabId, { vi: string; en: string; zh: string }> = {
+  COURSES: { vi: '1. Học phần', en: '1. Courses', zh: '1. 课程管理' },
+  BANK: { vi: '2. Ngân hàng câu hỏi', en: '2. Question Bank', zh: '2. 题库管理' },
+  EXAMS: { vi: '3. Tạo Đề thi', en: '3. Exam Builder', zh: '3. 试卷生成' },
+  LIVE: { vi: '4. Giám sát Live', en: '4. Live Proctoring', zh: '4. 实时监考' },
+  ANALYTICS_ESSAY: { vi: '5. Thống kê & Tự luận', en: '5. Analytics & Essays', zh: '5. 统计与批改' },
+  EMAILS: { vi: '6. Nhật ký Email', en: '6. Email Logs', zh: '6. 邮件日志' },
+  LIVE_GAME: { vi: '7. Live Game & Lớp học', en: '7. Live Game & Class', zh: '7. 课堂互动' },
+  ATTENDANCE: { vi: '8. Điểm danh QR', en: '8. QR Attendance', zh: '8. 扫码考勤' },
+  GRADEBOOK: { vi: '9. Sổ điểm', en: '9. Gradebook', zh: '9. 成绩册' },
+  PEER_REVIEW: { vi: '10. Thuyết trình nhóm', en: '10. Peer Review', zh: '10. 小组互评' },
+  GROUP_DISCUSSION: { vi: '11. Thảo luận nhóm', en: '11. Discussions', zh: '11. 小组讨论' },
+};
+
+export function getLocalizedAdminTabLabel(tabId: AdminTabId): string {
+  return tx(ADMIN_TAB_I18N[tabId]);
+}

@@ -1,4 +1,5 @@
 import { ADMIN_TAB_REGISTRY, type AdminTabId } from './adminGuideRegistry';
+import { tx } from '../i18n';
 import type { GuidedTourStep } from '../utils/guidedTour';
 
 export const ADMIN_OVERVIEW_TOUR_ID = 'admin_overview';
@@ -85,6 +86,21 @@ export function buildAdminOverviewTourSteps(): GuidedTourStep[] {
         'Khi hệ thống gần đạt ngưỡng chịu tải tối đa, thanh này sẽ tự động báo mức tải (%) và tạm khóa các thao tác tạo mới nặng (như Import Excel, tạo thêm đề/game/bảng thảo luận mới) kèm đồng hồ đếm ngược vài chục giây để hệ thống hạ tải.<div class="vne-tour-tip"><b>An toàn tuyệt đối:</b> Sinh viên đang làm bài thi, nộp bài và màn hình Giám sát Live <b>không bao giờ bị khóa</b>.</div>',
       side: 'bottom',
       align: 'center',
+    },
+    {
+      selector: '[data-tour="admin-lang-switcher"]',
+      title: tx({
+        vi: 'Chuyển đổi 3 ngôn ngữ (Việt / Anh / Trung)',
+        en: 'Switch 3 Languages (VI / EN / 中文)',
+        zh: '切换 3 种语言（越语 / 英语 / 简体中文）',
+      }),
+      description: tx({
+        vi: 'Bấm <b>🇻🇳 VI</b>, <b>🌐 EN</b> hoặc <b>🇨🇳 中文</b> để đổi ngôn ngữ giao diện Cổng Giảng viên tức thì mà không tải lại trang. Đề thi và câu hỏi do thầy/cô soạn vẫn giữ nguyên.',
+        en: 'Click <b>🇻🇳 VI</b>, <b>🌐 EN</b>, or <b>🇨🇳 中文</b> to switch the Instructor Portal language immediately without reloading. Your authored courses and questions stay unchanged.',
+        zh: '点击 <b>🇻🇳 VI</b>、<b>🌐 EN</b> 或 <b>🇨🇳 中文</b> 可即时切换教师端界面语言，无需刷新页面；您编写的课程与试题内容保持不变。',
+      }),
+      side: 'bottom',
+      align: 'end',
     },
     {
       selector: '[data-tour="admin-tour-trigger"]',

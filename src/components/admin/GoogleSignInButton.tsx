@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useTranslation } from '../../i18n';
 
 interface GoogleCredentialResponse {
   credential?: string;
@@ -34,6 +35,7 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
   disabled = false,
   onCredential,
 }) => {
+  const { lang, tx } = useTranslation();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const onCredentialRef = useRef(onCredential);
   onCredentialRef.current = onCredential;
@@ -66,7 +68,7 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
         text: 'continue_with',
         logo_alignment: 'left',
         width: Math.min(360, containerRef.current.offsetWidth || 340),
-        locale: 'vi',
+        locale: lang === 'zh' ? 'zh_CN' : lang,
       });
     };
 
@@ -100,7 +102,7 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
       cancelled = true;
       script.removeEventListener('load', renderGsi);
     };
-  }, [googleClientId]);
+  }, [googleClientId, lang]);
 
   if (googleClientId.trim()) {
     return (
@@ -140,22 +142,46 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
             d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
           />
         </svg>
-        <span>Tiếp tục với Google (Cần gắn Client ID)</span>
+        <span>
+          {tx({
+            vi: 'Tiếp tục với Google (Cần gắn Client ID)',
+            en: 'Continue with Google (Client ID required)',
+            zh: '使用 Google 继续（需配置 Client ID）',
+          })}
+        </span>
       </button>
 
       {showSetupHint && (
         <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900 space-y-1 leading-relaxed">
-          <p className="font-bold">Chưa cấu hình Google OAuth Client ID trên máy chủ:</p>
+          <p className="font-bold">
+            {tx({
+              vi: 'Chưa cấu hình Google OAuth Client ID trên máy chủ:',
+              en: 'Google OAuth Client ID is not configured on the server:',
+              zh: '服务器尚未配置 Google OAuth Client ID：',
+            })}
+          </p>
           <p>
-            1. Tạo OAuth 2.0 Client ID (Web application) tại Google Cloud Console với Authorized JavaScript Origin là{' '}
+            {tx({
+              vi: '1. Tạo OAuth 2.0 Client ID (Web application) tại Google Cloud Console với Authorized JavaScript Origin là',
+              en: '1. Create an OAuth 2.0 Client ID (Web application) in Google Cloud Console with Authorized JavaScript Origin:',
+              zh: '1. 在 Google Cloud Console 创建 Web 应用类型的 OAuth 2.0 Client ID，授权 JavaScript 来源设为：',
+            })}{' '}
             <code className="font-mono bg-white px-1 rounded">{window.location.origin}</code>.
           </p>
           <p>
-            2. Thêm dòng{' '}
+            {tx({
+              vi: '2. Thêm dòng',
+              en: '2. Add line',
+              zh: '2. 在 Plesk 的',
+            })}{' '}
             <code className="font-mono bg-white px-1 rounded">
               &apos;google_client_id&apos; =&gt; &apos;...apps.googleusercontent.com&apos;,
             </code>{' '}
-            vào file <code className="font-mono bg-white px-1 rounded">.exam_config.php</code> trên Plesk.
+            {tx({
+              vi: 'vào file .exam_config.php trên Plesk.',
+              en: 'to .exam_config.php on Plesk.',
+              zh: '.exam_config.php 文件中添加以上配置。',
+            })}
           </p>
         </div>
       )}

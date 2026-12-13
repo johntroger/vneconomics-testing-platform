@@ -146,7 +146,9 @@ import { PaginationBar, paginateSlice } from '../components/common/PaginationBar
 import { SystemLoadBanner } from '../components/common/SystemLoadBanner';
 import { useSystemLoadGuard } from '../hooks/useSystemLoadGuard';
 import { AdminTourMenu } from '../components/admin/AdminTourMenu';
-import { ADMIN_TAB_REGISTRY, type AdminTabId } from '../data/adminGuideRegistry';
+import { LanguageSwitcher } from '../components/common/LanguageSwitcher';
+import { useTranslation } from '../i18n';
+import { ADMIN_TAB_REGISTRY, getLocalizedAdminTabLabel, type AdminTabId } from '../data/adminGuideRegistry';
 import {
   CREATE_EXAM_MODAL_STEPS,
   MODAL_TOUR_IDS,
@@ -208,6 +210,7 @@ const BANK_TEMPLATE_TYPE_OPTIONS: { type: QuestionType; label: string }[] = [
 ];
 
 export const AdminDashboardPage: React.FC = () => {
+  const { tx } = useTranslation();
   const {
     courses,
     questions,
@@ -860,7 +863,11 @@ export const AdminDashboardPage: React.FC = () => {
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
                 <h1 className="text-xs sm:text-sm font-extrabold text-ink-900 truncate">
-                  VNEconomics Instructor Control Center
+                  {tx({
+                    vi: 'VNEconomics Instructor Control Center',
+                    en: 'VNEconomics Instructor Control Center',
+                    zh: 'VNEconomics 教师教学控制中心',
+                  })}
                 </h1>
                 {isDemoMode ? (
                   <button
@@ -868,16 +875,24 @@ export const AdminDashboardPage: React.FC = () => {
                     onClick={() => setUpgradeModalOpen(true)}
                     className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-extrabold hover:bg-amber-200 transition"
                   >
-                    CHẾ ĐỘ DEMO • Bấm để đăng ký tạo đề thật
+                    {tx({
+                      vi: 'CHẾ ĐỘ DEMO • Bấm để đăng ký tạo đề thật',
+                      en: 'DEMO MODE • Click to register official account',
+                      zh: '演示模式 • 点击注册正式账号',
+                    })}
                   </button>
                 ) : (
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-support-100 text-support-800 border border-support-300 text-[10px] font-extrabold">
-                    GV: {instructorUser?.name || instructorUser?.email}
+                    {tx({ vi: 'GV:', en: 'Instructor:', zh: '教师：' })} {instructorUser?.name || instructorUser?.email}
                   </span>
                 )}
               </div>
               <p className="text-[11px] text-ink-500 truncate">
-                Ma trận Chương • Chấm Rubric &lt; 1ms • Live Proctoring
+                {tx({
+                  vi: 'Ma trận Chương • Chấm Rubric < 1ms • Live Proctoring',
+                  en: 'Chapter Matrix • <1ms Rubric Grading • Live Proctoring',
+                  zh: '章节矩阵组卷 • <1ms 评分标准 • 实时监考',
+                })}
               </p>
             </div>
           </div>
@@ -889,7 +904,7 @@ export const AdminDashboardPage: React.FC = () => {
                 className="inline-flex items-center h-9 px-2.5 sm:px-3 rounded-xl border border-slate-300 bg-slate-50 shrink-0"
               >
                 <span className="text-[11px] font-semibold text-ink-500 mr-1.5 whitespace-nowrap">
-                  Học phần:
+                  {tx({ vi: 'Học phần:', en: 'Course:', zh: '课程：' })}
                 </span>
                 <select
                   value={selectedCourse?.id ?? ''}
@@ -901,7 +916,7 @@ export const AdminDashboardPage: React.FC = () => {
                       setSelectedExamId(firstCourseExam.id);
                     }
                   }}
-                  aria-label="Chọn học phần"
+                  aria-label={tx({ vi: 'Chọn học phần', en: 'Select course', zh: '选择课程' })}
                   className="bg-transparent text-xs font-bold text-ink-900 max-w-[130px] focus:outline-none"
                 >
                   {courses.map((c) => (
@@ -918,7 +933,7 @@ export const AdminDashboardPage: React.FC = () => {
               className="inline-flex items-center h-9 px-2.5 sm:px-3 rounded-xl border border-slate-300 bg-slate-50 shrink-0"
             >
               <span className="text-[11px] font-semibold text-ink-500 mr-1.5 whitespace-nowrap">
-                Đề thi:
+                {tx({ vi: 'Đề thi:', en: 'Exam:', zh: '试卷：' })}
               </span>
               <select
                 value={selectedExam?.id ?? ''}
@@ -929,11 +944,13 @@ export const AdminDashboardPage: React.FC = () => {
                   if (ex) setSelectedCourseId(ex.courseId);
                 }}
                 disabled={exams.length === 0}
-                aria-label="Chọn đề thi"
+                aria-label={tx({ vi: 'Chọn đề thi', en: 'Select exam', zh: '选择试卷' })}
                 className="bg-transparent text-xs font-bold text-ink-900 min-w-[120px] max-w-[170px] focus:outline-none disabled:opacity-60"
               >
                 {exams.length === 0 ? (
-                  <option value="">Chưa có đề thi nào</option>
+                  <option value="">
+                    {tx({ vi: 'Chưa có đề thi nào', en: 'No exams yet', zh: '暂无试卷' })}
+                  </option>
                 ) : (
                   exams.map((ex) => (
                     <option key={ex.id} value={ex.id}>
@@ -949,13 +966,25 @@ export const AdminDashboardPage: React.FC = () => {
                 type="button"
                 onClick={() => {
                   resetDemoData();
-                  showToast('Đã khôi phục 3 phòng thi và ngân hàng câu hỏi mẫu Demo.');
+                  showToast(
+                    tx({
+                      vi: 'Đã khôi phục 3 phòng thi và ngân hàng câu hỏi mẫu Demo.',
+                      en: 'Restored 3 demo exam rooms and sample question bank.',
+                      zh: '已恢复 3 个演示考场及示例题库。',
+                    }),
+                  );
                 }}
-                title="Khôi phục dữ liệu mẫu Demo (101202, 202303, 303404)"
+                title={tx({
+                  vi: 'Khôi phục dữ liệu mẫu Demo (101202, 202303, 303404)',
+                  en: 'Restore Demo sample data (101202, 202303, 303404)',
+                  zh: '恢复演示示例数据 (101202, 202303, 303404)',
+                })}
                 className="h-9 px-3 rounded-xl border border-slate-200 bg-white text-ink-700 text-xs font-bold flex items-center gap-1.5 hover:bg-slate-50 hover:border-brand-300 shrink-0 whitespace-nowrap"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Khôi phục mẫu</span>
+                <span className="hidden sm:inline">
+                  {tx({ vi: 'Khôi phục mẫu', en: 'Reset Demo', zh: '重置示例' })}
+                </span>
               </button>
             )}
 
@@ -963,7 +992,11 @@ export const AdminDashboardPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowMasterStats((prev) => !prev)}
-                title="Bảng thống kê tổng hợp ẩn dành riêng cho Master Admin"
+                title={tx({
+                  vi: 'Bảng thống kê tổng hợp ẩn dành riêng cho Master Admin',
+                  en: 'Master Admin platform-wide analytics',
+                  zh: '超级管理员全局统计面板',
+                })}
                 className={`h-9 px-3 rounded-xl border text-xs font-bold flex items-center gap-1.5 shrink-0 whitespace-nowrap transition ${
                   showMasterStats
                     ? 'border-amber-500 bg-amber-500 text-white shadow-sm'
@@ -971,9 +1004,13 @@ export const AdminDashboardPage: React.FC = () => {
                 }`}
               >
                 <ShieldCheck className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Thống kê</span>
+                <span className="hidden sm:inline">
+                  {tx({ vi: 'Thống kê', en: 'Analytics', zh: '统计' })}
+                </span>
               </button>
             )}
+
+            <LanguageSwitcher variant="compact" dataTour="admin-lang-switcher" />
 
             <AdminTourMenu
               activeTab={activeTab}
@@ -986,17 +1023,23 @@ export const AdminDashboardPage: React.FC = () => {
               to={`/huong-dan#${ADMIN_TAB_REGISTRY.find((t) => t.id === activeTab)?.guideAnchor ?? 'buoc-1'}`}
               target="_blank"
               rel="noopener noreferrer"
-              title="Mở hướng dẫn đúng bước đang thao tác ở tab mới"
+              title={tx({
+                vi: 'Mở hướng dẫn đúng bước đang thao tác ở tab mới',
+                en: 'Open guide for the current step in a new tab',
+                zh: '在新标签页打开当前步骤使用指南',
+              })}
               className="h-9 px-3 rounded-xl border border-brand-200 bg-brand-50 text-brand-700 text-xs font-bold flex items-center gap-1.5 hover:bg-brand-100 shrink-0 whitespace-nowrap"
             >
               <BookOpen className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Hướng dẫn</span>
+              <span className="hidden sm:inline">
+                {tx({ vi: 'Hướng dẫn', en: 'Guide', zh: '指南' })}
+              </span>
             </Link>
 
             <button
               type="button"
               onClick={adminLogout}
-              title="Đăng xuất"
+              title={tx({ vi: 'Đăng xuất', en: 'Sign out', zh: '退出登录' })}
               className="h-9 w-9 rounded-xl border border-slate-200 bg-white text-rose-600 flex items-center justify-center hover:bg-rose-50 shrink-0"
             >
               <LogOut className="w-3.5 h-3.5" />
@@ -1031,7 +1074,8 @@ export const AdminDashboardPage: React.FC = () => {
             };
             const Icon = iconMap[spec.id];
             const count = countMap[spec.id];
-            const label = count !== undefined ? `${spec.baseLabel} (${count})` : spec.baseLabel;
+            const baseTitle = getLocalizedAdminTabLabel(spec.id);
+            const label = count !== undefined ? `${baseTitle} (${count})` : baseTitle;
             const active = !(isMasterAdmin && showMasterStats) && activeTab === spec.id;
             return (
               <button
@@ -1066,7 +1110,17 @@ export const AdminDashboardPage: React.FC = () => {
         className="w-full px-3 sm:px-6 lg:px-8 pt-4 sm:pt-5 space-y-5"
       >
         {isMasterAdmin && showMasterStats ? (
-          <Suspense fallback={<div className="p-6 text-center text-xs text-ink-500">Đang tải Bảng thống kê hệ thống...</div>}>
+          <Suspense
+            fallback={
+              <div className="p-6 text-center text-xs text-ink-500">
+                {tx({
+                  vi: 'Đang tải Bảng thống kê hệ thống...',
+                  en: 'Loading System Analytics...',
+                  zh: '正在加载系统统计面板...',
+                })}
+              </div>
+            }
+          >
             <MasterAnalyticsTabPanel />
           </Suspense>
         ) : (

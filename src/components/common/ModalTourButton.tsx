@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { Compass } from 'lucide-react';
+import { useTranslation } from '../../i18n';
 import {
   type GuidedTourStep,
   hasSeenGuidedTour,
@@ -28,9 +29,11 @@ export const ModalTourButton: React.FC<ModalTourButtonProps> = ({
   tourId,
   steps,
   autoStartOnce = true,
-  label = 'Tour',
+  label,
   variant = 'light',
 }) => {
+  const { tx } = useTranslation();
+  const resolvedLabel = label ?? tx({ vi: 'Tour', en: 'Tour', zh: '导览' });
   const cancelRef = useRef<(() => void) | null>(null);
   const stepsRef = useRef(steps);
   stepsRef.current = steps;
@@ -73,11 +76,15 @@ export const ModalTourButton: React.FC<ModalTourButtonProps> = ({
     <button
       type="button"
       onClick={startModalTour}
-      title="Hướng dẫn chi tiết từng ô trong cửa sổ này"
+      title={tx({
+        vi: 'Hướng dẫn chi tiết từng ô trong cửa sổ này',
+        en: 'Step-by-step guide for this dialog',
+        zh: '本弹窗各选项分步操作指南',
+      })}
       className={`h-8 px-2.5 rounded-lg border text-[11px] font-bold inline-flex items-center gap-1.5 transition shrink-0 whitespace-nowrap ${toneClass}`}
     >
       <Compass className="w-3.5 h-3.5 shrink-0" />
-      <span>{label}</span>
+      <span>{resolvedLabel}</span>
     </button>
   );
 };

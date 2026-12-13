@@ -9,9 +9,12 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { QuickPollHubPanel } from '../components/poll/QuickPollHubPanel';
+import { LanguageSwitcher } from '../components/common/LanguageSwitcher';
+import { useTranslation } from '../i18n';
 import { getStoredAdminToken } from '../services/apiClient';
 
 export const QuickPollHubPage: React.FC = () => {
+  const { tx } = useTranslation();
   const isLoggedIn = Boolean(getStoredAdminToken());
 
   return (
@@ -22,29 +25,42 @@ export const QuickPollHubPage: React.FC = () => {
             <Link
               to="/"
               className="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-600 to-indigo-600 text-white flex items-center justify-center shadow-sm shrink-0"
-              title="Trang chủ"
+              title={tx({ vi: 'Trang chủ', en: 'Home', zh: '首页' })}
             >
               <GraduationCap className="w-5 h-5" />
             </Link>
             <div className="min-w-0">
               <h1 className="text-sm sm:text-base font-black text-ink-900 truncate flex items-center gap-1.5">
                 <BarChart3 className="w-4 h-4 text-cyan-600 shrink-0" />
-                VNE Quick Poll Studio — Khảo sát Tương tác Live
+                {tx({
+                  vi: 'VNE Quick Poll Studio — Khảo sát Tương tác Live',
+                  en: 'VNE Quick Poll Studio — Live Interactive Polls',
+                  zh: 'VNE 快速投票工作室 — 实时互动调查',
+                })}
               </h1>
               <p className="text-[11px] text-ink-500 truncate">
                 {isLoggedIn
-                  ? 'Đã đăng nhập Giảng viên • Đồng bộ slide khảo sát theo tài khoản'
-                  : 'Tạo phòng khảo sát thật trên server & chiếu QR 2K cho lớp ngay • Không cần đăng nhập'}
+                  ? tx({
+                      vi: 'Đã đăng nhập Giảng viên • Đồng bộ slide khảo sát theo tài khoản',
+                      en: 'Instructor signed in • Poll slides synced to your account',
+                      zh: '教师已登录 • 投票幻灯片已与您的账号同步',
+                    })
+                  : tx({
+                      vi: 'Tạo phòng khảo sát thật trên server & chiếu QR 2K cho lớp ngay • Không cần đăng nhập',
+                      en: 'Create live poll rooms & project crisp QR codes for class • No sign-in required',
+                      zh: '在服务器创建实时投票房间并投屏高清二维码 • 无需登录',
+                    })}
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <LanguageSwitcher variant="compact" />
             <Link
               to="/"
               className="text-xs font-bold px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-ink-700 flex items-center gap-1"
             >
-              <ArrowLeft className="w-3.5 h-3.5" /> Trang chủ
+              <ArrowLeft className="w-3.5 h-3.5" /> {tx({ vi: 'Trang chủ', en: 'Home', zh: '首页' })}
             </Link>
             <Link
               to="/kahoot"
@@ -56,14 +72,16 @@ export const QuickPollHubPage: React.FC = () => {
               to="/minigame"
               className="text-xs font-bold px-3 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white flex items-center gap-1.5 shadow-sm"
             >
-              <Sparkles className="w-3.5 h-3.5" /> Minigame
+              <Sparkles className="w-3.5 h-3.5" /> {tx({ vi: 'Minigame', en: 'Minigames', zh: '课堂小游戏' })}
             </Link>
             <Link
               to={isLoggedIn ? '/admin?tab=LIVE_GAME&sub=POLL' : '/admin'}
               className="text-xs font-bold px-3 py-2 rounded-xl bg-support-600 hover:bg-support-700 text-white flex items-center gap-1.5 shadow-sm"
             >
               <Lock className="w-3.5 h-3.5" />
-              {isLoggedIn ? 'Quản trị GV' : 'Đăng nhập GV'}
+              {isLoggedIn
+                ? tx({ vi: 'Quản trị GV', en: 'Instructor Portal', zh: '教师后台' })
+                : tx({ vi: 'Đăng nhập GV', en: 'Instructor Sign In', zh: '教师登录' })}
             </Link>
           </div>
         </div>

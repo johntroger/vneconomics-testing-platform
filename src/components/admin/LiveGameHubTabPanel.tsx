@@ -8,6 +8,7 @@ import {
   selectQuestionsForExam,
 } from '../../utils/gameSnapshotBuilder';
 import { KahootStudioPanel } from '../game/KahootStudioPanel';
+import { useTranslation } from '../../i18n';
 
 const ClassPointsTabPanel = lazy(() =>
   import('./ClassPointsTabPanel').then((m) => ({
@@ -70,6 +71,7 @@ export const LiveGameHubTabPanel: React.FC<LiveGameHubTabPanelProps> = ({
   onToast,
   studioInitialDeck,
 }) => {
+  const { tx } = useTranslation();
   const [searchParams] = useSearchParams();
   const [liveGameSubTab, setLiveGameSubTab] = useState<
     'KAHOOT' | 'MINIGAME' | 'POLL' | 'CLASS_POINTS'
@@ -112,7 +114,11 @@ export const LiveGameHubTabPanel: React.FC<LiveGameHubTabPanelProps> = ({
           }`}
         >
           <Gamepad2 className="w-4 h-4" />
-          1. Kahoot Live Arena (Soạn đề &amp; Thi đua)
+          {tx({
+            vi: '1. Kahoot Live Arena (Soạn đề & Thi đua)',
+            en: '1. Kahoot Live Arena (Author & Host)',
+            zh: '1. Kahoot 实时竞赛（出题与主持）',
+          })}
         </button>
         <button
           type="button"
@@ -124,7 +130,12 @@ export const LiveGameHubTabPanel: React.FC<LiveGameHubTabPanelProps> = ({
               : 'bg-slate-100 text-ink-700 hover:bg-slate-200'
           }`}
         >
-          🎯 2. Gọi tên &amp; Chia nhóm (Minigame)
+          🎯{' '}
+          {tx({
+            vi: '2. Gọi tên & Chia nhóm (Minigame)',
+            en: '2. Spinner & Team Picker (Minigame)',
+            zh: '2. 随机点名与分组（课堂小游戏）',
+          })}
         </button>
         <button
           type="button"
@@ -137,7 +148,11 @@ export const LiveGameHubTabPanel: React.FC<LiveGameHubTabPanelProps> = ({
           }`}
         >
           <BarChart3 className="w-4 h-4" />
-          3. Quick Poll Tools (Khảo sát Live)
+          {tx({
+            vi: '3. Quick Poll Tools (Khảo sát Live)',
+            en: '3. Quick Poll Tools (Live Surveys)',
+            zh: '3. 快速投票工具（实时调研）',
+          })}
         </button>
         <button
           type="button"
@@ -149,12 +164,23 @@ export const LiveGameHubTabPanel: React.FC<LiveGameHubTabPanelProps> = ({
               : 'bg-slate-100 text-ink-700 hover:bg-slate-200'
           }`}
         >
-          🏆 4. Sổ Điểm Lớp {isDemoMode ? '🔒' : ''}
+          🏆 {tx({ vi: '4. Sổ Điểm Lớp', en: '4. Class Points', zh: '4. 课堂积分榜' })}{' '}
+          {isDemoMode ? '🔒' : ''}
         </button>
       </div>
 
       {liveGameSubTab === 'CLASS_POINTS' ? (
-        <Suspense fallback={<div className="p-6 text-center text-xs text-ink-500">Đang tải Sổ Điểm Lớp...</div>}>
+        <Suspense
+          fallback={
+            <div className="p-6 text-center text-xs text-ink-500">
+              {tx({
+                vi: 'Đang tải Sổ Điểm Lớp...',
+                en: 'Loading Class Points...',
+                zh: '正在加载课堂积分榜...',
+              })}
+            </div>
+          }
+        >
           <ClassPointsTabPanel
             isOfficial={!isDemoMode}
             instructorName={instructorUser?.name ?? ''}
@@ -176,11 +202,31 @@ export const LiveGameHubTabPanel: React.FC<LiveGameHubTabPanelProps> = ({
           />
         </Suspense>
       ) : liveGameSubTab === 'POLL' ? (
-        <Suspense fallback={<div className="p-6 text-center text-xs text-ink-500">Đang tải Quick Poll...</div>}>
+        <Suspense
+          fallback={
+            <div className="p-6 text-center text-xs text-ink-500">
+              {tx({
+                vi: 'Đang tải Quick Poll...',
+                en: 'Loading Quick Poll...',
+                zh: '正在加载快速投票...',
+              })}
+            </div>
+          }
+        >
           <QuickPollHubPanel isAdminEmbedded />
         </Suspense>
       ) : liveGameSubTab === 'MINIGAME' ? (
-        <Suspense fallback={<div className="p-6 text-center text-xs text-ink-500">Đang tải Kho Minigame...</div>}>
+        <Suspense
+          fallback={
+            <div className="p-6 text-center text-xs text-ink-500">
+              {tx({
+                vi: 'Đang tải Kho Minigame...',
+                en: 'Loading Minigame Hub...',
+                zh: '正在加载小游戏中心...',
+              })}
+            </div>
+          }
+        >
           <MinigameHubPanel
             exams={exams}
             returnSource="admin"
@@ -197,10 +243,16 @@ export const LiveGameHubTabPanel: React.FC<LiveGameHubTabPanelProps> = ({
               <div className="p-4 rounded-2xl border border-indigo-200 bg-gradient-to-br from-indigo-50/80 to-white flex flex-col justify-between gap-3">
                 <div>
                   <div className="text-[11px] font-bold uppercase tracking-wider text-indigo-600 flex items-center gap-1">
-                    <BookOpen className="w-3.5 h-3.5" /> Mở nhanh từ Học phần đang chọn
+                    <BookOpen className="w-3.5 h-3.5" />{' '}
+                    {tx({
+                      vi: 'Mở nhanh từ Học phần đang chọn',
+                      en: 'Quick Launch from Selected Course',
+                      zh: '从当前课程快速启动',
+                    })}
                   </div>
                   <div className="font-extrabold text-sm text-ink-900 mt-0.5">
-                    {selectedCourse.code} — {selectedCourse.name} ({courseQuestions.length} câu)
+                    {selectedCourse.code} — {selectedCourse.name} ({courseQuestions.length}{' '}
+                    {tx({ vi: 'câu', en: 'Q', zh: '题' })})
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -215,7 +267,12 @@ export const LiveGameHubTabPanel: React.FC<LiveGameHubTabPanelProps> = ({
                     }
                     className="flex-1 py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm"
                   >
-                    <Play className="w-3.5 h-3.5 fill-current" /> Bốc nhanh &amp; Mở phòng
+                    <Play className="w-3.5 h-3.5 fill-current" />{' '}
+                    {tx({
+                      vi: 'Bốc nhanh & Mở phòng',
+                      en: 'Quick Pick & Host',
+                      zh: '快速抽题并开房',
+                    })}
                   </button>
                   <button
                     type="button"
@@ -233,7 +290,12 @@ export const LiveGameHubTabPanel: React.FC<LiveGameHubTabPanelProps> = ({
                     }
                     className="py-2 px-3 rounded-xl border border-indigo-200 bg-white hover:bg-indigo-50 text-indigo-700 font-bold text-xs flex items-center gap-1"
                   >
-                    <Edit3 className="w-3.5 h-3.5" /> Nạp vào Studio
+                    <Edit3 className="w-3.5 h-3.5" />{' '}
+                    {tx({
+                      vi: 'Nạp vào Studio',
+                      en: 'Load into Studio',
+                      zh: '导入工作台',
+                    })}
                   </button>
                 </div>
               </div>
@@ -242,10 +304,20 @@ export const LiveGameHubTabPanel: React.FC<LiveGameHubTabPanelProps> = ({
                 <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50/70 flex flex-col justify-between gap-3">
                   <div>
                     <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                      Ôn tập theo Ma trận Đề thi đang chọn
+                      {tx({
+                        vi: 'Ôn tập theo Ma trận Đề thi đang chọn',
+                        en: 'Review from Selected Exam Matrix',
+                        zh: '按当前试卷矩阵复习',
+                      })}
                     </div>
                     <div className="font-extrabold text-sm text-ink-900 mt-0.5">
-                      {selectedExam.title} ({examScopedQuestions.length} câu theo ma trận)
+                      {selectedExam.title} ({examScopedQuestions.length}{' '}
+                      {tx({
+                        vi: 'câu theo ma trận',
+                        en: 'matrix questions',
+                        zh: '道矩阵试题',
+                      })}
+                      )
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
@@ -260,7 +332,12 @@ export const LiveGameHubTabPanel: React.FC<LiveGameHubTabPanelProps> = ({
                       }
                       className="flex-1 py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs flex items-center justify-center gap-1.5"
                     >
-                      <Play className="w-3.5 h-3.5 fill-current" /> Mở Game theo Đề thi
+                      <Play className="w-3.5 h-3.5 fill-current" />{' '}
+                      {tx({
+                        vi: 'Mở Game theo Đề thi',
+                        en: 'Host Exam Review Game',
+                        zh: '按试卷开启竞赛',
+                      })}
                     </button>
                     <button
                       type="button"
@@ -277,7 +354,12 @@ export const LiveGameHubTabPanel: React.FC<LiveGameHubTabPanelProps> = ({
                       }
                       className="py-2 px-3 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-ink-700 font-bold text-xs flex items-center gap-1"
                     >
-                      <Edit3 className="w-3.5 h-3.5" /> Nạp vào Studio
+                      <Edit3 className="w-3.5 h-3.5" />{' '}
+                      {tx({
+                        vi: 'Nạp vào Studio',
+                        en: 'Load into Studio',
+                        zh: '导入工作台',
+                      })}
                     </button>
                   </div>
                 </div>

@@ -12,8 +12,11 @@ import {
 import { useExamPlatform } from '../context/ExamContext';
 import { PeerReviewTabPanel } from '../components/admin/PeerReviewTabPanel';
 import { GoogleSignInButton } from '../components/admin/GoogleSignInButton';
+import { LanguageSwitcher } from '../components/common/LanguageSwitcher';
+import { useTranslation } from '../i18n';
 
 export const PresentationGradingPage: React.FC = () => {
+  const { tx } = useTranslation();
   const {
     isAdminAuthenticated,
     instructorUser,
@@ -36,7 +39,13 @@ export const PresentationGradingPage: React.FC = () => {
     const ok = await adminLogin('vne2026');
     setDemoBusy(false);
     if (!ok) {
-      setAuthError('Không thể kích hoạt chế độ Demo. Vui lòng thử đăng nhập tại /admin.');
+      setAuthError(
+        tx({
+          vi: 'Không thể kích hoạt chế độ Demo. Vui lòng thử đăng nhập tại /admin.',
+          en: 'Could not activate Demo mode. Please try signing in at /admin.',
+          zh: '无法开启演示模式，请尝试前往 /admin 登录。',
+        }),
+      );
     }
   };
 
@@ -48,7 +57,11 @@ export const PresentationGradingPage: React.FC = () => {
             <Link
               to="/admin"
               className="p-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-ink-700"
-              title="Về Bảng điều khiển Giảng viên"
+              title={tx({
+                vi: 'Về Bảng điều khiển Giảng viên',
+                en: 'Back to Instructor Dashboard',
+                zh: '返回教师控制台',
+              })}
             >
               <ArrowLeft className="w-4 h-4" />
             </Link>
@@ -56,16 +69,22 @@ export const PresentationGradingPage: React.FC = () => {
               <div className="flex items-center gap-2">
                 <Presentation className="w-4 h-4 text-indigo-600 shrink-0" />
                 <h1 className="text-sm sm:text-base font-extrabold text-ink-900 truncate">
-                  Chấm Thuyết Trình Nhóm (Rubric 4)
+                  {tx({
+                    vi: 'Chấm Thuyết Trình Nhóm (Rubric 4)',
+                    en: 'Group Presentation Grading (Rubric 4)',
+                    zh: '小组汇报评分 (评分标准 4)',
+                  })}
                 </h1>
               </div>
               <p className="text-[11px] text-ink-500 truncate">
-                URL riêng: <code className="font-mono font-bold text-indigo-700">/cham-thuyet-trinh</code>
+                {tx({ vi: 'URL riêng:', en: 'Direct URL:', zh: '专属链接：' })}{' '}
+                <code className="font-mono font-bold text-indigo-700">/cham-thuyet-trinh</code>
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <LanguageSwitcher variant="compact" />
             <button
               type="button"
               onClick={() => {
@@ -76,7 +95,9 @@ export const PresentationGradingPage: React.FC = () => {
               className="h-9 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold flex items-center gap-1.5"
             >
               {copiedUrl ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
-              {copiedUrl ? 'Đã chép link' : 'Copy link trang'}
+              {copiedUrl
+                ? tx({ vi: 'Đã chép link', en: 'Copied Link', zh: '已复制链接' })
+                : tx({ vi: 'Copy link trang', en: 'Copy Page Link', zh: '复制页面链接' })}
             </button>
 
             <Link
@@ -86,7 +107,7 @@ export const PresentationGradingPage: React.FC = () => {
               className="h-9 px-3 rounded-xl bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 text-indigo-700 text-xs font-bold flex items-center gap-1.5"
             >
               <ExternalLink className="w-3.5 h-3.5" />
-              Cổng Sinh viên (/peer)
+              {tx({ vi: 'Cổng Sinh viên (/peer)', en: 'Student Portal (/peer)', zh: '学生入口 (/peer)' })}
             </Link>
 
             {isAdminAuthenticated && (
@@ -96,7 +117,7 @@ export const PresentationGradingPage: React.FC = () => {
                 className="h-9 px-3 rounded-xl border border-rose-200 text-rose-700 hover:bg-rose-50 text-xs font-bold flex items-center gap-1.5"
               >
                 <LogOut className="w-3.5 h-3.5" />
-                Đăng xuất
+                {tx({ vi: 'Đăng xuất', en: 'Sign Out', zh: '退出登录' })}
               </button>
             )}
           </div>
@@ -110,8 +131,12 @@ export const PresentationGradingPage: React.FC = () => {
               <div className="px-4 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center gap-2">
                 <ShieldCheck className="w-4 h-4 shrink-0" />
                 <span>
-                  Đang chấm với tư cách:{' '}
-                  <strong>{instructorUser.name || instructorUser.email || 'Giảng viên'}</strong>
+                  {tx({ vi: 'Đang chấm với tư cách:', en: 'Grading as:', zh: '当前评分身份：' })}{' '}
+                  <strong>
+                    {instructorUser.name ||
+                      instructorUser.email ||
+                      tx({ vi: 'Giảng viên', en: 'Instructor', zh: '教师' })}
+                  </strong>
                 </span>
               </div>
             )}
@@ -124,10 +149,18 @@ export const PresentationGradingPage: React.FC = () => {
             </div>
             <div className="space-y-1">
               <h2 className="text-lg font-extrabold text-ink-900">
-                Đăng nhập Giảng viên để Chấm Thuyết Trình
+                {tx({
+                  vi: 'Đăng nhập Giảng viên để Chấm Thuyết Trình',
+                  en: 'Instructor Sign In for Presentation Grading',
+                  zh: '教师登录以进行汇报评分',
+                })}
               </h2>
               <p className="text-xs text-ink-500">
-                Truy cập trực tiếp Rubric 4 (15% / 35% / 15% / 25% / 10%), mã PIN phòng chấm và đồng bộ Sổ điểm.
+                {tx({
+                  vi: 'Truy cập trực tiếp Rubric 4 (15% / 35% / 15% / 25% / 10%), mã PIN phòng chấm và đồng bộ Sổ điểm.',
+                  en: 'Direct access to Rubric 4 (15% / 35% / 15% / 25% / 10%), grading room PIN, and Gradebook sync.',
+                  zh: '直接访问评分标准 4 (15% / 35% / 15% / 25% / 10%)、评分室 PIN 码及成绩册同步。',
+                })}
               </p>
             </div>
 
@@ -138,7 +171,14 @@ export const PresentationGradingPage: React.FC = () => {
                   onCredential={async (credential: string) => {
                     const res = await instructorGoogleLogin(credential);
                     if (!res.ok) {
-                      setAuthError(res.error ?? 'Đăng nhập Google thất bại.');
+                      setAuthError(
+                        res.error ??
+                          tx({
+                            vi: 'Đăng nhập Google thất bại.',
+                            en: 'Google sign-in failed.',
+                            zh: 'Google 登录失败。',
+                          }),
+                      );
                     }
                   }}
                 />
@@ -151,14 +191,24 @@ export const PresentationGradingPage: React.FC = () => {
               onClick={() => void handleQuickDemoLogin()}
               className="w-full h-11 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white text-sm font-extrabold"
             >
-              {demoBusy ? 'Đang mở chế độ Demo...' : 'Vào nhanh Chế độ Demo (vne2026)'}
+              {demoBusy
+                ? tx({ vi: 'Đang mở chế độ Demo...', en: 'Opening Demo Mode...', zh: '正在开启演示模式...' })
+                : tx({
+                    vi: 'Vào nhanh Chế độ Demo (vne2026)',
+                    en: 'Quick Enter Demo Mode (vne2026)',
+                    zh: '快速进入演示模式 (vne2026)',
+                  })}
             </button>
 
             <Link
               to="/admin"
               className="inline-block text-xs font-bold text-indigo-600 hover:underline"
             >
-              Hoặc đăng nhập đầy đủ tại /admin →
+              {tx({
+                vi: 'Hoặc đăng nhập đầy đủ tại /admin →',
+                en: 'Or full sign-in at /admin →',
+                zh: '或前往 /admin 完整登录 →',
+              })}
             </Link>
 
             {authError && (
