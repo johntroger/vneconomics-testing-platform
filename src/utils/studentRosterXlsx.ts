@@ -1,4 +1,5 @@
 import type { StudentRosterEntry } from '../types/exam';
+import { tx } from '../i18n/i18nService.ts';
 
 export function normalizeRosterText(val: string): string {
   return val.trim().replace(/\s+/g, ' ').toLowerCase();
@@ -42,9 +43,30 @@ export async function downloadStudentRosterTemplateXlsx(examTitle?: string): Pro
   const XLSX = await import('xlsx');
   const wb = XLSX.utils.book_new();
   const rows: (string | number)[][] = [
-    ['STT', 'Mã sinh viên', 'Họ đệm', 'Tên', 'Giới tính', 'Ngày sinh'],
-    [1, '2311556492', 'Đặng Quốc', 'An', 'Nam', '08-02-2005'],
-    [2, '2311556493', 'Nguyễn Thị Minh', 'Châu', 'Nữ', '15-09-2005'],
+    [
+      tx({ vi: 'STT', en: 'No.', zh: '序号' }),
+      tx({ vi: 'Mã sinh viên', en: 'Student ID', zh: '学号' }),
+      tx({ vi: 'Họ đệm', en: 'Last Name', zh: '姓氏' }),
+      tx({ vi: 'Tên', en: 'First Name', zh: '名字' }),
+      tx({ vi: 'Giới tính', en: 'Gender', zh: '性别' }),
+      tx({ vi: 'Ngày sinh', en: 'Date of Birth', zh: '出生日期' }),
+    ],
+    [
+      1,
+      '2311556492',
+      tx({ vi: 'Đặng Quốc', en: 'Dang Quoc', zh: '邓国' }),
+      tx({ vi: 'An', en: 'An', zh: '安' }),
+      tx({ vi: 'Nam', en: 'Male', zh: '男' }),
+      '08-02-2005',
+    ],
+    [
+      2,
+      '2311556493',
+      tx({ vi: 'Nguyễn Thị Minh', en: 'Nguyen Thi Minh', zh: '阮氏明' }),
+      tx({ vi: 'Châu', en: 'Chau', zh: '珠' }),
+      tx({ vi: 'Nữ', en: 'Female', zh: '女' }),
+      '15-09-2005',
+    ],
   ];
   const ws = XLSX.utils.aoa_to_sheet(rows);
   ws['!cols'] = [
@@ -74,7 +96,16 @@ export async function parseStudentRosterXlsx(
   const wb = XLSX.read(buffer, { type: 'array', cellDates: false });
   const sheetName = wb.SheetNames[0];
   if (!sheetName) {
-    return { entries: [], errors: ['File không có sheet dữ liệu nào.'] };
+    return {
+      entries: [],
+      errors: [
+        tx({
+          vi: 'File không có sheet dữ liệu nào.',
+          en: 'File contains no data worksheets.',
+          zh: '文件中没有数据工作表。',
+        }),
+      ],
+    };
   }
   const ws = wb.Sheets[sheetName];
   const rawRows = XLSX.utils.sheet_to_json<unknown[]>(ws, {
@@ -92,15 +123,48 @@ export async function parseStudentRosterXlsx(
     row.forEach((cell, idx) => {
       const h = stripAccentsLower(String(cell ?? ''));
       if (!h) return;
-      if (h === 'ma sinh vien' || h === 'mssv' || h === 'ma sv' || h.includes('ma sinh vien')) {
+      if (
+        h === 'ma sinh vien' ||
+        h === 'mssv' ||
+        h === 'ma sv' ||
+        h.includes('ma sinh vien') ||
+        h === 'student id' ||
+        h === 'student code' ||
+        h === '学号'
+      ) {
         mapped.code = idx;
-      } else if (h === 'ho dem' || h === 'ho va ten dem' || h === 'ho lot' || h === 'ho') {
+      } else if (
+        h === 'ho dem' ||
+        h === 'ho va ten dem' ||
+        h === 'ho lot' ||
+        h === 'ho' ||
+        h === 'last name' ||
+        h === 'surname' ||
+        h === '姓氏'
+      ) {
         mapped.lastName = idx;
-      } else if (h === 'ten' || h === 'ten sv') {
+      } else if (
+        h === 'ten' ||
+        h === 'ten sv' ||
+        h === 'first name' ||
+        h === 'given name' ||
+        h === '名字'
+      ) {
         mapped.firstName = idx;
-      } else if (h === 'gioi tinh' || h === 'phai' || h === 'gender') {
+      } else if (
+        h === 'gioi tinh' ||
+        h === 'phai' ||
+        h === 'gender' ||
+        h === '性别'
+      ) {
         mapped.gender = idx;
-      } else if (h === 'ngay sinh' || h === 'dob' || h === 'nam sinh') {
+      } else if (
+        h === 'ngay sinh' ||
+        h === 'dob' ||
+        h === 'nam sinh' ||
+        h === 'date of birth' ||
+        h === '出生日期'
+      ) {
         mapped.dob = idx;
       }
     });
@@ -115,7 +179,11 @@ export async function parseStudentRosterXlsx(
     return {
       entries: [],
       errors: [
-        'Không tìm thấy dòng tiêu đề đúng mẫu: STT | Mã sinh viên | Họ đệm | Tên | Giới tính | Ngày sinh.',
+        tx({
+          vi: 'Không tìm thấy dòng tiêu đề đúng mẫu: STT | Mã sinh viên | Họ đệm | Tên | Giới tính | Ngày sinh.',
+          en: 'Expected header row not found: No. | Student ID | Last Name | First Name | Gender | Date of Birth.',
+          zh: '未找到符合模板的表头行：序号 | 学号 | 姓氏 | 名字 | 性别 | 出生日期。',
+        }),
       ],
     };
   }
@@ -136,8 +204,17 @@ export async function parseStudentRosterXlsx(
 
     const rowNum = r + 1;
     if (!code || !lastName || !firstName || !gender || !dob) {
+      const missingCodeLabel = tx({
+        vi: 'thiếu MSSV',
+        en: 'missing ID',
+        zh: '缺少学号',
+      });
       errors.push(
-        `Dòng ${rowNum} (${code || 'thiếu MSSV'}): thiếu thông tin bắt buộc (Mã SV, Họ đệm, Tên, Giới tính, Ngày sinh).`,
+        tx({
+          vi: `Dòng ${rowNum} (${code || missingCodeLabel}): thiếu thông tin bắt buộc (Mã SV, Họ đệm, Tên, Giới tính, Ngày sinh).`,
+          en: `Row ${rowNum} (${code || missingCodeLabel}): missing required fields (Student ID, Last Name, First Name, Gender, Date of Birth).`,
+          zh: `第 ${rowNum} 行（${code || missingCodeLabel}）：缺少必填信息（学号、姓氏、名字、性别、出生日期）。`,
+        }),
       );
       continue;
     }

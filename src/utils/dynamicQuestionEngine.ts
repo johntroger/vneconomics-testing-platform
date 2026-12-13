@@ -9,6 +9,7 @@ import type {
   RubricSlot,
   RubricSlotResult,
 } from '../types/exam';
+import { getIntlLocale, tx } from '../i18n/i18nService.ts';
 
 /**
  * FNV-1a 32-bit hash for deterministic exam seeds.
@@ -478,7 +479,11 @@ function hasHedgingContradiction(clause: string, slot: RubricSlot): string | nul
     for (const opp of slot.oppositeTerms) {
       const normOpp = normalizeVietnameseEssay(opp);
       if (normOpp && clause.includes(normOpp)) {
-        return `Chứa từ khóa đối lập ("${opp}")`;
+        return tx({
+          vi: `Chứa từ khóa đối lập ("${opp}")`,
+          en: `Contains opposing term ("${opp}")`,
+          zh: `包含对立关键词（"${opp}"）`,
+        });
       }
     }
   }
@@ -490,7 +495,11 @@ function hasHedgingContradiction(clause: string, slot: RubricSlot): string | nul
         (clause.includes(a) && clause.includes(b))) &&
       slot.acceptedPhrases.some((p) => p.includes(a) || p.includes(b))
     ) {
-      return `Chứa hai chiều đối lập ("${a}" & "${b}") trong cùng vế`;
+      return tx({
+        vi: `Chứa hai chiều đối lập ("${a}" & "${b}") trong cùng vế`,
+        en: `Contains contradictory concepts ("${a}" & "${b}") in the same clause`,
+        zh: `同一分句中包含相互矛盾的概念（"${a}" 与 "${b}"）`,
+      });
     }
   }
   return null;
@@ -528,7 +537,11 @@ export function gradeMicroEssayRubric(
         maxPoints: slot.points,
         matched: false,
       })),
-      feedback: 'Chưa có nội dung trả lời.',
+      feedback: tx({
+        vi: 'Chưa có nội dung trả lời.',
+        en: 'No answer provided.',
+        zh: '未填写答案。',
+      }),
       matchedHighlights: [],
       blockedHighlights: [],
       honeypotTriggered: false,
@@ -564,7 +577,11 @@ export function gradeMicroEssayRubric(
         matched: true,
         matchedText: question.sampleAnswer,
       })),
-      feedback: 'Khớp chính xác đáp án mẫu (không phân biệt HOA/thường)',
+      feedback: tx({
+        vi: 'Khớp chính xác đáp án mẫu (không phân biệt HOA/thường)',
+        en: 'Exact match with sample answer (case-insensitive)',
+        zh: '与参考答案完全匹配（不区分大小写）',
+      }),
       matchedHighlights: [question.sampleAnswer ?? ''],
       blockedHighlights: [],
       honeypotTriggered: false,
@@ -631,7 +648,11 @@ export function gradeMicroEssayRubric(
 
       if (hitPhrase) {
         if (hasNegationConflict(clause, hitPhrase)) {
-          blockedReason = 'Phát hiện từ phủ định đảo ngược ý';
+          blockedReason = tx({
+            vi: 'Phát hiện từ phủ định đảo ngược ý',
+            en: 'Negation detected reversing the meaning',
+            zh: '检测到反转语义的否定词',
+          });
           blockedHighlights.push(clause);
           continue;
         }
@@ -673,8 +694,16 @@ export function gradeMicroEssayRubric(
   const finalEarned = Math.min(maxPoints, Math.round(rawEarned * 100) / 100);
   const feedbackParts = breakdown.map((b) =>
     b.matched
-      ? `✓ Đạt ${b.label} (+${b.earnedPoints}đ)`
-      : `✗ Thiếu ${b.label} (0đ${b.blockedReason ? ` — ${b.blockedReason}` : ''})`,
+      ? tx({
+          vi: `✓ Đạt ${b.label} (+${b.earnedPoints}đ)`,
+          en: `✓ Earned ${b.label} (+${b.earnedPoints} pts)`,
+          zh: `✓ 得分要点 ${b.label}（+${b.earnedPoints} 分）`,
+        })
+      : tx({
+          vi: `✗ Thiếu ${b.label} (0đ${b.blockedReason ? ` — ${b.blockedReason}` : ''})`,
+          en: `✗ Missing ${b.label} (0 pts${b.blockedReason ? ` — ${b.blockedReason}` : ''})`,
+          zh: `✗ 缺少要点 ${b.label}（0 分${b.blockedReason ? ` — ${b.blockedReason}` : ''}）`,
+        }),
   );
 
   return {
@@ -777,7 +806,11 @@ export function gradeAnswer(
       isCorrect: items.length > 0 && correctCount === items.length,
       maxPoints,
       earnedPoints: earned,
-      gradingFeedback: `Đúng ${correctCount}/${items.length} mệnh đề`,
+      gradingFeedback: tx({
+        vi: `Đúng ${correctCount}/${items.length} mệnh đề`,
+        en: `${correctCount}/${items.length} statements correct`,
+        zh: `判断正确 ${correctCount}/${items.length} 项`,
+      }),
       gradingStatus: 'AUTO',
     };
   }
@@ -798,7 +831,11 @@ export function gradeAnswer(
       isCorrect,
       maxPoints,
       earnedPoints: isCorrect ? maxPoints : 0,
-      gradingFeedback: `Đáp án chuẩn theo biến số: ${expected}${question.numericalUnit ? ` ${question.numericalUnit}` : ''}`,
+      gradingFeedback: tx({
+        vi: `Đáp án chuẩn theo biến số: ${expected}${question.numericalUnit ? ` ${question.numericalUnit}` : ''}`,
+        en: `Expected value for variables: ${expected}${question.numericalUnit ? ` ${question.numericalUnit}` : ''}`,
+        zh: `变量标准答案：${expected}${question.numericalUnit ? ` ${question.numericalUnit}` : ''}`,
+      }),
       gradingStatus: 'AUTO',
     };
   }
@@ -835,7 +872,11 @@ export function gradeAnswer(
       isCorrect: allMatched,
       maxPoints,
       earnedPoints: earned,
-      gradingFeedback: `Đúng ${correctCount}/${slots.length} ô trống`,
+      gradingFeedback: tx({
+        vi: `Đúng ${correctCount}/${slots.length} ô trống`,
+        en: `${correctCount}/${slots.length} blanks correct`,
+        zh: `填对 ${correctCount}/${slots.length} 空`,
+      }),
       gradingStatus: 'AUTO',
     };
   }
@@ -890,7 +931,11 @@ export function recalculateAttemptScores(
       aiFlag = true;
       aiFlagReason =
         aiFlagReason ||
-        `Dính bẫy AI Honeypot ở câu (${snap.chapterCategory})`;
+        tx({
+          vi: `Dính bẫy AI Honeypot ở câu (${snap.chapterCategory})`,
+          en: `Triggered AI Honeypot trap in question (${snap.chapterCategory})`,
+          zh: `在题目中触发 AI 蜜罐陷阱（${snap.chapterCategory}）`,
+        });
     }
   }
 
@@ -941,7 +986,7 @@ export function computeChapterMastery(
   }
 
   return Array.from(bucket.entries())
-    .sort(([a], [b]) => a.localeCompare(b, 'vi'))
+    .sort(([a], [b]) => a.localeCompare(b, getIntlLocale()))
     .map(([chapterCategory, val]) => ({
       chapterCategory,
       totalGradedQuestions: val.count,

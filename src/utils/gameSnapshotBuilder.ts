@@ -1,4 +1,5 @@
 import type { Exam, Question } from '../types/exam.ts';
+import { tx } from '../i18n/i18nService.ts';
 import type { GameQuestionSnapshot } from '../types/game.ts';
 import {
   evaluateFormula,
@@ -196,7 +197,7 @@ export function buildGameQuestionsSnapshot(
             id: `${q.id}_tf_${idx + 1}`,
             sourceQuestionId: q.id,
             type: 'TRUE_FALSE',
-            content: `${renderedContent ? `${renderedContent}\n\n` : ''}Nhận định: ${stmt}`,
+            content: `${renderedContent ? `${renderedContent}\n\n` : ''}${tx({ vi: 'Nhận định:', en: 'Statement:', zh: '判断题干：' })} ${stmt}`,
             timeLimitSec: getRecommendedTimeSec('TRUE_FALSE', 1, opts.defaultTimeSec),
             trueFalseItems: [{ id: item.id, statement: stmt, answer: item.answer }],
           });
@@ -352,7 +353,7 @@ export function convertSnapshotsToCourseQuestions(
             ? [
                 {
                   id: 'slot_1',
-                  label: 'Từ khóa chính',
+                  label: tx({ vi: 'Từ khóa chính', en: 'Key terms', zh: '核心关键词' }),
                   points: 1,
                   acceptedPhrases: accepted,
                   oppositeTerms: [],

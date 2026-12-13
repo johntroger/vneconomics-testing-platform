@@ -5,6 +5,7 @@ import type {
   ExamAttempt,
   Question,
 } from '../types/exam';
+import { tx } from '../i18n/i18nService.ts';
 
 export interface PlatformSnapshot {
   courses: Course[];
@@ -263,7 +264,11 @@ export async function apiRequestDetailed<T>(
         ok: false,
         status: res.status,
         data: null,
-        error: `Máy chủ phản hồi lỗi HTTP ${res.status} (không phải JSON).`,
+        error: tx({
+          vi: `Máy chủ phản hồi lỗi HTTP ${res.status} (không phải JSON).`,
+          en: `Server returned HTTP error ${res.status} (non-JSON response).`,
+          zh: `服务器返回 HTTP 错误 ${res.status}（非 JSON 响应）。`,
+        }),
       };
     }
     const json = (await res.json()) as T & {
@@ -282,7 +287,13 @@ export async function apiRequestDetailed<T>(
               level: json.loadLevel || 'HIGH',
               loadPercent: typeof json.loadPercent === 'number' ? json.loadPercent : 90,
               retryAfterSec: typeof json.retryAfterSec === 'number' ? json.retryAfterSec : 30,
-              message: json.error || 'Hệ thống đang gần đạt ngưỡng chịu tải tối đa. Vui lòng đợi một chút rồi thử lại.',
+              message:
+                json.error ||
+                tx({
+                  vi: 'Hệ thống đang gần đạt ngưỡng chịu tải tối đa. Vui lòng đợi một chút rồi thử lại.',
+                  en: 'System is nearing maximum load capacity. Please wait a moment and try again.',
+                  zh: '系统即将达到最大负载阈值，请稍后再试。',
+                }),
               featureKey: json.featureKey || '',
             },
           }),
@@ -305,7 +316,13 @@ export async function apiRequestDetailed<T>(
       ok: false,
       status: 0,
       data: null,
-      error: isAbort ? 'Yêu cầu tới máy chủ quá thời gian chờ.' : undefined,
+      error: isAbort
+        ? tx({
+            vi: 'Yêu cầu tới máy chủ quá thời gian chờ.',
+            en: 'Server request timed out.',
+            zh: '服务器请求超时。',
+          })
+        : undefined,
     };
   } finally {
     window.clearTimeout(timer);

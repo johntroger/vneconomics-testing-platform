@@ -1,3 +1,4 @@
+import { tx } from '../i18n/i18nService.ts';
 import type {
   BloomLevel,
   DifficultyLevel,
@@ -21,11 +22,23 @@ export function extractJsonFromAiText(rawText: string): unknown {
         ? startArr
         : startObj;
     if (start === -1) {
-      throw new Error('Phản hồi AI không chứa JSON hợp lệ.');
+      throw new Error(
+        tx({
+          vi: 'Phản hồi AI không chứa JSON hợp lệ.',
+          en: 'AI response does not contain valid JSON.',
+          zh: 'AI 响应不包含有效的 JSON。',
+        }),
+      );
     }
     const end = cleaned[start] === '[' ? cleaned.lastIndexOf(']') : cleaned.lastIndexOf('}');
     if (end <= start) {
-      throw new Error('JSON từ AI bị cắt ngang.');
+      throw new Error(
+        tx({
+          vi: 'JSON từ AI bị cắt ngang.',
+          en: 'JSON returned by AI was truncated.',
+          zh: 'AI 返回的 JSON 被截断。',
+        }),
+      );
     }
     return JSON.parse(cleaned.slice(start, end + 1));
   }
@@ -146,7 +159,14 @@ export function normalizeAiRubricSlots(rawSlots: unknown): RubricSlot[] {
     .map((slot, idx) => {
       if (!slot || typeof slot !== 'object') return null;
       const s = slot as Record<string, unknown>;
-      const label = String(s.label ?? `Ý ${idx + 1}`).trim();
+      const label = String(
+        s.label ??
+          tx({
+            vi: `Ý ${idx + 1}`,
+            en: `Point ${idx + 1}`,
+            zh: `要点 ${idx + 1}`,
+          }),
+      ).trim();
       const points = Math.max(0.25, Number(s.points) || 0.5);
       const acceptedPhrases = Array.isArray(s.acceptedPhrases)
         ? s.acceptedPhrases.map((p) => String(p).trim()).filter(Boolean)

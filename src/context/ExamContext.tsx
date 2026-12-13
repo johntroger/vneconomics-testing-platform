@@ -33,6 +33,7 @@ import {
   publishRealtimeSignal,
   subscribeRealtimeSignal,
 } from '../services/firebaseRealtime';
+import { getIntlLocale, tx } from '../i18n/i18nService.ts';
 import {
   canStudentEnterLobby,
   isAttemptEligibleForClockReset,
@@ -465,14 +466,14 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
             ? {
                 id: 'DEMO_INSTRUCTOR',
                 email: 'demo@vneconomics.com',
-                name: 'Giảng viên Demo',
+                name: tx({ vi: 'Giảng viên Demo', en: 'Demo Instructor', zh: '演示教师' }),
                 role: 'DEMO',
                 authProvider: 'DEMO',
               }
             : {
                 id: 'MASTER_ADMIN',
                 email: 'giangvien@vneconomics.com',
-                name: 'Quản trị viên Hệ thống',
+                name: tx({ vi: 'Quản trị viên Hệ thống', en: 'System Administrator', zh: '系统管理员' }),
                 role: 'OFFICIAL',
                 authProvider: 'PASSCODE',
               };
@@ -487,7 +488,10 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
       saveAuthSession(localToken, {
         id: passcode.trim() === 'vne2026' ? 'DEMO_INSTRUCTOR' : 'MASTER_ADMIN',
         email: passcode.trim() === 'vne2026' ? 'demo@vneconomics.com' : 'giangvien@vneconomics.com',
-        name: passcode.trim() === 'vne2026' ? 'Giảng viên Demo' : 'Quản trị viên',
+        name:
+          passcode.trim() === 'vne2026'
+            ? tx({ vi: 'Giảng viên Demo', en: 'Demo Instructor', zh: '演示教师' })
+            : tx({ vi: 'Quản trị viên', en: 'Administrator', zh: '管理员' }),
         role: passcode.trim() === 'vne2026' ? 'DEMO' : 'OFFICIAL',
         authProvider: passcode.trim() === 'vne2026' ? 'DEMO' : 'PASSCODE',
       });
@@ -514,14 +518,30 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
       });
 
       if (!res.reachedJson) {
-        return { ok: false, error: 'Không thể kết nối máy chủ xác thực.' };
+        return {
+          ok: false,
+          error: tx({
+            vi: 'Không thể kết nối máy chủ xác thực.',
+            en: 'Unable to connect to authentication server.',
+            zh: '无法连接身份验证服务器。',
+          }),
+        };
       }
       setBackendConnected(true);
       if (res.ok && res.data?.ok && res.data.token && res.data.user) {
         saveAuthSession(res.data.token, res.data.user);
         return { ok: true };
       }
-      return { ok: false, error: res.data?.error ?? 'Đăng nhập thất bại.' };
+      return {
+        ok: false,
+        error:
+          res.data?.error ??
+          tx({
+            vi: 'Đăng nhập thất bại.',
+            en: 'Sign in failed.',
+            zh: '登录失败。',
+          }),
+      };
     },
     [saveAuthSession],
   );
@@ -545,14 +565,30 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
       });
 
       if (!res.reachedJson) {
-        return { ok: false, error: 'Không thể kết nối máy chủ đăng ký.' };
+        return {
+          ok: false,
+          error: tx({
+            vi: 'Không thể kết nối máy chủ đăng ký.',
+            en: 'Unable to connect to registration server.',
+            zh: '无法连接注册服务器。',
+          }),
+        };
       }
       setBackendConnected(true);
       if (res.ok && res.data?.ok && res.data.token && res.data.user) {
         saveAuthSession(res.data.token, res.data.user);
         return { ok: true };
       }
-      return { ok: false, error: res.data?.error ?? 'Đăng ký thất bại.' };
+      return {
+        ok: false,
+        error:
+          res.data?.error ??
+          tx({
+            vi: 'Đăng ký thất bại.',
+            en: 'Registration failed.',
+            zh: '注册失败。',
+          }),
+      };
     },
     [saveAuthSession],
   );
@@ -570,14 +606,30 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
       });
 
       if (!res.reachedJson) {
-        return { ok: false, error: 'Không thể kết nối máy chủ xác thực Google.' };
+        return {
+          ok: false,
+          error: tx({
+            vi: 'Không thể kết nối máy chủ xác thực Google.',
+            en: 'Unable to connect to Google sign-in server.',
+            zh: '无法连接 Google 验证服务器。',
+          }),
+        };
       }
       setBackendConnected(true);
       if (res.ok && res.data?.ok && res.data.token && res.data.user) {
         saveAuthSession(res.data.token, res.data.user);
         return { ok: true };
       }
-      return { ok: false, error: res.data?.error ?? 'Đăng nhập Google thất bại.' };
+      return {
+        ok: false,
+        error:
+          res.data?.error ??
+          tx({
+            vi: 'Đăng nhập Google thất bại.',
+            en: 'Google sign in failed.',
+            zh: 'Google 登录失败。',
+          }),
+      };
     },
     [saveAuthSession],
   );
@@ -622,7 +674,13 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
           if (!roomRes.ok || !roomRes.data?.ok || !roomRes.data.exam) {
             return {
               ok: false,
-              error: roomRes.error ?? 'Không tìm thấy phòng thi với mã PIN này.',
+              error:
+                roomRes.error ??
+                tx({
+                  vi: 'Không tìm thấy phòng thi với mã PIN này.',
+                  en: 'No exam room found with this PIN.',
+                  zh: '未找到此 PIN 码对应的考场。',
+                }),
             };
           }
 
@@ -636,7 +694,11 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
               ok: false,
               needsExamChoice: true,
               matches: roomRes.data.matches,
-              error: 'Mã PIN này đang dùng cho nhiều học phần/bài kiểm tra. Vui lòng chọn đúng học phần và bài thi.',
+              error: tx({
+                vi: 'Mã PIN này đang dùng cho nhiều học phần/bài kiểm tra. Vui lòng chọn đúng học phần và bài thi.',
+                en: 'This PIN is shared by multiple courses/exams. Please select the exact course and exam.',
+                zh: '此 PIN 码正用于多个课程/考试，请选择对应的课程和考试。',
+              }),
             };
           }
 
@@ -649,9 +711,14 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
             if (!Number.isNaN(schedEndMs) && nowMs > schedEndMs) {
               effectiveStatus = 'CLOSED';
             } else if (!Number.isNaN(schedStartMs) && nowMs < schedStartMs) {
+              const formattedStart = new Date(schedStartMs).toLocaleString(getIntlLocale());
               return {
                 ok: false,
-                error: `Phòng thi chưa mở. Thời gian mở dự kiến: ${new Date(schedStartMs).toLocaleString('vi-VN')}.`,
+                error: tx({
+                  vi: `Phòng thi chưa mở. Thời gian mở dự kiến: ${formattedStart}.`,
+                  en: `Exam room is not open yet. Scheduled opening time: ${formattedStart}.`,
+                  zh: `考场尚未开放。预计开放时间：${formattedStart}。`,
+                }),
               };
             } else if (!Number.isNaN(schedStartMs) && nowMs >= schedStartMs && effectiveStatus === 'DRAFT') {
               effectiveStatus = 'OPEN';
@@ -675,8 +742,16 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
               ok: false,
               error:
                 effectiveStatus === 'CLOSED'
-                  ? 'Ca thi này đã kết thúc và đóng cổng nộp bài.'
-                  : 'Phòng thi đang ở trạng thái Nháp, giảng viên chưa mở phòng.',
+                  ? tx({
+                      vi: 'Ca thi này đã kết thúc và đóng cổng nộp bài.',
+                      en: 'This exam session has ended and submission is closed.',
+                      zh: '该场考试已结束并停止交卷。',
+                    })
+                  : tx({
+                      vi: 'Phòng thi đang ở trạng thái Nháp, giảng viên chưa mở phòng.',
+                      en: 'Exam room is still in Draft status; instructor has not opened it yet.',
+                      zh: '考场仍处于草稿状态，教师尚未开放考场。',
+                    }),
             };
           }
 
@@ -746,7 +821,14 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
             normalizedCode,
           );
           if (assigned.length === 0) {
-            return { ok: false, error: 'Đề thi chưa có câu hỏi trong ngân hàng.' };
+            return {
+              ok: false,
+              error: tx({
+                vi: 'Đề thi chưa có câu hỏi trong ngân hàng.',
+                en: 'This exam has no questions in the question bank yet.',
+                zh: '题库中尚未添加该试卷的题目。',
+              }),
+            };
           }
 
           const maxTotalScore =
@@ -812,7 +894,13 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
           if (startRes.reachedJson && !startRes.ok) {
             return {
               ok: false,
-              error: startRes.error ?? 'Không thể tham gia phòng thi.',
+              error:
+                startRes.error ??
+                tx({
+                  vi: 'Không thể tham gia phòng thi.',
+                  en: 'Unable to join exam room.',
+                  zh: '无法加入考场。',
+                }),
             };
           }
 
@@ -959,7 +1047,11 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
 
           return {
             ok: false,
-            error: 'Mất kết nối máy chủ khi khởi tạo bài thi. Vui lòng thử lại.',
+            error: tx({
+              vi: 'Mất kết nối máy chủ khi khởi tạo bài thi. Vui lòng thử lại.',
+              en: 'Lost connection to server while initializing exam. Please try again.',
+              zh: '初始化考试时与服务器断开连接，请重试。',
+            }),
           };
         }
       }
@@ -972,7 +1064,14 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
         ? currentState.exams.find((e) => e.id === matchedLocalShift.examId)
         : currentState.exams.find((e) => e.roomPin === normalizedPin);
       if (!exam) {
-        return { ok: false, error: 'Không tìm thấy phòng thi với mã PIN này.' };
+        return {
+          ok: false,
+          error: tx({
+            vi: 'Không tìm thấy phòng thi với mã PIN này.',
+            en: 'No exam room found with this PIN.',
+            zh: '未找到此 PIN 码对应的考场。',
+          }),
+        };
       }
       const localRoomStatus = matchedLocalShift?.status ?? exam.status;
       if (!canStudentEnterLobby(localRoomStatus)) {
@@ -980,8 +1079,16 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
           ok: false,
           error:
             localRoomStatus === 'CLOSED'
-              ? 'Ca thi này đã kết thúc và đóng cổng nộp bài.'
-              : 'Phòng thi đang ở trạng thái Nháp, giảng viên chưa mở phòng.',
+              ? tx({
+                  vi: 'Ca thi này đã kết thúc và đóng cổng nộp bài.',
+                  en: 'This exam session has ended and submission is closed.',
+                  zh: '该场考试已结束并停止交卷。',
+                })
+              : tx({
+                  vi: 'Phòng thi đang ở trạng thái Nháp, giảng viên chưa mở phòng.',
+                  en: 'Exam room is still in Draft status; instructor has not opened it yet.',
+                  zh: '考场仍处于草稿状态，教师尚未开放考场。',
+                }),
         };
       }
       if (
@@ -990,7 +1097,11 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
       ) {
         return {
           ok: false,
-          error: `MSSV ${normalizedCode} không nằm trong danh sách lớp được phép thi ca này.`,
+          error: tx({
+            vi: `MSSV ${normalizedCode} không nằm trong danh sách lớp được phép thi ca này.`,
+            en: `Student ID ${normalizedCode} is not in the permitted class list for this session.`,
+            zh: `学号 ${normalizedCode} 不在本场考试的允许名单中。`,
+          }),
         };
       }
       if (exam.rosterEntries && exam.rosterEntries.length > 0) {
@@ -1000,26 +1111,35 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
         if (!matchedRoster) {
           return {
             ok: false,
-            error: `MSSV ${normalizedCode} không có tên trong danh sách sinh viên được phép thi ca này.`,
+            error: tx({
+              vi: `MSSV ${normalizedCode} không có tên trong danh sách sinh viên được phép thi ca này.`,
+              en: `Student ID ${normalizedCode} was not found on the permitted student roster for this session.`,
+              zh: `学号 ${normalizedCode} 未列入本场允许参加考试的学生名单。`,
+            }),
           };
         }
         const mismatches: string[] = [];
         if (normalizeRosterText(input.lastName ?? '') !== normalizeRosterText(matchedRoster.lastName)) {
-          mismatches.push('Họ đệm');
+          mismatches.push(tx({ vi: 'Họ đệm', en: 'Last name', zh: '姓氏' }));
         }
         if (normalizeRosterText(input.firstName ?? '') !== normalizeRosterText(matchedRoster.firstName)) {
-          mismatches.push('Tên');
+          mismatches.push(tx({ vi: 'Tên', en: 'First name', zh: '名字' }));
         }
         if (normalizeRosterText(input.gender ?? '') !== normalizeRosterText(matchedRoster.gender)) {
-          mismatches.push('Giới tính');
+          mismatches.push(tx({ vi: 'Giới tính', en: 'Gender', zh: '性别' }));
         }
         if (normalizeRosterDob(input.dob ?? '') !== normalizeRosterDob(matchedRoster.dob)) {
-          mismatches.push('Ngày sinh');
+          mismatches.push(tx({ vi: 'Ngày sinh', en: 'Date of birth', zh: '出生日期' }));
         }
         if (mismatches.length > 0) {
+          const fields = mismatches.join(', ');
           return {
             ok: false,
-            error: `Thông tin sinh viên không khớp với danh sách ca thi (kiểm tra lại: ${mismatches.join(', ')}).`,
+            error: tx({
+              vi: `Thông tin sinh viên không khớp với danh sách ca thi (kiểm tra lại: ${fields}).`,
+              en: `Student details do not match the session roster (please check: ${fields}).`,
+              zh: `学生信息与考场名单不符（请核对：${fields}）。`,
+            }),
           };
         }
       }
@@ -1051,7 +1171,11 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
                 ? {
                     ...a,
                     aiFlag: true,
-                    aiFlagReason: 'Phát hiện đăng nhập trùng MSSV từ thiết bị thứ 2',
+                    aiFlagReason: tx({
+                      vi: 'Phát hiện đăng nhập trùng MSSV từ thiết bị thứ 2',
+                      en: 'Duplicate Student ID login detected from a second device',
+                      zh: '检测到同一学号从第二台设备重复登录',
+                    }),
                     violations: [
                       ...a.violations,
                       {
@@ -1059,7 +1183,11 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
                         severity: 'DUPLICATE_DEVICE',
                         eventType: 'DUPLICATE_LOGIN',
                         durationSeconds: 0,
-                        detail: 'Cố gắng mở bài thi từ thiết bị khác cùng MSSV',
+                        detail: tx({
+                          vi: 'Cố gắng mở bài thi từ thiết bị khác cùng MSSV',
+                          en: 'Attempted to open exam from another device with the same Student ID',
+                          zh: '尝试使用同一学号在另一台设备上打开考试',
+                        }),
                         occurredAt: new Date().toISOString(),
                       },
                     ],
@@ -1069,8 +1197,11 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
           }));
           return {
             ok: false,
-            error:
-              'MSSV này đang làm bài trên một thiết bị khác (Single-Device Lock). Nếu bạn đổi điện thoại dự phòng, vui lòng nhờ Giảng viên bấm "Reset Thiết bị MSSV".',
+            error: tx({
+              vi: 'MSSV này đang làm bài trên một thiết bị khác (Single-Device Lock). Nếu bạn đổi điện thoại dự phòng, vui lòng nhờ Giảng viên bấm "Reset Thiết bị MSSV".',
+              en: 'This Student ID is currently active on another device (Single-Device Lock). If you switched to a backup device, ask your instructor to click "Reset Student Device".',
+              zh: '该学号正在另一台设备上答题（单设备锁定）。如已更换备用设备，请联系教师点击“重置学号设备”。',
+            }),
           };
         }
 
@@ -1095,7 +1226,14 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
         normalizedCode,
       );
       if (assigned.length === 0) {
-        return { ok: false, error: 'Đề thi chưa có câu hỏi trong ngân hàng.' };
+        return {
+          ok: false,
+          error: tx({
+            vi: 'Đề thi chưa có câu hỏi trong ngân hàng.',
+            en: 'This exam has no questions in the question bank yet.',
+            zh: '题库中尚未添加该试卷的题目。',
+          }),
+        };
       }
 
       const maxTotalScore =
@@ -1200,7 +1338,14 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
     ): Promise<{ ok: boolean; startedAt?: string; error?: string }> => {
       const target = stateRef.current.attempts.find((a) => a.id === attemptId);
       if (!target) {
-        return { ok: false, error: 'Không tìm thấy phiên thi.' };
+        return {
+          ok: false,
+          error: tx({
+            vi: 'Không tìm thấy phiên thi.',
+            en: 'Exam session not found.',
+            zh: '未找到考试场次。',
+          }),
+        };
       }
 
       const targetExam = stateRef.current.exams.find((e) => e.id === target.examId);
@@ -1211,12 +1356,22 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
       if (effectiveStatus === 'WAITING') {
         return {
           ok: false,
-          error:
-            'Phòng thi đang ở chế độ Phòng chờ điểm danh. Vui lòng đợi Giảng viên bấm Phát đề.',
+          error: tx({
+            vi: 'Phòng thi đang ở chế độ Phòng chờ điểm danh. Vui lòng đợi Giảng viên bấm Phát đề.',
+            en: 'Exam room is in Attendance Waiting Room mode. Please wait for the instructor to release the exam.',
+            zh: '考场正处于候考签到模式，请等待教师发放试卷。',
+          }),
         };
       }
       if (effectiveStatus === 'CLOSED') {
-        return { ok: false, error: 'Ca thi này đã kết thúc.' };
+        return {
+          ok: false,
+          error: tx({
+            vi: 'Ca thi này đã kết thúc.',
+            en: 'This exam session has ended.',
+            zh: '该场考试已结束。',
+          }),
+        };
       }
 
       const sessionKey = `vne_exam_begun_${attemptId}`;
@@ -1265,7 +1420,13 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
           }
           return {
             ok: false,
-            error: res.error ?? 'Phòng thi chưa sẵn sàng phát đề.',
+            error:
+              res.error ??
+              tx({
+                vi: 'Phòng thi chưa sẵn sàng phát đề.',
+                en: 'Exam room is not ready to release questions yet.',
+                zh: '考场尚未准备好发卷。',
+              }),
           };
         }
 
@@ -1460,7 +1621,11 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
             aiFlag: a.aiFlag || event.severity === 'HONEYPOT',
             aiFlagReason:
               event.severity === 'HONEYPOT'
-                ? 'Phát hiện từ khóa / đáp án Bẫy AI Honeypot'
+                ? tx({
+                    vi: 'Phát hiện từ khóa / đáp án Bẫy AI Honeypot',
+                    en: 'AI Honeypot trap keyword / answer detected',
+                    zh: '检测到 AI 蜜罐陷阱关键词 / 答案',
+                  })
                 : a.aiFlagReason,
             status: shouldLock ? 'LOCKED' : a.status,
             lockedAt:
@@ -1666,15 +1831,35 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
         id: `mail_${Date.now().toString(36)}`,
         recipient: finalized.studentEmail,
         subject: isDelayed
-          ? `[VNEconomics Testing] Biên nhận nộp bài: ${exam?.title ?? ''}`
-          : `[VNEconomics Testing] Kết quả bài thi: ${exam?.title ?? ''}`,
+          ? tx({
+              vi: `[VNEconomics Testing] Biên nhận nộp bài: ${exam?.title ?? ''}`,
+              en: `[VNEconomics Testing] Submission receipt: ${exam?.title ?? ''}`,
+              zh: `[VNEconomics Testing] 交卷回执：${exam?.title ?? ''}`,
+            })
+          : tx({
+              vi: `[VNEconomics Testing] Kết quả bài thi: ${exam?.title ?? ''}`,
+              en: `[VNEconomics Testing] Exam results: ${exam?.title ?? ''}`,
+              zh: `[VNEconomics Testing] 考试成绩：${exam?.title ?? ''}`,
+            }),
         kind: isDelayed ? 'STUDENT_RECEIPT' : 'STUDENT_SCORE',
         status: isDemoExam ? 'DEMO_SKIPPED' : 'SENT',
         summary: isDemoExam
-          ? `Chế độ Demo: không gửi email thực tế (${finalized.studentCode}).`
+          ? tx({
+              vi: `Chế độ Demo: không gửi email thực tế (${finalized.studentCode}).`,
+              en: `Demo Mode: actual email was not sent (${finalized.studentCode}).`,
+              zh: `演示模式：未发送实际邮件（${finalized.studentCode}）。`,
+            })
           : isDelayed
-            ? `Biên nhận thu bài thành công (${finalized.studentCode}). Điểm chi tiết gửi sau khi đóng ca thi.`
-            : `Điểm quy đổi ${finalized.scale10Score.toFixed(2)}/10 (${finalized.totalScore}/${finalized.maxTotalScore}đ) | Tin cậy: ${finalized.integrityScore}%`,
+            ? tx({
+                vi: `Biên nhận thu bài thành công (${finalized.studentCode}). Điểm chi tiết gửi sau khi đóng ca thi.`,
+                en: `Submission receipt confirmed (${finalized.studentCode}). Detailed score will be sent after session close.`,
+                zh: `交卷回执已确认（${finalized.studentCode}）。详细成绩将在考试结束后发送。`,
+              })
+            : tx({
+                vi: `Điểm quy đổi ${finalized.scale10Score.toFixed(2)}/10 (${finalized.totalScore}/${finalized.maxTotalScore}đ) | Tin cậy: ${finalized.integrityScore}%`,
+                en: `Converted score ${finalized.scale10Score.toFixed(2)}/10 (${finalized.totalScore}/${finalized.maxTotalScore} pts) | Integrity: ${finalized.integrityScore}%`,
+                zh: `折算成绩 ${finalized.scale10Score.toFixed(2)}/10（${finalized.totalScore}/${finalized.maxTotalScore} 分）| 诚信度：${finalized.integrityScore}%`,
+              }),
         sentAt: nowIso,
       };
 
@@ -1970,15 +2155,27 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
             {
               id: `mail_${Date.now().toString(36)}`,
               recipient: cleanEmail,
-              subject: `[VNEconomics Testing] Gửi lại kết quả bài thi: ${exam?.title ?? ''}`,
+              subject: tx({
+                vi: `[VNEconomics Testing] Gửi lại kết quả bài thi: ${exam?.title ?? ''}`,
+                en: `[VNEconomics Testing] Resent exam results: ${exam?.title ?? ''}`,
+                zh: `[VNEconomics Testing] 重发考试成绩：${exam?.title ?? ''}`,
+              }),
               kind:
                 exam?.emailDeliveryMode === 'DELAYED_BATCH' && exam.status !== 'CLOSED'
                   ? 'STUDENT_RECEIPT'
                   : 'STUDENT_SCORE',
               status: isDemoExam ? 'DEMO_SKIPPED' : 'SENT',
               summary: isDemoExam
-                ? `Chế độ Demo: không gửi email thực tế (MSSV: ${att.studentCode}).`
-                : `Sinh viên tự điều chỉnh email nhận kết quả (MSSV: ${att.studentCode}).`,
+                ? tx({
+                    vi: `Chế độ Demo: không gửi email thực tế (MSSV: ${att.studentCode}).`,
+                    en: `Demo Mode: actual email was not sent (ID: ${att.studentCode}).`,
+                    zh: `演示模式：未发送实际邮件（学号：${att.studentCode}）。`,
+                  })
+                : tx({
+                    vi: `Sinh viên tự điều chỉnh email nhận kết quả (MSSV: ${att.studentCode}).`,
+                    en: `Student updated recipient email for results (ID: ${att.studentCode}).`,
+                    zh: `学生自行更新了成绩接收邮箱（学号：${att.studentCode}）。`,
+                  }),
               sentAt: nowIso,
             },
             ...prev.emailLogs,
@@ -2176,12 +2373,24 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
             newMailLogs.push({
               id: `mail_${Date.now().toString(36)}_${nextA.studentCode}`,
               recipient: nextA.studentEmail,
-              subject: `[VNEconomics Testing] Bảng điểm chính thức: ${exam.title}`,
+              subject: tx({
+                vi: `[VNEconomics Testing] Bảng điểm chính thức: ${exam.title}`,
+                en: `[VNEconomics Testing] Official score sheet: ${exam.title}`,
+                zh: `[VNEconomics Testing] 正式成绩单：${exam.title}`,
+              }),
               kind: 'STUDENT_SCORE',
               status: mailStatus,
               summary: isDemoContext
-                ? `Chế độ Demo: không gửi email thực tế (${nextA.studentCode}).`
-                : `Điểm quy đổi ${nextA.scale10Score.toFixed(2)}/10 (${nextA.totalScore}/${nextA.maxTotalScore}đ) | Tin cậy: ${nextA.integrityScore}%`,
+                ? tx({
+                    vi: `Chế độ Demo: không gửi email thực tế (${nextA.studentCode}).`,
+                    en: `Demo Mode: actual email was not sent (${nextA.studentCode}).`,
+                    zh: `演示模式：未发送实际邮件（${nextA.studentCode}）。`,
+                  })
+                : tx({
+                    vi: `Điểm quy đổi ${nextA.scale10Score.toFixed(2)}/10 (${nextA.totalScore}/${nextA.maxTotalScore}đ) | Tin cậy: ${nextA.integrityScore}%`,
+                    en: `Converted score ${nextA.scale10Score.toFixed(2)}/10 (${nextA.totalScore}/${nextA.maxTotalScore} pts) | Integrity: ${nextA.integrityScore}%`,
+                    zh: `折算成绩 ${nextA.scale10Score.toFixed(2)}/10（${nextA.totalScore}/${nextA.maxTotalScore} 分）| 诚信度：${nextA.integrityScore}%`,
+                  }),
               sentAt: nowIso,
             });
           }
@@ -2191,16 +2400,29 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
         const chapterStats = computeChapterMastery(updatedAttempts, examId);
         const csvName = `VNE_BangDiem_${exam.roomPin}_${nowIso.slice(0, 10)}.csv`;
         buildExamCsvContent(exam, updatedAttempts, chapterStats);
+        const totalExamAttempts = updatedAttempts.filter((x) => x.examId === examId).length;
 
         const instructorReportLog: EmailLogEntry = {
           id: `mail_rep_${Date.now().toString(36)}`,
           recipient: exam.instructorEmail,
-          subject: `[VNEconomics Testing] Báo cáo Tổng hợp Ca thi (${exam.roomPin}): ${exam.title}`,
+          subject: tx({
+            vi: `[VNEconomics Testing] Báo cáo Tổng hợp Ca thi (${exam.roomPin}): ${exam.title}`,
+            en: `[VNEconomics Testing] Session Summary Report (${exam.roomPin}): ${exam.title}`,
+            zh: `[VNEconomics Testing] 考场汇总报告 (${exam.roomPin})：${exam.title}`,
+          }),
           kind: 'INSTRUCTOR_REPORT',
           status: mailStatus,
           summary: isDemoContext
-            ? `Chế độ Demo: đã chốt ${updatedAttempts.filter((x) => x.examId === examId).length} bài thi (không gửi email thực tế).`
-            : `Đã chốt ${updatedAttempts.filter((x) => x.examId === examId).length} bài thi (thu tự động ${sweptCount} bài treo) kèm thống kê theo Chương.`,
+            ? tx({
+                vi: `Chế độ Demo: đã chốt ${totalExamAttempts} bài thi (không gửi email thực tế).`,
+                en: `Demo Mode: finalized ${totalExamAttempts} attempts (actual email not sent).`,
+                zh: `演示模式：已锁定 ${totalExamAttempts} 份答卷（未发送实际邮件）。`,
+              })
+            : tx({
+                vi: `Đã chốt ${totalExamAttempts} bài thi (thu tự động ${sweptCount} bài treo) kèm thống kê theo Chương.`,
+                en: `Finalized ${totalExamAttempts} attempts (auto-collected ${sweptCount} pending) with chapter breakdown.`,
+                zh: `已锁定 ${totalExamAttempts} 份答卷（自动收卷 ${sweptCount} 份滞留答卷）及分章统计。`,
+              }),
           csvAttachmentName: csvName,
           sentAt: nowIso,
         };
@@ -2274,8 +2496,16 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
                 gradingStatus: 'MANUAL_OVERRIDE',
                 isCorrect: clamped >= existingAns.maxPoints * 0.5,
                 gradingFeedback: note
-                  ? `${note} (Giảng viên chấm ${clamped}/${existingAns.maxPoints}đ)`
-                  : `Giảng viên điều chỉnh trực tiếp: ${clamped}/${existingAns.maxPoints}đ`,
+                  ? tx({
+                      vi: `${note} (Giảng viên chấm ${clamped}/${existingAns.maxPoints}đ)`,
+                      en: `${note} (Instructor graded ${clamped}/${existingAns.maxPoints} pts)`,
+                      zh: `${note}（教师评分 ${clamped}/${existingAns.maxPoints} 分）`,
+                    })
+                  : tx({
+                      vi: `Giảng viên điều chỉnh trực tiếp: ${clamped}/${existingAns.maxPoints}đ`,
+                      en: `Direct instructor adjustment: ${clamped}/${existingAns.maxPoints} pts`,
+                      zh: `教师直接调整评分：${clamped}/${existingAns.maxPoints} 分`,
+                    }),
               },
             },
           };
@@ -2440,7 +2670,14 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
           }
           return {
             ok: false,
-            error: res.error || res.data?.error || 'Không thể cập nhật học phần.',
+            error:
+              res.error ||
+              res.data?.error ||
+              tx({
+                vi: 'Không thể cập nhật học phần.',
+                en: 'Unable to update course.',
+                zh: '无法更新课程。',
+              }),
           };
         }
       }
@@ -2475,7 +2712,14 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
           }));
           return {
             ok: false,
-            error: res.error || res.data?.error || 'Không thể xóa học phần.',
+            error:
+              res.error ||
+              res.data?.error ||
+              tx({
+                vi: 'Không thể xóa học phần.',
+                en: 'Unable to delete course.',
+                zh: '无法删除课程。',
+              }),
           };
         }
       }
@@ -2737,7 +2981,14 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
           }));
           return {
             ok: false,
-            error: res.error || res.data?.error || 'Không thể lưu đề thi lên máy chủ.',
+            error:
+              res.error ||
+              res.data?.error ||
+              tx({
+                vi: 'Không thể lưu đề thi lên máy chủ.',
+                en: 'Unable to save exam to server.',
+                zh: '无法将试卷保存至服务器。',
+              }),
           };
         }
         if (res.data.exam) {
@@ -2781,7 +3032,14 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
           }));
           return {
             ok: false,
-            error: res.error || res.data?.error || 'Không thể xóa đề thi.',
+            error:
+              res.error ||
+              res.data?.error ||
+              tx({
+                vi: 'Không thể xóa đề thi.',
+                en: 'Unable to delete exam.',
+                zh: '无法删除试卷。',
+              }),
           };
         }
       }
@@ -2838,7 +3096,14 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
         if (!res.ok || !res.data?.ok) {
           return {
             ok: false,
-            error: res.error || res.data?.error || 'Không thể lưu ca thi lên máy chủ.',
+            error:
+              res.error ||
+              res.data?.error ||
+              tx({
+                vi: 'Không thể lưu ca thi lên máy chủ.',
+                en: 'Unable to save exam session to server.',
+                zh: '无法将考场场次保存至服务器。',
+              }),
           };
         }
         if (res.data.shift) {
@@ -2891,7 +3156,14 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
           }));
           return {
             ok: false,
-            error: res.error || res.data?.error || 'Không thể xóa ca thi.',
+            error:
+              res.error ||
+              res.data?.error ||
+              tx({
+                vi: 'Không thể xóa ca thi.',
+                en: 'Unable to delete exam session.',
+                zh: '无法删除考场场次。',
+              }),
           };
         }
       }
@@ -2908,7 +3180,14 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
     ): Promise<{ shift: ExamShift | null; error?: string }> => {
       const parentExam = stateRef.current.exams.find((e) => e.id === examId);
       if (!parentExam) {
-        return { shift: null, error: 'Không tìm thấy đề thi gốc.' };
+        return {
+          shift: null,
+          error: tx({
+            vi: 'Không tìm thấy đề thi gốc.',
+            en: 'Source exam not found.',
+            zh: '未找到原试卷。',
+          }),
+        };
       }
       const existingCount = stateRef.current.shifts.filter((s) => s.examId === examId).length;
       const randomPin = String(Math.floor(100000 + Math.random() * 900000));
@@ -2916,7 +3195,13 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
         id: `shift_${Date.now().toString(36)}`,
         examId: parentExam.id,
         ownerId: parentExam.ownerId,
-        title: customTitle?.trim() || `${parentExam.title} — Ca ${existingCount + 1}`,
+        title:
+          customTitle?.trim() ||
+          `${parentExam.title} — ${tx({
+            vi: `Ca ${existingCount + 1}`,
+            en: `Session ${existingCount + 1}`,
+            zh: `第 ${existingCount + 1} 场`,
+          })}`,
         roomPin: randomPin,
         unlockPin: parentExam.unlockPin || '8888',
         status: initialStatus,
@@ -2942,12 +3227,27 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
       customTitle?: string,
     ): Promise<{ exam: Exam | null; error?: string }> => {
       const source = stateRef.current.exams.find((e) => e.id === examId);
-      if (!source) return { exam: null, error: 'Không tìm thấy ca thi nguồn.' };
+      if (!source) {
+        return {
+          exam: null,
+          error: tx({
+            vi: 'Không tìm thấy ca thi nguồn.',
+            en: 'Source exam session not found.',
+            zh: '未找到原考场场次。',
+          }),
+        };
+      }
       const randomPin = String(Math.floor(100000 + Math.random() * 900000));
       const cloned: Exam = {
         ...source,
         id: `exam_${Date.now().toString(36)}`,
-        title: customTitle?.trim() || `${source.title} (Ca mới)`,
+        title:
+          customTitle?.trim() ||
+          `${source.title} ${tx({
+            vi: '(Ca mới)',
+            en: '(New Session)',
+            zh: '（新场次）',
+          })}`,
         roomPin: randomPin,
         rosterWhitelist: [],
         rosterEntries: [],
@@ -2959,7 +3259,16 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
       };
       const res = await upsertExam(cloned);
       if (!res.ok) {
-        return { exam: null, error: res.error || 'Không thể lưu ca thi mới lên máy chủ.' };
+        return {
+          exam: null,
+          error:
+            res.error ||
+            tx({
+              vi: 'Không thể lưu ca thi mới lên máy chủ.',
+              en: 'Unable to save new exam session to server.',
+              zh: '无法将新场次保存至服务器。',
+            }),
+        };
       }
       return { exam: stateRef.current.exams.find((e) => e.id === cloned.id) ?? cloned };
     },
@@ -2995,12 +3304,24 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
             {
               id: `mail_${Date.now().toString(36)}`,
               recipient: finalEmail,
-              subject: `[VNEconomics Testing] Cập nhật & Gửi lại điểm: ${exam?.title ?? ''}`,
+              subject: tx({
+                vi: `[VNEconomics Testing] Cập nhật & Gửi lại điểm: ${exam?.title ?? ''}`,
+                en: `[VNEconomics Testing] Score updated & resent: ${exam?.title ?? ''}`,
+                zh: `[VNEconomics Testing] 成绩更新与重发：${exam?.title ?? ''}`,
+              }),
               kind: 'STUDENT_SCORE',
               status: isDemoContext ? 'DEMO_SKIPPED' : 'SENT',
               summary: isDemoContext
-                ? `Chế độ Demo: không gửi email thực tế (${att.studentCode}).`
-                : `Điểm quy đổi ${att.scale10Score.toFixed(2)}/10 (${att.totalScore}/${att.maxTotalScore}đ) | Gửi lại bởi Giảng viên.`,
+                ? tx({
+                    vi: `Chế độ Demo: không gửi email thực tế (${att.studentCode}).`,
+                    en: `Demo Mode: actual email was not sent (${att.studentCode}).`,
+                    zh: `演示模式：未发送实际邮件（${att.studentCode}）。`,
+                  })
+                : tx({
+                    vi: `Điểm quy đổi ${att.scale10Score.toFixed(2)}/10 (${att.totalScore}/${att.maxTotalScore}đ) | Gửi lại bởi Giảng viên.`,
+                    en: `Converted score ${att.scale10Score.toFixed(2)}/10 (${att.totalScore}/${att.maxTotalScore} pts) | Resent by Instructor.`,
+                    zh: `折算成绩 ${att.scale10Score.toFixed(2)}/10（${att.totalScore}/${att.maxTotalScore} 分）| 教师重发。`,
+                  }),
               sentAt: nowIso,
             },
             ...prev.emailLogs,
@@ -3029,7 +3350,11 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
         isDemo: true,
         allowed: false,
         alreadyTestedRecipient: localQuota.recipient,
-        message: `Trình duyệt này đã gửi Email thử nghiệm hôm nay (${localQuota.recipient}). Chế độ Demo giới hạn tối đa 1 lần/ngày/trình duyệt để tránh spam.`,
+        message: tx({
+          vi: `Trình duyệt này đã gửi Email thử nghiệm hôm nay (${localQuota.recipient}). Chế độ Demo giới hạn tối đa 1 lần/ngày/trình duyệt để tránh spam.`,
+          en: `This browser already sent a test email today (${localQuota.recipient}). Demo Mode is limited to 1 test per browser per day.`,
+          zh: `此浏览器今日已发送过测试邮件（${localQuota.recipient}）。演示模式限制每个浏览器每日最多测试 1 次。`,
+        }),
       };
     }
     if (backendConnected) {
@@ -3062,7 +3387,14 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
       const clean = recipient.trim();
       const isDemo = instructorUser?.role !== 'OFFICIAL';
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) {
-        return { ok: false, error: 'Địa chỉ Email không hợp lệ.' };
+        return {
+          ok: false,
+          error: tx({
+            vi: 'Địa chỉ Email không hợp lệ.',
+            en: 'Invalid email address.',
+            zh: '邮箱地址无效。',
+          }),
+        };
       }
 
       if (isDemo) {
@@ -3072,7 +3404,11 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
             ok: false,
             quotaExceeded: true,
             alreadyTestedRecipient: localQuota.recipient,
-            error: `Trình duyệt này đã gửi Email thử nghiệm hôm nay (${localQuota.recipient}). Vui lòng thử lại vào ngày mai.`,
+            error: tx({
+              vi: `Trình duyệt này đã gửi Email thử nghiệm hôm nay (${localQuota.recipient}). Vui lòng thử lại vào ngày mai.`,
+              en: `This browser already sent a test email today (${localQuota.recipient}). Please try again tomorrow.`,
+              zh: `此浏览器今日已发送过测试邮件（${localQuota.recipient}）。请明天再试。`,
+            }),
           };
         }
       }
@@ -3101,12 +3437,23 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
               error:
                 res.data?.error ||
                 res.error ||
-                'Trình duyệt này đã hết lượt gửi Email thử nghiệm hôm nay.',
+                tx({
+                  vi: 'Trình duyệt này đã hết lượt gửi Email thử nghiệm hôm nay.',
+                  en: 'This browser has reached its daily test email limit.',
+                  zh: '此浏览器今日测试邮件次数已用尽。',
+                }),
             };
           }
           return {
             ok: false,
-            error: res.data?.error || res.error || 'Không thể gửi Email thử nghiệm qua SMTP.',
+            error:
+              res.data?.error ||
+              res.error ||
+              tx({
+                vi: 'Không thể gửi Email thử nghiệm qua SMTP.',
+                en: 'Unable to send test email via SMTP.',
+                zh: '无法通过 SMTP 发送测试邮件。',
+              }),
           };
         }
       }
@@ -3118,12 +3465,24 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
       const entry: EmailLogEntry = {
         id: `mail_test_${Date.now().toString(36)}`,
         recipient: clean,
-        subject: '[VNEconomics Testing] Email Kiểm thử Hệ thống Pre-Flight',
+        subject: tx({
+          vi: '[VNEconomics Testing] Email Kiểm thử Hệ thống Pre-Flight',
+          en: '[VNEconomics Testing] Pre-Flight System Test Email',
+          zh: '[VNEconomics Testing] 系统预检测试邮件',
+        }),
         kind: 'TEST_MAIL',
         status: 'SENT',
         summary: isDemo
-          ? `[Demo Test] Đã gửi thư kiểm thử tới ${clean}`
-          : `Xác nhận SMTP / Mailer sẵn sàng trước giờ mở ca thi.`,
+          ? tx({
+              vi: `[Demo Test] Đã gửi thư kiểm thử tới ${clean}`,
+              en: `[Demo Test] Test email sent to ${clean}`,
+              zh: `[演示测试] 已发送测试邮件至 ${clean}`,
+            })
+          : tx({
+              vi: 'Xác nhận SMTP / Mailer sẵn sàng trước giờ mở ca thi.',
+              en: 'Confirmed SMTP / Mailer is ready before exam session opening.',
+              zh: '已确认 SMTP / 邮件服务在开考前就绪。',
+            }),
         sentAt: new Date().toISOString(),
       };
       updateState((prev) => ({

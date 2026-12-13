@@ -6,6 +6,7 @@ import type {
   QuestionOption,
   TrueFalseStatement,
 } from '../types/exam.ts';
+import { tx } from '../i18n/i18nService.ts';
 import {
   shouldAutoPinLastOption,
   splitFillInBlankSegments,
@@ -81,7 +82,13 @@ export function parseSmartQuestionText(
   options: WordParseOptions,
   imageMap: Record<string, string> = {},
 ): ParsedWordQuestionRow[] {
-  const defaultChapter = options.defaultChapter?.trim() || 'Chương 1: Tổng quan';
+  const defaultChapter =
+    options.defaultChapter?.trim() ||
+    tx({
+      vi: 'Chương 1: Tổng quan',
+      en: 'Chapter 1: Overview',
+      zh: '第 1 章：概述',
+    });
   const defaultPoints = options.defaultPoints && options.defaultPoints > 0 ? options.defaultPoints : 1;
 
   const trimmed = rawInput.replace(/\r\n/g, '\n').trim();
@@ -289,7 +296,13 @@ export function parseSmartQuestionText(
     const errors: string[] = [];
 
     if (!content) {
-      errors.push('Thiếu nội dung câu hỏi.');
+      errors.push(
+        tx({
+          vi: 'Thiếu nội dung câu hỏi.',
+          en: 'Missing question content.',
+          zh: '缺少题目内容。',
+        }),
+      );
       results.push({ rowNumber, status: 'ERROR', errors });
       return;
     }
@@ -315,7 +328,13 @@ export function parseSmartQuestionText(
       }));
       const missingTf = tfStatements.some((t) => t.answer === null);
       if (missingTf && !explicitAnswer) {
-        errors.push('Câu Đúng/Sai chưa chỉ rõ đáp án cho các ý a, b, c, d.');
+        errors.push(
+          tx({
+            vi: 'Câu Đúng/Sai chưa chỉ rõ đáp án cho các ý a, b, c, d.',
+            en: 'True/False question is missing answers for items a, b, c, d.',
+            zh: '判断题未明确标注 a、b、c、d 各项的答案。',
+          }),
+        );
       }
 
       results.push({
@@ -368,7 +387,13 @@ export function parseSmartQuestionText(
       }
 
       if (correctIds.length === 0) {
-        errors.push('Chưa xác định đáp án đúng (thêm * trước đáp án hoặc dòng "Đáp án: A").');
+        errors.push(
+          tx({
+            vi: 'Chưa xác định đáp án đúng (thêm * trước đáp án hoặc dòng "Đáp án: A").',
+            en: 'Correct answer not specified (prefix * to option or add "Answer: A" line).',
+            zh: '未指定正确答案（请在选项前加 * 或添加“答案: A”行）。',
+          }),
+        );
       }
 
       results.push({
@@ -405,7 +430,13 @@ export function parseSmartQuestionText(
         ? explicitAnswer.split(';').map((s) => s.trim()).filter(Boolean)
         : [];
       if (ansParts.length === 0) {
-        errors.push('Câu điền khuyết (___) thiếu dòng "Đáp án: ...".');
+        errors.push(
+          tx({
+            vi: 'Câu điền khuyết (___) thiếu dòng "Đáp án: ...".',
+            en: 'Fill-in-the-blank (___) question is missing the "Answer: ..." line.',
+            zh: '填空题（___）缺少“答案：...”行。',
+          }),
+        );
       }
       const blankSlots = Array.from({ length: blankCount }, (_, idx) => ({
         id: `blank_${idx + 1}`,
@@ -533,7 +564,13 @@ export async function parseDocxFileToQuestions(
 
   const docEntry = archive['word/document.xml'];
   if (!docEntry) {
-    throw new Error('File .docx không hợp lệ (không tìm thấy word/document.xml).');
+    throw new Error(
+      tx({
+        vi: 'File .docx không hợp lệ (không tìm thấy word/document.xml).',
+        en: 'Invalid .docx file (word/document.xml not found).',
+        zh: '无效的 .docx 文件（未找到 word/document.xml）。',
+      }),
+    );
   }
 
   const decoder = new TextDecoder('utf-8');

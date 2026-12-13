@@ -6,6 +6,7 @@ import type {
   DiscussionPitchVoteRecord,
   DiscussionPost,
 } from '../types/discussion.ts';
+import { tx } from '../i18n/i18nService.ts';
 import {
   computeGroupScoreBreakdown,
   computeIndividualPeerScores,
@@ -24,7 +25,7 @@ export function extractYouTubeVideoId(url: string | null | undefined): string | 
 }
 
 export function detectLinkPlatformBadge(url: string | null | undefined): string {
-  if (!url) return 'Liên kết';
+  if (!url) return tx({ vi: 'Liên kết', en: 'Link', zh: '链接' });
   const lower = url.toLowerCase();
   if (lower.includes('youtube.com') || lower.includes('youtu.be')) return 'YouTube Video';
   if (lower.includes('docs.google.com/presentation')) return 'Google Slides';
@@ -32,7 +33,7 @@ export function detectLinkPlatformBadge(url: string | null | undefined): string 
   if (lower.includes('docs.google.com/document')) return 'Google Docs';
   if (lower.includes('drive.google.com')) return 'Google Drive';
   if (lower.includes('canva.com')) return 'Canva Design';
-  return 'Liên kết Web';
+  return tx({ vi: 'Liên kết Web', en: 'Web Link', zh: '网页链接' });
 }
 
 export interface AggregatedStudentDiscussionRow {
@@ -56,9 +57,10 @@ export function aggregateDiscussionContributors(
   const topLikesBonus = options.bonusTopLikes ?? 0.5;
   const map = new Map<string, AggregatedStudentDiscussionRow>();
 
+  const fallbackStudent = tx({ vi: 'Sinh viên', en: 'Student', zh: '学生' });
   const ensureRow = (code: string, name: string, group: string): AggregatedStudentDiscussionRow => {
     const cleanCode = code.trim().toUpperCase();
-    const cleanName = name.trim() || 'Sinh viên';
+    const cleanName = name.trim() || fallbackStudent;
     const key = cleanCode || `NAME:${cleanName.toLowerCase()}|${group.trim().toLowerCase()}`;
     let existing = map.get(key);
     if (!existing) {
@@ -77,7 +79,7 @@ export function aggregateDiscussionContributors(
       map.set(key, existing);
     } else {
       if (!existing.groupName && group.trim()) existing.groupName = group.trim();
-      if (existing.studentName === 'Sinh viên' && cleanName !== 'Sinh viên') {
+      if (existing.studentName === fallbackStudent && cleanName !== fallbackStudent) {
         existing.studentName = cleanName;
       }
     }

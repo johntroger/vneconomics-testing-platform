@@ -2,7 +2,8 @@ import {
   apiRequestDetailed,
   getOrCreateDeviceToken,
   pingPhpApi,
-} from './apiClient';
+} from './apiClient.ts';
+import { tx } from '../i18n/i18nService.ts';
 import {
   publishRealtimeSignal,
   subscribeRealtimeSignal,
@@ -423,7 +424,16 @@ export async function createQuickPoll(payload: CreatePollPayload): Promise<{
           snapshot: res.data.snapshot,
         };
       }
-      return { ok: false, error: res.error ?? 'Không thể tạo phòng khảo sát.' };
+      return {
+        ok: false,
+        error:
+          res.error ??
+          tx({
+            vi: 'Không thể tạo phòng khảo sát.',
+            en: 'Unable to create poll room.',
+            zh: '无法创建投票室。',
+          }),
+      };
     }
   }
 
@@ -435,7 +445,13 @@ export async function createQuickPoll(payload: CreatePollPayload): Promise<{
 
   const record: LocalPollRecord = {
     id,
-    title: payload.title.trim() || 'Khảo sát nhanh trên lớp',
+    title:
+      payload.title.trim() ||
+      tx({
+        vi: 'Khảo sát nhanh trên lớp',
+        en: 'Quick classroom poll',
+        zh: '课堂快速投票',
+      }),
     pollPin,
     themeId: payload.themeId ?? 'aurora-midnight',
     hostKey,
@@ -514,13 +530,31 @@ export async function fetchPollHostView(
     if (res.reachedJson) {
       return res.ok && res.data
         ? { ok: true, data: res.data }
-        : { ok: false, error: res.error ?? 'Không thể tải phòng khảo sát.' };
+        : {
+            ok: false,
+            error:
+              res.error ??
+              tx({
+                vi: 'Không thể tải phòng khảo sát.',
+                en: 'Unable to load poll room.',
+                zh: '无法加载投票室。',
+              }),
+          };
     }
   }
 
   const polls = readLocalPolls();
   const poll = polls[sessionId];
-  if (!poll) return { ok: false, error: 'Không tìm thấy phòng khảo sát.' };
+  if (!poll) {
+    return {
+      ok: false,
+      error: tx({
+        vi: 'Không tìm thấy phòng khảo sát.',
+        en: 'Poll room not found.',
+        zh: '未找到投票室。',
+      }),
+    };
+  }
   return { ok: true, data: buildLocalSnapshot(poll, true) };
 }
 
@@ -554,7 +588,14 @@ export async function lookupPollPin(pin: string): Promise<{
   const cleanPin = pin.replace(/\D/g, '');
   const deviceToken = getOrCreateDeviceToken();
   if (cleanPin.length !== 6) {
-    return { ok: false, error: 'Mã PIN khảo sát phải gồm 6 chữ số.' };
+    return {
+      ok: false,
+      error: tx({
+        vi: 'Mã PIN khảo sát phải gồm 6 chữ số.',
+        en: 'Poll PIN must be 6 digits.',
+        zh: '投票 PIN 码必须为 6 位数字。',
+      }),
+    };
   }
   if (await isPhpPollAvailable()) {
     const res = await apiRequestDetailed<{
@@ -573,7 +614,16 @@ export async function lookupPollPin(pin: string): Promise<{
             snapshot: res.data.snapshot,
             hasVotedCurrent: res.data.hasVotedCurrent,
           }
-        : { ok: false, error: res.error ?? 'Không tìm thấy phòng khảo sát.' };
+        : {
+            ok: false,
+            error:
+              res.error ??
+              tx({
+                vi: 'Không tìm thấy phòng khảo sát.',
+                en: 'Poll room not found.',
+                zh: '未找到投票室。',
+              }),
+          };
     }
   }
 
@@ -581,7 +631,16 @@ export async function lookupPollPin(pin: string): Promise<{
   const found = Object.values(polls).find(
     (p) => p.pollPin === cleanPin && p.status !== 'DELETED',
   );
-  if (!found) return { ok: false, error: 'Mã PIN khảo sát không tồn tại hoặc đã đóng.' };
+  if (!found) {
+    return {
+      ok: false,
+      error: tx({
+        vi: 'Mã PIN khảo sát không tồn tại hoặc đã đóng.',
+        en: 'Poll PIN does not exist or has closed.',
+        zh: '投票 PIN 码不存在或已关闭。',
+      }),
+    };
+  }
   const hasVotedCurrent =
     !found.allowMultipleVotes &&
     found.votes.some(
@@ -618,7 +677,16 @@ export async function submitPollVote(params: {
     if (res.reachedJson) {
       return res.ok && res.data
         ? { ok: true, snapshot: res.data.snapshot }
-        : { ok: false, error: res.error ?? 'Không thể gửi bình chọn.' };
+        : {
+            ok: false,
+            error:
+              res.error ??
+              tx({
+                vi: 'Không thể gửi bình chọn.',
+                en: 'Unable to submit vote.',
+                zh: '无法提交投票。',
+              }),
+          };
     }
   }
 
@@ -626,17 +694,58 @@ export async function submitPollVote(params: {
   const poll = params.sessionId
     ? polls[params.sessionId]
     : Object.values(polls).find((p) => p.pollPin === params.pollPin && p.status !== 'DELETED');
-  if (!poll) return { ok: false, error: 'Phòng khảo sát không tồn tại.' };
-  if (poll.status !== 'ACTIVE') return { ok: false, error: 'Phòng khảo sát đã kết thúc.' };
-  if (poll.isLocked) return { ok: false, error: 'Giảng viên đã tạm khóa bình chọn.' };
+  if (!poll) {
+    return {
+      ok: false,
+      error: tx({
+        vi: 'Phòng khảo sát không tồn tại.',
+        en: 'Poll room does not exist.',
+        zh: '投票室不存在。',
+      }),
+    };
+  }
+  if (poll.status !== 'ACTIVE') {
+    return {
+      ok: false,
+      error: tx({
+        vi: 'Phòng khảo sát đã kết thúc.',
+        en: 'Poll room has ended.',
+        zh: '投票室已结束。',
+      }),
+    };
+  }
+  if (poll.isLocked) {
+    return {
+      ok: false,
+      error: tx({
+        vi: 'Giảng viên đã tạm khóa bình chọn.',
+        en: 'Instructor has temporarily locked voting.',
+        zh: '教师已暂时锁定投票。',
+      }),
+    };
+  }
   if (params.questionIndex !== poll.currentQIndex) {
-    return { ok: false, error: 'Câu hỏi đã chuyển slide. Vui lòng thử lại.' };
+    return {
+      ok: false,
+      error: tx({
+        vi: 'Câu hỏi đã chuyển slide. Vui lòng thử lại.',
+        en: 'Question moved to another slide. Please try again.',
+        zh: '题目已切换幻灯片，请重试。',
+      }),
+    };
   }
   if (
     !poll.allowMultipleVotes &&
     poll.votes.some((v) => v.questionIndex === poll.currentQIndex && v.deviceToken === deviceToken)
   ) {
-    return { ok: false, error: 'Bạn đã gửi bình chọn cho câu hỏi này rồi.' };
+    return {
+      ok: false,
+      error: tx({
+        vi: 'Bạn đã gửi bình chọn cho câu hỏi này rồi.',
+        en: 'You have already voted on this question.',
+        zh: '您已为该题目投过票。',
+      }),
+    };
   }
 
   poll.votes.push({
@@ -680,13 +789,31 @@ export async function updatePollState(params: {
     if (res.reachedJson) {
       return res.ok && res.data
         ? { ok: true, snapshot: res.data }
-        : { ok: false, error: res.error ?? 'Không thể cập nhật khảo sát.' };
+        : {
+            ok: false,
+            error:
+              res.error ??
+              tx({
+                vi: 'Không thể cập nhật khảo sát.',
+                en: 'Unable to update poll.',
+                zh: '无法更新投票。',
+              }),
+          };
     }
   }
 
   const polls = readLocalPolls();
   const poll = polls[params.sessionId];
-  if (!poll) return { ok: false, error: 'Không tìm thấy phòng khảo sát.' };
+  if (!poll) {
+    return {
+      ok: false,
+      error: tx({
+        vi: 'Không tìm thấy phòng khảo sát.',
+        en: 'Poll room not found.',
+        zh: '未找到投票室。',
+      }),
+    };
+  }
 
   if (typeof params.title === 'string' && params.title.trim()) poll.title = params.title.trim();
   if (params.themeId) poll.themeId = params.themeId;

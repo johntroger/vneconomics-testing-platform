@@ -1,4 +1,5 @@
 import QRCode from 'qrcode';
+import { getLanguage, tx } from '../i18n/i18nService.ts';
 
 export type QrCardChoice = 'A' | 'B' | 'C' | 'D';
 
@@ -229,7 +230,13 @@ export async function generatePrintableQrCardsHtml(params: {
   const count = Math.max(1, Math.min(120, Math.round(params.count ?? 45)));
   const cardsPerPage = params.cardsPerPage ?? 2;
   const roster = params.rosterNames ?? [];
-  const title = params.title?.trim() || 'BỘ THẺ QR TƯƠNG TÁC LỚP HỌC (A / B / C / D)';
+  const title =
+    params.title?.trim() ||
+    tx({
+      vi: 'BỘ THẺ QR TƯƠNG TÁC LỚP HỌC (A / B / C / D)',
+      en: 'CLASSROOM INTERACTIVE QR VOTING CARDS (A / B / C / D)',
+      zh: '课堂互动二维码答题卡 (A / B / C / D)',
+    });
 
   const cardsHtml: string[] = [];
   for (let i = 1; i <= count; i += 1) {
@@ -277,8 +284,20 @@ export async function generatePrintableQrCardsHtml(params: {
     `);
   }
 
+  const htmlLang = getLanguage();
+  const toolbarSummary = tx({
+    vi: `${count} thẻ (${cardsPerPage} thẻ/trang A4). Giữ cạnh đáp án (A/B/C/D) hướng lên trên khi giơ thẻ.`,
+    en: `${count} cards (${cardsPerPage} cards/A4 page). Hold the chosen answer edge (A/B/C/D) pointing UP when raising your card.`,
+    zh: `共 ${count} 张卡（每张 A4 纸 ${cardsPerPage} 张）。举卡时请将所选答案字母 (A/B/C/D) 朝上。`,
+  });
+  const printBtnLabel = tx({
+    vi: 'In / Lưu PDF ngay',
+    en: 'Print / Save PDF Now',
+    zh: '立即打印 / 保存 PDF',
+  });
+
   return `<!DOCTYPE html>
-<html lang="vi">
+<html lang="${htmlLang}">
 <head>
 <meta charset="utf-8" />
 <title>${escapeHtml(title)}</title>
@@ -311,9 +330,9 @@ export async function generatePrintableQrCardsHtml(params: {
 <body>
   <div class="toolbar">
     <div>
-      <strong>${escapeHtml(title)}</strong> — ${count} thẻ (${cardsPerPage} thẻ/trang A4). Giữ cạnh đáp án (A/B/C/D) hướng lên trên khi giơ thẻ.
+      <strong>${escapeHtml(title)}</strong> — ${toolbarSummary}
     </div>
-    <button onclick="window.print()">In / Lưu PDF ngay</button>
+    <button onclick="window.print()">${escapeHtml(printBtnLabel)}</button>
   </div>
   ${pages.join('\n')}
 </body>

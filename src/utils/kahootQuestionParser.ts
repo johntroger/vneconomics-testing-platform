@@ -1,5 +1,6 @@
 import type { GameQuestionSnapshot } from '../types/game.ts';
 import { buildGameQuestionsSnapshot } from './gameSnapshotBuilder.ts';
+import { tx } from '../i18n/i18nService.ts';
 
 export const KAHOOT_EXCEL_HEADERS = [
   'Loại câu (1_DAP_AN / NHIEU_DAP_AN / DUNG_SAI / DIEN_TU / SO)',
@@ -52,7 +53,18 @@ export function parseKahootSmartText(
   defaultTimeSec = 20,
 ): { questions: GameQuestionSnapshot[]; warnings: string[] } {
   const trimmed = rawInput.replace(/\r\n/g, '\n').trim();
-  if (!trimmed) return { questions: [], warnings: ['Chưa có nội dung văn bản để phân tích.'] };
+  if (!trimmed) {
+    return {
+      questions: [],
+      warnings: [
+        tx({
+          vi: 'Chưa có nội dung văn bản để phân tích.',
+          en: 'No text content provided to parse.',
+          zh: '暂无可解析的文本内容。',
+        }),
+      ],
+    };
+  }
 
   // Detect TSV pasted from Excel (at least 2 tab-separated columns on non-empty lines)
   const nonEmptyLines = trimmed.split('\n').filter((l) => l.trim().length > 0);
@@ -179,7 +191,13 @@ export function parseKahootSmartText(
 
       if (correctOptionIds.length === 0) {
         correctOptionIds.push(parsedOptions[0].id);
-        warnings.push(`Câu #${bIdx + 1} chưa đánh dấu đáp án đúng (*A hoặc Đáp án: A), tạm chọn A.`);
+        warnings.push(
+          tx({
+            vi: `Câu #${bIdx + 1} chưa đánh dấu đáp án đúng (*A hoặc Đáp án: A), tạm chọn A.`,
+            en: `Question #${bIdx + 1} has no marked correct option (*A or Answer: A); defaulted to A.`,
+            zh: `第 ${bIdx + 1} 题未标记正确答案（*A 或 答案: A），已暂选 A。`,
+          }),
+        );
       }
 
       questions.push({
@@ -248,7 +266,13 @@ export function parseKahootSmartText(
       return;
     }
 
-    warnings.push(`Bỏ qua đoạn #${bIdx + 1} ("${content.slice(0, 40)}...") vì thiếu các lựa chọn A/B/C/D hoặc dòng "Đáp án: ...".`);
+    warnings.push(
+      tx({
+        vi: `Bỏ qua đoạn #${bIdx + 1} ("${content.slice(0, 40)}...") vì thiếu các lựa chọn A/B/C/D hoặc dòng "Đáp án: ...".`,
+        en: `Skipped block #${bIdx + 1} ("${content.slice(0, 40)}...") because A/B/C/D options or "Answer: ..." line was missing.`,
+        zh: `已跳过第 ${bIdx + 1} 段（"${content.slice(0, 40)}..."），缺少 A/B/C/D 选项或“答案：...”行。`,
+      }),
+    );
   });
 
   return { questions, warnings };
@@ -363,7 +387,13 @@ function parseKahootTabularRows(
     ) {
       const ansSource = rawAns || optTexts[0] || '';
       if (!ansSource) {
-        warnings.push(`Dòng #${idx + 1} thiếu đáp án đúng.`);
+        warnings.push(
+          tx({
+            vi: `Dòng #${idx + 1} thiếu đáp án đúng.`,
+            en: `Row #${idx + 1} is missing the correct answer.`,
+            zh: `第 ${idx + 1} 行缺少正确答案。`,
+          }),
+        );
         return;
       }
       const accepted = ansSource
@@ -385,7 +415,13 @@ function parseKahootTabularRows(
     }
 
     if (optTexts.length < 2) {
-      warnings.push(`Dòng #${idx + 1} ("${content.slice(0, 35)}...") cần ít nhất 2 phương án trả lời.`);
+      warnings.push(
+        tx({
+          vi: `Dòng #${idx + 1} ("${content.slice(0, 35)}...") cần ít nhất 2 phương án trả lời.`,
+          en: `Row #${idx + 1} ("${content.slice(0, 35)}...") requires at least 2 answer options.`,
+          zh: `第 ${idx + 1} 行（"${content.slice(0, 35)}..."）至少需要 2 个选项。`,
+        }),
+      );
       return;
     }
 
@@ -409,7 +445,13 @@ function parseKahootTabularRows(
     }
     if (correctOptionIds.length === 0) {
       correctOptionIds.push(options[0].id);
-      warnings.push(`Dòng #${idx + 1} chưa rõ đáp án đúng, tạm chọn A.`);
+      warnings.push(
+        tx({
+          vi: `Dòng #${idx + 1} chưa rõ đáp án đúng, tạm chọn A.`,
+          en: `Row #${idx + 1} has unclear correct answer; defaulted to A.`,
+          zh: `第 ${idx + 1} 行未明确正确答案，已暂选 A。`,
+        }),
+      );
     }
 
     const isMulti =
@@ -436,35 +478,111 @@ function parseKahootTabularRows(
 
 export async function downloadKahootExcelTemplate(): Promise<void> {
   const XLSX = await import('xlsx');
+  const localizedHeaders = [
+    tx({
+      vi: 'Loại câu (1_DAP_AN / NHIEU_DAP_AN / DUNG_SAI / DIEN_TU / SO)',
+      en: 'Type (SINGLE / MULTI / TRUE_FALSE / BLANK / NUMBER)',
+      zh: '题型（单选 / 多选 / 判断 / 填空 / 数值）',
+    }),
+    tx({ vi: 'Nội dung câu hỏi *', en: 'Question Content *', zh: '题目内容 *' }),
+    tx({ vi: 'Đáp án A', en: 'Option A', zh: '选项 A' }),
+    tx({ vi: 'Đáp án B', en: 'Option B', zh: '选项 B' }),
+    tx({ vi: 'Đáp án C', en: 'Option C', zh: '选项 C' }),
+    tx({ vi: 'Đáp án D', en: 'Option D', zh: '选项 D' }),
+    tx({
+      vi: 'Đáp án đúng * (VD: A | A,C | DUNG | 12.5 | cân bằng)',
+      en: 'Correct Answer * (e.g., A | A,C | TRUE | 12.5 | equilibrium)',
+      zh: '正确答案 *（如：A | A,C | TRUE | 12.5 | 均衡）',
+    }),
+    tx({ vi: 'Thời gian (giây)', en: 'Time Limit (sec)', zh: '时长（秒）' }),
+    tx({ vi: 'Nhân đôi điểm (x2)', en: 'Double Points (x2)', zh: '双倍积分 (x2)' }),
+    tx({
+      vi: 'Giải thích đáp án (hiện sau khi hết giờ)',
+      en: 'Explanation (shown after timer)',
+      zh: '答案解析（倒计时结束后显示）',
+    }),
+  ];
   const sampleRows = [
-    [...KAHOOT_EXCEL_HEADERS],
+    localizedHeaders,
     [
       '1_DAP_AN',
-      'Khi giá hàng hóa X tăng lên, lượng cầu hàng hóa X sẽ thay đổi như thế nào (các yếu tố khác không đổi)?',
-      'Lượng cầu giảm dọc theo đường cầu',
-      'Đường cầu dịch chuyển sang trái',
-      'Lượng cầu tăng lên',
-      'Đường cung dịch chuyển sang phải',
+      tx({
+        vi: 'Khi giá hàng hóa X tăng lên, lượng cầu hàng hóa X sẽ thay đổi như thế nào (các yếu tố khác không đổi)?',
+        en: 'When the price of good X increases (ceteris paribus), what happens to the quantity demanded of good X?',
+        zh: '在其他条件不变的情况下，当商品 X 的价格上升时，商品 X 的需求量如何变化？',
+      }),
+      tx({
+        vi: 'Lượng cầu giảm dọc theo đường cầu',
+        en: 'Quantity demanded decreases along the demand curve',
+        zh: '沿需求曲线需求量减少',
+      }),
+      tx({
+        vi: 'Đường cầu dịch chuyển sang trái',
+        en: 'The demand curve shifts to the left',
+        zh: '需求曲线向左移动',
+      }),
+      tx({
+        vi: 'Lượng cầu tăng lên',
+        en: 'Quantity demanded increases',
+        zh: '需求量增加',
+      }),
+      tx({
+        vi: 'Đường cung dịch chuyển sang phải',
+        en: 'The supply curve shifts to the right',
+        zh: '供给曲线向右移动',
+      }),
       'A',
       20,
       '',
-      'Theo quy luật cầu, biến động giá của chính hàng hóa đó gây ra sự vận động dọc đường cầu.',
+      tx({
+        vi: 'Theo quy luật cầu, biến động giá của chính hàng hóa đó gây ra sự vận động dọc đường cầu.',
+        en: 'By the law of demand, a change in a good’s own price causes movement along the demand curve.',
+        zh: '根据需求定理，商品自身价格变动引起沿需求曲线的移动。',
+      }),
     ],
     [
       'NHIEU_DAP_AN',
-      'Những yếu tố nào sau đây làm dịch chuyển đường cầu hàng hóa thông thường sang phải?',
-      'Thu nhập của người tiêu dùng tăng',
-      'Giá hàng hóa thay thế tăng',
-      'Giá chính hàng hóa đó giảm',
-      'Thị hiếu người tiêu dùng ưa chuộng hơn',
+      tx({
+        vi: 'Những yếu tố nào sau đây làm dịch chuyển đường cầu hàng hóa thông thường sang phải?',
+        en: 'Which factors shift the demand curve for a normal good to the right?',
+        zh: '以下哪些因素会使正常商品的需求曲线向右移动？',
+      }),
+      tx({
+        vi: 'Thu nhập của người tiêu dùng tăng',
+        en: 'Consumer income increases',
+        zh: '消费者收入增加',
+      }),
+      tx({
+        vi: 'Giá hàng hóa thay thế tăng',
+        en: 'Price of a substitute good increases',
+        zh: '替代品价格上升',
+      }),
+      tx({
+        vi: 'Giá chính hàng hóa đó giảm',
+        en: 'Own price of the good decreases',
+        zh: '该商品自身价格下降',
+      }),
+      tx({
+        vi: 'Thị hiếu người tiêu dùng ưa chuộng hơn',
+        en: 'Consumer preferences shift favorably',
+        zh: '消费者偏好增强',
+      }),
       'A,B,D',
       25,
       '',
-      'Giá của chính hàng hóa đó chỉ gây trượt dọc đường cầu, không làm dịch chuyển đường cầu.',
+      tx({
+        vi: 'Giá của chính hàng hóa đó chỉ gây trượt dọc đường cầu, không làm dịch chuyển đường cầu.',
+        en: 'A change in the good’s own price only causes movement along the curve, not a shift.',
+        zh: '商品自身价格变动仅导致沿曲线移动，而不会使需求曲线平移。',
+      }),
     ],
     [
       'DUNG_SAI',
-      'Trong thị trường cạnh tranh hoàn hảo, doanh nghiệp là người chấp nhận giá (Price Taker).',
+      tx({
+        vi: 'Trong thị trường cạnh tranh hoàn hảo, doanh nghiệp là người chấp nhận giá (Price Taker).',
+        en: 'In a perfectly competitive market, firms are price takers.',
+        zh: '在完全竞争市场中，企业是价格接受者 (Price Taker)。',
+      }),
       '',
       '',
       '',
@@ -472,24 +590,44 @@ export async function downloadKahootExcelTemplate(): Promise<void> {
       'DUNG',
       15,
       '',
-      'Do có vô số người mua và người bán nhỏ lẻ với sản phẩm đồng nhất.',
+      tx({
+        vi: 'Do có vô số người mua và người bán nhỏ lẻ với sản phẩm đồng nhất.',
+        en: 'Because there are many small buyers and sellers offering identical products.',
+        zh: '因为市场中有大量小买方与小卖方且产品同质。',
+      }),
     ],
     [
       'DIEN_TU',
-      'Trạng thái mà tại đó lượng cung bằng đúng lượng cầu được gọi là điểm ___ thị trường.',
+      tx({
+        vi: 'Trạng thái mà tại đó lượng cung bằng đúng lượng cầu được gọi là điểm ___ thị trường.',
+        en: 'The market state where quantity supplied equals quantity demanded is called ___ .',
+        zh: '供给量恰好等于需求量的市场状态称为市场 ___ 。',
+      }),
       '',
       '',
       '',
       '',
-      'cân bằng | can bang',
+      tx({
+        vi: 'cân bằng | can bang',
+        en: 'equilibrium | market equilibrium',
+        zh: '均衡 | 市场均衡',
+      }),
       25,
       '',
-      'Tại mức giá cân bằng (Pe), lượng cung bằng lượng cầu (Qs = Qd).',
+      tx({
+        vi: 'Tại mức giá cân bằng (Pe), lượng cung bằng lượng cầu (Qs = Qd).',
+        en: 'At the equilibrium price (Pe), quantity supplied equals quantity demanded (Qs = Qd).',
+        zh: '在均衡价格 (Pe) 处，供给量等于需求量 (Qs = Qd)。',
+      }),
     ],
     [
       'SO',
-      'Cho hàm cầu Qd = 100 - 2P và hàm cung Qs = 20 + 2P. Mức giá cân bằng P* bằng bao nhiêu?',
-      'nghìn đồng',
+      tx({
+        vi: 'Cho hàm cầu Qd = 100 - 2P và hàm cung Qs = 20 + 2P. Mức giá cân bằng P* bằng bao nhiêu?',
+        en: 'Given Qd = 100 - 2P and Qs = 20 + 2P, what is the equilibrium price P*?',
+        zh: '已知需求函数 Qd = 100 - 2P 和供给函数 Qs = 20 + 2P，均衡价格 P* 是多少？',
+      }),
+      tx({ vi: 'nghìn đồng', en: 'USD', zh: '元' }),
       '',
       '',
       '',
@@ -623,14 +761,29 @@ export async function parseKahootExcelFile(
         }),
         warnings: bankRows
           .filter((r) => r.status === 'ERROR')
-          .map((r) => `Dòng ${r.rowNumber}: ${r.errors.join('; ')}`),
+          .map((r) =>
+            tx({
+              vi: `Dòng ${r.rowNumber}: ${r.errors.join('; ')}`,
+              en: `Row ${r.rowNumber}: ${r.errors.join('; ')}`,
+              zh: `第 ${r.rowNumber} 行：${r.errors.join('；')}`,
+            }),
+          ),
       };
     }
   }
 
   const sheetName = wb.SheetNames[0];
   if (!sheetName) {
-    return { questions: [], warnings: ['File Excel không có trang tính nào.'] };
+    return {
+      questions: [],
+      warnings: [
+        tx({
+          vi: 'File Excel không có trang tính nào.',
+          en: 'Excel file contains no worksheets.',
+          zh: 'Excel 文件中没有工作表。',
+        }),
+      ],
+    };
   }
   const sheet = wb.Sheets[sheetName];
   const rawRows = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, defval: '' });

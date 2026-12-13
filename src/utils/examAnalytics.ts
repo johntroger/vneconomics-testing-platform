@@ -1,5 +1,6 @@
 import type { BloomLevel, Exam, ExamAttempt, Question } from '../types/exam';
 import type { ItemAnalysisRow } from './dynamicQuestionEngine';
+import { tx } from '../i18n/i18nService.ts';
 
 export interface ScoreBucket {
   label: string;
@@ -491,38 +492,93 @@ export async function exportCloBloomSpecXlsx(
   const { cloRows, bloomRows } = computeCloBloomAttainment(exam, attempts, questions);
   const courseQuestions = questions.filter((q) => q.courseId === exam.courseId);
 
+  const cloLabelMap = {
+    clo: tx({ vi: 'Chuẩn đầu ra (CLO)', en: 'Course Learning Outcome (CLO)', zh: '课程学习目标 (CLO)' }),
+    qCount: tx({ vi: 'Số câu xuất hiện', en: 'Question Count', zh: '出现题数' }),
+    ansCount: tx({ vi: 'Tổng lượt làm', en: 'Total Responses', zh: '总作答次数' }),
+    earned: tx({ vi: 'Tổng điểm đạt', en: 'Total Points Earned', zh: '总得分' }),
+    max: tx({ vi: 'Tổng điểm tối đa', en: 'Total Max Points', zh: '总满分' }),
+    rate: tx({ vi: 'Tỷ lệ đạt (%)', en: 'Attainment Rate (%)', zh: '达成率 (%)' }),
+    bloom: tx({ vi: 'Mức độ Bloom', en: 'Bloom Cognitive Level', zh: '布鲁姆认知层次' }),
+    notice: tx({ vi: 'Thông báo', en: 'Notice', zh: '通知' }),
+  };
+
+  const localizedBloomMap: Record<BloomLevel | 'UNSET', string> = {
+    REMEMBER: tx({ vi: '1. Nhận biết', en: '1. Remember', zh: '1. 记忆' }),
+    UNDERSTAND: tx({ vi: '2. Thông hiểu', en: '2. Understand', zh: '2. 理解' }),
+    APPLY: tx({ vi: '3. Vận dụng', en: '3. Apply', zh: '3. 应用' }),
+    ANALYZE: tx({ vi: '4. Vận dụng cao', en: '4. Analyze', zh: '4. 分析应用' }),
+    UNSET: tx({ vi: 'Chưa gắn bậc Bloom', en: 'Unassigned Bloom', zh: '未指定层次' }),
+  };
+
   const cloSheetRows = cloRows.map((r) => ({
-    'Chuẩn đầu ra (CLO)': r.label,
-    'Số câu xuất hiện': r.questionCount,
-    'Tổng lượt làm': r.answerCount,
-    'Tổng điểm đạt': r.earnedPoints,
-    'Tổng điểm tối đa': r.maxPoints,
-    'Tỷ lệ đạt (%)': r.attainmentPercent,
+    [cloLabelMap.clo]:
+      r.key === 'CHUA_GAN_CLO'
+        ? tx({ vi: 'Chưa gắn CLO', en: 'Unassigned CLO', zh: '未绑定 CLO' })
+        : r.label,
+    [cloLabelMap.qCount]: r.questionCount,
+    [cloLabelMap.ansCount]: r.answerCount,
+    [cloLabelMap.earned]: r.earnedPoints,
+    [cloLabelMap.max]: r.maxPoints,
+    [cloLabelMap.rate]: r.attainmentPercent,
   }));
 
   const bloomSheetRows = bloomRows.map((r) => ({
-    'Mức độ Bloom': r.label,
-    'Số câu xuất hiện': r.questionCount,
-    'Tổng lượt làm': r.answerCount,
-    'Tổng điểm đạt': r.earnedPoints,
-    'Tổng điểm tối đa': r.maxPoints,
-    'Tỷ lệ đạt (%)': r.attainmentPercent,
+    [cloLabelMap.bloom]: localizedBloomMap[(r.key as BloomLevel | 'UNSET')] ?? r.label,
+    [cloLabelMap.qCount]: r.questionCount,
+    [cloLabelMap.ansCount]: r.answerCount,
+    [cloLabelMap.earned]: r.earnedPoints,
+    [cloLabelMap.max]: r.maxPoints,
+    [cloLabelMap.rate]: r.attainmentPercent,
   }));
 
   const specSheetRows = courseQuestions.map((q, idx) => ({
     STT: idx + 1,
-    'Chương / Chủ đề': q.chapterCategory,
-    'CLO': q.cloCode || '',
-    'Mức Bloom': BLOOM_LABELS[(q.bloomLevel as BloomLevel) || 'UNSET'] ?? '',
-    'Độ khó': q.difficulty,
-    'Loại câu': q.type,
-    'Điểm': q.points,
-    'Nội dung câu hỏi': q.content.slice(0, 120),
+    [tx({ vi: 'Chương / Chủ đề', en: 'Chapter / Topic', zh: '章节 / 主题' })]: q.chapterCategory,
+    CLO: q.cloCode || '',
+    [tx({ vi: 'Mức Bloom', en: 'Bloom Level', zh: '布鲁姆层次' })]:
+      localizedBloomMap[(q.bloomLevel as BloomLevel) || 'UNSET'] ?? '',
+    [tx({ vi: 'Độ khó', en: 'Difficulty', zh: '难度' })]: q.difficulty,
+    [tx({ vi: 'Loại câu', en: 'Question Type', zh: '题型' })]: q.type,
+    [tx({ vi: 'Điểm', en: 'Points', zh: '分值' })]: q.points,
+    [tx({ vi: 'Nội dung câu hỏi', en: 'Question Content', zh: '题目内容' })]: q.content.slice(0, 120),
   }));
 
   const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(cloSheetRows.length ? cloSheetRows : [{ 'Thông báo': 'Chưa có dữ liệu CLO' }]), 'CLO_ATTAINMENT');
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(bloomSheetRows.length ? bloomSheetRows : [{ 'Thông báo': 'Chưa có dữ liệu Bloom' }]), 'BLOOM_LEVELS');
+  XLSX.utils.book_append_sheet(
+    wb,
+    XLSX.utils.json_to_sheet(
+      cloSheetRows.length
+        ? cloSheetRows
+        : [
+            {
+              [cloLabelMap.notice]: tx({
+                vi: 'Chưa có dữ liệu CLO',
+                en: 'No CLO data yet',
+                zh: '暂无 CLO 数据',
+              }),
+            },
+          ],
+    ),
+    'CLO_ATTAINMENT',
+  );
+  XLSX.utils.book_append_sheet(
+    wb,
+    XLSX.utils.json_to_sheet(
+      bloomSheetRows.length
+        ? bloomSheetRows
+        : [
+            {
+              [cloLabelMap.notice]: tx({
+                vi: 'Chưa có dữ liệu Bloom',
+                en: 'No Bloom data yet',
+                zh: '暂无布鲁姆层次数据',
+              }),
+            },
+          ],
+    ),
+    'BLOOM_LEVELS',
+  );
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(specSheetRows), 'BANG_DAC_TA_DE');
 
   const safeTitle = (exam.title || 'bao_cao_clo').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 40);

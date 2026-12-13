@@ -1,5 +1,6 @@
 import { strToU8, zipSync } from 'fflate';
 import QRCode from 'qrcode';
+import { tx } from '../i18n/i18nService.ts';
 import type {
   AssignedQuestionSnapshot,
   Course,
@@ -182,9 +183,11 @@ function computeAnswerForPaperItem(
   if (q.type === 'TRUE_FALSE') {
     const items = q.trueFalseItems ?? [];
     if (items.length === 0) return { full: '—', short: '—' };
+    const tShort = tx({ vi: 'Đ', en: 'T', zh: '对' });
+    const fShort = tx({ vi: 'S', en: 'F', zh: '错' });
     const parts = items.map((item, idx) => {
       const label = TF_LETTERS[idx] ?? String(idx + 1);
-      return `${label}:${item.answer ? 'Đ' : 'S'}`;
+      return `${label}:${item.answer ? tShort : fShort}`;
     });
     return { full: parts.join(' | '), short: parts.join(' ') };
   }
@@ -207,14 +210,19 @@ function computeAnswerForPaperItem(
     return { full: text, short: slots.map((s) => s.acceptedAnswers[0] ?? '').join(' | ') };
   }
 
+  const ptsSuffix = tx({ vi: 'đ', en: 'pt', zh: '分' });
   const essaySummary =
     q.sampleAnswer?.trim() ||
     (q.gradingRubric && q.gradingRubric.length > 0
-      ? q.gradingRubric.map((r) => `${r.label} (${r.points}đ)`).join('; ')
-      : 'Chấm theo hướng dẫn tự luận');
+      ? q.gradingRubric.map((r) => `${r.label} (${r.points}${ptsSuffix})`).join('; ')
+      : tx({
+          vi: 'Chấm theo hướng dẫn tự luận',
+          en: 'Grade per essay rubric',
+          zh: '按问答题评分标准批改',
+        }));
   return {
     full: essaySummary.slice(0, 140),
-    short: 'Tự luận',
+    short: tx({ vi: 'Tự luận', en: 'Essay', zh: '问答题' }),
   };
 }
 
@@ -427,7 +435,15 @@ export async function renderOmrSheetPngDataUrl(params: {
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('Không thể khởi tạo Canvas 2D cho phiếu OMR.');
+  if (!ctx) {
+    throw new Error(
+      tx({
+        vi: 'Không thể khởi tạo Canvas 2D cho phiếu OMR.',
+        en: 'Unable to initialize 2D canvas for OMR sheet.',
+        zh: '无法初始化答题卡 2D 画布。',
+      }),
+    );
+  }
 
   // White background
   ctx.fillStyle = '#FFFFFF';
@@ -461,7 +477,15 @@ export async function renderOmrSheetPngDataUrl(params: {
   // Header text
   ctx.fillStyle = '#0F172A';
   ctx.font = `bold ${Math.round(30 * scale)}px "Times New Roman", serif`;
-  ctx.fillText('PHIẾU TRẢ LỜI TRẮC NGHIỆM (OMR)', innerLeft, innerTop + Math.round(32 * scale));
+  ctx.fillText(
+    tx({
+      vi: 'PHIẾU TRẢ LỜI TRẮC NGHIỆM (OMR)',
+      en: 'MULTIPLE CHOICE ANSWER SHEET (OMR)',
+      zh: '选择题答题卡 (OMR)',
+    }),
+    innerLeft,
+    innerTop + Math.round(32 * scale),
+  );
 
   ctx.font = `${Math.round(21 * scale)}px "Times New Roman", serif`;
   ctx.fillStyle = '#334155';
@@ -471,12 +495,20 @@ export async function renderOmrSheetPngDataUrl(params: {
     innerTop + Math.round(66 * scale),
   );
   ctx.fillText(
-    `Kỳ thi: ${config.examTitle} | Thời gian: ${config.durationMinutes} phút`,
+    tx({
+      vi: `Kỳ thi: ${config.examTitle} | Thời gian: ${config.durationMinutes} phút`,
+      en: `Exam: ${config.examTitle} | Duration: ${config.durationMinutes} min`,
+      zh: `考试：${config.examTitle} | 时长：${config.durationMinutes} 分钟`,
+    }),
     innerLeft,
     innerTop + Math.round(98 * scale),
   );
   ctx.fillText(
-    'Họ và tên thí sinh: ........................................................................  Lớp: ....................',
+    tx({
+      vi: 'Họ và tên thí sinh: ........................................................................  Lớp: ....................',
+      en: 'Candidate Name: ...........................................................................  Class: ....................',
+      zh: '考生姓名：................................................................................  班级：....................',
+    }),
     innerLeft,
     innerTop + Math.round(138 * scale),
   );
@@ -552,21 +584,45 @@ export async function renderOmrSheetPngDataUrl(params: {
     ctx.textBaseline = 'alphabetic';
   };
 
-  drawDigitGrid('SỐ BÁO DANH / MSSV', innerLeft + 10, 8);
-  drawDigitGrid('MÃ ĐỀ', innerLeft + Math.round(320 * scale), 3);
+  drawDigitGrid(tx({ vi: 'SỐ BÁO DANH / MSSV', en: 'CANDIDATE / STUDENT ID', zh: '准考证号 / 学号' }), innerLeft + 10, 8);
+  drawDigitGrid(tx({ vi: 'MÃ ĐỀ', en: 'EXAM CODE', zh: '试卷代码' }), innerLeft + Math.round(320 * scale), 3);
 
   // Instructions box on the right of Mã đề
   const noteX = innerLeft + Math.round(460 * scale);
   ctx.fillStyle = '#1E293B';
   ctx.font = `bold ${Math.round(18 * scale)}px sans-serif`;
-  ctx.fillText('HƯỚNG DẪN TÔ TRẮC NGHIỆM', noteX, gridTop + Math.round(14 * scale));
+  ctx.fillText(
+    tx({
+      vi: 'HƯỚNG DẪN TÔ TRẮC NGHIỆM',
+      en: 'BUBBLE FILLING INSTRUCTIONS',
+      zh: '涂卡作答说明',
+    }),
+    noteX,
+    gridTop + Math.round(14 * scale),
+  );
   ctx.font = `${Math.round(16 * scale)}px sans-serif`;
   ctx.fillStyle = '#475569';
   const notes = [
-    '1. Tô kín đậm toàn bộ ô tròn bằng bút chì 2B hoặc mực đen.',
-    '2. Không tô lem ra ngoài, không gạch chéo hay đánh dấu X.',
-    '3. Nếu tô nhầm, tẩy thật sạch trước khi tô lại đáp án mới.',
-    '4. Giữ phẳng phiếu, không làm rách/nhòe 4 ô vuông đen ở 4 góc.',
+    tx({
+      vi: '1. Tô kín đậm toàn bộ ô tròn bằng bút chì 2B hoặc mực đen.',
+      en: '1. Fill each bubble completely and darkly using a 2B pencil or black pen.',
+      zh: '1. 请用 2B 铅笔或黑色水笔将圆圈完全涂满涂黑。',
+    }),
+    tx({
+      vi: '2. Không tô lem ra ngoài, không gạch chéo hay đánh dấu X.',
+      en: '2. Do not smudge outside the circle, cross out, or draw X marks.',
+      zh: '2. 请勿涂出圈外，不要画斜线或打叉。',
+    }),
+    tx({
+      vi: '3. Nếu tô nhầm, tẩy thật sạch trước khi tô lại đáp án mới.',
+      en: '3. Erase mistakes thoroughly before filling in a different answer.',
+      zh: '3. 若需修改，请务必彻底擦拭干净后再重新填涂。',
+    }),
+    tx({
+      vi: '4. Giữ phẳng phiếu, không làm rách/nhòe 4 ô vuông đen ở 4 góc.',
+      en: '4. Keep the sheet flat; do not tear or smudge the 4 black corner markers.',
+      zh: '4. 保持答题卡平整，切勿撕损或污损四角黑块定位标。',
+    }),
   ];
   notes.forEach((line, idx) => {
     ctx.fillText(line, noteX, gridTop + Math.round((50 + idx * 32) * scale));
@@ -576,7 +632,15 @@ export async function renderOmrSheetPngDataUrl(params: {
   const ansTop = gridTop + Math.round(355 * scale);
   ctx.fillStyle = '#0F172A';
   ctx.font = `bold ${Math.round(20 * scale)}px sans-serif`;
-  ctx.fillText('PHẦN I. TRẢ LỜI TRẮC NGHIỆM (A / B / C / D)', innerLeft, ansTop - Math.round(16 * scale));
+  ctx.fillText(
+    tx({
+      vi: 'PHẦN I. TRẢ LỜI TRẮC NGHIỆM (A / B / C / D)',
+      en: 'PART I. MULTIPLE CHOICE ANSWERS (A / B / C / D)',
+      zh: '第一部分：选择题填涂区 (A / B / C / D)',
+    }),
+    innerLeft,
+    ansTop - Math.round(16 * scale),
+  );
 
   const totalMcqSlots = Math.min(60, Math.max(20, Math.ceil(maxMcq / 10) * 10));
   const numCols = 3;
@@ -667,10 +731,20 @@ export function buildPaperExamDocxBytes(params: {
         align: 'center',
         spacingAfter: 60,
       }),
-      makeParagraph(makeRun(`Đề thi có ${variant.items.length} câu`, { italic: true, sizeHalfPt: 20 }), {
-        align: 'center',
-        spacingAfter: 20,
-      }),
+      makeParagraph(
+        makeRun(
+          tx({
+            vi: `Đề thi có ${variant.items.length} câu`,
+            en: `Exam consists of ${variant.items.length} questions`,
+            zh: `本试卷共 ${variant.items.length} 题`,
+          }),
+          { italic: true, sizeHalfPt: 20 },
+        ),
+        {
+          align: 'center',
+          spacingAfter: 20,
+        },
+      ),
     ].join('');
 
     const rightHeader = [
@@ -680,26 +754,54 @@ export function buildPaperExamDocxBytes(params: {
       }),
       makeParagraph(
         makeRun(
-          `${config.semester ? `${config.semester} — ` : ''}Năm học ${config.academicYear}`,
+          `${config.semester ? `${config.semester} — ` : ''}${tx({
+            vi: `Năm học ${config.academicYear}`,
+            en: `Academic Year ${config.academicYear}`,
+            zh: `学年 ${config.academicYear}`,
+          })}`,
           { bold: true, sizeHalfPt: 22 },
         ),
         { align: 'center', spacingAfter: 20 },
       ),
-      makeParagraph(makeRun(`Học phần/Môn: ${config.courseName}`, { bold: true, sizeHalfPt: 22 }), {
-        align: 'center',
-        spacingAfter: 20,
-      }),
       makeParagraph(
         makeRun(
-          `Thời gian làm bài: ${config.durationMinutes} phút (${config.allowMaterials ? 'Được sử dụng tài liệu' : 'Không sử dụng tài liệu'})`,
+          tx({
+            vi: `Học phần/Môn: ${config.courseName}`,
+            en: `Course: ${config.courseName}`,
+            zh: `课程名称：${config.courseName}`,
+          }),
+          { bold: true, sizeHalfPt: 22 },
+        ),
+        {
+          align: 'center',
+          spacingAfter: 20,
+        },
+      ),
+      makeParagraph(
+        makeRun(
+          tx({
+            vi: `Thời gian làm bài: ${config.durationMinutes} phút (${config.allowMaterials ? 'Được sử dụng tài liệu' : 'Không sử dụng tài liệu'})`,
+            en: `Duration: ${config.durationMinutes} minutes (${config.allowMaterials ? 'Open-book exam' : 'Closed-book exam'})`,
+            zh: `考试时长：${config.durationMinutes} 分钟（${config.allowMaterials ? '允许查阅资料' : '闭卷考试'}）`,
+          }),
           { italic: true, sizeHalfPt: 20 },
         ),
         { align: 'center', spacingAfter: 40 },
       ),
-      makeParagraph(makeRun(`MÃ ĐỀ THI: ${variant.code}`, { bold: true, sizeHalfPt: 26, colorHex: 'B91C1C' }), {
-        align: 'center',
-        spacingAfter: 20,
-      }),
+      makeParagraph(
+        makeRun(
+          tx({
+            vi: `MÃ ĐỀ THI: ${variant.code}`,
+            en: `EXAM CODE: ${variant.code}`,
+            zh: `试卷代码：${variant.code}`,
+          }),
+          { bold: true, sizeHalfPt: 26, colorHex: 'B91C1C' },
+        ),
+        {
+          align: 'center',
+          spacingAfter: 20,
+        },
+      ),
     ].join('');
 
     bodyParts.push(
@@ -715,7 +817,11 @@ export function buildPaperExamDocxBytes(params: {
     bodyParts.push(
       makeParagraph(
         makeRun(
-          'Họ và tên thí sinh: ........................................................................  MSSV/SBD: ............................',
+          tx({
+            vi: 'Họ và tên thí sinh: ........................................................................  MSSV/SBD: ............................',
+            en: 'Candidate Name: ...........................................................................  Student ID: .......................',
+            zh: '考生姓名：................................................................................  学号/考号：.......................',
+          }),
           { sizeHalfPt: 22 },
         ),
         { spacingBefore: 120, spacingAfter: 140 },
@@ -729,10 +835,22 @@ export function buildPaperExamDocxBytes(params: {
         lastPartRendered = item.part;
         const partHeading =
           item.part === 1
-            ? 'PHẦN I. Câu trắc nghiệm nhiều phương án lựa chọn.'
+            ? tx({
+                vi: 'PHẦN I. Câu trắc nghiệm nhiều phương án lựa chọn.',
+                en: 'PART I. Multiple choice questions.',
+                zh: '第一部分：单项选择题。',
+              })
             : item.part === 2
-              ? 'PHẦN II. Câu trắc nghiệm đúng sai (Thí sinh chọn Đúng hoặc Sai ở mỗi ý a, b, c, d).'
-              : 'PHẦN III. Câu hỏi trả lời ngắn / Tự luận.';
+              ? tx({
+                  vi: 'PHẦN II. Câu trắc nghiệm đúng sai (Thí sinh chọn Đúng hoặc Sai ở mỗi ý a, b, c, d).',
+                  en: 'PART II. True/False statements (Select True or False for items a, b, c, d).',
+                  zh: '第二部分：多项判断题（请判断 a、b、c、d 各小题的正误）。',
+                })
+              : tx({
+                  vi: 'PHẦN III. Câu hỏi trả lời ngắn / Tự luận.',
+                  en: 'PART III. Short Answer / Essay questions.',
+                  zh: '第三部分：简答题 / 问答题。',
+                });
         bodyParts.push(
           makeParagraph(makeRun(partHeading, { bold: true, sizeHalfPt: 24, colorHex: '1E3A8A' }), {
             spacingBefore: 160,
@@ -742,7 +860,11 @@ export function buildPaperExamDocxBytes(params: {
         );
       }
 
-      const qTitle = `Câu ${item.displayNumber}: `;
+      const qTitle = tx({
+        vi: `Câu ${item.displayNumber}: `,
+        en: `Question ${item.displayNumber}: `,
+        zh: `第 ${item.displayNumber} 题：`,
+      });
       const qBody = formatMathForWord(item.renderedContent);
       bodyParts.push(
         makeParagraph(
@@ -787,7 +909,11 @@ export function buildPaperExamDocxBytes(params: {
           bodyParts.push(
             makeParagraph(
               makeRun(
-                '    Trả lời: ........................................................................................................................................',
+                tx({
+                  vi: '    Trả lời: ........................................................................................................................................',
+                  en: '    Answer: ..........................................................................................................................................',
+                  zh: '    作答：..............................................................................................................................................',
+                }),
                 { italic: true, sizeHalfPt: 22, colorHex: '64748B' },
               ),
               { spacingBefore: 30, spacingAfter: 40 },
@@ -798,11 +924,21 @@ export function buildPaperExamDocxBytes(params: {
     }
 
     bodyParts.push(
-      makeParagraph(makeRun('--- HẾT ---', { bold: true, sizeHalfPt: 24 }), {
-        align: 'center',
-        spacingBefore: 180,
-        spacingAfter: 120,
-      }),
+      makeParagraph(
+        makeRun(
+          tx({
+            vi: '--- HẾT ---',
+            en: '--- END OF EXAM ---',
+            zh: '--- 考试结束 ---',
+          }),
+          { bold: true, sizeHalfPt: 24 },
+        ),
+        {
+          align: 'center',
+          spacingBefore: 180,
+          spacingAfter: 120,
+        },
+      ),
     );
   });
 
@@ -811,11 +947,18 @@ export function buildPaperExamDocxBytes(params: {
     bodyParts.push(makePageBreak());
     bodyParts.push(
       makeParagraph(
-        makeRun('BẢNG ĐÁP ÁN TỔNG HỢP TẤT CẢ MÃ ĐỀ', {
-          bold: true,
-          sizeHalfPt: 28,
-          colorHex: '0F172A',
-        }),
+        makeRun(
+          tx({
+            vi: 'BẢNG ĐÁP ÁN TỔNG HỢP TẤT CẢ MÃ ĐỀ',
+            en: 'CONSOLIDATED ANSWER KEY FOR ALL EXAM CODES',
+            zh: '全卷版本综合答案表',
+          }),
+          {
+            bold: true,
+            sizeHalfPt: 28,
+            colorHex: '0F172A',
+          },
+        ),
         { align: 'center', spacingAfter: 80 },
       ),
     );
@@ -832,16 +975,28 @@ export function buildPaperExamDocxBytes(params: {
     const colWidths = [qColW, ...variants.map(() => codeColW)];
 
     const headerRow = `<w:tr>${makeTableCell(
-      makeParagraph(makeRun('Câu', { bold: true, sizeHalfPt: 21 }), { align: 'center', spacingAfter: 0 }),
+      makeParagraph(makeRun(tx({ vi: 'Câu', en: 'Q#', zh: '题号' }), { bold: true, sizeHalfPt: 21 }), {
+        align: 'center',
+        spacingAfter: 0,
+      }),
       qColW,
       'E2E8F0',
     )}${variants
       .map((v) =>
         makeTableCell(
-          makeParagraph(makeRun(`Mã ${v.code}`, { bold: true, sizeHalfPt: 21 }), {
-            align: 'center',
-            spacingAfter: 0,
-          }),
+          makeParagraph(
+            makeRun(
+              tx({ vi: `Mã ${v.code}`, en: `Code ${v.code}`, zh: `卷 ${v.code}` }),
+              {
+                bold: true,
+                sizeHalfPt: 21,
+              },
+            ),
+            {
+              align: 'center',
+              spacingAfter: 0,
+            },
+          ),
           codeColW,
           'E2E8F0',
         ),

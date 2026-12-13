@@ -1,4 +1,5 @@
-import { apiRequestDetailed } from './apiClient';
+import { apiRequestDetailed } from './apiClient.ts';
+import { tx } from '../i18n/i18nService.ts';
 import {
   computeHardwareFingerprint,
   computeSessionStats,
@@ -51,10 +52,18 @@ function buildDefaultDemoStore(): LocalAttendanceStore {
     id: 'acls_demo_emkt',
     ownerId: 'SYSTEM_DEMO',
     classCode: 'DEMO101',
-    title: 'ECO101 - DEMO101 - Kinh tế Vi mô 1 (Lớp Demo)',
+    title: tx({
+      vi: 'ECO101 - DEMO101 - Kinh tế Vi mô 1 (Lớp Demo)',
+      en: 'ECO101 - DEMO101 - Microeconomics 1 (Demo Class)',
+      zh: 'ECO101 - DEMO101 - 微观经济学 1（演示班级）',
+    }),
     semester: 'HK 1 NH 2026-2027',
     credits: 3,
-    instructorName: 'Giảng viên Demo',
+    instructorName: tx({
+      vi: 'Giảng viên Demo',
+      en: 'Demo Instructor',
+      zh: '演示教师',
+    }),
     rosterEntries: roster,
     sessionCount: 1,
     createdAt: now,
@@ -63,7 +72,11 @@ function buildDefaultDemoStore(): LocalAttendanceStore {
     id: 'ases_demo_1',
     classId: 'acls_demo_emkt',
     ownerId: 'SYSTEM_DEMO',
-    title: 'Buổi 1 - Điểm danh Demo',
+    title: tx({
+      vi: 'Buổi 1 - Điểm danh Demo',
+      en: 'Session 1 - Demo Attendance',
+      zh: '第 1 节 - 演示考勤',
+    }),
     sessionDate: today,
     periodsCount: 3,
     checkinPin: '888999',
@@ -85,8 +98,28 @@ function buildDefaultDemoStore(): LocalAttendanceStore {
     '2026000001': { status: 'PRESENT', src: 'QR_SCAN', dl: 'Safari / iPhone', dm: 12, note: '' },
     '2026000002': { status: 'PRESENT', src: 'QR_SCAN', dl: 'Chrome / Android', dm: 18, note: '' },
     '2026000003': { status: 'PRESENT', src: 'QR_SCAN', dl: 'Safari / iPhone', dm: 9, note: '' },
-    '2026000004': { status: 'LATE', src: 'QR_SCAN', dl: 'Chrome / Android', dm: 24, note: 'Kẹt xe 15 phút' },
-    '2026000005': { status: 'ABSENT_EXCUSED', src: 'MANUAL_ADMIN', dl: null, dm: null, note: 'Xin phép nghỉ ốm (có giấy xác nhận)' },
+    '2026000004': {
+      status: 'LATE',
+      src: 'QR_SCAN',
+      dl: 'Chrome / Android',
+      dm: 24,
+      note: tx({
+        vi: 'Kẹt xe 15 phút',
+        en: '15 min traffic delay',
+        zh: '交通拥堵迟到 15 分钟',
+      }),
+    },
+    '2026000005': {
+      status: 'ABSENT_EXCUSED',
+      src: 'MANUAL_ADMIN',
+      dl: null,
+      dm: null,
+      note: tx({
+        vi: 'Xin phép nghỉ ốm (có giấy xác nhận)',
+        en: 'Excused sick leave (medical note)',
+        zh: '病假申请（附证明）',
+      }),
+    },
   };
   const demoRecords: AttendanceRecord[] = roster.map((stu, idx) => {
     const p = preset[stu.studentCode];
@@ -303,7 +336,16 @@ export async function createAttendanceSession(payload: {
   }
   const store = readLocalStore();
   const cls = store.classes.find((c) => c.id === payload.classId);
-  if (!cls) return { ok: false, error: 'Không tìm thấy lớp điểm danh.' };
+  if (!cls) {
+    return {
+      ok: false,
+      error: tx({
+        vi: 'Không tìm thấy lớp điểm danh.',
+        en: 'Attendance class not found.',
+        zh: '未找到考勤班级。',
+      }),
+    };
+  }
   const now = new Date().toISOString();
   const sid = `ases_${Date.now().toString(36)}`;
   const session: AttendanceSession = {
@@ -385,7 +427,17 @@ export async function fetchAttendanceSessionDetail(sessionId: string): Promise<{
   }
   const store = readLocalStore();
   const session = store.sessions.find((s) => s.id === sessionId);
-  if (!session) return { ok: false, records: [], error: 'Không tìm thấy buổi điểm danh.' };
+  if (!session) {
+    return {
+      ok: false,
+      records: [],
+      error: tx({
+        vi: 'Không tìm thấy buổi điểm danh.',
+        en: 'Attendance session not found.',
+        zh: '未找到考勤场次。',
+      }),
+    };
+  }
   const records = store.records.filter((r) => r.sessionId === sessionId);
   return {
     ok: true,
@@ -416,7 +468,14 @@ export async function toggleAttendanceSessionStatus(
     writeLocalStore(store);
     return { ok: true, session: store.sessions[idx] };
   }
-  return { ok: false, error: 'Không tìm thấy buổi điểm danh.' };
+  return {
+    ok: false,
+    error: tx({
+      vi: 'Không tìm thấy buổi điểm danh.',
+      en: 'Attendance session not found.',
+      zh: '未找到考勤场次。',
+    }),
+  };
 }
 
 export async function deleteAttendanceSession(sessionId: string): Promise<{ ok: boolean; error?: string }> {
@@ -488,7 +547,16 @@ export async function fetchAttendanceMatrix(classId: string): Promise<{
   }
   const store = readLocalStore();
   const classInfo = store.classes.find((c) => c.id === classId);
-  if (!classInfo) return { ok: false, error: 'Không tìm thấy lớp điểm danh.' };
+  if (!classInfo) {
+    return {
+      ok: false,
+      error: tx({
+        vi: 'Không tìm thấy lớp điểm danh.',
+        en: 'Attendance class not found.',
+        zh: '未找到考勤班级。',
+      }),
+    };
+  }
   const sessions = store.sessions.filter((s) => s.classId === classId);
   const recordsBySession: Record<string, AttendanceRecord[]> = {};
   for (const s of sessions) {
@@ -513,13 +581,28 @@ export async function lookupAttendancePin(pin: string): Promise<{
   }
   const store = readLocalStore();
   const session = store.sessions.find((s) => s.checkinPin === clean);
-  if (!session) return { ok: false, error: 'Không tìm thấy buổi điểm danh với mã PIN này.' };
+  if (!session) {
+    return {
+      ok: false,
+      error: tx({
+        vi: 'Không tìm thấy buổi điểm danh với mã PIN này.',
+        en: 'No attendance session found for this PIN.',
+        zh: '未找到此 PIN 码对应的考勤场次。',
+      }),
+    };
+  }
   const cls = store.classes.find((c) => c.id === session.classId);
   return {
     ok: true,
     lookup: {
       sessionId: session.id,
-      classTitle: cls?.title ?? 'Lớp điểm danh',
+      classTitle:
+        cls?.title ??
+        tx({
+          vi: 'Lớp điểm danh',
+          en: 'Attendance Class',
+          zh: '考勤班级',
+        }),
       classCode: cls?.classCode ?? '',
       semester: cls?.semester ?? '',
       instructorName: cls?.instructorName ?? '',
@@ -558,23 +641,62 @@ export async function submitAttendanceCheckIn(
   const store = readLocalStore();
   const cleanPin = payload.pin.replace(/\D/g, '');
   const session = store.sessions.find((s) => s.checkinPin === cleanPin);
-  if (!session) return { ok: false, error: 'Không tìm thấy buổi điểm danh hợp lệ.' };
-  if (session.status !== 'OPEN') return { ok: false, error: 'Buổi điểm danh này đã đóng.' };
+  if (!session) {
+    return {
+      ok: false,
+      error: tx({
+        vi: 'Không tìm thấy buổi điểm danh hợp lệ.',
+        en: 'Valid attendance session not found.',
+        zh: '未找到有效的考勤场次。',
+      }),
+    };
+  }
+  if (session.status !== 'OPEN') {
+    return {
+      ok: false,
+      error: tx({
+        vi: 'Buổi điểm danh này đã đóng.',
+        en: 'This attendance session is closed.',
+        zh: '该考勤场次已关闭。',
+      }),
+    };
+  }
   if (
     session.sessionPasscode.trim() &&
     session.sessionPasscode.trim().toLowerCase() !== (payload.passcode ?? '').trim().toLowerCase()
   ) {
-    return { ok: false, error: 'Mật khẩu điểm danh (Passcode) chưa đúng.' };
+    return {
+      ok: false,
+      error: tx({
+        vi: 'Mật khẩu điểm danh (Passcode) chưa đúng.',
+        en: 'Incorrect attendance passcode.',
+        zh: '考勤通行码不正确。',
+      }),
+    };
   }
   if (session.requireGps && (payload.locationLat === null || payload.locationLng === null)) {
-    return { ok: false, error: 'Vui lòng bật Định vị (GPS) để điểm danh.' };
+    return {
+      ok: false,
+      error: tx({
+        vi: 'Vui lòng bật Định vị (GPS) để điểm danh.',
+        en: 'Please enable Location (GPS) to check in.',
+        zh: '请开启定位 (GPS) 进行签到。',
+      }),
+    };
   }
   const code = payload.studentCode.trim().toUpperCase();
   const existingIdx = store.records.findIndex(
     (r) => r.sessionId === session.id && r.studentCode === code,
   );
   if (session.requireRosterMatch && existingIdx < 0) {
-    return { ok: false, error: `Không tìm thấy MSSV ${code} trong danh sách lớp.` };
+    return {
+      ok: false,
+      error: tx({
+        vi: `Không tìm thấy MSSV ${code} trong danh sách lớp.`,
+        en: `Student ID ${code} was not found on the class roster.`,
+        zh: `在班级名单中未找到学号 ${code}。`,
+      }),
+    };
   }
 
   const dup = store.records.find(
@@ -588,7 +710,11 @@ export async function submitAttendanceCheckIn(
   if (dup && session.blockDuplicateDevice) {
     return {
       ok: false,
-      error: `Thiết bị này đã được dùng để điểm danh cho ${dup.studentCode} (${dup.studentName}).`,
+      error: tx({
+        vi: `Thiết bị này đã được dùng để điểm danh cho ${dup.studentCode} (${dup.studentName}).`,
+        en: `This device was already used to check in ${dup.studentCode} (${dup.studentName}).`,
+        zh: `此设备已用于为 ${dup.studentCode}（${dup.studentName}）签到。`,
+      }),
     };
   }
 

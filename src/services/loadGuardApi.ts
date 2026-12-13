@@ -1,4 +1,5 @@
 import { apiRequestDetailed } from './apiClient.ts';
+import { tx } from '../i18n/i18nService.ts';
 
 export type SystemLoadLevel = 'NORMAL' | 'ELEVATED' | 'HIGH' | 'CRITICAL';
 
@@ -29,7 +30,13 @@ export const DEFAULT_LOAD_STATUS: SystemLoadStatus = {
   cpuLoad: null,
   lockedFeatures: [],
   retryAfterSec: 0,
-  message: 'Hệ thống đang hoạt động ổn định.',
+  get message(): string {
+    return tx({
+      vi: 'Hệ thống đang hoạt động ổn định.',
+      en: 'System is operating normally.',
+      zh: '系统运行正常。',
+    });
+  },
   isOverride: false,
   overrideExpiresIn: null,
   updatedAt: '',

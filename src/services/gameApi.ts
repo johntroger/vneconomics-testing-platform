@@ -3,7 +3,8 @@ import {
   getOrCreateDeviceToken,
   getStoredAdminToken,
   pingPhpApi,
-} from './apiClient';
+} from './apiClient.ts';
+import { tx } from '../i18n/i18nService.ts';
 import {
   publishRealtimeSignal,
   subscribeRealtimeSignal,
@@ -152,7 +153,13 @@ export function saveGameDeckTemplate(
   const id = deck.id?.trim() || `deck_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
   const item: GameDeckTemplate = {
     id,
-    title: deck.title.trim() || 'Bộ đề Kahoot chưa đặt tên',
+    title:
+      deck.title.trim() ||
+      tx({
+        vi: 'Bộ đề Kahoot chưa đặt tên',
+        en: 'Untitled Kahoot quiz',
+        zh: '未命名 Kahoot 测验',
+      }),
     description: deck.description?.trim() || '',
     musicTheme: deck.musicTheme ?? 'ENERGETIC',
     questions: deck.questions,
@@ -520,7 +527,16 @@ export async function createLiveGame(
           hostKey: res.data.hostKey,
         };
       }
-      return { ok: false, error: res.error ?? 'Không thể tạo phòng game.' };
+      return {
+        ok: false,
+        error:
+          res.error ??
+          tx({
+            vi: 'Không thể tạo phòng game.',
+            en: 'Unable to create game room.',
+            zh: '无法创建游戏房间。',
+          }),
+      };
     }
   }
 
@@ -531,7 +547,12 @@ export async function createLiveGame(
   const gameMode: GameMode = payload.gameMode === 'TEAM' ? 'TEAM' : 'CLASSIC';
   const teamNames =
     gameMode === 'TEAM'
-      ? (payload.teamNames?.filter((t) => t.trim()) ?? ['Đội Đỏ', 'Đội Xanh', 'Đội Vàng', 'Đội Lục'])
+      ? (payload.teamNames?.filter((t) => t.trim()) ?? [
+          tx({ vi: 'Đội Đỏ', en: 'Red Team', zh: '红队' }),
+          tx({ vi: 'Đội Xanh', en: 'Blue Team', zh: '蓝队' }),
+          tx({ vi: 'Đội Vàng', en: 'Yellow Team', zh: '黄队' }),
+          tx({ vi: 'Đội Lục', en: 'Green Team', zh: '绿队' }),
+        ])
       : [];
   const snapshot = payload.questionsSnapshot.map((q, idx, arr) => ({
     ...q,
@@ -600,13 +621,31 @@ export async function replayLiveGame(
         }
         return { ok: true, sessionId: res.data.sessionId, gamePin: res.data.gamePin };
       }
-      return { ok: false, error: res.error ?? 'Không thể mở lại phòng game.' };
+      return {
+        ok: false,
+        error:
+          res.error ??
+          tx({
+            vi: 'Không thể mở lại phòng game.',
+            en: 'Unable to reopen game room.',
+            zh: '无法重新开启游戏房间。',
+          }),
+      };
     }
   }
 
   const games = readLocalGames();
   const src = games[sessionId];
-  if (!src) return { ok: false, error: 'Không tìm thấy phòng game gốc.' };
+  if (!src) {
+    return {
+      ok: false,
+      error: tx({
+        vi: 'Không tìm thấy phòng game gốc.',
+        en: 'Original game room not found.',
+        zh: '未找到原游戏房间。',
+      }),
+    };
+  }
   const qs = [...src.questionsSnapshot];
   if (opts?.shuffleQuestions) {
     qs.sort(() => Math.random() - 0.5);
@@ -642,13 +681,31 @@ export async function fetchGameSessionDeck(sessionId: string): Promise<{
     if (res.reachedJson) {
       return res.ok && res.data?.deck
         ? { ok: true, deck: res.data.deck }
-        : { ok: false, error: res.error ?? 'Không thể tải bộ câu hỏi.' };
+        : {
+            ok: false,
+            error:
+              res.error ??
+              tx({
+                vi: 'Không thể tải bộ câu hỏi.',
+                en: 'Unable to load question deck.',
+                zh: '无法加载题组。',
+              }),
+          };
     }
   }
 
   const games = readLocalGames();
   const src = games[sessionId];
-  if (!src) return { ok: false, error: 'Không tìm thấy phòng game.' };
+  if (!src) {
+    return {
+      ok: false,
+      error: tx({
+        vi: 'Không tìm thấy phòng game.',
+        en: 'Game room not found.',
+        zh: '未找到游戏房间。',
+      }),
+    };
+  }
   return {
     ok: true,
     deck: {
@@ -715,7 +772,16 @@ export async function lookupGamePin(pin: string): Promise<{
     if (res.reachedJson) {
       return res.ok && res.data
         ? res.data
-        : { ok: false, error: res.error ?? 'Mã PIN không hợp lệ.' };
+        : {
+            ok: false,
+            error:
+              res.error ??
+              tx({
+                vi: 'Mã PIN không hợp lệ.',
+                en: 'Invalid PIN code.',
+                zh: 'PIN 码无效。',
+              }),
+          };
     }
   }
 
@@ -724,7 +790,14 @@ export async function lookupGamePin(pin: string): Promise<{
     (g) => g.gamePin === pin.trim() && g.state !== 'ENDED',
   );
   if (!found) {
-    return { ok: false, error: 'Mã PIN không tồn tại hoặc trò chơi đã kết thúc.' };
+    return {
+      ok: false,
+      error: tx({
+        vi: 'Mã PIN không tồn tại hoặc trò chơi đã kết thúc.',
+        en: 'Game PIN does not exist or the game has ended.',
+        zh: 'PIN 码不存在或游戏已结束。',
+      }),
+    };
   }
   return {
     ok: true,
@@ -769,7 +842,16 @@ export async function joinLiveGame(params: {
     if (res.reachedJson) {
       return res.ok && res.data
         ? res.data
-        : { ok: false, error: res.error ?? 'Không thể tham gia phòng.' };
+        : {
+            ok: false,
+            error:
+              res.error ??
+              tx({
+                vi: 'Không thể tham gia phòng.',
+                en: 'Unable to join room.',
+                zh: '无法加入房间。',
+              }),
+          };
     }
   }
 
@@ -778,7 +860,14 @@ export async function joinLiveGame(params: {
     (g) => g.gamePin === params.gamePin.trim() && g.state !== 'ENDED',
   );
   if (!game) {
-    return { ok: false, error: 'Phòng game không tồn tại hoặc đã kết thúc.' };
+    return {
+      ok: false,
+      error: tx({
+        vi: 'Phòng game không tồn tại hoặc đã kết thúc.',
+        en: 'Game room does not exist or has ended.',
+        zh: '游戏房间不存在或已结束。',
+      }),
+    };
   }
   const cleanCode = (params.studentCode ?? '').trim().toUpperCase();
   const existing =
@@ -786,7 +875,14 @@ export async function joinLiveGame(params: {
     (cleanCode ? game.players.find((p) => p.studentCode === cleanCode) : undefined);
   if (existing) {
     if (existing.isKicked) {
-      return { ok: false, error: 'Bạn đã bị giảng viên mời khỏi phòng chơi này.' };
+      return {
+        ok: false,
+        error: tx({
+          vi: 'Bạn đã bị giảng viên mời khỏi phòng chơi này.',
+          en: 'You have been removed from this game room by the instructor.',
+          zh: '您已被教师移出此游戏房间。',
+        }),
+      };
     }
     return {
       ok: true,
@@ -798,15 +894,34 @@ export async function joinLiveGame(params: {
     };
   }
   if (game.isLocked) {
-    return { ok: false, error: 'Phòng chơi đã khóa.' };
+    return {
+      ok: false,
+      error: tx({
+        vi: 'Phòng chơi đã khóa.',
+        en: 'Game room is locked.',
+        zh: '游戏房间已锁定。',
+      }),
+    };
   }
   if (game.requireStudentCode && !cleanCode) {
-    return { ok: false, error: 'Phòng này yêu cầu nhập MSSV.' };
+    return {
+      ok: false,
+      error: tx({
+        vi: 'Phòng này yêu cầu nhập MSSV.',
+        en: 'This room requires a Student ID.',
+        zh: '此房间需要输入学号。',
+      }),
+    };
   }
   const playerId = `gpl_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
   let assignedTeam = '';
   if (game.gameMode === 'TEAM') {
-    const tNames = game.teamNames?.length ? game.teamNames : ['Đội Đỏ', 'Đội Xanh'];
+    const tNames = game.teamNames?.length
+      ? game.teamNames
+      : [
+          tx({ vi: 'Đội Đỏ', en: 'Red Team', zh: '红队' }),
+          tx({ vi: 'Đội Xanh', en: 'Blue Team', zh: '蓝队' }),
+        ];
     if (params.teamName && tNames.includes(params.teamName)) {
       assignedTeam = params.teamName;
     } else {
@@ -1207,15 +1322,42 @@ export async function fetchGamePlayerView(
     if (res.reachedJson) {
       return res.ok && res.data
         ? { ok: true, data: res.data }
-        : { ok: false, error: res.error ?? 'Không thể tải trạng thái.' };
+        : {
+            ok: false,
+            error:
+              res.error ??
+              tx({
+                vi: 'Không thể tải trạng thái.',
+                en: 'Unable to load status.',
+                zh: '无法加载状态。',
+              }),
+          };
     }
   }
 
   const games = readLocalGames();
   const game = games[sessionId];
-  if (!game) return { ok: false, error: 'Không tìm thấy phòng game.' };
+  if (!game) {
+    return {
+      ok: false,
+      error: tx({
+        vi: 'Không tìm thấy phòng game.',
+        en: 'Game room not found.',
+        zh: '未找到游戏房间。',
+      }),
+    };
+  }
   const player = game.players.find((p) => p.id === playerId && !p.isKicked);
-  if (!player) return { ok: false, error: 'Bạn đã bị mời khỏi phòng hoặc phiên không tồn tại.' };
+  if (!player) {
+    return {
+      ok: false,
+      error: tx({
+        vi: 'Bạn đã bị mời khỏi phòng hoặc phiên không tồn tại.',
+        en: 'You were removed from the room or the session does not exist.',
+        zh: '您已被移出房间或场次不存在。',
+      }),
+    };
+  }
 
   const ranked = rankLocalPlayers(game);
   const idx = ranked.findIndex((r) => r.id === playerId);
@@ -1306,23 +1448,62 @@ export async function useGameFiftyFifty(params: {
     if (res.reachedJson) {
       return res.ok && res.data?.hiddenOptionIds
         ? { ok: true, hiddenOptionIds: res.data.hiddenOptionIds }
-        : { ok: false, error: res.error ?? 'Không thể dùng trợ giúp 50:50.' };
+        : {
+            ok: false,
+            error:
+              res.error ??
+              tx({
+                vi: 'Không thể dùng trợ giúp 50:50.',
+                en: 'Unable to use 50:50 lifeline.',
+                zh: '无法使用 50:50 提示。',
+              }),
+          };
     }
   }
 
   const games = readLocalGames();
   const game = games[params.sessionId];
   if (!game || game.state !== 'QUESTION_ACTIVE' || game.currentQIndex !== params.questionIndex) {
-    return { ok: false, error: 'Không thể dùng trợ giúp 50:50 lúc này.' };
+    return {
+      ok: false,
+      error: tx({
+        vi: 'Không thể dùng trợ giúp 50:50 lúc này.',
+        en: 'Cannot use 50:50 lifeline right now.',
+        zh: '当前无法使用 50:50 提示。',
+      }),
+    };
   }
   const player = game.players.find((p) => p.id === params.playerId && !p.isKicked);
-  if (!player) return { ok: false, error: 'Người chơi không hợp lệ.' };
+  if (!player) {
+    return {
+      ok: false,
+      error: tx({
+        vi: 'Người chơi không hợp lệ.',
+        en: 'Invalid player.',
+        zh: '无效的玩家。',
+      }),
+    };
+  }
   if (player.fiftyFiftyUsed) {
-    return { ok: false, error: 'Bạn đã dùng quyền trợ giúp 50:50 trong trận này rồi.' };
+    return {
+      ok: false,
+      error: tx({
+        vi: 'Bạn đã dùng quyền trợ giúp 50:50 trong trận này rồi.',
+        en: 'You have already used the 50:50 lifeline in this match.',
+        zh: '您在本场比赛中已使用过 50:50 提示。',
+      }),
+    };
   }
   const curQ = game.questionsSnapshot[params.questionIndex];
   if (!curQ || curQ.type !== 'SINGLE_CHOICE' || (curQ.options?.length ?? 0) < 3) {
-    return { ok: false, error: 'Trợ giúp 50:50 chỉ dùng cho câu chọn 1 đáp án (từ 3 phương án).' };
+    return {
+      ok: false,
+      error: tx({
+        vi: 'Trợ giúp 50:50 chỉ dùng cho câu chọn 1 đáp án (từ 3 phương án).',
+        en: '50:50 lifeline is only available for single-choice questions with 3+ options.',
+        zh: '50:50 提示仅适用于至少 3 个选项的单选题。',
+      }),
+    };
   }
   const correctSet = new Set(curQ.correctOptionIds ?? []);
   const wrongIds = (curQ.options ?? [])
@@ -1357,19 +1538,49 @@ export async function submitGameAnswer(params: {
 
   const games = readLocalGames();
   const game = games[params.sessionId];
-  if (!game) return { ok: false, error: 'Không tìm thấy phòng.' };
+  if (!game) {
+    return {
+      ok: false,
+      error: tx({
+        vi: 'Không tìm thấy phòng.',
+        en: 'Room not found.',
+        zh: '未找到房间。',
+      }),
+    };
+  }
   const now = Date.now();
   if (params.questionIndex !== game.currentQIndex) {
-    return { ok: false, error: 'Câu hỏi đã chuyển.' };
+    return {
+      ok: false,
+      error: tx({
+        vi: 'Câu hỏi đã chuyển.',
+        en: 'Question has already moved on.',
+        zh: '题目已切换。',
+      }),
+    };
   }
   if (game.isPaused) {
-    return { ok: false, error: 'Trò chơi đang tạm dừng.' };
+    return {
+      ok: false,
+      error: tx({
+        vi: 'Trò chơi đang tạm dừng.',
+        en: 'Game is currently paused.',
+        zh: '游戏当前已暂停。',
+      }),
+    };
   }
   if (
     game.state !== 'QUESTION_ACTIVE' &&
     !(game.state === 'QUESTION_RESULT' && now <= game.questionEndsAtMs + 1500)
   ) {
-    return { ok: false, error: 'Đã hết thời gian trả lời.' };
+    return {
+      ok: false,
+      error: tx({
+        vi: 'Đã hết thời gian trả lời.',
+        en: 'Time is up for this question.',
+        zh: '本题答题时间已结束。',
+      }),
+    };
   }
   const dup = game.answers.find(
     (a) => a.playerId === params.playerId && a.questionIndex === params.questionIndex,
@@ -1378,7 +1589,16 @@ export async function submitGameAnswer(params: {
 
   const player = game.players.find((p) => p.id === params.playerId && !p.isKicked);
   const curQ = game.questionsSnapshot[params.questionIndex];
-  if (!player || !curQ) return { ok: false, error: 'Dữ liệu không hợp lệ.' };
+  if (!player || !curQ) {
+    return {
+      ok: false,
+      error: tx({
+        vi: 'Dữ liệu không hợp lệ.',
+        en: 'Invalid submission data.',
+        zh: '提交数据无效。',
+      }),
+    };
+  }
 
   const timeLimitMs = Math.max(1000, curQ.timeLimitSec * 1000);
   const responseTimeMs = Math.max(0, Math.min(timeLimitMs, now - game.questionStartedAtMs));
@@ -1524,12 +1744,30 @@ export async function saveKahootClass(payload: {
     if (res.reachedJson) {
       return res.ok && res.data?.classItem
         ? { ok: true, classItem: res.data.classItem }
-        : { ok: false, error: res.error ?? 'Không thể lưu lớp học.' };
+        : {
+            ok: false,
+            error:
+              res.error ??
+              tx({
+                vi: 'Không thể lưu lớp học.',
+                en: 'Unable to save class.',
+                zh: '无法保存班级。',
+              }),
+          };
     }
   }
 
   const name = payload.name.trim();
-  if (!name) return { ok: false, error: 'Vui lòng nhập tên lớp học.' };
+  if (!name) {
+    return {
+      ok: false,
+      error: tx({
+        vi: 'Vui lòng nhập tên lớp học.',
+        en: 'Please enter a class name.',
+        zh: '请输入班级名称。',
+      }),
+    };
+  }
   const now = new Date().toISOString();
   const list = readLocalKahootClasses();
   const existingIdx = payload.id ? list.findIndex((c) => c.id === payload.id) : -1;
@@ -1612,14 +1850,30 @@ export async function fetchKahootQuizDetail(
     if (res.reachedJson) {
       return res.ok && res.data?.quiz
         ? { ok: true, quiz: res.data.quiz }
-        : { ok: false, error: res.error ?? 'Không tải được bài thi.' };
+        : {
+            ok: false,
+            error:
+              res.error ??
+              tx({
+                vi: 'Không tải được bài thi.',
+                en: 'Unable to load quiz.',
+                zh: '无法加载测验。',
+              }),
+          };
     }
   }
 
   const found = readLocalKahootQuizzes().find((q) => q.id === quizId);
   return found
     ? { ok: true, quiz: found }
-    : { ok: false, error: 'Không tìm thấy bài thi.' };
+    : {
+        ok: false,
+        error: tx({
+          vi: 'Không tìm thấy bài thi.',
+          en: 'Quiz not found.',
+          zh: '未找到测验。',
+        }),
+      };
 }
 
 export async function saveKahootQuiz(payload: {
@@ -1648,14 +1902,48 @@ export async function saveKahootQuiz(payload: {
     if (res.reachedJson) {
       return res.ok && res.data?.quiz
         ? { ok: true, quiz: res.data.quiz }
-        : { ok: false, error: res.error ?? 'Không thể lưu bài thi.' };
+        : {
+            ok: false,
+            error:
+              res.error ??
+              tx({
+                vi: 'Không thể lưu bài thi.',
+                en: 'Unable to save quiz.',
+                zh: '无法保存测验。',
+              }),
+          };
     }
   }
 
-  if (!payload.classId) return { ok: false, error: 'Vui lòng chọn lớp học.' };
-  if (!payload.title.trim()) return { ok: false, error: 'Vui lòng nhập tên bài thi.' };
+  if (!payload.classId) {
+    return {
+      ok: false,
+      error: tx({
+        vi: 'Vui lòng chọn lớp học.',
+        en: 'Please select a class.',
+        zh: '请选择班级。',
+      }),
+    };
+  }
+  if (!payload.title.trim()) {
+    return {
+      ok: false,
+      error: tx({
+        vi: 'Vui lòng nhập tên bài thi.',
+        en: 'Please enter a quiz title.',
+        zh: '请输入测验标题。',
+      }),
+    };
+  }
   if (payload.questionsSnapshot.length === 0) {
-    return { ok: false, error: 'Bài thi cần ít nhất 1 câu hỏi.' };
+    return {
+      ok: false,
+      error: tx({
+        vi: 'Bài thi cần ít nhất 1 câu hỏi.',
+        en: 'Quiz requires at least 1 question.',
+        zh: '测验至少需要 1 道题目。',
+      }),
+    };
   }
 
   const now = new Date().toISOString();
@@ -1725,13 +2013,31 @@ export async function duplicateKahootQuiz(
     if (res.reachedJson) {
       return res.ok && res.data?.quizId
         ? { ok: true, quizId: res.data.quizId }
-        : { ok: false, error: res.error ?? 'Không thể nhân bản bài thi.' };
+        : {
+            ok: false,
+            error:
+              res.error ??
+              tx({
+                vi: 'Không thể nhân bản bài thi.',
+                en: 'Unable to duplicate quiz.',
+                zh: '无法复制测验。',
+              }),
+          };
     }
   }
 
   const list = readLocalKahootQuizzes();
   const src = list.find((q) => q.id === quizId);
-  if (!src) return { ok: false, error: 'Không tìm thấy bài thi gốc.' };
+  if (!src) {
+    return {
+      ok: false,
+      error: tx({
+        vi: 'Không tìm thấy bài thi gốc.',
+        en: 'Original quiz not found.',
+        zh: '未找到原测验。',
+      }),
+    };
+  }
   const destClassId = targetClassId || src.classId;
   const now = new Date().toISOString();
   const newId = `kquiz_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
@@ -1741,7 +2047,9 @@ export async function duplicateKahootQuiz(
     classId: destClassId,
     title:
       title?.trim() ||
-      (destClassId === src.classId ? `${src.title} (bản sao)` : src.title),
+      (destClassId === src.classId
+        ? `${src.title} ${tx({ vi: '(bản sao)', en: '(copy)', zh: '(副本)' })}`
+        : src.title),
     playCount: 0,
     lastPlayedAt: null,
     createdAt: now,
@@ -1783,13 +2091,31 @@ export async function launchKahootQuiz(
         if (res.data.hostKey) saveGameHostKey(res.data.sessionId, res.data.hostKey);
         return { ok: true, sessionId: res.data.sessionId, gamePin: res.data.gamePin };
       }
-      return { ok: false, error: res.error ?? 'Không thể mở phòng thi từ bài này.' };
+      return {
+        ok: false,
+        error:
+          res.error ??
+          tx({
+            vi: 'Không thể mở phòng thi từ bài này.',
+            en: 'Unable to launch game room from this quiz.',
+            zh: '无法从此测验开启游戏房间。',
+          }),
+      };
     }
   }
 
   const list = readLocalKahootQuizzes();
   const quiz = list.find((q) => q.id === quizId);
-  if (!quiz) return { ok: false, error: 'Không tìm thấy bài thi.' };
+  if (!quiz) {
+    return {
+      ok: false,
+      error: tx({
+        vi: 'Không tìm thấy bài thi.',
+        en: 'Quiz not found.',
+        zh: '未找到测验。',
+      }),
+    };
+  }
   const qs = opts?.shuffleQuestions
     ? [...quiz.questionsSnapshot].sort(() => Math.random() - 0.5)
     : quiz.questionsSnapshot;

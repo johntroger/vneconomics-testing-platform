@@ -1,4 +1,5 @@
 import type { LobbyPeerEntry } from '../types/exam';
+import { tx } from '../i18n/i18nService.ts';
 
 export type ExamRoomStatus = 'DRAFT' | 'WAITING' | 'OPEN' | 'CLOSED';
 
@@ -159,26 +160,26 @@ export function formatExamStatusBadge(status: ExamRoomStatus | string): {
   switch (status) {
     case 'OPEN':
       return {
-        label: 'Đang thi (Mở đề)',
-        shortLabel: 'ĐANG THI',
+        label: tx({ vi: 'Đang thi (Mở đề)', en: 'Active Exam (Open)', zh: '考试中（已开考）' }),
+        shortLabel: tx({ vi: 'ĐANG THI', en: 'ACTIVE', zh: '考试中' }),
         badgeClass: 'bg-support-100 text-support-700',
       };
     case 'WAITING':
       return {
-        label: 'Phòng chờ Điểm danh',
-        shortLabel: 'PHÒNG CHỜ',
+        label: tx({ vi: 'Phòng chờ Điểm danh', en: 'Attendance Waiting Room', zh: '签到候考室' }),
+        shortLabel: tx({ vi: 'PHÒNG CHỜ', en: 'WAITING', zh: '候考室' }),
         badgeClass: 'bg-indigo-100 text-indigo-700',
       };
     case 'CLOSED':
       return {
-        label: 'Đã đóng (Kết thúc)',
-        shortLabel: 'ĐÓNG',
+        label: tx({ vi: 'Đã đóng (Kết thúc)', en: 'Closed (Ended)', zh: '已关闭（结束）' }),
+        shortLabel: tx({ vi: 'ĐÓNG', en: 'CLOSED', zh: '已关闭' }),
         badgeClass: 'bg-slate-200 text-ink-600',
       };
     default:
       return {
-        label: 'Nháp (Chưa mở)',
-        shortLabel: 'NHÁP',
+        label: tx({ vi: 'Nháp (Chưa mở)', en: 'Draft (Not Open)', zh: '草稿（未开放）' }),
+        shortLabel: tx({ vi: 'NHÁP', en: 'DRAFT', zh: '草稿' }),
         badgeClass: 'bg-amber-100 text-amber-800',
       };
   }

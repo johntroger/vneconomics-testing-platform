@@ -1,4 +1,5 @@
-import { apiRequestDetailed, getTodayVnDateKey } from './apiClient';
+import { apiRequestDetailed, getTodayVnDateKey } from './apiClient.ts';
+import { getIntlLocale, tx } from '../i18n/i18nService.ts';
 import type { AttendanceRosterStudent } from '../types/attendance';
 import type {
   AddPointsEntryInput,
@@ -28,7 +29,14 @@ export async function listFixedClasses(): Promise<ApiResult<FixedClassSummary[]>
     ok: false,
     status: res.status,
     data: null,
-    error: res.error ?? res.data?.error ?? 'Không thể tải danh sách lớp cố định.',
+    error:
+      res.error ??
+      res.data?.error ??
+      tx({
+        vi: 'Không thể tải danh sách lớp cố định.',
+        en: 'Unable to load fixed classes.',
+        zh: '无法加载固定班级列表。',
+      }),
   };
 }
 
@@ -55,7 +63,14 @@ export async function saveFixedClass(payload: {
     ok: false,
     status: res.status,
     data: null,
-    error: res.error ?? res.data?.error ?? 'Không thể lưu lớp cố định.',
+    error:
+      res.error ??
+      res.data?.error ??
+      tx({
+        vi: 'Không thể lưu lớp cố định.',
+        en: 'Unable to save fixed class.',
+        zh: '无法保存固定班级。',
+      }),
   };
 }
 
@@ -74,7 +89,14 @@ export async function deleteFixedClass(classId: string): Promise<ApiResult<boole
     ok: false,
     status: res.status,
     data: null,
-    error: res.error ?? res.data?.error ?? 'Không thể xóa lớp cố định.',
+    error:
+      res.error ??
+      res.data?.error ??
+      tx({
+        vi: 'Không thể xóa lớp cố định.',
+        en: 'Unable to delete fixed class.',
+        zh: '无法删除固定班级。',
+      }),
   };
 }
 
@@ -96,7 +118,14 @@ export async function fetchClassPointsSummary(
     ok: false,
     status: res.status,
     data: null,
-    error: res.error ?? res.data?.error ?? 'Không thể tải sổ điểm tích lũy của lớp.',
+    error:
+      res.error ??
+      res.data?.error ??
+      tx({
+        vi: 'Không thể tải sổ điểm tích lũy của lớp.',
+        en: 'Unable to load class points ledger.',
+        zh: '无法加载班级积分账本。',
+      }),
   };
 }
 
@@ -127,7 +156,14 @@ export async function recordClassPoints(
     ok: false,
     status: res.status,
     data: null,
-    error: res.error ?? res.data?.error ?? 'Không thể lưu điểm lên máy chủ.',
+    error:
+      res.error ??
+      res.data?.error ??
+      tx({
+        vi: 'Không thể lưu điểm lên máy chủ.',
+        en: 'Unable to save points to the server.',
+        zh: '无法将积分保存至服务器。',
+      }),
   };
 }
 
@@ -146,7 +182,14 @@ export async function deleteClassPointEntry(entryId: string): Promise<ApiResult<
     ok: false,
     status: res.status,
     data: null,
-    error: res.error ?? res.data?.error ?? 'Không thể hoàn tác dòng điểm này.',
+    error:
+      res.error ??
+      res.data?.error ??
+      tx({
+        vi: 'Không thể hoàn tác dòng điểm này.',
+        en: 'Unable to undo this point entry.',
+        zh: '无法撤销此积分记录。',
+      }),
   };
 }
 
@@ -169,7 +212,14 @@ export async function resetClassPoints(
     ok: false,
     status: res.status,
     data: null,
-    error: res.error ?? res.data?.error ?? 'Không thể đặt lại điểm của lớp.',
+    error:
+      res.error ??
+      res.data?.error ??
+      tx({
+        vi: 'Không thể đặt lại điểm của lớp.',
+        en: 'Unable to reset class points.',
+        zh: '无法重置班级积分。',
+      }),
   };
 }
 
@@ -269,12 +319,27 @@ export function resolvePeriodRange(params: {
   } = params;
 
   if (mode === 'ALL') {
-    return { startDate: '', endDate: '', label: 'Toàn bộ thời gian', fileSlug: 'TatCa' };
+    return {
+      startDate: '',
+      endDate: '',
+      label: tx({ vi: 'Toàn bộ thời gian', en: 'All time', zh: '全部时间' }),
+      fileSlug: 'TatCa',
+    };
   }
 
   if (mode === 'DAY') {
     const d = dayDate || getTodayVnDateKey();
-    return { startDate: d, endDate: d, label: `Ngày ${d.split('-').reverse().join('/')}`, fileSlug: `Ngay_${d}` };
+    const formattedDate = d.split('-').reverse().join('/');
+    return {
+      startDate: d,
+      endDate: d,
+      label: tx({
+        vi: `Ngày ${formattedDate}`,
+        en: `Date ${d}`,
+        zh: `日期 ${d}`,
+      }),
+      fileSlug: `Ngay_${d}`,
+    };
   }
 
   if (mode === 'WEEK') {
@@ -289,10 +354,15 @@ export function resolvePeriodRange(params: {
     sun.setDate(mon.getDate() + 6);
     const s = `${mon.getFullYear()}-${pad2(mon.getMonth() + 1)}-${pad2(mon.getDate())}`;
     const e = `${sun.getFullYear()}-${pad2(sun.getMonth() + 1)}-${pad2(sun.getDate())}`;
+    const weekSpan = `${pad2(mon.getDate())}/${pad2(mon.getMonth() + 1)} – ${pad2(sun.getDate())}/${pad2(sun.getMonth() + 1)}/${sun.getFullYear()}`;
     return {
       startDate: s,
       endDate: e,
-      label: `Tuần ${pad2(mon.getDate())}/${pad2(mon.getMonth() + 1)} – ${pad2(sun.getDate())}/${pad2(sun.getMonth() + 1)}/${sun.getFullYear()}`,
+      label: tx({
+        vi: `Tuần ${weekSpan}`,
+        en: `Week ${s} – ${e}`,
+        zh: `周 ${s} – ${e}`,
+      }),
       fileSlug: `Tuan_${s}_${e}`,
     };
   }
@@ -305,7 +375,11 @@ export function resolvePeriodRange(params: {
     return {
       startDate: `${y}-${pad2(m)}-01`,
       endDate: `${y}-${pad2(m)}-${pad2(last)}`,
-      label: `Tháng ${pad2(m)}/${y}`,
+      label: tx({
+        vi: `Tháng ${pad2(m)}/${y}`,
+        en: `Month ${y}-${pad2(m)}`,
+        zh: `${y} 年 ${pad2(m)} 月`,
+      }),
       fileSlug: `Thang_${y}-${pad2(m)}`,
     };
   }
@@ -314,7 +388,11 @@ export function resolvePeriodRange(params: {
     return {
       startDate: `${yearValue}-01-01`,
       endDate: `${yearValue}-12-31`,
-      label: `Năm ${yearValue}`,
+      label: tx({
+        vi: `Năm ${yearValue}`,
+        en: `Year ${yearValue}`,
+        zh: `${yearValue} 年`,
+      }),
       fileSlug: `Nam_${yearValue}`,
     };
   }
@@ -324,7 +402,11 @@ export function resolvePeriodRange(params: {
     return {
       startDate: `${academicStartYear}-09-01`,
       endDate: `${endY}-08-31`,
-      label: `Năm học ${academicStartYear}–${endY}`,
+      label: tx({
+        vi: `Năm học ${academicStartYear}–${endY}`,
+        en: `Academic Year ${academicStartYear}–${endY}`,
+        zh: `${academicStartYear}–${endY} 学年`,
+      }),
       fileSlug: `NamHoc_${academicStartYear}-${endY}`,
     };
   }
@@ -335,7 +417,11 @@ export function resolvePeriodRange(params: {
       return {
         startDate: `${academicStartYear}-09-01`,
         endDate: `${endY}-01-31`,
-        label: `Học kỳ 1 (${academicStartYear}–${endY})`,
+        label: tx({
+          vi: `Học kỳ 1 (${academicStartYear}–${endY})`,
+          en: `Semester 1 (${academicStartYear}–${endY})`,
+          zh: `第一学期 (${academicStartYear}–${endY})`,
+        }),
         fileSlug: `HK1_${academicStartYear}-${endY}`,
       };
     }
@@ -343,14 +429,22 @@ export function resolvePeriodRange(params: {
       return {
         startDate: `${endY}-02-01`,
         endDate: `${endY}-05-31`,
-        label: `Học kỳ 2 (${academicStartYear}–${endY})`,
+        label: tx({
+          vi: `Học kỳ 2 (${academicStartYear}–${endY})`,
+          en: `Semester 2 (${academicStartYear}–${endY})`,
+          zh: `第二学期 (${academicStartYear}–${endY})`,
+        }),
         fileSlug: `HK2_${academicStartYear}-${endY}`,
       };
     }
     return {
       startDate: `${endY}-06-01`,
       endDate: `${endY}-08-31`,
-      label: `Học kỳ Hè (${academicStartYear}–${endY})`,
+      label: tx({
+        vi: `Học kỳ Hè (${academicStartYear}–${endY})`,
+        en: `Summer Term (${academicStartYear}–${endY})`,
+        zh: `夏季学期 (${academicStartYear}–${endY})`,
+      }),
       fileSlug: `HKHe_${academicStartYear}-${endY}`,
     };
   }
@@ -361,8 +455,16 @@ export function resolvePeriodRange(params: {
     endDate: customEnd,
     label:
       customStart || customEnd
-        ? `Từ ${customStart || '...'} đến ${customEnd || '...'}`
-        : 'Khoảng tùy chọn',
+        ? tx({
+            vi: `Từ ${customStart || '...'} đến ${customEnd || '...'}`,
+            en: `From ${customStart || '...'} to ${customEnd || '...'}`,
+            zh: `从 ${customStart || '...'} 至 ${customEnd || '...'}`,
+          })
+        : tx({
+            vi: 'Khoảng tùy chọn',
+            en: 'Custom range',
+            zh: '自定义范围',
+          }),
     fileSlug: `TuyChon_${customStart || 'start'}_${customEnd || 'end'}`,
   };
 }
@@ -392,16 +494,24 @@ export async function exportClassPointsXlsx(
   const ws1 = XLSX.utils.json_to_sheet(summaryRows);
   XLSX.utils.book_append_sheet(wb, ws1, 'BangXepHang');
 
+  const locale = getIntlLocale();
   const logRows = entries.map((e, idx) => ({
     STT: idx + 1,
     Ngay: e.occurredDate,
-    ThoiGian: e.createdAt ? new Date(e.createdAt).toLocaleString('vi-VN') : '',
+    ThoiGian: e.createdAt ? new Date(e.createdAt).toLocaleString(locale) : '',
     MaHS: e.studentCode,
     HoTen: e.studentName,
-    Loai: e.pointType === 'REWARD' ? 'Điểm thưởng (+)' : 'Điểm trừ (-)',
+    Loai:
+      e.pointType === 'REWARD'
+        ? tx({ vi: 'Điểm thưởng (+)', en: 'Bonus points (+)', zh: '加分 (+)' })
+        : tx({ vi: 'Điểm trừ (-)', en: 'Penalty points (-)', zh: '扣分 (-)' }),
     SoDiem: e.pointType === 'REWARD' ? e.deltaPoints : -e.deltaPoints,
     LyDo: e.reason,
-    TroChoi: e.sourceTitle || (e.sourceType === 'MANUAL' ? 'Cộng/Trừ trực tiếp' : 'Minigame'),
+    TroChoi:
+      e.sourceTitle ||
+      (e.sourceType === 'MANUAL'
+        ? tx({ vi: 'Cộng/Trừ trực tiếp', en: 'Manual adjustment', zh: '手动加减分' })
+        : 'Minigame'),
   }));
   const ws2 = XLSX.utils.json_to_sheet(logRows);
   XLSX.utils.book_append_sheet(wb, ws2, 'LichSuChiTiet');

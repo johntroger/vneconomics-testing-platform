@@ -2,7 +2,8 @@ import {
   apiRequestDetailed,
   getOrCreateDeviceToken,
   pingPhpApi,
-} from './apiClient';
+} from './apiClient.ts';
+import { tx } from '../i18n/i18nService.ts';
 import {
   publishRealtimeSignal,
   subscribeRealtimeSignal,
@@ -244,24 +245,67 @@ function seedDemoLocalBoards(): LocalDiscussionRecord[] {
         id: demoBoardId,
         ownerId: 'SYSTEM_DEMO',
         classId: '',
-        title: 'Thảo luận Nhóm: Tác động của Thuế Carbon tới Xuất khẩu Việt Nam',
-        description:
-          'Mỗi nhóm phân tích cơ hội, thách thức và đề xuất giải pháp thích ứng cơ chế CBAM cho doanh nghiệp Việt Nam. Có thể gõ công thức như $\\Delta CS + \\Delta PS$ nếu cần minh họa phúc lợi ròng.',
+        title: tx({
+          vi: 'Thảo luận Nhóm: Tác động của Thuế Carbon tới Xuất khẩu Việt Nam',
+          en: 'Group Discussion: Impact of Carbon Tax on Vietnam Exports',
+          zh: '小组讨论：碳税对越南出口的影响',
+        }),
+        description: tx({
+          vi: 'Mỗi nhóm phân tích cơ hội, thách thức và đề xuất giải pháp thích ứng cơ chế CBAM cho doanh nghiệp Việt Nam. Có thể gõ công thức như $\\Delta CS + \\Delta PS$ nếu cần minh họa phúc lợi ròng.',
+          en: 'Each group analyzes opportunities, challenges, and proposes CBAM adaptation strategies for Vietnamese enterprises. You may write formulas like $\\Delta CS + \\Delta PS$ to illustrate net welfare.',
+          zh: '各小组分析机遇与挑战，并提出适应 CBAM 机制的企业应对方案。可输入公式如 $\\Delta CS + \\Delta PS$ 来说明净福利变化。',
+        }),
         boardPin: '686868',
         layoutMode: 'SHELF',
         wallpaperId: 'cork-warm',
         columns: [
-          { id: 'col_g1', title: 'Nhóm 1 — Ngành Thép & Xi măng', color: 'indigo' },
-          { id: 'col_g2', title: 'Nhóm 2 — Dệt may & Da giày', color: 'emerald' },
-          { id: 'col_g3', title: 'Nhóm 3 — Nông sản & Thủy sản', color: 'amber' },
-          { id: 'col_g4', title: 'Nhóm 4 — Giải pháp Chính sách', color: 'rose' },
+          {
+            id: 'col_g1',
+            title: tx({
+              vi: 'Nhóm 1 — Ngành Thép & Xi măng',
+              en: 'Group 1 — Steel & Cement',
+              zh: '第 1 组 — 钢铁与水泥行业',
+            }),
+            color: 'indigo',
+          },
+          {
+            id: 'col_g2',
+            title: tx({
+              vi: 'Nhóm 2 — Dệt may & Da giày',
+              en: 'Group 2 — Textiles & Footwear',
+              zh: '第 2 组 — 纺织与鞋类',
+            }),
+            color: 'emerald',
+          },
+          {
+            id: 'col_g3',
+            title: tx({
+              vi: 'Nhóm 3 — Nông sản & Thủy sản',
+              en: 'Group 3 — Agriculture & Seafood',
+              zh: '第 3 组 — 农产品与水产品',
+            }),
+            color: 'amber',
+          },
+          {
+            id: 'col_g4',
+            title: tx({
+              vi: 'Nhóm 4 — Giải pháp Chính sách',
+              en: 'Group 4 — Policy Solutions',
+              zh: '第 4 组 — 政策方案',
+            }),
+            color: 'rose',
+          },
         ],
         connections: [
           {
             id: 'conn_demo_1',
             fromPostId: 'dpost_demo_1',
             toPostId: 'dpost_demo_3',
-            label: 'Thúc đẩy chuyển đổi xanh',
+            label: tx({
+              vi: 'Thúc đẩy chuyển đổi xanh',
+              en: 'Accelerates green transition',
+              zh: '推动绿色转型',
+            }),
           },
         ],
         isLocked: false,
@@ -283,11 +327,18 @@ function seedDemoLocalBoards(): LocalDiscussionRecord[] {
           columnId: 'col_g1',
           authorName: 'Nguyễn Minh Anh',
           studentCode: '22000101',
-          groupName: 'Nhóm 1',
+          groupName: tx({ vi: 'Nhóm 1', en: 'Group 1', zh: '第 1 组' }),
           authorHash: 'demo_h1',
-          title: 'Áp lực chi phí chứng chỉ CBAM giai đoạn 2026–2030',
-          content:
-            'Doanh nghiệp thép lò cao truyền thống sẽ chịu chi phí phát thải trực tiếp lớn, làm dịch chuyển đường cung sang trái $S_1 \\to S_2$ tại thị trường EU nếu không chuyển sang lò điện hồ quang.',
+          title: tx({
+            vi: 'Áp lực chi phí chứng chỉ CBAM giai đoạn 2026–2030',
+            en: 'CBAM Certificate Cost Pressure (2026–2030)',
+            zh: '2026–2030 年 CBAM 碳证书成本压力',
+          }),
+          content: tx({
+            vi: 'Doanh nghiệp thép lò cao truyền thống sẽ chịu chi phí phát thải trực tiếp lớn, làm dịch chuyển đường cung sang trái $S_1 \\to S_2$ tại thị trường EU nếu không chuyển sang lò điện hồ quang.',
+            en: 'Blast-furnace steelmakers face high direct emission costs, shifting supply left ($S_1 \\to S_2$) in the EU market unless transitioning to electric arc furnaces.',
+            zh: '传统高炉钢铁企业将承担高额直接排放成本，若不转向电弧炉炼钢，欧盟市场供给曲线将向左移动 $S_1 \\to S_2$。',
+          }),
           cardColor: 'amber',
           mediaKind: 'NONE',
           mediaImage: null,
@@ -299,7 +350,11 @@ function seedDemoLocalBoards(): LocalDiscussionRecord[] {
           approvalStatus: 'APPROVED',
           teacherScore: 9.5,
           teacherStars: 5,
-          teacherFeedback: 'Vận dụng mô hình cung cầu và thực tiễn ngành thép rất sắc bén!',
+          teacherFeedback: tx({
+            vi: 'Vận dụng mô hình cung cầu và thực tiễn ngành thép rất sắc bén!',
+            en: 'Sharp application of supply-demand analysis to the steel industry!',
+            zh: '将供需模型与钢铁行业实践结合得非常敏锐！',
+          }),
           likeCount: 6,
           likeHashes: ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'],
           comments: [
@@ -308,10 +363,14 @@ function seedDemoLocalBoards(): LocalDiscussionRecord[] {
               postId: 'dpost_demo_1',
               authorName: 'Trần Quốc Bảo',
               studentCode: '22000108',
-              groupName: 'Nhóm 4',
+              groupName: tx({ vi: 'Nhóm 4', en: 'Group 4', zh: '第 4 组' }),
               authorHash: 'demo_h2',
               isHost: false,
-              content: 'Nhóm 1 cho hỏi chi phí đầu tư lò điện EAF ước tính hoàn vốn trong bao lâu?',
+              content: tx({
+                vi: 'Nhóm 1 cho hỏi chi phí đầu tư lò điện EAF ước tính hoàn vốn trong bao lâu?',
+                en: 'Group 1, what is the estimated payback period for investing in an EAF?',
+                zh: '请教第 1 组：投资电弧炉 (EAF) 的预计回收期是多久？',
+              }),
               createdAt: now,
             },
           ],
@@ -324,11 +383,18 @@ function seedDemoLocalBoards(): LocalDiscussionRecord[] {
           columnId: 'col_g2',
           authorName: 'Lê Thảo Vy',
           studentCode: '22000115',
-          groupName: 'Nhóm 2',
+          groupName: tx({ vi: 'Nhóm 2', en: 'Group 2', zh: '第 2 组' }),
           authorHash: 'demo_h3',
-          title: 'Tận dụng điện mặt trời mái nhà khu công nghiệp',
-          content:
-            'Các nhà máy dệt nhuộm chuyển sang sinh khối (biomass) và điện áp mái giúp đạt chứng chỉ xanh LEED, giữ đơn hàng từ các nhãn hàng Bắc Âu.',
+          title: tx({
+            vi: 'Tận dụng điện mặt trời mái nhà khu công nghiệp',
+            en: 'Leveraging Industrial Park Rooftop Solar Power',
+            zh: '利用工业园区屋顶光伏发电',
+          }),
+          content: tx({
+            vi: 'Các nhà máy dệt nhuộm chuyển sang sinh khối (biomass) và điện áp mái giúp đạt chứng chỉ xanh LEED, giữ đơn hàng từ các nhãn hàng Bắc Âu.',
+            en: 'Textile dyeing plants switching to biomass and rooftop solar achieve LEED green certification, retaining orders from Nordic brands.',
+            zh: '印染厂改用生物质能源与屋顶光伏有助于获得 LEED 绿色认证，保住北欧品牌订单。',
+          }),
           cardColor: 'emerald',
           mediaKind: 'NONE',
           mediaImage: null,
@@ -353,11 +419,18 @@ function seedDemoLocalBoards(): LocalDiscussionRecord[] {
           columnId: 'col_g4',
           authorName: 'Phạm Hoàng Nam',
           studentCode: '22000129',
-          groupName: 'Nhóm 4',
+          groupName: tx({ vi: 'Nhóm 4', en: 'Group 4', zh: '第 4 组' }),
           authorHash: 'demo_h4',
-          title: 'Sàn giao dịch tín chỉ Carbon nội địa & Tín dụng xanh',
-          content:
-            'Nhà nước cần vận hành sàn tín chỉ carbon tự nguyện song song ưu đãi lãi suất tín dụng xanh để giảm chi phí cận biên $MC$ cho doanh nghiệp vừa và nhỏ.',
+          title: tx({
+            vi: 'Sàn giao dịch tín chỉ Carbon nội địa & Tín dụng xanh',
+            en: 'Domestic Carbon Credit Exchange & Green Credit',
+            zh: '国内碳信用交易所与绿色信贷',
+          }),
+          content: tx({
+            vi: 'Nhà nước cần vận hành sàn tín chỉ carbon tự nguyện song song ưu đãi lãi suất tín dụng xanh để giảm chi phí cận biên $MC$ cho doanh nghiệp vừa và nhỏ.',
+            en: 'The government should operate a voluntary carbon credit exchange alongside preferential green credit rates to lower marginal cost $MC$ for SMEs.',
+            zh: '政府应同步运营自愿碳信用交易所与绿色信贷优惠利率，以降低中小企业的边际成本 $MC$。',
+          }),
           cardColor: 'sky',
           mediaKind: 'NONE',
           mediaImage: null,
@@ -415,8 +488,16 @@ function formatLocalSnapshot(
       ...p,
       authorName: hideAuthors
         ? p.groupName
-          ? `Thành viên ${p.groupName}`
-          : 'Sinh viên ẩn danh'
+          ? tx({
+              vi: `Thành viên ${p.groupName}`,
+              en: `Member (${p.groupName})`,
+              zh: `${p.groupName} 成员`,
+            })
+          : tx({
+              vi: 'Sinh viên ẩn danh',
+              en: 'Anonymous Student',
+              zh: '匿名学生',
+            })
         : p.rawAuthorName || p.authorName,
       studentCode: isHostView ? p.rawStudentCode || p.studentCode || '' : '',
       comments: p.comments.map((c) => ({
@@ -424,8 +505,16 @@ function formatLocalSnapshot(
         authorName:
           hideAuthors && !c.isHost
             ? c.groupName
-              ? `Thành viên ${c.groupName}`
-              : 'Sinh viên ẩn danh'
+              ? tx({
+                  vi: `Thành viên ${c.groupName}`,
+                  en: `Member (${c.groupName})`,
+                  zh: `${c.groupName} 成员`,
+                })
+              : tx({
+                  vi: 'Sinh viên ẩn danh',
+                  en: 'Anonymous Student',
+                  zh: '匿名学生',
+                })
             : c.authorName,
         studentCode: isHostView ? c.studentCode || '' : '',
       })),
@@ -445,7 +534,9 @@ function formatLocalSnapshot(
       questionsByCol[v.columnId].push({
         id: v.id,
         columnId: v.columnId,
-        voterName: hideAuthors ? 'Sinh viên lớp' : v.voterName,
+        voterName: hideAuthors
+          ? tx({ vi: 'Sinh viên lớp', en: 'Class Student', zh: '班级学生' })
+          : v.voterName,
         voterCode: isHostView ? v.voterCode : '',
         questionText: v.questionText.trim(),
         createdAt: v.createdAt,
@@ -532,7 +623,16 @@ export async function createDiscussionBoard(
       broadcastDiscussionUpdate(res.data.board.id, res.data.board.boardPin);
       return { ok: true, snapshot: res.data };
     }
-    return { ok: false, error: res.error || 'Không thể tạo bảng thảo luận.' };
+    return {
+      ok: false,
+      error:
+        res.error ||
+        tx({
+          vi: 'Không thể tạo bảng thảo luận.',
+          en: 'Unable to create discussion board.',
+          zh: '无法创建讨论板。',
+        }),
+    };
   }
 
   const records = readLocalBoards();
@@ -546,10 +646,10 @@ export async function createDiscussionBoard(
     input.columns && input.columns.length > 0
       ? input.columns
       : [
-          { id: 'col_1', title: 'Nhóm 1', color: 'indigo' },
-          { id: 'col_2', title: 'Nhóm 2', color: 'emerald' },
-          { id: 'col_3', title: 'Nhóm 3', color: 'amber' },
-          { id: 'col_4', title: 'Nhóm 4', color: 'rose' },
+          { id: 'col_1', title: tx({ vi: 'Nhóm 1', en: 'Group 1', zh: '第 1 组' }), color: 'indigo' },
+          { id: 'col_2', title: tx({ vi: 'Nhóm 2', en: 'Group 2', zh: '第 2 组' }), color: 'emerald' },
+          { id: 'col_3', title: tx({ vi: 'Nhóm 3', en: 'Group 3', zh: '第 3 组' }), color: 'amber' },
+          { id: 'col_4', title: tx({ vi: 'Nhóm 4', en: 'Group 4', zh: '第 4 组' }), color: 'rose' },
         ];
 
   const rec: LocalDiscussionRecord = {
@@ -558,7 +658,13 @@ export async function createDiscussionBoard(
       id,
       ownerId: 'LOCAL_DEMO',
       classId: input.classId ?? '',
-      title: input.title.trim() || 'Bảng thảo luận mới',
+      title:
+        input.title.trim() ||
+        tx({
+          vi: 'Bảng thảo luận mới',
+          en: 'New Discussion Board',
+          zh: '新建讨论板',
+        }),
       description: input.description?.trim() ?? '',
       boardPin: pin,
       layoutMode: input.layoutMode ?? 'SHELF',
@@ -596,7 +702,16 @@ export async function fetchDiscussionBoardByPin(
 }> {
   await initMyDiscussionDeviceHash();
   const cleanPin = pin.trim().toUpperCase();
-  if (!cleanPin) return { ok: false, error: 'Mã PIN trống.' };
+  if (!cleanPin) {
+    return {
+      ok: false,
+      error: tx({
+        vi: 'Mã PIN trống.',
+        en: 'PIN code is empty.',
+        zh: 'PIN 码为空。',
+      }),
+    };
+  }
 
   if (await isPhpDiscussionAvailable()) {
     const savedKeys = getSavedDiscussionHostKeys();
@@ -648,13 +763,29 @@ export async function fetchDiscussionBoardByPin(
       }
       return { ok: true, snapshot: pubRes.data };
     }
-    return { ok: false, error: pubRes.error || 'Không tìm thấy bảng thảo luận với mã PIN này.' };
+    return {
+      ok: false,
+      error:
+        pubRes.error ||
+        tx({
+          vi: 'Không tìm thấy bảng thảo luận với mã PIN này.',
+          en: 'No discussion board found with this PIN.',
+          zh: '未找到此 PIN 码对应的讨论板。',
+        }),
+    };
   }
 
   const records = readLocalBoards();
   const found = records.find((r) => r.board.boardPin.toUpperCase() === cleanPin);
   if (!found) {
-    return { ok: false, error: 'Không tìm thấy bảng thảo luận với mã PIN này.' };
+    return {
+      ok: false,
+      error: tx({
+        vi: 'Không tìm thấy bảng thảo luận với mã PIN này.',
+        en: 'No discussion board found with this PIN.',
+        zh: '未找到此 PIN 码对应的讨论板。',
+      }),
+    };
   }
   const hasHost =
     Boolean(getSavedDiscussionHostKey(found.board.id)) ||
@@ -680,10 +811,28 @@ export async function fetchHostDiscussionBoard(
     if (res.ok && res.data?.board) {
       return { ok: true, snapshot: res.data };
     }
-    return { ok: false, error: res.error || 'Không tải được bảng quản trị.' };
+    return {
+      ok: false,
+      error:
+        res.error ||
+        tx({
+          vi: 'Không tải được bảng quản trị.',
+          en: 'Unable to load host board.',
+          zh: '无法加载管理讨论板。',
+        }),
+    };
   }
   const found = readLocalBoards().find((r) => r.board.id === boardId);
-  if (!found) return { ok: false, error: 'Không tìm thấy bảng thảo luận.' };
+  if (!found) {
+    return {
+      ok: false,
+      error: tx({
+        vi: 'Không tìm thấy bảng thảo luận.',
+        en: 'Discussion board not found.',
+        zh: '未找到讨论板。',
+      }),
+    };
+  }
   return { ok: true, snapshot: formatLocalSnapshot(found, true) };
 }
 
@@ -703,12 +852,30 @@ export async function updateDiscussionBoard(
       broadcastDiscussionUpdate(res.data.board.id, res.data.board.boardPin);
       return { ok: true, snapshot: res.data };
     }
-    return { ok: false, error: res.error || 'Không thể lưu cấu hình bảng.' };
+    return {
+      ok: false,
+      error:
+        res.error ||
+        tx({
+          vi: 'Không thể lưu cấu hình bảng.',
+          en: 'Unable to save board settings.',
+          zh: '无法保存讨论板设置。',
+        }),
+    };
   }
 
   const records = readLocalBoards();
   const idx = records.findIndex((r) => r.board.id === input.id);
-  if (idx < 0) return { ok: false, error: 'Không tìm thấy bảng.' };
+  if (idx < 0) {
+    return {
+      ok: false,
+      error: tx({
+        vi: 'Không tìm thấy bảng.',
+        en: 'Board not found.',
+        zh: '未找到讨论板。',
+      }),
+    };
+  }
   const cur = records[idx];
   cur.board = {
     ...cur.board,
@@ -749,7 +916,16 @@ export async function deleteDiscussionBoard(boardId: string): Promise<{ ok: bool
       broadcastDiscussionUpdate(boardId);
       return { ok: true };
     }
-    return { ok: false, error: res.error || 'Không thể xóa bảng.' };
+    return {
+      ok: false,
+      error:
+        res.error ||
+        tx({
+          vi: 'Không thể xóa bảng.',
+          en: 'Unable to delete board.',
+          zh: '无法删除讨论板。',
+        }),
+    };
   }
   const records = readLocalBoards().filter((r) => r.board.id !== boardId);
   writeLocalBoards(records);
@@ -784,7 +960,16 @@ export async function createDiscussionPost(
       broadcastDiscussionUpdate(res.data.board.id, res.data.board.boardPin);
       return { ok: true, snapshot: res.data };
     }
-    return { ok: false, error: res.error || 'Không thể đăng thẻ ý kiến.' };
+    return {
+      ok: false,
+      error:
+        res.error ||
+        tx({
+          vi: 'Không thể đăng thẻ ý kiến.',
+          en: 'Unable to publish post card.',
+          zh: '无法发布观点卡片。',
+        }),
+    };
   }
 
   const records = readLocalBoards();
@@ -793,29 +978,55 @@ export async function createDiscussionPost(
       (input.boardId && r.board.id === input.boardId) ||
       (input.boardPin && r.board.boardPin.toUpperCase() === input.boardPin.toUpperCase()),
   );
-  if (!rec) return { ok: false, error: 'Không tìm thấy bảng thảo luận.' };
+  if (!rec) {
+    return {
+      ok: false,
+      error: tx({
+        vi: 'Không tìm thấy bảng thảo luận.',
+        en: 'Discussion board not found.',
+        zh: '未找到讨论板。',
+      }),
+    };
+  }
 
   const isHost =
     Boolean(getSavedDiscussionHostKey(rec.board.id)) ||
     Boolean(sessionStorage.getItem('vne_admin_bearer_token'));
   if (!isHost && rec.board.isLocked) {
-    return { ok: false, error: 'Bảng thảo luận đang khóa.' };
+    return {
+      ok: false,
+      error: tx({
+        vi: 'Bảng thảo luận đang khóa.',
+        en: 'Discussion board is locked.',
+        zh: '讨论板已锁定。',
+      }),
+    };
   }
   if (!isHost && rec.board.requireStudentCode && !input.studentCode?.trim()) {
-    return { ok: false, error: 'Bảng này yêu cầu nhập MSSV khi đăng ý kiến.' };
+    return {
+      ok: false,
+      error: tx({
+        vi: 'Bảng này yêu cầu nhập MSSV khi đăng ý kiến.',
+        en: 'This board requires a Student ID when posting.',
+        zh: '此讨论板要求发帖时填写学号。',
+      }),
+    };
   }
 
   const now = new Date().toISOString();
   const postId = `dpost_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
   const approvalStatus = isHost || !rec.board.requireApproval ? 'APPROVED' : 'PENDING';
   const colId = input.columnId || rec.board.columns[0]?.id || 'col_1';
+  const fallbackAuthor = isHost
+    ? tx({ vi: 'Giảng viên', en: 'Instructor', zh: '教师' })
+    : tx({ vi: 'Sinh viên', en: 'Student', zh: '学生' });
 
   rec.posts.unshift({
     id: postId,
     boardId: rec.board.id,
     columnId: colId,
-    authorName: input.authorName.trim() || (isHost ? 'Giảng viên' : 'Sinh viên'),
-    rawAuthorName: input.authorName.trim() || (isHost ? 'Giảng viên' : 'Sinh viên'),
+    authorName: input.authorName.trim() || fallbackAuthor,
+    rawAuthorName: input.authorName.trim() || fallbackAuthor,
     studentCode: (input.studentCode ?? '').trim().toUpperCase(),
     rawStudentCode: (input.studentCode ?? '').trim().toUpperCase(),
     groupName: (input.groupName ?? '').trim(),
@@ -874,14 +1085,41 @@ export async function updateDiscussionPost(
       broadcastDiscussionUpdate(res.data.board.id, res.data.board.boardPin);
       return { ok: true, snapshot: res.data };
     }
-    return { ok: false, error: res.error || 'Không thể cập nhật thẻ.' };
+    return {
+      ok: false,
+      error:
+        res.error ||
+        tx({
+          vi: 'Không thể cập nhật thẻ.',
+          en: 'Unable to update post card.',
+          zh: '无法更新卡片。',
+        }),
+    };
   }
 
   const records = readLocalBoards();
   const rec = records.find((r) => r.board.id === boardId);
-  if (!rec) return { ok: false, error: 'Không tìm thấy bảng.' };
+  if (!rec) {
+    return {
+      ok: false,
+      error: tx({
+        vi: 'Không tìm thấy bảng.',
+        en: 'Board not found.',
+        zh: '未找到讨论板。',
+      }),
+    };
+  }
   const post = rec.posts.find((p) => p.id === input.postId);
-  if (!post) return { ok: false, error: 'Không tìm thấy thẻ.' };
+  if (!post) {
+    return {
+      ok: false,
+      error: tx({
+        vi: 'Không tìm thấy thẻ.',
+        en: 'Post card not found.',
+        zh: '未找到卡片。',
+      }),
+    };
+  }
 
   if (input.title !== undefined) post.title = input.title;
   if (input.content !== undefined) post.content = input.content;
@@ -927,14 +1165,41 @@ export async function moveDiscussionPostCanvas(
       broadcastDiscussionUpdate(res.data.board.id, res.data.board.boardPin);
       return { ok: true, snapshot: res.data };
     }
-    return { ok: false, error: res.error || 'Không thể lưu vị trí thẻ.' };
+    return {
+      ok: false,
+      error:
+        res.error ||
+        tx({
+          vi: 'Không thể lưu vị trí thẻ.',
+          en: 'Unable to save card position.',
+          zh: '无法保存卡片位置。',
+        }),
+    };
   }
 
   const records = readLocalBoards();
   const rec = records.find((r) => r.board.id === boardId);
-  if (!rec) return { ok: false, error: 'Không tìm thấy bảng.' };
+  if (!rec) {
+    return {
+      ok: false,
+      error: tx({
+        vi: 'Không tìm thấy bảng.',
+        en: 'Board not found.',
+        zh: '未找到讨论板。',
+      }),
+    };
+  }
   const post = rec.posts.find((p) => p.id === postId);
-  if (!post) return { ok: false, error: 'Không tìm thấy thẻ.' };
+  if (!post) {
+    return {
+      ok: false,
+      error: tx({
+        vi: 'Không tìm thấy thẻ.',
+        en: 'Post card not found.',
+        zh: '未找到卡片。',
+      }),
+    };
+  }
   post.posX = Math.round(posX);
   post.posY = Math.round(posY);
   rec.board.stateVersion += 1;
@@ -965,12 +1230,30 @@ export async function connectDiscussionPosts(
       broadcastDiscussionUpdate(res.data.board.id, res.data.board.boardPin);
       return { ok: true, snapshot: res.data };
     }
-    return { ok: false, error: res.error || 'Không thể cập nhật mũi tên nối ý tưởng.' };
+    return {
+      ok: false,
+      error:
+        res.error ||
+        tx({
+          vi: 'Không thể cập nhật mũi tên nối ý tưởng.',
+          en: 'Unable to update idea connection.',
+          zh: '无法更新观点连线。',
+        }),
+    };
   }
 
   const records = readLocalBoards();
   const rec = records.find((r) => r.board.id === boardId);
-  if (!rec) return { ok: false, error: 'Không tìm thấy bảng.' };
+  if (!rec) {
+    return {
+      ok: false,
+      error: tx({
+        vi: 'Không tìm thấy bảng.',
+        en: 'Board not found.',
+        zh: '未找到讨论板。',
+      }),
+    };
+  }
   if (params.removeConnectionId) {
     rec.board.connections = rec.board.connections.filter((c) => c.id !== params.removeConnectionId);
   } else if (params.fromPostId && params.toPostId && params.fromPostId !== params.toPostId) {
@@ -1016,12 +1299,30 @@ export async function deleteDiscussionPost(
       broadcastDiscussionUpdate(res.data.board.id, res.data.board.boardPin);
       return { ok: true, snapshot: res.data };
     }
-    return { ok: false, error: res.error || 'Không thể xóa thẻ.' };
+    return {
+      ok: false,
+      error:
+        res.error ||
+        tx({
+          vi: 'Không thể xóa thẻ.',
+          en: 'Unable to delete post card.',
+          zh: '无法删除卡片。',
+        }),
+    };
   }
 
   const records = readLocalBoards();
   const rec = records.find((r) => r.board.id === boardId);
-  if (!rec) return { ok: false, error: 'Không tìm thấy bảng.' };
+  if (!rec) {
+    return {
+      ok: false,
+      error: tx({
+        vi: 'Không tìm thấy bảng.',
+        en: 'Board not found.',
+        zh: '未找到讨论板。',
+      }),
+    };
+  }
   rec.posts = rec.posts.filter((p) => p.id !== postId);
   rec.board.connections = rec.board.connections.filter(
     (c) => c.fromPostId !== postId && c.toPostId !== postId,
@@ -1056,14 +1357,41 @@ export async function toggleDiscussionPostLike(
       broadcastDiscussionUpdate(res.data.board.id, res.data.board.boardPin);
       return { ok: true, snapshot: res.data };
     }
-    return { ok: false, error: res.error || 'Không thể thả tim thẻ này.' };
+    return {
+      ok: false,
+      error:
+        res.error ||
+        tx({
+          vi: 'Không thể thả tim thẻ này.',
+          en: 'Unable to like this card.',
+          zh: '无法点赞此卡片。',
+        }),
+    };
   }
 
   const records = readLocalBoards();
   const rec = records.find((r) => r.board.id === boardId);
-  if (!rec) return { ok: false, error: 'Không tìm thấy bảng.' };
+  if (!rec) {
+    return {
+      ok: false,
+      error: tx({
+        vi: 'Không tìm thấy bảng.',
+        en: 'Board not found.',
+        zh: '未找到讨论板。',
+      }),
+    };
+  }
   const post = rec.posts.find((p) => p.id === postId);
-  if (!post) return { ok: false, error: 'Không tìm thấy thẻ.' };
+  if (!post) {
+    return {
+      ok: false,
+      error: tx({
+        vi: 'Không tìm thấy thẻ.',
+        en: 'Post card not found.',
+        zh: '未找到卡片。',
+      }),
+    };
+  }
   const idx = post.likeHashes.indexOf(myHash);
   if (idx >= 0) {
     post.likeHashes.splice(idx, 1);
@@ -1107,19 +1435,50 @@ export async function addDiscussionComment(
       broadcastDiscussionUpdate(res.data.board.id, res.data.board.boardPin);
       return { ok: true, snapshot: res.data };
     }
-    return { ok: false, error: res.error || 'Không thể gửi bình luận.' };
+    return {
+      ok: false,
+      error:
+        res.error ||
+        tx({
+          vi: 'Không thể gửi bình luận.',
+          en: 'Unable to submit comment.',
+          zh: '无法提交评论。',
+        }),
+    };
   }
 
   const records = readLocalBoards();
   const rec = records.find((r) => r.board.id === boardId);
-  if (!rec) return { ok: false, error: 'Không tìm thấy bảng.' };
+  if (!rec) {
+    return {
+      ok: false,
+      error: tx({
+        vi: 'Không tìm thấy bảng.',
+        en: 'Board not found.',
+        zh: '未找到讨论板。',
+      }),
+    };
+  }
   const post = rec.posts.find((p) => p.id === params.postId);
-  if (!post) return { ok: false, error: 'Không tìm thấy thẻ.' };
+  if (!post) {
+    return {
+      ok: false,
+      error: tx({
+        vi: 'Không tìm thấy thẻ.',
+        en: 'Post card not found.',
+        zh: '未找到卡片。',
+      }),
+    };
+  }
   const isHost = Boolean(getSavedDiscussionHostKey(boardId));
   const cmt: DiscussionComment = {
     id: `dcmt_${Date.now().toString(36)}`,
     postId: params.postId,
-    authorName: params.authorName.trim() || (isHost ? 'Giảng viên' : 'Sinh viên'),
+    authorName:
+      params.authorName.trim() ||
+      (isHost
+        ? tx({ vi: 'Giảng viên', en: 'Instructor', zh: '教师' })
+        : tx({ vi: 'Sinh viên', en: 'Student', zh: '学生' })),
     studentCode: (params.studentCode ?? '').trim().toUpperCase(),
     groupName: (params.groupName ?? '').trim(),
     authorHash: myHash,
@@ -1156,12 +1515,30 @@ export async function deleteDiscussionComment(
       broadcastDiscussionUpdate(res.data.board.id, res.data.board.boardPin);
       return { ok: true, snapshot: res.data };
     }
-    return { ok: false, error: res.error || 'Không thể xóa bình luận.' };
+    return {
+      ok: false,
+      error:
+        res.error ||
+        tx({
+          vi: 'Không thể xóa bình luận.',
+          en: 'Unable to delete comment.',
+          zh: '无法删除评论。',
+        }),
+    };
   }
 
   const records = readLocalBoards();
   const rec = records.find((r) => r.board.id === boardId);
-  if (!rec) return { ok: false, error: 'Không tìm thấy bảng.' };
+  if (!rec) {
+    return {
+      ok: false,
+      error: tx({
+        vi: 'Không tìm thấy bảng.',
+        en: 'Board not found.',
+        zh: '未找到讨论板。',
+      }),
+    };
+  }
   rec.posts.forEach((p) => {
     p.comments = p.comments.filter((c) => c.id !== commentId);
   });
@@ -1195,12 +1572,30 @@ export async function saveDiscussionColumnMembers(
       broadcastDiscussionUpdate(res.data.board.id, res.data.board.boardPin);
       return { ok: true, snapshot: res.data };
     }
-    return { ok: false, error: res.error || 'Không thể lưu danh sách thành viên nhóm.' };
+    return {
+      ok: false,
+      error:
+        res.error ||
+        tx({
+          vi: 'Không thể lưu danh sách thành viên nhóm.',
+          en: 'Unable to save group member list.',
+          zh: '无法保存小组成员名单。',
+        }),
+    };
   }
 
   const records = readLocalBoards();
   const rec = records.find((r) => r.board.id === boardId);
-  if (!rec) return { ok: false, error: 'Không tìm thấy bảng.' };
+  if (!rec) {
+    return {
+      ok: false,
+      error: tx({
+        vi: 'Không tìm thấy bảng.',
+        en: 'Board not found.',
+        zh: '未找到讨论板。',
+      }),
+    };
+  }
   rec.board.columns = rec.board.columns.map((c) =>
     c.id === columnId ? { ...c, members } : c,
   );
@@ -1232,12 +1627,30 @@ export async function updateDiscussionPitchState(
       broadcastDiscussionUpdate(res.data.board.id, res.data.board.boardPin);
       return { ok: true, snapshot: res.data };
     }
-    return { ok: false, error: res.error || 'Không thể cập nhật sân khấu thuyết trình.' };
+    return {
+      ok: false,
+      error:
+        res.error ||
+        tx({
+          vi: 'Không thể cập nhật sân khấu thuyết trình.',
+          en: 'Unable to update presentation stage.',
+          zh: '无法更新汇报舞台状态。',
+        }),
+    };
   }
 
   const records = readLocalBoards();
   const rec = records.find((r) => r.board.id === boardId);
-  if (!rec) return { ok: false, error: 'Không tìm thấy bảng.' };
+  if (!rec) {
+    return {
+      ok: false,
+      error: tx({
+        vi: 'Không tìm thấy bảng.',
+        en: 'Board not found.',
+        zh: '未找到讨论板。',
+      }),
+    };
+  }
   const current = rec.board.pitchState ?? createDefaultPitchState();
   rec.board.pitchState = { ...current, ...pitchState };
   rec.board.stateVersion += 1;
@@ -1272,12 +1685,30 @@ export async function submitDiscussionPitchVote(params: {
       broadcastDiscussionUpdate(res.data.board.id, res.data.board.boardPin);
       return { ok: true, snapshot: res.data };
     }
-    return { ok: false, error: res.error || 'Không thể gửi phiếu chấm điểm.' };
+    return {
+      ok: false,
+      error:
+        res.error ||
+        tx({
+          vi: 'Không thể gửi phiếu chấm điểm.',
+          en: 'Unable to submit scoring ballot.',
+          zh: '无法提交评分表。',
+        }),
+    };
   }
 
   const records = readLocalBoards();
   const rec = records.find((r) => r.board.id === params.boardId);
-  if (!rec) return { ok: false, error: 'Không tìm thấy bảng.' };
+  if (!rec) {
+    return {
+      ok: false,
+      error: tx({
+        vi: 'Không tìm thấy bảng.',
+        en: 'Board not found.',
+        zh: '未找到讨论板。',
+      }),
+    };
+  }
   if (!rec.pitchVotes) rec.pitchVotes = [];
   const code = params.voterCode.trim().toUpperCase();
   const existing = rec.pitchVotes.find(
@@ -1332,12 +1763,30 @@ export async function submitDiscussionPitchContribution(params: {
       broadcastDiscussionUpdate(res.data.board.id, res.data.board.boardPin);
       return { ok: true, snapshot: res.data };
     }
-    return { ok: false, error: res.error || 'Không thể lưu % đóng góp nội bộ.' };
+    return {
+      ok: false,
+      error:
+        res.error ||
+        tx({
+          vi: 'Không thể lưu % đóng góp nội bộ.',
+          en: 'Unable to save internal contribution split.',
+          zh: '无法保存组内贡献占比。',
+        }),
+    };
   }
 
   const records = readLocalBoards();
   const rec = records.find((r) => r.board.id === params.boardId);
-  if (!rec) return { ok: false, error: 'Không tìm thấy bảng.' };
+  if (!rec) {
+    return {
+      ok: false,
+      error: tx({
+        vi: 'Không tìm thấy bảng.',
+        en: 'Board not found.',
+        zh: '未找到讨论板。',
+      }),
+    };
+  }
   if (!rec.pitchContributions) rec.pitchContributions = [];
   const code = params.raterCode.trim().toUpperCase();
   const existing = rec.pitchContributions.find(
@@ -1386,7 +1835,11 @@ export async function saveDiscussionRubric(params: {
   if (!(await isPhpDiscussionAvailable())) {
     return {
       ok: false,
-      error: 'Cần kết nối máy chủ để lưu Rubric vào tài khoản.',
+      error: tx({
+        vi: 'Cần kết nối máy chủ để lưu Rubric vào tài khoản.',
+        en: 'Server connection required to save the rubric to your account.',
+        zh: '需要连接服务器才能将评分量表保存到您的账户。',
+      }),
     };
   }
   const res = await apiRequestDetailed<{ ok: boolean; rubricItem: SavedDiscussionRubric }>(
@@ -1399,7 +1852,16 @@ export async function saveDiscussionRubric(params: {
   if (res.ok && res.data?.rubricItem) {
     return { ok: true, rubricItem: res.data.rubricItem };
   }
-  return { ok: false, error: res.error || 'Không thể lưu bộ Rubric.' };
+  return {
+    ok: false,
+    error:
+      res.error ||
+      tx({
+        vi: 'Không thể lưu bộ Rubric.',
+        en: 'Unable to save rubric.',
+        zh: '无法保存评分量表。',
+      }),
+  };
 }
 
 export async function deleteSavedDiscussionRubric(
@@ -1427,7 +1889,11 @@ export async function pushDiscussionRewardsToClassPoints(params: {
   if (!(await isPhpDiscussionAvailable())) {
     return {
       ok: false,
-      error: 'Cần kết nối máy chủ VNEconomics và đăng nhập Giảng viên để lưu vào Sổ Điểm Lớp.',
+      error: tx({
+        vi: 'Cần kết nối máy chủ VNEconomics và đăng nhập Giảng viên để lưu vào Sổ Điểm Lớp.',
+        en: 'VNEconomics server connection and instructor sign-in required to sync to Class Gradebook.',
+        zh: '需要连接 VNEconomics 服务器并登录教师账号才能同步至班级积分簿。',
+      }),
     };
   }
   const res = await apiRequestDetailed<{ ok: boolean; insertedCount: number }>(
@@ -1440,7 +1906,16 @@ export async function pushDiscussionRewardsToClassPoints(params: {
   if (res.ok && res.data) {
     return { ok: true, insertedCount: res.data.insertedCount };
   }
-  return { ok: false, error: res.error || 'Đồng bộ điểm thưởng thất bại.' };
+  return {
+    ok: false,
+    error:
+      res.error ||
+      tx({
+        vi: 'Đồng bộ điểm thưởng thất bại.',
+        en: 'Failed to sync bonus points.',
+        zh: '同步加分失败。',
+      }),
+  };
 }
 
 // ------------------------------------------------------------------
@@ -1448,19 +1923,43 @@ export async function pushDiscussionRewardsToClassPoints(params: {
 // ------------------------------------------------------------------
 export async function compressDiscussionImageFile(file: File, maxDim = 960): Promise<string> {
   if (!file.type.startsWith('image/')) {
-    throw new Error('Vui lòng chọn tệp hình ảnh hợp lệ (.png, .jpg, .webp).');
+    throw new Error(
+      tx({
+        vi: 'Vui lòng chọn tệp hình ảnh hợp lệ (.png, .jpg, .webp).',
+        en: 'Please select a valid image file (.png, .jpg, .webp).',
+        zh: '请选择有效的图片文件（.png、.jpg、.webp）。',
+      }),
+    );
   }
   const dataUrl = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result || ''));
-    reader.onerror = () => reject(new Error('Không thể đọc tệp ảnh.'));
+    reader.onerror = () =>
+      reject(
+        new Error(
+          tx({
+            vi: 'Không thể đọc tệp ảnh.',
+            en: 'Unable to read image file.',
+            zh: '无法读取图片文件。',
+          }),
+        ),
+      );
     reader.readAsDataURL(file);
   });
 
   const img = await new Promise<HTMLImageElement>((resolve, reject) => {
     const el = new Image();
     el.onload = () => resolve(el);
-    el.onerror = () => reject(new Error('Định dạng ảnh không được hỗ trợ.'));
+    el.onerror = () =>
+      reject(
+        new Error(
+          tx({
+            vi: 'Định dạng ảnh không được hỗ trợ.',
+            en: 'Unsupported image format.',
+            zh: '不支持的图片格式。',
+          }),
+        ),
+      );
     el.src = dataUrl;
   });
 
@@ -1508,42 +2007,72 @@ export async function exportDiscussionBoardXlsx(
   const colMap = new Map(board.columns.map((c) => [c.id, c.title]));
   const postRows = posts.map((p, idx) => ({
     STT: idx + 1,
-    'Cột / Chủ đề': colMap.get(p.columnId) ?? 'Chung',
-    'Nhóm': p.groupName || '',
-    'MSSV': p.studentCode || '',
-    'Họ và tên': p.authorName,
-    'Tiêu đề thẻ': p.title || '',
-    'Nội dung ý kiến': p.content || '',
-    'Liên kết đính kèm': p.linkUrl || '',
-    'Loại đính kèm': p.mediaKind,
-    'Lượt thả tim': p.likeCount,
-    'Số bình luận': p.comments.length,
-    'Sao đánh giá GV': p.teacherStars || '',
-    'Điểm GV chấm': p.teacherScore !== null ? p.teacherScore : '',
-    'Nhận xét GV': p.teacherFeedback || '',
-    'Trạng thái': p.approvalStatus === 'APPROVED' ? 'Đã duyệt' : 'Chờ duyệt',
-    'Thời gian đăng': p.createdAt,
+    [tx({ vi: 'Cột / Chủ đề', en: 'Column / Topic', zh: '栏位 / 主题' })]:
+      colMap.get(p.columnId) ?? tx({ vi: 'Chung', en: 'General', zh: '综合' }),
+    [tx({ vi: 'Nhóm', en: 'Group', zh: '小组' })]: p.groupName || '',
+    [tx({ vi: 'MSSV', en: 'Student ID', zh: '学号' })]: p.studentCode || '',
+    [tx({ vi: 'Họ và tên', en: 'Full Name', zh: '姓名' })]: p.authorName,
+    [tx({ vi: 'Tiêu đề thẻ', en: 'Card Title', zh: '卡片标题' })]: p.title || '',
+    [tx({ vi: 'Nội dung ý kiến', en: 'Post Content', zh: '讨论内容' })]: p.content || '',
+    [tx({ vi: 'Liên kết đính kèm', en: 'Attached Link', zh: '附加链接' })]: p.linkUrl || '',
+    [tx({ vi: 'Loại đính kèm', en: 'Media Type', zh: '附件类型' })]: p.mediaKind,
+    [tx({ vi: 'Lượt thả tim', en: 'Likes', zh: '点赞数' })]: p.likeCount,
+    [tx({ vi: 'Số bình luận', en: 'Comments', zh: '评论数' })]: p.comments.length,
+    [tx({ vi: 'Sao đánh giá GV', en: 'Instructor Stars', zh: '教师星级' })]: p.teacherStars || '',
+    [tx({ vi: 'Điểm GV chấm', en: 'Instructor Score', zh: '教师评分' })]:
+      p.teacherScore !== null ? p.teacherScore : '',
+    [tx({ vi: 'Nhận xét GV', en: 'Instructor Feedback', zh: '教师评语' })]:
+      p.teacherFeedback || '',
+    [tx({ vi: 'Trạng thái', en: 'Status', zh: '状态' })]:
+      p.approvalStatus === 'APPROVED'
+        ? tx({ vi: 'Đã duyệt', en: 'Approved', zh: '已通过' })
+        : tx({ vi: 'Chờ duyệt', en: 'Pending', zh: '待审核' }),
+    [tx({ vi: 'Thời gian đăng', en: 'Posted At', zh: '发布时间' })]: p.createdAt,
   }));
 
   const summaryRows = aggregateDiscussionContributors(posts).map((s, idx) => ({
     STT: idx + 1,
-    MSSV: s.studentCode,
-    'Họ và tên': s.studentName,
-    Nhóm: s.groupName,
-    'Số bài đăng': s.postCount,
-    'Số bình luận phản biện': s.commentCount,
-    'Tổng lượt tim nhận được': s.likesReceived,
-    'Sao cao nhất': s.maxStars || '',
-    'Điểm GV chấm': s.maxTeacherScore !== null ? s.maxTeacherScore : '',
-    'Điểm thưởng đề xuất': s.suggestedBonusPoints,
+    [tx({ vi: 'MSSV', en: 'Student ID', zh: '学号' })]: s.studentCode,
+    [tx({ vi: 'Họ và tên', en: 'Full Name', zh: '姓名' })]: s.studentName,
+    [tx({ vi: 'Nhóm', en: 'Group', zh: '小组' })]: s.groupName,
+    [tx({ vi: 'Số bài đăng', en: 'Posts', zh: '发帖数' })]: s.postCount,
+    [tx({ vi: 'Số bình luận phản biện', en: 'Peer Comments', zh: '互评评论数' })]: s.commentCount,
+    [tx({ vi: 'Tổng lượt tim nhận được', en: 'Total Likes Received', zh: '获赞总数' })]:
+      s.likesReceived,
+    [tx({ vi: 'Sao cao nhất', en: 'Highest Stars', zh: '最高星级' })]: s.maxStars || '',
+    [tx({ vi: 'Điểm GV chấm', en: 'Instructor Score', zh: '教师评分' })]:
+      s.maxTeacherScore !== null ? s.maxTeacherScore : '',
+    [tx({ vi: 'Điểm thưởng đề xuất', en: 'Suggested Bonus Points', zh: '建议加分' })]:
+      s.suggestedBonusPoints,
   }));
 
+  const noticeKey = tx({ vi: 'Thông báo', en: 'Notice', zh: '通知' });
   const wb = XLSX.utils.book_new();
   const wsPosts = XLSX.utils.json_to_sheet(
-    postRows.length > 0 ? postRows : [{ Thông_báo: 'Chưa có bài đăng nào trên bảng.' }],
+    postRows.length > 0
+      ? postRows
+      : [
+          {
+            [noticeKey]: tx({
+              vi: 'Chưa có bài đăng nào trên bảng.',
+              en: 'No posts on this board yet.',
+              zh: '此讨论板暂无帖子。',
+            }),
+          },
+        ],
   );
   const wsSummary = XLSX.utils.json_to_sheet(
-    summaryRows.length > 0 ? summaryRows : [{ Thông_báo: 'Chưa có dữ liệu tổng hợp sinh viên.' }],
+    summaryRows.length > 0
+      ? summaryRows
+      : [
+          {
+            [noticeKey]: tx({
+              vi: 'Chưa có dữ liệu tổng hợp sinh viên.',
+              en: 'No student summary data yet.',
+              zh: '暂无学生汇总数据。',
+            }),
+          },
+        ],
   );
 
   XLSX.utils.book_append_sheet(wb, wsPosts, 'Bai_Dang_Thao_Luan');

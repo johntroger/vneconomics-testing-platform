@@ -1,3 +1,5 @@
+import { tx } from '../i18n/i18nService.ts';
+
 export type GradeRoundingStep = 0.1 | 0.25 | 0.5;
 export type BonusIntegrationMode = 'ADD_TO_PROCESS' | 'WEIGHTED_COLUMN';
 
@@ -127,12 +129,12 @@ export function computeTotalWeight(config: GradebookConfig): number {
 }
 
 export function classifyGrade(finalScore: number, isBanned: boolean): string {
-  if (isBanned) return 'Cấm thi';
-  if (finalScore >= 9.0) return 'Xuất sắc';
-  if (finalScore >= 8.0) return 'Giỏi';
-  if (finalScore >= 7.0) return 'Khá';
-  if (finalScore >= 5.0) return 'Trung bình';
-  return 'Yếu';
+  if (isBanned) return tx({ vi: 'Cấm thi', en: 'Exam Barred', zh: '禁考' });
+  if (finalScore >= 9.0) return tx({ vi: 'Xuất sắc', en: 'Excellent', zh: '优秀' });
+  if (finalScore >= 8.0) return tx({ vi: 'Giỏi', en: 'Very Good', zh: '良好' });
+  if (finalScore >= 7.0) return tx({ vi: 'Khá', en: 'Good', zh: '中等偏上' });
+  if (finalScore >= 5.0) return tx({ vi: 'Trung bình', en: 'Average', zh: '及格' });
+  return tx({ vi: 'Yếu', en: 'Weak', zh: '不及格' });
 }
 
 export function computeStudentGradeRow(
