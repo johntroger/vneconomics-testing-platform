@@ -8,6 +8,7 @@ import type {
 import { CanvasQuestionView } from './CanvasQuestionView';
 import { MathText } from '../common/MathText';
 import { splitFillInBlankSegments } from '../../utils/dynamicQuestionEngine';
+import { useTranslation } from '../../i18n';
 
 interface QuestionRendererProps {
   question: Question;
@@ -33,6 +34,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
   forensicCode,
   onChange,
 }) => {
+  const { t, tx } = useTranslation();
   const inlineWatermark = forensicCode
     ? `${watermarkLabel} • #${forensicCode}`
     : watermarkLabel;
@@ -87,7 +89,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
           {snapshot.chapterCategory}
         </span>
         <span className="text-xs font-mono font-semibold text-support-600 bg-support-50 px-2.5 py-1 rounded-full">
-          {snapshot.maxPoints} điểm
+          {snapshot.maxPoints} {t('common.points')}
         </span>
       </div>
 
@@ -132,8 +134,8 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                         autoCorrect="off"
                         autoCapitalize="off"
                         spellCheck={false}
-                        placeholder={`Ô #${idx + 1}`}
-                        aria-label={`Ô trống ${idx + 1}`}
+                        placeholder={tx({ vi: `Ô #${idx + 1}`, en: `Blank #${idx + 1}`, zh: `空 #${idx + 1}` })}
+                        aria-label={tx({ vi: `Ô trống ${idx + 1}`, en: `Blank ${idx + 1}`, zh: `填空 ${idx + 1}` })}
                         style={{
                           width: `${Math.min(32, Math.max(10, (blankValues[idx]?.length ?? 0) + 4))}ch`,
                           maxWidth: '100%',
@@ -149,7 +151,11 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
           {pasteNotice && (
             <div className="mt-2.5 flex items-center gap-1.5 text-xs font-semibold text-danger-600">
               <AlertCircle className="w-3.5 h-3.5" />
-              Không cho phép dán (Paste) vào ô điền từ. Vui lòng tự gõ trực tiếp.
+              {tx({
+                vi: 'Không cho phép dán (Paste) vào ô điền từ. Vui lòng tự gõ trực tiếp.',
+                en: 'Pasting into fill-in-the-blank inputs is disabled. Please type directly.',
+                zh: '填空输入框禁止粘贴，请直接手动输入。',
+              })}
             </div>
           )}
         </div>
@@ -176,7 +182,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
         >
           <img
             src={question.imageUrl}
-            alt="Hình minh họa câu hỏi"
+            alt={tx({ vi: 'Hình minh họa câu hỏi', en: 'Question illustration', zh: '题目配图' })}
             draggable={false}
             className="max-h-72 w-auto rounded-lg object-contain pointer-events-none"
           />
@@ -246,7 +252,11 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
       {question.type === 'MULTI_CHOICE' && (
         <div className="space-y-2.5 pt-1">
           <p className="text-xs text-ink-500 font-medium">
-            Chọn nhiều đáp án đúng (chạm để chọn/bỏ chọn):
+            {tx({
+              vi: 'Chọn nhiều đáp án đúng (chạm để chọn/bỏ chọn):',
+              en: 'Select all correct answers (tap to toggle):',
+              zh: '多选题（点击选择或取消选择）：',
+            })}
           </p>
           {orderedOptions.map((opt) => {
             const arr = Array.isArray(value) ? value : [];
@@ -351,7 +361,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                         : 'border-slate-200 bg-slate-50 text-ink-600'
                     }`}
                   >
-                    <Check className="w-4 h-4" /> ĐÚNG
+                    <Check className="w-4 h-4" /> {tx({ vi: 'ĐÚNG', en: 'TRUE', zh: '正确' })}
                   </button>
                   <button
                     type="button"
@@ -362,7 +372,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                         : 'border-slate-200 bg-slate-50 text-ink-600'
                     }`}
                   >
-                    SAI
+                    {tx({ vi: 'SAI', en: 'FALSE', zh: '错误' })}
                   </button>
                 </div>
               </div>
@@ -376,7 +386,11 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
         <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2">
           <label className="text-xs font-semibold text-ink-700 flex items-center gap-1.5">
             <Hash className="w-3.5 h-3.5 text-brand-600" />
-            Nhập giá trị số (hỗ trợ cả dấu phẩy &quot;,&quot; và dấu chấm &quot;.&quot;)
+            {tx({
+              vi: 'Nhập giá trị số (hỗ trợ cả dấu phẩy "," và dấu chấm ".")',
+              en: 'Enter numerical value (supports both "," and "." decimal separators)',
+              zh: '输入数值（支持英文句点 "." 或逗号 "," 作为小数点）',
+            })}
           </label>
           <div className="flex items-center gap-2">
             <input
@@ -384,7 +398,11 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
               inputMode="decimal"
               value={stringVal}
               onChange={(e) => onChange(e.target.value)}
-              placeholder="Ví dụ: 22 hoặc 12.5"
+              placeholder={tx({
+                vi: 'Ví dụ: 22 hoặc 12.5',
+                en: 'e.g. 22 or 12.5',
+                zh: '例如：22 或 12.5',
+              })}
               className="flex-1 min-w-0 h-12 px-4 rounded-xl border-2 border-slate-300 bg-white font-mono text-lg font-bold text-ink-900 focus:outline-none focus:border-brand-600"
             />
             {question.numericalUnit && (
@@ -402,14 +420,20 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-semibold text-ink-700 flex items-center gap-1.5 min-w-0">
               <FileText className="w-3.5 h-3.5 text-brand-600 shrink-0" />
-              <span>Trả lời cực ngắn (1–2 câu, chấp nhận mũi tên {'->'})</span>
+              <span>
+                {tx({
+                  vi: 'Trả lời cực ngắn (1–2 câu, chấp nhận mũi tên ->)',
+                  en: 'Short answer (1–2 sentences, arrow -> supported)',
+                  zh: '简答题（1–2 句话，支持使用箭头 ->）',
+                })}
+              </span>
             </span>
             <button
               type="button"
               onClick={() => handleEssayInput(`${stringVal} -> `.trimStart())}
               className="text-[11px] font-mono font-semibold px-2.5 py-1 rounded-lg bg-white border border-brand-200 text-brand-700 hover:bg-brand-50 flex items-center gap-1 shrink-0 whitespace-nowrap"
             >
-              Chèn <ArrowRight className="w-3 h-3" />
+              {tx({ vi: 'Chèn', en: 'Insert', zh: '插入' })} <ArrowRight className="w-3 h-3" />
             </button>
           </div>
 
@@ -420,27 +444,43 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
             onDrop={handleBlockPaste}
             rows={4}
             maxLength={maxChars}
-            placeholder="Gõ ngắn gọn 1–2 câu trọng tâm (ví dụ: cung tiền giảm -> lãi suất tăng)..."
+            placeholder={tx({
+              vi: 'Gõ ngắn gọn 1–2 câu trọng tâm (ví dụ: cung tiền giảm -> lãi suất tăng)...',
+              en: 'Write 1–2 concise key sentences (e.g. money supply drops -> interest rate rises)...',
+              zh: '简明扼要地作答 1–2 句重点（例如：货币供给减少 -> 利率上升）...',
+            })}
             className="w-full rounded-xl border-2 border-slate-300 bg-white p-3.5 text-sm leading-relaxed text-ink-900 focus:outline-none focus:border-brand-600"
           />
 
           <div className="flex items-center justify-between text-[11px]">
             <span className="text-ink-500">
-              Hệ thống tự động chặn Paste và chấm theo Rubric từ khóa – logic.
+              {tx({
+                vi: 'Hệ thống tự động chặn Paste và chấm theo Rubric từ khóa – logic.',
+                en: 'Paste is blocked automatically; graded against keyword & logic rubric.',
+                zh: '系统自动禁止粘贴，并将依据关键词与逻辑评分标准进行评分。',
+              })}
             </span>
             <span
               className={`font-mono font-bold ${
                 stringVal.length > maxChars * 0.9 ? 'text-amber-700' : 'text-ink-600'
               }`}
             >
-              {stringVal.length}/{maxChars} ký tự
+              {tx({
+                vi: `${stringVal.length}/${maxChars} ký tự`,
+                en: `${stringVal.length}/${maxChars} chars`,
+                zh: `${stringVal.length}/${maxChars} 字符`,
+              })}
             </span>
           </div>
 
           {pasteNotice && (
             <div className="flex items-center gap-2 text-xs text-rose-700 bg-rose-50 border border-rose-200 px-3 py-2 rounded-lg font-medium">
               <AlertCircle className="w-4 h-4 shrink-0" />
-              Chức năng Dán (Paste) đã bị khóa trong bài thi.
+              {tx({
+                vi: 'Chức năng Dán (Paste) đã bị khóa trong bài thi.',
+                en: 'Paste is disabled during the exam.',
+                zh: '考试期间已禁用粘贴功能。',
+              })}
             </div>
           )}
         </div>

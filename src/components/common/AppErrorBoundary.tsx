@@ -1,4 +1,5 @@
 import React from 'react';
+import { t, tx } from '../../i18n';
 
 interface AppErrorBoundaryState {
   hasError: boolean;
@@ -30,7 +31,7 @@ export class AppErrorBoundary extends React.Component<
   static getDerivedStateFromError(error: Error): AppErrorBoundaryState {
     return {
       hasError: true,
-      errorMessage: error.message || 'Đã xảy ra lỗi hiển thị không mong muốn.',
+      errorMessage: error.message || t('error.fallbackMsg'),
     };
   }
 
@@ -63,10 +64,18 @@ export class AppErrorBoundary extends React.Component<
           </div>
           <div className="space-y-1.5">
             <h1 className="text-base font-extrabold text-ink-900">
-              Giao diện vừa gặp sự cố tạm thời
+              {tx({
+                vi: 'Giao diện vừa gặp sự cố tạm thời',
+                en: 'The interface encountered a temporary issue',
+                zh: '界面遇到临时异常',
+              })}
             </h1>
             <p className="text-xs text-ink-600 leading-relaxed">
-              Có thể phiên bản mới vừa được cập nhật trong lúc bạn đang mở trang. Vui lòng tải lại trang để tiếp tục.
+              {tx({
+                vi: 'Có thể phiên bản mới vừa được cập nhật trong lúc bạn đang mở trang. Vui lòng tải lại trang để tiếp tục.',
+                en: 'A new version may have been deployed while this page was open. Please reload the page to continue.',
+                zh: '页面打开期间可能发布了新版本。请刷新页面以继续。',
+              })}
             </p>
             {this.state.errorMessage && (
               <p className="text-[11px] font-mono text-rose-700 bg-rose-50 rounded-lg px-3 py-2 break-words">
@@ -80,13 +89,13 @@ export class AppErrorBoundary extends React.Component<
               onClick={() => window.location.reload()}
               className="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow-sm transition"
             >
-              Tải lại trang
+              {t('error.reloadPage')}
             </button>
             <a
               href="/"
               className="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-ink-700 text-xs font-bold transition"
             >
-              Về trang chủ
+              {t('error.backHome')}
             </a>
           </div>
         </div>

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertTriangle, EyeOff, ShieldAlert } from 'lucide-react';
 import type { ViolationEvent } from '../../types/exam';
+import { useTranslation } from '../../i18n';
 import {
   detectScreenshotShortcut,
   isPreemptiveModifierKey,
@@ -26,6 +27,7 @@ export const AntiCheatGuard: React.FC<AntiCheatGuardProps> = ({
   onPauseChange,
   onViolation,
 }) => {
+  const { tx } = useTranslation();
   const [blackout, setBlackout] = useState(false);
   const [modifierShield, setModifierShield] = useState(false);
   const [idleCurtain, setIdleCurtain] = useState(false);
@@ -120,7 +122,11 @@ export const AntiCheatGuard: React.FC<AntiCheatGuardProps> = ({
       // Chỉ hiện thông báo ngắn gọn nếu mất focus >= 350ms và ngoài 1.5s đầu lúc vào thi
       if (elapsedMs >= 350 && Date.now() - mountedAtRef.current >= 1500) {
         showQuickNotice(
-          `Đã ẩn đề bảo vệ (${(elapsedMs / 1000).toFixed(1)}s — không tính vi phạm)`,
+          tx({
+            vi: `Đã ẩn đề bảo vệ (${(elapsedMs / 1000).toFixed(1)}s — không tính vi phạm)`,
+            en: `Exam hidden for protection (${(elapsedMs / 1000).toFixed(1)}s — no violation logged)`,
+            zh: `已暂时隐藏试题以保护考场（${(elapsedMs / 1000).toFixed(1)}秒 — 未计违规）`,
+          }),
           1400,
         );
       }
@@ -134,8 +140,16 @@ export const AntiCheatGuard: React.FC<AntiCheatGuardProps> = ({
       durationSeconds: awaySecs,
       detail: `Rời màn hình thi ${awaySecs} giây`,
     });
-    onPauseChange(true, awaySecs, `Bạn vừa rời màn hình ${awaySecs} giây.`);
-  }, [acquireWakeLock, enabled, gracePeriodMs, onPauseChange, onViolation, showQuickNotice]);
+    onPauseChange(
+      true,
+      awaySecs,
+      tx({
+        vi: `Bạn vừa rời màn hình ${awaySecs} giây.`,
+        en: `You left the exam screen for ${awaySecs} seconds.`,
+        zh: `您刚才离开了答题界面 ${awaySecs} 秒。`,
+      }),
+    );
+  }, [acquireWakeLock, enabled, gracePeriodMs, onPauseChange, onViolation, showQuickNotice, tx]);
 
   useEffect(() => {
     if (!enabled) return;
@@ -153,7 +167,13 @@ export const AntiCheatGuard: React.FC<AntiCheatGuardProps> = ({
 
     const onVisibilityChange = () => {
       if (document.hidden) {
-        handleLeaveSignal('Chuyển sang ứng dụng / tab khác');
+        handleLeaveSignal(
+          tx({
+            vi: 'Chuyển sang ứng dụng / tab khác',
+            en: 'Switched to another app or browser tab',
+            zh: '切换到了其他应用或标签页',
+          }),
+        );
       } else {
         handleReturnSignal();
       }
@@ -165,7 +185,13 @@ export const AntiCheatGuard: React.FC<AntiCheatGuardProps> = ({
       if (isTouchDevice && !document.hidden) {
         return;
       }
-      handleLeaveSignal('Mất tiêu điểm màn hình (Popup / Đa nhiệm)');
+      handleLeaveSignal(
+        tx({
+          vi: 'Mất tiêu điểm màn hình (Popup / Đa nhiệm)',
+          en: 'Lost window focus (Popup / Multitasking)',
+          zh: '窗口失去焦点（弹窗 / 多任务切换）',
+        }),
+      );
     };
 
     const onFocus = () => {
@@ -173,7 +199,13 @@ export const AntiCheatGuard: React.FC<AntiCheatGuardProps> = ({
     };
 
     const onPageHide = () => {
-      handleLeaveSignal('Ẩn trình duyệt hoặc rời trang thi');
+      handleLeaveSignal(
+        tx({
+          vi: 'Ẩn trình duyệt hoặc rời trang thi',
+          en: 'Browser hidden or navigated away',
+          zh: '隐藏了浏览器或离开考场页面',
+        }),
+      );
     };
 
     const onResizeCheckSplit = () => {
@@ -212,7 +244,14 @@ export const AntiCheatGuard: React.FC<AntiCheatGuardProps> = ({
     window.history.pushState({ examGuard: true }, '', window.location.href);
     const onPopState = () => {
       window.history.pushState({ examGuard: true }, '', window.location.href);
-      showQuickNotice('Thao tác vuốt quay lại bị khóa trong phòng thi.', 1400);
+      showQuickNotice(
+        tx({
+          vi: 'Thao tác vuốt quay lại bị khóa trong phòng thi.',
+          en: 'Back-swipe navigation is disabled during the exam.',
+          zh: '考试期间已禁用滑动返回操作。',
+        }),
+        1400,
+      );
     };
 
     const blockAction = (e: Event) => {
@@ -257,7 +296,14 @@ export const AntiCheatGuard: React.FC<AntiCheatGuardProps> = ({
       } catch {
         // Clipboard API may not be permitted
       }
-      showQuickNotice('Phát hiện thao tác chụp/quay màn hình — Đã ghi nhận vi phạm!', 3600);
+      showQuickNotice(
+        tx({
+          vi: 'Phát hiện thao tác chụp/quay màn hình — Đã ghi nhận vi phạm!',
+          en: 'Screenshot / screen recording detected — Violation logged!',
+          zh: '检测到截屏或录屏操作 — 已记录违规！',
+        }),
+        3600,
+      );
       onViolation({
         severity: 'DEVTOOLS',
         eventType: 'SCREENSHOT_ATTEMPT',
@@ -273,7 +319,11 @@ export const AntiCheatGuard: React.FC<AntiCheatGuardProps> = ({
         if (now - lastExtendedWarnAtRef.current >= 45000) {
           lastExtendedWarnAtRef.current = now;
           showQuickNotice(
-            'Cảnh báo: Phát hiện máy tính đang kết nối 2 màn hình mở rộng!',
+            tx({
+              vi: 'Cảnh báo: Phát hiện máy tính đang kết nối 2 màn hình mở rộng!',
+              en: 'Warning: Extended/dual display detected on this computer!',
+              zh: '警告：检测到电脑连接了第二扩展屏幕！',
+            }),
             2800,
           );
           onViolation({
@@ -288,7 +338,14 @@ export const AntiCheatGuard: React.FC<AntiCheatGuardProps> = ({
 
     const onEnterPip = () => {
       void document.exitPictureInPicture?.().catch(() => {});
-      showQuickNotice('Chế độ Picture-in-Picture bị khóa trong giờ thi.', 1800);
+      showQuickNotice(
+        tx({
+          vi: 'Chế độ Picture-in-Picture bị khóa trong giờ thi.',
+          en: 'Picture-in-Picture mode is disabled during the exam.',
+          zh: '考试期间已禁用画中画 (PiP) 模式。',
+        }),
+        1800,
+      );
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
@@ -489,7 +546,7 @@ export const AntiCheatGuard: React.FC<AntiCheatGuardProps> = ({
       window.removeEventListener('keydown', onKeyDown, true);
       window.removeEventListener('keyup', onKeyUp, true);
     };
-  }, [enabled, handleLeaveSignal, handleReturnSignal, onViolation, requireFullscreen, showQuickNotice]);
+  }, [enabled, handleLeaveSignal, handleReturnSignal, onViolation, requireFullscreen, showQuickNotice, tx]);
 
   // Auto-blur question surface after 12s of no pointer/touch/keyboard interaction when antiCameraIdleShield is active
   useEffect(() => {
@@ -556,9 +613,19 @@ export const AntiCheatGuard: React.FC<AntiCheatGuardProps> = ({
           <div className="w-16 h-16 rounded-2xl bg-white/10 flex items-center justify-center mb-4">
             <AlertTriangle className="w-8 h-8 text-amber-300" />
           </div>
-          <h2 className="text-xl font-bold mb-2">Ca thi yêu cầu Toàn màn hình</h2>
+          <h2 className="text-xl font-bold mb-2">
+            {tx({
+              vi: 'Ca thi yêu cầu Toàn màn hình',
+              en: 'Fullscreen Required',
+              zh: '本场考试需开启全屏模式',
+            })}
+          </h2>
           <p className="text-sm text-slate-300 max-w-sm leading-relaxed mb-5">
-            Để hạn chế chụp màn hình và mở ứng dụng khác, vui lòng bật chế độ Toàn màn hình trước khi tiếp tục làm bài.
+            {tx({
+              vi: 'Để hạn chế chụp màn hình và mở ứng dụng khác, vui lòng bật chế độ Toàn màn hình trước khi tiếp tục làm bài.',
+              en: 'To prevent screenshots and app switching, please enable Fullscreen mode before continuing your exam.',
+              zh: '为防止截屏与切换应用，请先开启全屏模式再继续答题。',
+            })}
           </p>
           <button
             type="button"
@@ -567,7 +634,11 @@ export const AntiCheatGuard: React.FC<AntiCheatGuardProps> = ({
             }}
             className="px-5 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold shadow-lg"
           >
-            Bật Toàn màn hình để làm bài
+            {tx({
+              vi: 'Bật Toàn màn hình để làm bài',
+              en: 'Enable Fullscreen to Continue',
+              zh: '开启全屏并继续答题',
+            })}
           </button>
         </div>
       )}
@@ -581,12 +652,26 @@ export const AntiCheatGuard: React.FC<AntiCheatGuardProps> = ({
           <div className="w-14 h-14 rounded-2xl bg-white/10 flex items-center justify-center mb-3">
             <ShieldAlert className="w-7 h-7 text-amber-300" />
           </div>
-          <h2 className="text-lg font-bold mb-1.5">Tạm che đề do không có tương tác</h2>
+          <h2 className="text-lg font-bold mb-1.5">
+            {tx({
+              vi: 'Tạm che đề do không có tương tác',
+              en: 'Exam temporarily veiled due to inactivity',
+              zh: '因长时间无操作暂时遮蔽试题',
+            })}
+          </h2>
           <p className="text-xs sm:text-sm text-slate-200 max-w-sm leading-relaxed">
-            Chế độ bảo vệ chống chụp ảnh đề thi: Chạm vào màn hình hoặc di chuột để tiếp tục xem câu hỏi.
+            {tx({
+              vi: 'Chế độ bảo vệ chống chụp ảnh đề thi: Chạm vào màn hình hoặc di chuột để tiếp tục xem câu hỏi.',
+              en: 'Anti-camera protection: Tap the screen or move your cursor to continue viewing the question.',
+              zh: '防拍题保护：轻触屏幕或移动鼠标即可继续查看题目。',
+            })}
           </p>
           <span className="mt-4 inline-flex px-4 py-2 rounded-xl bg-brand-600 text-xs font-bold">
-            Chạm để hiện lại câu hỏi (Không tính vi phạm)
+            {tx({
+              vi: 'Chạm để hiện lại câu hỏi (Không tính vi phạm)',
+              en: 'Tap to reveal question (No violation)',
+              zh: '点击恢复显示题目（不计违规）',
+            })}
           </span>
         </div>
       )}
@@ -601,14 +686,32 @@ export const AntiCheatGuard: React.FC<AntiCheatGuardProps> = ({
           <div className="w-16 h-16 rounded-2xl bg-white/10 flex items-center justify-center mb-4">
             <EyeOff className="w-8 h-8 text-amber-300" />
           </div>
-          <h2 className="text-xl font-bold mb-2">Đề thi đã được ẩn bảo vệ tức thì</h2>
+          <h2 className="text-xl font-bold mb-2">
+            {tx({
+              vi: 'Đề thi đã được ẩn bảo vệ tức thì',
+              en: 'Exam immediately hidden for protection',
+              zh: '试卷已即时隐藏保护',
+            })}
+          </h2>
           <p className="text-sm text-slate-300 max-w-xs leading-relaxed">
             {modifierShield && !blackout
-              ? 'Hệ thống đang chặn tổ hợp phím điều khiển/chụp màn hình. Vui lòng thả phím để làm bài tiếp.'
-              : 'Hệ thống phát hiện màn hình vừa mất focus hoặc có thao tác chụp/quay màn hình. Vui lòng quay lại bài thi.'}
+              ? tx({
+                  vi: 'Hệ thống đang chặn tổ hợp phím điều khiển/chụp màn hình. Vui lòng thả phím để làm bài tiếp.',
+                  en: 'Restricted control/screenshot shortcut detected. Please release the keys to continue.',
+                  zh: '系统正在拦截控制或截屏快捷键，请松开按键以继续答题。',
+                })
+              : tx({
+                  vi: 'Hệ thống phát hiện màn hình vừa mất focus hoặc có thao tác chụp/quay màn hình. Vui lòng quay lại bài thi.',
+                  en: 'Focus loss or screen capture activity detected. Please return to your exam.',
+                  zh: '系统检测到屏幕失焦或截屏/录屏操作，请返回考场继续作答。',
+                })}
           </p>
           <p className="text-xs text-amber-300 font-semibold mt-4">
-            Chạm vào màn hình nếu bạn đã quay lại bài thi
+            {tx({
+              vi: 'Chạm vào màn hình nếu bạn đã quay lại bài thi',
+              en: 'Tap anywhere on the screen to resume',
+              zh: '如果您已返回考场，请点击屏幕继续',
+            })}
           </p>
         </div>
       )}

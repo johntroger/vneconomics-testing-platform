@@ -15,18 +15,20 @@ import {
   Users,
 } from 'lucide-react';
 import { GAME_AVATARS, GameAvatarBadge } from '../components/game/GameAvatarBadge';
+import { LanguageSwitcher } from '../components/common/LanguageSwitcher';
 import { useExamPlatform } from '../context/ExamContext';
+import { useTranslation } from '../i18n';
 import {
   mergeLobbyPeers,
   resolveAttemptAvatarId,
 } from '../utils/examWaitingRoom';
 
 const LOBBY_CHEERS = [
-  { emoji: '🔥', label: 'Quyết tâm' },
-  { emoji: '💪', label: 'Sẵn sàng' },
-  { emoji: '🍀', label: 'May mắn' },
-  { emoji: '🚀', label: '10 điểm' },
-  { emoji: '❤️', label: 'Thả tim' },
+  { emoji: '🔥', label: { vi: 'Quyết tâm', en: 'Determined', zh: '加油' } },
+  { emoji: '💪', label: { vi: 'Sẵn sàng', en: 'Ready', zh: '准备好了' } },
+  { emoji: '🍀', label: { vi: 'May mắn', en: 'Good luck', zh: '祝好运' } },
+  { emoji: '🚀', label: { vi: '10 điểm', en: 'Top score', zh: '满分冲刺' } },
+  { emoji: '❤️', label: { vi: 'Thả tim', en: 'Love', zh: '点赞' } },
 ] as const;
 
 export const ExamLobbyPage: React.FC = () => {
@@ -34,6 +36,7 @@ export const ExamLobbyPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const attemptId = searchParams.get('attempt') ?? '';
   const navigate = useNavigate();
+  const { t, tx } = useTranslation();
 
   const {
     exams,
@@ -110,7 +113,14 @@ export const ExamLobbyPage: React.FC = () => {
       launchingRef.current = false;
       setStarting(false);
       setCountdown(null);
-      setStartError(res.error ?? 'Chưa thể bắt đầu làm bài lúc này.');
+      setStartError(
+        res.error ??
+          tx({
+            vi: 'Chưa thể bắt đầu làm bài lúc này.',
+            en: 'Unable to start the exam right now.',
+            zh: '暂时无法开始作答。',
+          }),
+      );
       return;
     }
     navigate(`/exam/${exam.id}/take?attempt=${attempt.id}`);
@@ -149,14 +159,22 @@ export const ExamLobbyPage: React.FC = () => {
     return (
       <div className="min-h-screen bg-surface-100 flex flex-col items-center justify-center p-6 text-center">
         <p className="text-sm font-semibold text-ink-700 mb-3">
-          Không tìm thấy phiên phòng chờ hợp lệ.
+          {tx({
+            vi: 'Không tìm thấy phiên phòng chờ hợp lệ.',
+            en: 'Valid waiting room session not found.',
+            zh: '未找到有效的候考室会话。',
+          })}
         </p>
         <button
           type="button"
           onClick={() => navigate('/')}
           className="px-4 py-2.5 rounded-xl bg-brand-600 text-white text-xs font-bold"
         >
-          Quay lại cổng vào thi
+          {tx({
+            vi: 'Quay lại cổng vào thi',
+            en: 'Back to Exam Portal',
+            zh: '返回考试入口',
+          })}
         </button>
       </div>
     );
@@ -168,10 +186,18 @@ export const ExamLobbyPage: React.FC = () => {
         <div className="max-w-sm w-full bg-white rounded-2xl border border-slate-200 shadow-card p-6 space-y-3">
           <CheckCircle2 className="w-10 h-10 text-support-600 mx-auto" />
           <h2 className="text-base font-extrabold text-ink-900">
-            Bài thi của bạn đã được nộp
+            {tx({
+              vi: 'Bài thi của bạn đã được nộp',
+              en: 'Your exam has been submitted',
+              zh: '您的试卷已提交',
+            })}
           </h2>
           <p className="text-xs text-ink-600 leading-relaxed">
-            Thí sinh <strong>{attempt.studentName}</strong> ({attempt.studentCode}) đã hoàn thành ca thi này. Bấm nút bên dưới để xem biên nhận & kết quả.
+            {tx({
+              vi: `Thí sinh ${attempt.studentName} (${attempt.studentCode}) đã hoàn thành ca thi này. Bấm nút bên dưới để xem biên nhận & kết quả.`,
+              en: `Student ${attempt.studentName} (${attempt.studentCode}) has completed this exam. Click below to view your receipt & score.`,
+              zh: `考生 ${attempt.studentName}（${attempt.studentCode}）已完成本场考试。点击下方按钮查看回执与成绩。`,
+            })}
           </p>
           <div className="flex flex-col gap-2 pt-1">
             <button
@@ -179,14 +205,22 @@ export const ExamLobbyPage: React.FC = () => {
               onClick={() => navigate(`/exam/${exam.id}/result?attempt=${attempt.id}`)}
               className="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold"
             >
-              Xem Biên nhận & Điểm số
+              {tx({
+                vi: 'Xem Biên nhận & Điểm số',
+                en: 'View Receipt & Score',
+                zh: '查看回执与成绩',
+              })}
             </button>
             <button
               type="button"
               onClick={() => navigate('/')}
               className="w-full py-2 rounded-xl border border-slate-200 text-ink-700 text-xs font-semibold hover:bg-slate-50"
             >
-              Quay lại cổng vào thi
+              {tx({
+                vi: 'Quay lại cổng vào thi',
+                en: 'Back to Exam Portal',
+                zh: '返回考试入口',
+              })}
             </button>
           </div>
         </div>
@@ -212,25 +246,41 @@ export const ExamLobbyPage: React.FC = () => {
             <Sparkles className="w-8 h-8 text-amber-300 animate-pulse" />
           </div>
           <p className="text-xs font-bold uppercase tracking-widest text-emerald-300">
-            Giảng viên vừa bấm Phát đề đồng loạt!
+            {tx({
+              vi: 'Giảng viên vừa bấm Phát đề đồng loạt!',
+              en: 'The instructor just started the exam for everyone!',
+              zh: '教师已统一发放试卷！',
+            })}
           </p>
           <div className="text-7xl font-mono font-black text-white my-3">
-            {countdown > 0 ? countdown : 'Bắt đầu!'}
+            {countdown > 0 ? countdown : tx({ vi: 'Bắt đầu!', en: 'Start!', zh: '开始！' })}
           </div>
           <p className="text-sm text-slate-300 max-w-xs">
-            Đang tự động mở câu hỏi số 1 và đồng bộ thời gian làm bài cho cả lớp...
+            {tx({
+              vi: 'Đang tự động mở câu hỏi số 1 và đồng bộ thời gian làm bài cho cả lớp...',
+              en: 'Opening Question 1 and synchronizing the exam timer for the entire class...',
+              zh: '正在自动打开第 1 题并为全班同步考试计时...',
+            })}
           </p>
         </div>
       )}
 
       <div className="w-full px-1 sm:px-4 lg:px-6 space-y-4">
-        <button
-          type="button"
-          onClick={() => navigate('/')}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-600 hover:text-brand-600"
-        >
-          <ArrowLeft className="w-4 h-4" /> Đổi phòng thi khác
-        </button>
+        <div className="flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => navigate('/')}
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-600 hover:text-brand-600"
+          >
+            <ArrowLeft className="w-4 h-4" />{' '}
+            {tx({
+              vi: 'Đổi phòng thi khác',
+              en: 'Switch exam room',
+              zh: '更换其他考场',
+            })}
+          </button>
+          <LanguageSwitcher variant="compact" />
+        </div>
 
         {/* Area 1: Kahoot-Style Hero Player Card & Avatar Picker */}
         <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-950 via-violet-900 to-slate-950 text-white p-5 sm:p-6 shadow-2xl border border-indigo-500/30 space-y-4">
@@ -265,14 +315,24 @@ export const ExamLobbyPage: React.FC = () => {
                         : 'bg-amber-400/20 text-amber-200 border border-amber-400/30'
                     }`}
                   >
-                    {isWaitingRoom ? '● PHÒNG CHỜ ĐIỂM DANH' : '● ĐANG MỞ THI'}
+                    {isWaitingRoom
+                      ? tx({
+                          vi: '● PHÒNG CHỜ ĐIỂM DANH',
+                          en: '● WAITING ROOM CHECK-IN',
+                          zh: '● 候考室已签到',
+                        })
+                      : tx({
+                          vi: '● ĐANG MỞ THI',
+                          en: '● EXAM OPEN',
+                          zh: '● 考试开放中',
+                        })}
                   </span>
                 </div>
                 <h2 className="text-lg sm:text-xl font-black tracking-tight truncate">
                   {attempt.studentName}
                 </h2>
                 <p className="text-xs text-indigo-200 truncate">
-                  MSSV {attempt.studentCode} • {attempt.className} •{' '}
+                  {t('common.studentId')} {attempt.studentCode} • {attempt.className} •{' '}
                   <span className="text-amber-300 font-semibold">{myAvatarSpec.label}</span>
                 </p>
               </div>
@@ -284,14 +344,20 @@ export const ExamLobbyPage: React.FC = () => {
               className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-bold flex items-center gap-1.5 transition shrink-0"
             >
               <Shuffle className="w-3.5 h-3.5 text-amber-300" />
-              <span>Đổi ngẫu nhiên</span>
+              <span>
+                {tx({ vi: 'Đổi ngẫu nhiên', en: 'Randomize', zh: '随机更换' })}
+              </span>
             </button>
           </div>
 
           {/* 12 Mascot Avatar Picker Grid */}
           <div className="relative z-10 space-y-2">
             <div className="text-[11px] font-bold uppercase tracking-wider text-indigo-200">
-              Chọn linh vật đại diện của bạn trên sảnh chờ:
+              {tx({
+                vi: 'Chọn linh vật đại diện của bạn trên sảnh chờ:',
+                en: 'Choose your waiting room mascot avatar:',
+                zh: '选择您的候考室虚拟形象：',
+              })}
             </div>
             <div className="grid grid-cols-6 sm:grid-cols-12 gap-2">
               {GAME_AVATARS.map((av) => {
@@ -301,7 +367,7 @@ export const ExamLobbyPage: React.FC = () => {
                     key={av.id}
                     type="button"
                     onClick={() => handleSelectAvatar(av.id)}
-                    aria-label={`Chọn linh vật ${av.label}`}
+                    aria-label={av.label}
                     title={av.label}
                     className={`p-1 rounded-2xl flex items-center justify-center transition ${
                       selected
@@ -319,7 +385,7 @@ export const ExamLobbyPage: React.FC = () => {
           {/* Quick Cheer Reaction Strip */}
           <div className="relative z-10 flex flex-wrap items-center gap-1.5 pt-1 border-t border-white/10">
             <span className="text-[11px] font-semibold text-indigo-200 mr-1">
-              Thả cổ vũ:
+              {tx({ vi: 'Thả cổ vũ:', en: 'Send cheer:', zh: '发送加油：' })}
             </span>
             {LOBBY_CHEERS.map((ch) => (
               <button
@@ -329,7 +395,7 @@ export const ExamLobbyPage: React.FC = () => {
                 className="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 active:scale-95 text-[11px] font-bold flex items-center gap-1 transition"
               >
                 <span>{ch.emoji}</span>
-                <span>{ch.label}</span>
+                <span>{tx(ch.label)}</span>
               </button>
             ))}
           </div>
@@ -341,11 +407,25 @@ export const ExamLobbyPage: React.FC = () => {
             <div className="flex items-center gap-2 text-xs sm:text-sm font-extrabold">
               <Users className="w-4 h-4 text-emerald-400 shrink-0" />
               <span>
-                Phòng chờ Trực tiếp • {mergedPeers.length} sinh viên đã có mặt
+                {tx({
+                  vi: `Phòng chờ Trực tiếp • ${mergedPeers.length} sinh viên đã có mặt`,
+                  en: `Live Waiting Room • ${mergedPeers.length} students checked in`,
+                  zh: `实时候考室 • 已有 ${mergedPeers.length} 名学生入场`,
+                })}
               </span>
             </div>
             <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-white/10 text-indigo-200 border border-white/10">
-              {isWaitingRoom ? 'Đang đợi Giảng viên phát đề' : 'Đề thi đã mở'}
+              {isWaitingRoom
+                ? tx({
+                    vi: 'Đang đợi Giảng viên phát đề',
+                    en: 'Waiting for instructor to start',
+                    zh: '等待教师统一发卷',
+                  })
+                : tx({
+                    vi: 'Đề thi đã mở',
+                    en: 'Exam is open',
+                    zh: '试卷已开放',
+                  })}
             </span>
           </div>
 
@@ -367,7 +447,7 @@ export const ExamLobbyPage: React.FC = () => {
                     </span>
                     {peer.isMe && (
                       <span className="px-1.5 py-0.5 rounded bg-amber-400 text-slate-950 font-black text-[9px] shrink-0">
-                        BẠN
+                        {tx({ vi: 'BẠN', en: 'YOU', zh: '我' })}
                       </span>
                     )}
                   </div>
@@ -391,7 +471,8 @@ export const ExamLobbyPage: React.FC = () => {
               {exam.title}
             </h1>
             <p className="text-xs text-ink-600 mt-1">
-              Thí sinh: <strong>{attempt.studentName}</strong> ({attempt.studentCode}) • {attempt.className}
+              {tx({ vi: 'Thí sinh:', en: 'Candidate:', zh: '考生：' })}{' '}
+              <strong>{attempt.studentName}</strong> ({attempt.studentCode}) • {attempt.className}
             </p>
           </div>
 
@@ -399,23 +480,33 @@ export const ExamLobbyPage: React.FC = () => {
             <div className="bg-slate-50 rounded-xl p-2.5 border border-slate-200">
               <Clock className="w-4 h-4 text-brand-600 mx-auto mb-1" />
               <div className="text-sm font-mono font-bold text-ink-900">
-                {exam.durationMinutes}p
+                {exam.durationMinutes} {t('common.minutes')}
               </div>
-              <div className="text-[10px] text-ink-500">Thời lượng</div>
+              <div className="text-[10px] text-ink-500">
+                {tx({ vi: 'Thời lượng', en: 'Duration', zh: '考试时长' })}
+              </div>
             </div>
             <div className="bg-slate-50 rounded-xl p-2.5 border border-slate-200">
               <Layers className="w-4 h-4 text-support-600 mx-auto mb-1" />
               <div className="text-sm font-mono font-bold text-ink-900">
-                {attempt.assignedQuestions.length} câu
+                {attempt.assignedQuestions.length} {t('common.questions')}
               </div>
-              <div className="text-[10px] text-ink-500">Đề trộn riêng</div>
+              <div className="text-[10px] text-ink-500">
+                {tx({ vi: 'Đề trộn riêng', en: 'Unique mix', zh: '随机组卷' })}
+              </div>
             </div>
             <div className="bg-slate-50 rounded-xl p-2.5 border border-slate-200">
               <ShieldAlert className="w-4 h-4 text-amber-600 mx-auto mb-1" />
               <div className="text-sm font-mono font-bold text-ink-900">
-                Tối đa {exam.maxLeaveCount} lần
+                {tx({
+                  vi: `Tối đa ${exam.maxLeaveCount} lần`,
+                  en: `Max ${exam.maxLeaveCount}`,
+                  zh: `最多 ${exam.maxLeaveCount} 次`,
+                })}
               </div>
-              <div className="text-[10px] text-ink-500">Rời màn hình</div>
+              <div className="text-[10px] text-ink-500">
+                {tx({ vi: 'Rời màn hình', en: 'Screen exits', zh: '切屏上限' })}
+              </div>
             </div>
           </div>
 
@@ -423,7 +514,11 @@ export const ExamLobbyPage: React.FC = () => {
           {exam.chapterMatrix.length > 0 && (
             <div className="bg-slate-50 rounded-xl border border-slate-200 p-3.5 space-y-2">
               <p className="text-xs font-bold text-ink-800">
-                Cấu trúc phân bổ câu hỏi theo Chương:
+                {tx({
+                  vi: 'Cấu trúc phân bổ câu hỏi theo Chương:',
+                  en: 'Question distribution by Chapter:',
+                  zh: '各章节题目分布：',
+                })}
               </p>
               <div className="space-y-1.5">
                 {exam.chapterMatrix.map((rule) => (
@@ -435,7 +530,8 @@ export const ExamLobbyPage: React.FC = () => {
                       {rule.chapterCategory}
                     </span>
                     <span className="font-mono font-semibold text-brand-700 shrink-0">
-                      {rule.questionCount} câu ({rule.pointsPerQuestion ?? 1}đ/câu)
+                      {rule.questionCount} {t('common.questions')} ({rule.pointsPerQuestion ?? 1}{' '}
+                      {t('common.points')})
                     </span>
                   </div>
                 ))}
@@ -446,21 +542,42 @@ export const ExamLobbyPage: React.FC = () => {
           {/* Anti-AI Rules */}
           <div className="bg-amber-50/80 border border-amber-200 rounded-xl p-3.5 space-y-2 text-xs text-amber-950">
             <p className="font-bold flex items-center gap-1.5 text-amber-900">
-              <Lock className="w-3.5 h-3.5" /> Quy chế giám sát 8 lớp trong phòng thi:
+              <Lock className="w-3.5 h-3.5" />{' '}
+              {tx({
+                vi: 'Quy chế giám sát 8 lớp trong phòng thi:',
+                en: '8-Layer Exam Integrity Rules:',
+                zh: '8 层考场监考规则：',
+              })}
             </p>
             <ul className="list-disc pl-4 space-y-1 text-[11px] leading-relaxed">
               <li>
-                Rời khỏi màn hình trên <strong>{(exam.gracePeriodMs / 1000).toFixed(1)} giây</strong> sẽ bị ẩn đề tức thì, tạm dừng làm bài và tính 1 lần vi phạm (vẫn đếm giờ tổng).
+                {tx({
+                  vi: `Rời khỏi màn hình trên ${(exam.gracePeriodMs / 1000).toFixed(1)} giây sẽ bị ẩn đề tức thì, tạm dừng làm bài và tính 1 lần vi phạm (vẫn đếm giờ tổng).`,
+                  en: `Leaving the exam screen for more than ${(exam.gracePeriodMs / 1000).toFixed(1)}s hides the exam immediately, pauses the session, and logs a violation (total timer continues).`,
+                  zh: `离开答题屏幕超过 ${(exam.gracePeriodMs / 1000).toFixed(1)} 秒将立即隐藏试题、暂停作答并记录 1 次违规（总倒计时继续）。`,
+                })}
               </li>
               <li>
-                Nếu rời màn hình quá <strong>{exam.maxLeaveCount} lần</strong> hoặc vắng mặt quá <strong>{exam.maxAwaySeconds}s</strong>, bài thi sẽ khóa chờ Giảng viên bấm <strong>Accept / Reject</strong>.
+                {tx({
+                  vi: `Nếu rời màn hình quá ${exam.maxLeaveCount} lần hoặc vắng mặt quá ${exam.maxAwaySeconds}s, bài thi sẽ khóa chờ Giảng viên bấm Accept / Reject.`,
+                  en: `Exceeding ${exam.maxLeaveCount} screen exits or ${exam.maxAwaySeconds}s away locks the exam pending Instructor approval.`,
+                  zh: `切屏超过 ${exam.maxLeaveCount} 次或离开超过 ${exam.maxAwaySeconds} 秒将锁定试卷，需等待教师审批解锁。`,
+                })}
               </li>
               <li>
-                Cấm chia đôi màn hình, cấm sao chép/dán (Paste), tích hợp sẵn <strong>Máy tính & Bảng nháp</strong> ngay trong trang thi để bạn không cần thoát app.
+                {tx({
+                  vi: 'Cấm chia đôi màn hình, cấm sao chép/dán (Paste), tích hợp sẵn Máy tính & Bảng nháp ngay trong trang thi để bạn không cần thoát app.',
+                  en: 'Split-screen and copy/paste are disabled. Built-in Calculator & Scratchpad are available inside the exam page.',
+                  zh: '禁止分屏及复制/粘贴。考场内自带计算器与草稿纸，无需切换应用。',
+                })}
               </li>
               {exam.oneWayMode && (
                 <li>
-                  <strong>Chế độ 1 chiều đang bật:</strong> Mỗi câu có đồng hồ riêng ({exam.perQuestionSeconds}s), không quay lại câu trước.
+                  {tx({
+                    vi: `Chế độ 1 chiều đang bật: Mỗi câu có đồng hồ riêng (${exam.perQuestionSeconds}s), không quay lại câu trước.`,
+                    en: `One-way mode enabled: Each question has its own timer (${exam.perQuestionSeconds}s) and you cannot go back.`,
+                    zh: `单向答题模式已开启：每题独立计时（${exam.perQuestionSeconds}秒），提交后不可返回修改。`,
+                  })}
                 </li>
               )}
             </ul>
@@ -469,10 +586,19 @@ export const ExamLobbyPage: React.FC = () => {
           <div className="flex items-center gap-2 text-[11px] text-ink-600 bg-brand-50/60 border border-brand-200 rounded-xl p-3">
             <Mail className="w-4 h-4 text-brand-600 shrink-0" />
             <span>
-              Email nhận kết quả: <strong>{attempt.studentEmail}</strong> (
+              {tx({ vi: 'Email nhận kết quả:', en: 'Result email:', zh: '接收成绩邮箱：' })}{' '}
+              <strong>{attempt.studentEmail}</strong> (
               {exam.emailDeliveryMode === 'DELAYED_BATCH'
-                ? 'Nhận biên nhận ngay, nhận điểm sau khi đóng ca'
-                : 'Nhận điểm ngay sau khi nộp bài'}
+                ? tx({
+                    vi: 'Nhận biên nhận ngay, nhận điểm sau khi đóng ca',
+                    en: 'Immediate receipt; score released after session closes',
+                    zh: '立即接收回执，考试结束后公布成绩',
+                  })
+                : tx({
+                    vi: 'Nhận điểm ngay sau khi nộp bài',
+                    en: 'Receive score immediately after submission',
+                    zh: '交卷后立即收到成绩',
+                  })}
               ).
             </span>
           </div>
@@ -482,14 +608,24 @@ export const ExamLobbyPage: React.FC = () => {
               <div className="flex items-center justify-between gap-2">
                 <p className="font-extrabold flex items-center gap-1.5 text-indigo-900">
                   <Radio className="w-4 h-4 text-emerald-600 animate-pulse shrink-0" />
-                  <span>Phòng chờ Điểm danh Tập trung — Đã ghi nhận có mặt</span>
+                  <span>
+                    {tx({
+                      vi: 'Phòng chờ Điểm danh Tập trung — Đã ghi nhận có mặt',
+                      en: 'Central Waiting Room — Attendance Recorded',
+                      zh: '集中候考室 — 已记录签到入场',
+                    })}
+                  </span>
                 </p>
                 <span className="px-2 py-0.5 rounded-full bg-white text-indigo-700 border border-indigo-200 font-mono text-[10px] font-bold shrink-0">
-                  CHƯA TÍNH GIỜ
+                  {tx({ vi: 'CHƯA TÍNH GIỜ', en: 'TIMER PAUSED', zh: '尚未计时' })}
                 </span>
               </div>
               <p className="text-[11px] text-indigo-900/90 leading-relaxed">
-                Bạn đã điểm danh thành công vào ca thi. Thời gian làm bài <strong>CHƯA bị trừ</strong> trong lúc chờ. Hãy tích xác nhận quy chế bên dưới; ngay khi Giảng viên bấm <strong>Phát đề đồng loạt</strong>, màn hình của bạn sẽ tự động đếm ngược 3 giây và mở câu hỏi số 1 cùng cả lớp.
+                {tx({
+                  vi: 'Bạn đã điểm danh thành công vào ca thi. Thời gian làm bài CHƯA bị trừ trong lúc chờ. Hãy tích xác nhận quy chế bên dưới; ngay khi Giảng viên bấm Phát đề đồng loạt, màn hình của bạn sẽ tự động đếm ngược 3 giây và mở câu hỏi số 1 cùng cả lớp.',
+                  en: 'You have checked in to the exam room. Your exam timer has NOT started yet. Check the agreement box below; once the instructor clicks Release Exam, a 3-second countdown will start Question 1 simultaneously for everyone.',
+                  zh: '您已成功签到进入考场，候考期间不扣除考试时间。请勾选下方考场承诺；教师点击“统一发卷”后，界面将自动倒数 3 秒并同步开启第 1 题。',
+                })}
               </p>
             </div>
           )}
@@ -502,7 +638,11 @@ export const ExamLobbyPage: React.FC = () => {
               className="mt-0.5 w-4 h-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
             />
             <span className="text-xs text-ink-800 font-medium leading-snug">
-              Tôi đã tắt thông báo nổi/đa nhiệm và cam kết tự làm bài trung thực theo quy chế phòng thi.
+              {tx({
+                vi: 'Tôi đã tắt thông báo nổi/đa nhiệm và cam kết tự làm bài trung thực theo quy chế phòng thi.',
+                en: 'I have disabled floating notifications/multitasking and commit to academic integrity during this exam.',
+                zh: '我已关闭悬浮通知与多任务分屏，并承诺独立诚信完成本次考试。',
+              })}
             </span>
           </label>
 
@@ -515,7 +655,13 @@ export const ExamLobbyPage: React.FC = () => {
           {isWaitingRoom && agreed ? (
             <div className="w-full min-h-[48px] px-4 py-3 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-800 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 text-center">
               <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping shrink-0" />
-              <span>Đã sẵn sàng nhận đề — Đang chờ Giảng viên bấm Phát đề đồng loạt...</span>
+              <span>
+                {tx({
+                  vi: 'Đã sẵn sàng nhận đề — Đang chờ Giảng viên bấm Phát đề đồng loạt...',
+                  en: 'Ready — Waiting for instructor to release the exam...',
+                  zh: '已准备就绪 — 正在等待教师统一发卷...',
+                })}
+              </span>
             </div>
           ) : (
             <button
@@ -527,21 +673,38 @@ export const ExamLobbyPage: React.FC = () => {
               <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span className="truncate">
                 {isWaitingRoom
-                  ? 'Xác nhận Điểm danh & Sẵn sàng chờ Giảng viên phát đề'
+                  ? tx({
+                      vi: 'Xác nhận Điểm danh & Sẵn sàng chờ Giảng viên phát đề',
+                      en: 'Confirm Check-in & Wait for Exam Release',
+                      zh: '确认签到并等待教师发卷',
+                    })
                   : effectiveRoomStatus === 'CLOSED'
-                    ? 'Ca thi đã đóng'
+                    ? tx({ vi: 'Ca thi đã đóng', en: 'Exam room closed', zh: '考场已关闭' })
                     : starting
-                      ? 'Đang mở đề thi...'
+                      ? tx({ vi: 'Đang mở đề thi...', en: 'Opening exam...', zh: '正在打开试卷...' })
                       : Object.keys(attempt.answers).length > 0
-                        ? 'Khôi phục phiên thi & Làm bài tiếp'
-                        : 'Bắt đầu làm bài ngay'}
+                        ? tx({
+                            vi: 'Khôi phục phiên thi & Làm bài tiếp',
+                            en: 'Resume Exam Session',
+                            zh: '恢复考试并继续作答',
+                          })
+                        : tx({
+                            vi: 'Bắt đầu làm bài ngay',
+                            en: 'Start Exam Now',
+                            zh: '立即开始答题',
+                          })}
               </span>
             </button>
           )}
         </div>
 
         <p className="text-center text-[11px] text-ink-500 flex items-center justify-center gap-1.5">
-          <Smartphone className="w-3.5 h-3.5" /> Khuyên dùng thao tác một tay theo chiều dọc trên điện thoại
+          <Smartphone className="w-3.5 h-3.5" />{' '}
+          {tx({
+            vi: 'Khuyên dùng thao tác một tay theo chiều dọc trên điện thoại',
+            en: 'Recommended to use portrait one-handed mode on mobile phones',
+            zh: '建议在手机上使用竖屏单手操作',
+          })}
         </p>
       </div>
     </div>

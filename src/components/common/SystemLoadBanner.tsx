@@ -9,6 +9,7 @@ import {
   X,
 } from 'lucide-react';
 import type { SystemLoadLevel, SystemLoadStatus } from '../../services/loadGuardApi';
+import { useTranslation } from '../../i18n';
 
 interface SystemLoadBannerProps {
   status: SystemLoadStatus;
@@ -29,6 +30,7 @@ export const SystemLoadBanner: React.FC<SystemLoadBannerProps> = ({
   onRefresh,
   onSetOverride,
 }) => {
+  const { t } = useTranslation();
   const { level, loadPercent, message } = status;
   const [dismissedLevel, setDismissedLevel] = useState<string>(() => {
     try {
@@ -115,26 +117,26 @@ export const SystemLoadBanner: React.FC<SystemLoadBannerProps> = ({
             <div className="flex flex-wrap items-center gap-2">
               <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider ${palette.badge}`}>
                 {isCritical
-                  ? 'Tải khẩn cấp — Tạm khóa tính năng phụ'
+                  ? t('loadGuard.criticalBadge')
                   : isHigh
-                    ? 'Tải cao — Đang tạm khóa tạo mới'
-                    : 'Cảnh báo tải tăng cao'}
+                    ? t('loadGuard.highBadge')
+                    : t('loadGuard.elevatedBadge')}
               </span>
               <span className="text-xs font-extrabold inline-flex items-center gap-1">
                 <Activity className="w-3.5 h-3.5" />
-                Mức tải hiện tại: {loadPercent}%
+                {t('loadGuard.currentLoad', { percent: loadPercent })}
               </span>
               {countdownSec > 0 && (
                 <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-md bg-white/80 border border-current/20 inline-flex items-center gap-1">
                   <Clock className="w-3 h-3" />
-                  Thử lại sau {countdownSec}s
+                  {t('loadGuard.retryIn', { sec: countdownSec })}
                 </span>
               )}
             </div>
             <p className="text-xs leading-relaxed font-medium">{message}</p>
             {(isHigh || isCritical) && (
               <p className="text-[11px] opacity-85">
-                <strong>Vẫn hoạt động 100%:</strong> Sinh viên đang làm bài thi, tự động lưu/nộp bài và bảng giám sát ca thi đang chạy. Các nút tạo mới đề thi, import Excel, tạo Game/Poll/Thảo luận mới sẽ tự mở lại ngay khi hệ thống hạ tải.
+                <strong>{t('loadGuard.stillWorkingLabel')}</strong> {t('loadGuard.stillWorkingNote')}
               </p>
             )}
           </div>
@@ -148,7 +150,7 @@ export const SystemLoadBanner: React.FC<SystemLoadBannerProps> = ({
               onClick={() => onSetOverride('AUTO')}
               className="px-3 py-1.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-ink-800 text-xs font-bold transition"
             >
-              Mở khóa (Tự động)
+              {t('loadGuard.unlockAuto')}
             </button>
           )}
           <button
@@ -158,14 +160,14 @@ export const SystemLoadBanner: React.FC<SystemLoadBannerProps> = ({
             className={`px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition ${palette.btn}`}
           >
             <RefreshCw className={`w-3.5 h-3.5 ${checking ? 'animate-spin' : ''}`} />
-            Kiểm tra lại
+            {t('loadGuard.recheck')}
           </button>
           <button
             type="button"
             onClick={handleDismiss}
             className="p-1.5 rounded-xl bg-white/70 hover:bg-white border border-current/15 text-current transition"
-            title="Tắt thông báo này"
-            aria-label="Tắt thông báo cảnh báo tải"
+            title={t('loadGuard.dismissTitle')}
+            aria-label={t('loadGuard.dismissAria')}
           >
             <X className="w-4 h-4" />
           </button>

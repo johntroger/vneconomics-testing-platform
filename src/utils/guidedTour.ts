@@ -1,5 +1,6 @@
 import { driver, type Config, type DriveStep, type Driver, type Side, type Alignment } from 'driver.js';
 import 'driver.js/dist/driver.css';
+import { tx } from '../i18n';
 
 export interface GuidedTourStep {
   /** CSS selector (vd: '[data-tour="admin-tabs"]'). Bỏ trống để hiện hộp thoại ở giữa màn hình. */
@@ -126,10 +127,26 @@ export function runGuidedTour(
 
   const config: Config = {
     showProgress: true,
-    progressText: 'Bước {{current}} / {{total}}',
-    nextBtnText: 'Tiếp theo →',
-    prevBtnText: '← Trước',
-    doneBtnText: 'Hoàn tất',
+    progressText: tx({
+      vi: 'Bước {{current}} / {{total}}',
+      en: 'Step {{current}} / {{total}}',
+      zh: '第 {{current}} / {{total}} 步',
+    }),
+    nextBtnText: tx({
+      vi: 'Tiếp theo →',
+      en: 'Next →',
+      zh: '下一步 →',
+    }),
+    prevBtnText: tx({
+      vi: '← Trước',
+      en: '← Back',
+      zh: '← 上一步',
+    }),
+    doneBtnText: tx({
+      vi: 'Hoàn tất',
+      en: 'Done',
+      zh: '完成',
+    }),
     allowClose: true,
     allowKeyboardControl: true,
     animate: true,
@@ -151,7 +168,11 @@ export function runGuidedTour(
       if (drv.hasNextStep()) {
         const skipBtn = document.createElement('button');
         skipBtn.type = 'button';
-        skipBtn.textContent = 'Bỏ qua';
+        skipBtn.textContent = tx({
+          vi: 'Bỏ qua',
+          en: 'Skip',
+          zh: '跳过',
+        });
         skipBtn.className = 'vne-driver-skip-btn';
         skipBtn.addEventListener('click', () => {
           if (persistSeen) markGuidedTourSeen(tourId);

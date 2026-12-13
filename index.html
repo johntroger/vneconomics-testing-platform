@@ -8,6 +8,39 @@
     <link rel="sitemap" type="application/xml" title="Sitemap" href="/sitemap.xml" />
     <title>VNEconomics Testing — Hệ thống Khảo thí Trực tuyến Mobile-First</title>
     <meta name="description" content="Cổng kiểm tra và đánh giá học phần trực tuyến VNEconomics tối ưu trên điện thoại với 8 lớp bảo vệ chống gian lận." />
+    <script>
+      (function () {
+        try {
+          var params = new URLSearchParams(window.location.search || '');
+          var q = (params.get('lang') || '').trim().toLowerCase();
+          var stored = '';
+          try {
+            stored = (localStorage.getItem('vne_testing_language') || '').trim().toLowerCase();
+          } catch (e) {}
+          var raw = q || stored;
+          var lang = 'vi';
+          if (raw === 'zh' || raw === 'zh-cn' || raw === 'zh-hans' || raw === 'cn') {
+            lang = 'zh';
+          } else if (raw === 'en' || raw === 'en-us' || raw === 'en-gb') {
+            lang = 'en';
+          }
+          if (q && (lang === 'vi' || lang === 'en' || lang === 'zh')) {
+            try {
+              localStorage.setItem('vne_testing_language', lang);
+            } catch (e) {}
+          }
+          if (lang === 'zh') {
+            document.documentElement.lang = 'zh-CN';
+            document.title = 'VNEconomics Testing — 移动优先在线考试与互动课堂系统';
+          } else if (lang === 'en') {
+            document.documentElement.lang = 'en';
+            document.title = 'VNEconomics Testing — Mobile-First Online Assessment & Classroom Platform';
+          } else {
+            document.documentElement.lang = 'vi';
+          }
+        } catch (e) {}
+      })();
+    </script>
     <meta name="theme-color" content="#2456b8" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />

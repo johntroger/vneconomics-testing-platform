@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { BookOpenCheck, CheckCircle2, RotateCcw, XCircle } from 'lucide-react';
 import type { AssignedQuestionSnapshot, Question } from '../../types/exam';
+import { useTranslation } from '../../i18n';
 
 interface WrongQuestionPracticePanelProps {
   wrongItems: Array<{
@@ -14,6 +15,7 @@ export const WrongQuestionPracticePanel: React.FC<WrongQuestionPracticePanelProp
   wrongItems,
   onClose,
 }) => {
+  const { t, tx } = useTranslation();
   const [selectedAnswers, setSelectedAnswers] = useState<
     Record<string, string | string[] | Record<string, boolean>>
   >({});
@@ -73,10 +75,18 @@ export const WrongQuestionPracticePanel: React.FC<WrongQuestionPracticePanelProp
         <div>
           <h3 className="text-sm font-extrabold text-indigo-950 flex items-center gap-1.5">
             <BookOpenCheck className="w-4 h-4 text-indigo-600" />
-            Luyện lại các câu làm sai ({masteredCount}/{wrongItems.length} đã đúng)
+            {tx({
+              vi: `Luyện lại các câu làm sai (${masteredCount}/${wrongItems.length} đã đúng)`,
+              en: `Practice Missed Questions (${masteredCount}/${wrongItems.length} mastered)`,
+              zh: `错题重练（已掌握 ${masteredCount}/${wrongItems.length} 题）`,
+            })}
           </h3>
           <p className="text-[11px] text-indigo-800/80">
-            Chế độ tự luyện không tính điểm — làm lại ngay để xem giải thích và ghi nhớ kiến thức.
+            {tx({
+              vi: 'Chế độ tự luyện không tính điểm — làm lại ngay để xem giải thích và ghi nhớ kiến thức.',
+              en: 'Ungraded practice mode — retry now to view explanations and reinforce understanding.',
+              zh: '不计分自测模式 — 立即重做并查看解析以巩固知识点。',
+            })}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -89,14 +99,14 @@ export const WrongQuestionPracticePanel: React.FC<WrongQuestionPracticePanelProp
             className="h-8 px-2.5 rounded-lg border border-indigo-200 bg-white text-[11px] font-bold text-indigo-700 hover:bg-indigo-50 inline-flex items-center gap-1"
           >
             <RotateCcw className="w-3.5 h-3.5" />
-            Làm lại hết
+            {tx({ vi: 'Làm lại hết', en: 'Reset All', zh: '全部重做' })}
           </button>
           <button
             type="button"
             onClick={onClose}
             className="h-8 px-2.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-[11px] font-bold text-ink-800"
           >
-            Đóng
+            {t('common.close')}
           </button>
         </div>
       </div>
@@ -112,16 +122,27 @@ export const WrongQuestionPracticePanel: React.FC<WrongQuestionPracticePanelProp
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="font-bold text-ink-900">
-                  Câu ôn #{idx + 1} • {q.chapterCategory}
+                  {tx({
+                    vi: `Câu ôn #${idx + 1}`,
+                    en: `Review #${idx + 1}`,
+                    zh: `复习题 #${idx + 1}`,
+                  })}{' '}
+                  • {q.chapterCategory}
                 </span>
                 {checked === true && (
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold text-[11px]">
-                    <CheckCircle2 className="w-3.5 h-3.5" /> Chính xác!
+                    <CheckCircle2 className="w-3.5 h-3.5" />{' '}
+                    {tx({ vi: 'Chính xác!', en: 'Correct!', zh: '回答正确！' })}
                   </span>
                 )}
                 {checked === false && (
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 font-bold text-[11px]">
-                    <XCircle className="w-3.5 h-3.5" /> Chưa đúng, thử lại nhé
+                    <XCircle className="w-3.5 h-3.5" />{' '}
+                    {tx({
+                      vi: 'Chưa đúng, thử lại nhé',
+                      en: 'Not quite, try again',
+                      zh: '尚未正确，请再试一次',
+                    })}
                   </span>
                 )}
               </div>
@@ -225,7 +246,7 @@ export const WrongQuestionPracticePanel: React.FC<WrongQuestionPracticePanelProp
                                 : 'bg-white text-ink-700 border-slate-300'
                             }`}
                           >
-                            Đúng
+                            {tx({ vi: 'Đúng', en: 'True', zh: '正确' })}
                           </button>
                           <button
                             type="button"
@@ -241,7 +262,7 @@ export const WrongQuestionPracticePanel: React.FC<WrongQuestionPracticePanelProp
                                 : 'bg-white text-ink-700 border-slate-300'
                             }`}
                           >
-                            Sai
+                            {tx({ vi: 'Sai', en: 'False', zh: '错误' })}
                           </button>
                         </div>
                       </div>
@@ -259,8 +280,12 @@ export const WrongQuestionPracticePanel: React.FC<WrongQuestionPracticePanelProp
                   }
                   placeholder={
                     q.type === 'NUMERICAL'
-                      ? 'Nhập đáp số...'
-                      : 'Ghi nhanh ý trả lời để tự đối chiếu đáp án mẫu...'
+                      ? tx({ vi: 'Nhập đáp số...', en: 'Enter answer...', zh: '输入数值答案...' })
+                      : tx({
+                          vi: 'Ghi nhanh ý trả lời để tự đối chiếu đáp án mẫu...',
+                          en: 'Jot down your key points to compare with the sample answer...',
+                          zh: '简述要点以便对照参考答案...',
+                        })
                   }
                   className="w-full h-9 px-3 rounded-lg border border-slate-300 text-xs"
                 />
@@ -280,7 +305,11 @@ export const WrongQuestionPracticePanel: React.FC<WrongQuestionPracticePanelProp
                           next[bIdx] = e.target.value;
                           setSelectedAnswers((prev) => ({ ...prev, [q.id]: next }));
                         }}
-                        placeholder={`Ô trống #${bIdx + 1}`}
+                        placeholder={tx({
+                          vi: `Ô trống #${bIdx + 1}`,
+                          en: `Blank #${bIdx + 1}`,
+                          zh: `空 #${bIdx + 1}`,
+                        })}
                         className="h-9 px-3 rounded-lg border border-slate-300 text-xs"
                       />
                     );
@@ -294,7 +323,7 @@ export const WrongQuestionPracticePanel: React.FC<WrongQuestionPracticePanelProp
                   onClick={() => checkQuestion(q)}
                   className="h-8 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold"
                 >
-                  Kiểm tra ngay
+                  {tx({ vi: 'Kiểm tra ngay', en: 'Check Answer', zh: '立即检查' })}
                 </button>
               </div>
 
@@ -302,12 +331,18 @@ export const WrongQuestionPracticePanel: React.FC<WrongQuestionPracticePanelProp
                 <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-2.5 text-[11px] text-emerald-950 space-y-1">
                   {q.sampleAnswer && (
                     <p>
-                      <span className="font-bold">Đáp án mẫu:</span> {q.sampleAnswer}
+                      <span className="font-bold">
+                        {tx({ vi: 'Đáp án mẫu:', en: 'Sample answer:', zh: '参考答案：' })}
+                      </span>{' '}
+                      {q.sampleAnswer}
                     </p>
                   )}
                   {q.explanation && (
                     <p className="whitespace-pre-wrap">
-                      <span className="font-bold">Giải thích:</span> {q.explanation}
+                      <span className="font-bold">
+                        {tx({ vi: 'Giải thích:', en: 'Explanation:', zh: '解析：' })}
+                      </span>{' '}
+                      {q.explanation}
                     </p>
                   )}
                 </div>

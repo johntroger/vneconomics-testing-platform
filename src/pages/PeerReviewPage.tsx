@@ -10,6 +10,8 @@ import {
   Users,
 } from 'lucide-react';
 import { apiRequestDetailed } from '../services/apiClient';
+import { LanguageSwitcher } from '../components/common/LanguageSwitcher';
+import { useTranslation } from '../i18n';
 import type { PeerCriterion, PeerGroup } from '../utils/peerReviewEngine';
 
 interface PublicPeerSession {
@@ -34,6 +36,7 @@ function getDeviceToken(): string {
 
 export const PeerReviewPage: React.FC = () => {
   const [searchParams] = useSearchParams();
+  const { tx } = useTranslation();
   const [pinInput, setPinInput] = useState(
     (searchParams.get('pin') ?? '').trim().toUpperCase(),
   );
@@ -63,7 +66,13 @@ export const PeerReviewPage: React.FC = () => {
   const joinRoom = async (pin: string) => {
     const clean = pin.trim().toUpperCase();
     if (!clean) {
-      setError('Vui lòng nhập mã PIN phòng thuyết trình.');
+      setError(
+        tx({
+          vi: 'Vui lòng nhập mã PIN phòng thuyết trình.',
+          en: 'Please enter the presentation room PIN.',
+          zh: '请输入演讲互评房间 PIN 码。',
+        }),
+      );
       return;
     }
     setLoading(true);
@@ -88,7 +97,14 @@ export const PeerReviewPage: React.FC = () => {
       });
       setScores(initScores);
     } else {
-      setError(res.error ?? 'Không tìm thấy phòng thuyết trình.');
+      setError(
+        res.error ??
+          tx({
+            vi: 'Không tìm thấy phòng thuyết trình.',
+            en: 'Presentation room not found.',
+            zh: '未找到该互评房间。',
+          }),
+      );
     }
   };
 
@@ -129,7 +145,13 @@ export const PeerReviewPage: React.FC = () => {
     e.preventDefault();
     if (!session || !targetGroupId) return;
     if (!voterCode.trim()) {
-      setError('Vui lòng nhập MSSV của bạn.');
+      setError(
+        tx({
+          vi: 'Vui lòng nhập MSSV của bạn.',
+          en: 'Please enter your Student ID.',
+          zh: '请输入您的学号。',
+        }),
+      );
       return;
     }
     setSubmitting(true);
@@ -152,10 +174,23 @@ export const PeerReviewPage: React.FC = () => {
     );
     setSubmitting(false);
     if (res.ok) {
-      setSuccessMsg('Đã gửi điểm chấm & câu hỏi phản biện thành công!');
+      setSuccessMsg(
+        tx({
+          vi: 'Đã gửi điểm chấm & câu hỏi phản biện thành công!',
+          en: 'Scores & feedback question submitted successfully!',
+          zh: '评分与提问已成功提交！',
+        }),
+      );
       setQuestionText('');
     } else {
-      setError(res.error ?? 'Không thể gửi đánh giá.');
+      setError(
+        res.error ??
+          tx({
+            vi: 'Không thể gửi đánh giá.',
+            en: 'Unable to submit evaluation.',
+            zh: '无法提交评价。',
+          }),
+      );
     }
   };
 
@@ -163,11 +198,23 @@ export const PeerReviewPage: React.FC = () => {
     e.preventDefault();
     if (!session || !myGroupId) return;
     if (!voterCode.trim()) {
-      setError('Vui lòng nhập MSSV của bạn.');
+      setError(
+        tx({
+          vi: 'Vui lòng nhập MSSV của bạn.',
+          en: 'Please enter your Student ID.',
+          zh: '请输入您的学号。',
+        }),
+      );
       return;
     }
     if (Math.abs(contribSum - 100) > 0.5) {
-      setError('Tổng tỷ lệ % đóng góp của các thành viên phải bằng 100%.');
+      setError(
+        tx({
+          vi: 'Tổng tỷ lệ % đóng góp của các thành viên phải bằng 100%.',
+          en: 'Total member contribution percentage must equal 100%.',
+          zh: '小组成员贡献百分比总和必须等于 100%。',
+        }),
+      );
       return;
     }
     setSubmitting(true);
@@ -188,9 +235,22 @@ export const PeerReviewPage: React.FC = () => {
     );
     setSubmitting(false);
     if (res.ok) {
-      setSuccessMsg('Đã ghi nhận đánh giá tỷ lệ đóng góp nội bộ nhóm!');
+      setSuccessMsg(
+        tx({
+          vi: 'Đã ghi nhận đánh giá tỷ lệ đóng góp nội bộ nhóm!',
+          en: 'Internal team contribution rating saved!',
+          zh: '小组内部贡献度评价已记录！',
+        }),
+      );
     } else {
-      setError(res.error ?? 'Không thể lưu đánh giá đóng góp.');
+      setError(
+        res.error ??
+          tx({
+            vi: 'Không thể lưu đánh giá đóng góp.',
+            en: 'Unable to save contribution rating.',
+            zh: '无法保存贡献度评价。',
+          }),
+      );
     }
   };
 
@@ -198,18 +258,30 @@ export const PeerReviewPage: React.FC = () => {
     <div className="min-h-screen bg-surface-100 text-ink-900">
       <header className="bg-white border-b border-slate-200 px-4 py-3">
         <div className="max-w-2xl mx-auto flex items-center justify-between gap-3">
-          <Link to="/" className="flex items-center gap-2 font-extrabold text-sm text-ink-900">
-            <span className="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center">
+          <Link to="/" className="flex items-center gap-2 font-extrabold text-sm text-ink-900 min-w-0">
+            <span className="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
               <GraduationCap className="w-4 h-4" />
             </span>
-            Chấm Thuyết Trình &amp; Peer Review
+            <span className="truncate">
+              {tx({
+                vi: 'Chấm Thuyết Trình & Peer Review',
+                en: 'Presentation & Peer Review',
+                zh: '演讲评分与同伴互评',
+              })}
+            </span>
           </Link>
-          <Link
-            to="/"
-            className="text-xs font-bold text-ink-600 hover:text-ink-900 inline-flex items-center gap-1"
-          >
-            <Home className="w-3.5 h-3.5" /> Trang chủ
-          </Link>
+          <div className="flex items-center gap-2 shrink-0">
+            <LanguageSwitcher variant="compact" />
+            <Link
+              to="/"
+              className="text-xs font-bold text-ink-600 hover:text-ink-900 inline-flex items-center gap-1"
+            >
+              <Home className="w-3.5 h-3.5" />{' '}
+              <span className="hidden sm:inline">
+                {tx({ vi: 'Trang chủ', en: 'Home', zh: '首页' })}
+              </span>
+            </Link>
+          </div>
         </div>
       </header>
 
@@ -219,17 +291,25 @@ export const PeerReviewPage: React.FC = () => {
             <div className="text-center space-y-1">
               <Presentation className="w-10 h-10 text-indigo-600 mx-auto" />
               <h1 className="text-lg font-extrabold text-ink-900">
-                Vào Phòng Chấm Thuyết Trình
+                {tx({
+                  vi: 'Vào Phòng Chấm Thuyết Trình',
+                  en: 'Join Presentation Review Room',
+                  zh: '进入演讲评分房间',
+                })}
               </h1>
               <p className="text-xs text-ink-600">
-                Nhập mã PIN 6 ký tự trên màn hình giảng viên để chấm điểm hoặc đánh giá nhóm.
+                {tx({
+                  vi: 'Nhập mã PIN 6 ký tự trên màn hình giảng viên để chấm điểm hoặc đánh giá nhóm.',
+                  en: 'Enter the 6-character PIN on your instructor’s screen to grade or evaluate teams.',
+                  zh: '输入教师屏幕上的 6 位 PIN 码即可参与评分或小组互评。',
+                })}
               </p>
             </div>
             <div className="flex gap-2">
               <input
                 value={pinInput}
                 onChange={(e) => setPinInput(e.target.value.toUpperCase())}
-                placeholder="VD: AB12CD"
+                placeholder={tx({ vi: 'VD: AB12CD', en: 'e.g. AB12CD', zh: '例如：AB12CD' })}
                 maxLength={8}
                 className="flex-1 h-11 px-4 rounded-xl border border-slate-300 font-mono text-base font-bold uppercase tracking-widest text-center"
               />
@@ -239,7 +319,9 @@ export const PeerReviewPage: React.FC = () => {
                 onClick={() => void joinRoom(pinInput)}
                 className="h-11 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold"
               >
-                {loading ? 'Đang vào...' : 'Vào phòng'}
+                {loading
+                  ? tx({ vi: 'Đang vào...', en: 'Joining...', zh: '正在进入...' })
+                  : tx({ vi: 'Vào phòng', en: 'Join Room', zh: '进入房间' })}
               </button>
             </div>
             {error && <p className="text-xs font-semibold text-rose-600 text-center">{error}</p>}
@@ -263,7 +345,9 @@ export const PeerReviewPage: React.FC = () => {
                       : 'bg-rose-50 text-rose-700'
                   }`}
                 >
-                  {session.status === 'OPEN' ? 'Đang mở chấm' : 'Đã đóng'}
+                  {session.status === 'OPEN'
+                    ? tx({ vi: 'Đang mở chấm', en: 'Open', zh: '评分开放中' })
+                    : tx({ vi: 'Đã đóng', en: 'Closed', zh: '已关闭' })}
                 </span>
               </div>
 
@@ -271,13 +355,21 @@ export const PeerReviewPage: React.FC = () => {
                 <input
                   value={voterCode}
                   onChange={(e) => setVoterCode(e.target.value.toUpperCase())}
-                  placeholder="MSSV của bạn (bắt buộc)"
+                  placeholder={tx({
+                    vi: 'MSSV của bạn (bắt buộc)',
+                    en: 'Your Student ID (required)',
+                    zh: '您的学号（必填）',
+                  })}
                   className="h-9 px-3 rounded-xl border border-slate-300 font-mono font-bold uppercase"
                 />
                 <input
                   value={voterName}
                   onChange={(e) => setVoterName(e.target.value)}
-                  placeholder="Họ và tên (tùy chọn)"
+                  placeholder={tx({
+                    vi: 'Họ và tên (tùy chọn)',
+                    en: 'Full name (optional)',
+                    zh: '姓名（选填）',
+                  })}
                   className="h-9 px-3 rounded-xl border border-slate-300"
                 />
               </div>
@@ -296,7 +388,11 @@ export const PeerReviewPage: React.FC = () => {
                       : 'text-ink-600'
                   }`}
                 >
-                  Chấm nhóm thuyết trình
+                  {tx({
+                    vi: 'Chấm nhóm thuyết trình',
+                    en: 'Grade Presenting Team',
+                    zh: '评价展示小组',
+                  })}
                 </button>
                 <button
                   type="button"
@@ -311,7 +407,11 @@ export const PeerReviewPage: React.FC = () => {
                       : 'text-ink-600'
                   }`}
                 >
-                  Đánh giá % nội bộ nhóm
+                  {tx({
+                    vi: 'Đánh giá % nội bộ nhóm',
+                    en: 'Internal Team Split (%)',
+                    zh: '组内贡献度互评 (%)',
+                  })}
                 </button>
               </div>
             </div>
@@ -335,7 +435,11 @@ export const PeerReviewPage: React.FC = () => {
               >
                 <div>
                   <label className="block font-bold text-ink-800 mb-1">
-                    Chọn nhóm đang chấm điểm
+                    {tx({
+                      vi: 'Chọn nhóm đang chấm điểm',
+                      en: 'Select presenting group',
+                      zh: '选择被评分小组',
+                    })}
                   </label>
                   <select
                     value={targetGroupId}
@@ -345,7 +449,9 @@ export const PeerReviewPage: React.FC = () => {
                     {session.groups.map((g) => (
                       <option key={g.id} value={g.id}>
                         {g.name} — {g.topic}
-                        {g.id === session.activeGroupId ? ' (Đang trình bày)' : ''}
+                        {g.id === session.activeGroupId
+                          ? tx({ vi: ' (Đang trình bày)', en: ' (Presenting)', zh: '（正在展示）' })
+                          : ''}
                       </option>
                     ))}
                   </select>
@@ -429,13 +535,21 @@ export const PeerReviewPage: React.FC = () => {
                 <div>
                   <label className="block font-bold text-ink-800 mb-1 flex items-center gap-1.5">
                     <MessageSquare className="w-3.5 h-3.5 text-amber-600" />
-                    Câu hỏi phản biện gửi lên màn hình (tùy chọn)
+                    {tx({
+                      vi: 'Câu hỏi phản biện gửi lên màn hình (tùy chọn)',
+                      en: 'Discussion question for the presenting group (optional)',
+                      zh: '发送至屏幕的提问或点评（选填）',
+                    })}
                   </label>
                   <textarea
                     rows={2}
                     value={questionText}
                     onChange={(e) => setQuestionText(e.target.value)}
-                    placeholder="Đặt 1 câu hỏi phản biện cho nhóm trình bày..."
+                    placeholder={tx({
+                      vi: 'Đặt 1 câu hỏi phản biện cho nhóm trình bày...',
+                      en: 'Ask the presenting group a question...',
+                      zh: '向展示小组提一个问题...',
+                    })}
                     className="w-full p-2.5 rounded-xl border border-slate-300"
                   />
                 </div>
@@ -446,7 +560,13 @@ export const PeerReviewPage: React.FC = () => {
                   className="w-full h-11 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
                 >
                   <Send className="w-4 h-4" />
-                  {submitting ? 'Đang gửi...' : 'Gửi điểm chấm & Phản biện'}
+                  {submitting
+                    ? tx({ vi: 'Đang gửi...', en: 'Submitting...', zh: '正在提交...' })
+                    : tx({
+                        vi: 'Gửi điểm chấm & Phản biện',
+                        en: 'Submit Score & Question',
+                        zh: '提交评分与提问',
+                      })}
                 </button>
               </form>
             ) : (
@@ -457,7 +577,11 @@ export const PeerReviewPage: React.FC = () => {
                 <div>
                   <label className="block font-bold text-ink-800 mb-1 flex items-center gap-1.5">
                     <Users className="w-4 h-4 text-indigo-600" />
-                    Chọn nhóm của bạn
+                    {tx({
+                      vi: 'Chọn nhóm của bạn',
+                      en: 'Select your group',
+                      zh: '选择您的小组',
+                    })}
                   </label>
                   <select
                     value={myGroupId}
@@ -466,7 +590,8 @@ export const PeerReviewPage: React.FC = () => {
                   >
                     {session.groups.map((g) => (
                       <option key={g.id} value={g.id}>
-                        {g.name} ({g.members.length} thành viên)
+                        {g.name} ({g.members.length}{' '}
+                        {tx({ vi: 'thành viên', en: 'members', zh: '名成员' })})
                       </option>
                     ))}
                   </select>
@@ -474,12 +599,22 @@ export const PeerReviewPage: React.FC = () => {
 
                 {!myGroup || myGroup.members.length === 0 ? (
                   <p className="text-ink-500 py-3">
-                    Giảng viên chưa nhập danh sách thành viên cho nhóm này.
+                    {tx({
+                      vi: 'Giảng viên chưa nhập danh sách thành viên cho nhóm này.',
+                      en: 'The instructor has not added members to this group yet.',
+                      zh: '教师尚未录入本小组成员名单。',
+                    })}
                   </p>
                 ) : (
                   <div className="space-y-2.5">
                     <div className="flex items-center justify-between font-bold">
-                      <span>Chia tỷ lệ % đóng góp (Tổng phải bằng 100%)</span>
+                      <span>
+                        {tx({
+                          vi: 'Chia tỷ lệ % đóng góp (Tổng phải bằng 100%)',
+                          en: 'Allocate contribution % (Must total 100%)',
+                          zh: '分配成员贡献比例（总和须为 100%）',
+                        })}
+                      </span>
                       <span
                         className={`font-mono ${
                           Math.abs(contribSum - 100) <= 0.5
@@ -487,7 +622,7 @@ export const PeerReviewPage: React.FC = () => {
                             : 'text-rose-600'
                         }`}
                       >
-                        Tổng: {contribSum}%
+                        {tx({ vi: 'Tổng:', en: 'Total:', zh: '总计：' })} {contribSum}%
                       </span>
                     </div>
                     {myGroup.members.map((m) => (
@@ -523,7 +658,11 @@ export const PeerReviewPage: React.FC = () => {
                     <input
                       value={contribNote}
                       onChange={(e) => setContribNote(e.target.value)}
-                      placeholder="Ghi chú ẩn danh gửi giảng viên (tùy chọn)..."
+                      placeholder={tx({
+                        vi: 'Ghi chú ẩn danh gửi giảng viên (tùy chọn)...',
+                        en: 'Anonymous note to instructor (optional)...',
+                        zh: '匿名发送给教师的备注（选填）...',
+                      })}
                       className="w-full h-9 px-3 rounded-xl border border-slate-300"
                     />
                     <button
@@ -532,7 +671,13 @@ export const PeerReviewPage: React.FC = () => {
                       className="w-full h-11 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
                     >
                       <Send className="w-4 h-4" />
-                      {submitting ? 'Đang gửi...' : 'Gửi đánh giá đóng góp nội bộ'}
+                      {submitting
+                        ? tx({ vi: 'Đang gửi...', en: 'Submitting...', zh: '正在提交...' })
+                        : tx({
+                            vi: 'Gửi đánh giá đóng góp nội bộ',
+                            en: 'Submit Internal Rating',
+                            zh: '提交组内贡献评价',
+                          })}
                     </button>
                   </div>
                 )}
@@ -541,7 +686,13 @@ export const PeerReviewPage: React.FC = () => {
 
             {questionsFeed.length > 0 && (
               <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-2 text-xs">
-                <h3 className="font-bold text-ink-800">Câu hỏi phản biện gần đây</h3>
+                <h3 className="font-bold text-ink-800">
+                  {tx({
+                    vi: 'Câu hỏi phản biện gần đây',
+                    en: 'Recent Discussion Questions',
+                    zh: '近期提问记录',
+                  })}
+                </h3>
                 <div className="space-y-1.5 max-h-40 overflow-y-auto">
                   {questionsFeed.slice(0, 10).map((q) => (
                     <div key={q.id} className="p-2 rounded-lg bg-slate-50 border border-slate-200">

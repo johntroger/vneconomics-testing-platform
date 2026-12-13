@@ -27,6 +27,8 @@ import {
 } from 'lucide-react';
 import { RoomMatchOption, useExamPlatform } from '../context/ExamContext';
 import { HOME_PORTAL_TOUR_ID, buildHomePortalTourSteps } from '../data/homeGuidedTour';
+import { LanguageSwitcher } from '../components/common/LanguageSwitcher';
+import { useTranslation } from '../i18n';
 import {
   hasSeenGuidedTour,
   runGuidedTour,
@@ -41,7 +43,11 @@ const ECOSYSTEM_SITES = [
     name: 'VNEconomics',
     domain: 'vneconomics.com',
     url: 'https://vneconomics.com/',
-    description: 'Chuyên trang Kinh tế số, Tài sản số, AI & Chuyển đổi số tại Việt Nam.',
+    description: {
+      vi: 'Chuyên trang Kinh tế số, Tài sản số, AI & Chuyển đổi số tại Việt Nam.',
+      en: 'Vietnam’s hub for Digital Economy, Digital Assets, AI & Digital Transformation.',
+      zh: '专注于数字经济、数字资产、人工智能与数字化转型的专题门户。',
+    },
     badgeClass: 'bg-brand-100 text-brand-700',
     cardClass: 'from-brand-50/80 via-white to-slate-50 border-brand-200/80 hover:border-brand-400',
     ctaClass: 'text-brand-700',
@@ -51,7 +57,11 @@ const ECOSYSTEM_SITES = [
     name: 'VibeLab Việt',
     domain: 'store.vneconomics.com',
     url: 'https://store.vneconomics.com/',
-    description: 'Thư viện công cụ số & giải pháp công nghệ chọn lọc có biên tập tiếng Việt.',
+    description: {
+      vi: 'Thư viện công cụ số & giải pháp công nghệ chọn lọc có biên tập tiếng Việt.',
+      en: 'Curated library of digital tools and technology solutions with editorial guides.',
+      zh: '精选数字工具与技术解决方案库，附带专业中文/越语编审指南。',
+    },
     badgeClass: 'bg-violet-100 text-violet-700',
     cardClass: 'from-violet-50/80 via-white to-slate-50 border-violet-200/80 hover:border-violet-400',
     ctaClass: 'text-violet-700',
@@ -61,7 +71,11 @@ const ECOSYSTEM_SITES = [
     name: 'Marketing2Student',
     domain: 'marketing2student.com',
     url: 'https://marketing2student.com/',
-    description: 'Thư viện kiến thức Digital & AI Marketing thực chiến và Phòng Lab Sinh viên.',
+    description: {
+      vi: 'Thư viện kiến thức Digital & AI Marketing thực chiến và Phòng Lab Sinh viên.',
+      en: 'Practical Digital & AI Marketing knowledge base and Student Practice Lab.',
+      zh: '实战数字营销与 AI 营销知识库及大学生实训实验室。',
+    },
     badgeClass: 'bg-amber-100 text-amber-700',
     cardClass: 'from-amber-50/80 via-white to-slate-50 border-amber-200/80 hover:border-amber-400',
     ctaClass: 'text-amber-700',
@@ -71,7 +85,11 @@ const ECOSYSTEM_SITES = [
     name: 'VNResearch Dictionary',
     domain: 'vnresearch-dictionary',
     url: 'https://vnresearch-dictionary.vercel.app/',
-    description: 'Từ điển thuật ngữ Phương pháp Nghiên cứu Khoa học chuẩn Q1 & trích dẫn APA 7th.',
+    description: {
+      vi: 'Từ điển thuật ngữ Phương pháp Nghiên cứu Khoa học chuẩn Q1 & trích dẫn APA 7th.',
+      en: 'Q1-standard Research Methodology glossary & APA 7th citation guide.',
+      zh: 'Q1 期刊标准科学研究方法术语词典与 APA 第 7 版引用指南。',
+    },
     badgeClass: 'bg-indigo-100 text-indigo-700',
     cardClass: 'from-indigo-50/80 via-white to-slate-50 border-indigo-200/80 hover:border-indigo-400',
     ctaClass: 'text-indigo-700',
@@ -81,7 +99,11 @@ const ECOSYSTEM_SITES = [
     name: 'IELTS Practice VN',
     domain: 'ielts-practice-vietnamese',
     url: 'https://ielts-practice-vietnamese.vercel.app/',
-    description: 'Nền tảng luyện thi IELTS chuyên sâu cho người Việt với Multi-Model AI.',
+    description: {
+      vi: 'Nền tảng luyện thi IELTS chuyên sâu cho người Việt với Multi-Model AI.',
+      en: 'Dedicated IELTS preparation platform powered by Multi-Model AI.',
+      zh: '搭载多模型 AI 的深度学习与雅思备考练习平台。',
+    },
     badgeClass: 'bg-emerald-100 text-emerald-700',
     cardClass: 'from-emerald-50/80 via-white to-slate-50 border-emerald-200/80 hover:border-emerald-400',
     ctaClass: 'text-emerald-700',
@@ -91,7 +113,11 @@ const ECOSYSTEM_SITES = [
     name: 'Yêu Trồng Cây',
     domain: 'yeutrongcay.com',
     url: 'https://yeutrongcay.com/',
-    description: 'Cẩm nang cây bản địa Việt Nam, Tủ thuốc xanh gia đình & Bác sĩ cây 3s AI.',
+    description: {
+      vi: 'Cẩm nang cây bản địa Việt Nam, Tủ thuốc xanh gia đình & Bác sĩ cây 3s AI.',
+      en: 'Native plant encyclopedia, family herbal guide & 3-second AI Plant Doctor.',
+      zh: '本土植物百科、家庭绿色草本指南与 3 秒 AI 植物医生。',
+    },
     badgeClass: 'bg-lime-100 text-lime-700',
     cardClass: 'from-lime-50/80 via-white to-slate-50 border-lime-200/80 hover:border-lime-400',
     ctaClass: 'text-lime-700',
@@ -118,13 +144,19 @@ function getDeviceLabel(): string {
   return `${browser} / ${os}`;
 }
 
-function requestStudentLocation(): Promise<
+function requestStudentLocation(
+  txFn: <T>(variants: { vi: T; en: T; zh?: T }) => T,
+): Promise<
   { ok: true; lat: number; lng: number; accuracy: number } | { ok: false; error: string }
 > {
   if (typeof navigator === 'undefined' || !navigator.geolocation) {
     return Promise.resolve({
       ok: false,
-      error: 'Trình duyệt hoặc thiết bị này không hỗ trợ định vị Vị trí (GPS). Vui lòng dùng Chrome/Safari mới nhất.',
+      error: txFn({
+        vi: 'Trình duyệt hoặc thiết bị này không hỗ trợ định vị Vị trí (GPS). Vui lòng dùng Chrome/Safari mới nhất.',
+        en: 'This browser or device does not support GPS location. Please use the latest Chrome or Safari.',
+        zh: '当前浏览器或设备不支持 GPS 定位，请使用最新版 Chrome 或 Safari。',
+      }),
     });
   }
   return new Promise((resolve) => {
@@ -141,14 +173,20 @@ function requestStudentLocation(): Promise<
         if (err.code === err.PERMISSION_DENIED) {
           resolve({
             ok: false,
-            error:
-              'Bắt buộc bật & cấp quyền Vị trí (Location) để vào phòng thi (chống thi hộ). Vui lòng bấm Cho phép truy cập vị trí trên trình duyệt rồi thử lại.',
+            error: txFn({
+              vi: 'Bắt buộc bật & cấp quyền Vị trí (Location) để vào phòng thi (chống thi hộ). Vui lòng bấm Cho phép truy cập vị trí trên trình duyệt rồi thử lại.',
+              en: 'Location permission is required to enter the exam room (to prevent proxy testing). Please allow location access in your browser and try again.',
+              zh: '必须开启并授予位置（Location）权限才能进入考场（防止代考）。请在浏览器中允许访问位置后重试。',
+            }),
           });
         } else {
           resolve({
             ok: false,
-            error:
-              'Không thể lấy tọa độ Vị trí (GPS/Wi-Fi). Hãy bật Dịch vụ định vị (Location) trên thiết bị và thử lại.',
+            error: txFn({
+              vi: 'Không thể lấy tọa độ Vị trí (GPS/Wi-Fi). Hãy bật Dịch vụ định vị (Location) trên thiết bị và thử lại.',
+              en: 'Unable to retrieve GPS/Wi-Fi location coordinates. Please enable Location Services on your device and try again.',
+              zh: '无法获取位置坐标（GPS/Wi-Fi）。请在设备上开启定位服务后重试。',
+            }),
           });
         }
       },
@@ -161,6 +199,11 @@ export const HomePortalPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { exams, courses, attempts, startOrResumeAttempt } = useExamPlatform();
+  const { lang, t, tx } = useTranslation();
+
+  useEffect(() => {
+    document.title = t('home.pageTitle');
+  }, [lang, t]);
 
   const initialPin = searchParams.get('pin') ?? '';
   const [pin, setPin] = useState(initialPin);
@@ -339,7 +382,14 @@ export const HomePortalPage: React.FC = () => {
     setLoading(false);
 
     if (!res.ok || !res.attemptId || !res.examId) {
-      setError(res.error ?? 'Không thể khởi tạo phiên thi thử Demo.');
+      setError(
+        res.error ??
+          tx({
+            vi: 'Không thể khởi tạo phiên thi thử Demo.',
+            en: 'Unable to initialize Demo exam session.',
+            zh: '无法初始化演示考试会话。',
+          }),
+      );
       return;
     }
 
@@ -358,7 +408,13 @@ export const HomePortalPage: React.FC = () => {
       window.location.href = `intent://${noProto}#Intent;scheme=https;package=com.android.chrome;end`;
     } else {
       navigator.clipboard?.writeText(url).catch(() => {});
-      alert('Đã sao chép đường dẫn! Vui lòng mở Safari / Chrome và dán liên kết để thi an toàn.');
+      alert(
+        tx({
+          vi: 'Đã sao chép đường dẫn! Vui lòng mở Safari / Chrome và dán liên kết để thi an toàn.',
+          en: 'Link copied! Please open Safari / Chrome and paste the URL to take the exam safely.',
+          zh: '链接已复制！请打开 Safari / Chrome 并粘贴链接以安全参加考试。',
+        }),
+      );
     }
   };
 
@@ -368,28 +424,64 @@ export const HomePortalPage: React.FC = () => {
     setLocationDenied(false);
 
     if (!/^\d{6}$/.test(pin.trim())) {
-      setError('Vui lòng nhập đúng Mã phòng thi 6 chữ số.');
+      setError(
+        tx({
+          vi: 'Vui lòng nhập đúng Mã phòng thi 6 chữ số.',
+          en: 'Please enter a valid 6-digit Room Code.',
+          zh: '请输入正确的 6 位数字考场码。',
+        }),
+      );
       return;
     }
     if (studentCode.trim().length < 4) {
-      setError('Vui lòng nhập Mã số sinh viên (MSSV) hợp lệ.');
+      setError(
+        tx({
+          vi: 'Vui lòng nhập Mã số sinh viên (MSSV) hợp lệ.',
+          en: 'Please enter a valid Student ID.',
+          zh: '请输入有效的学号。',
+        }),
+      );
       return;
     }
     if (requiresRosterVerification) {
       if (!lastName.trim() || !firstName.trim()) {
-        setError('Vui lòng điền đầy đủ Họ đệm và Tên theo danh sách ca thi.');
+        setError(
+          tx({
+            vi: 'Vui lòng điền đầy đủ Họ đệm và Tên theo danh sách ca thi.',
+            en: 'Please enter both your Last/Middle Name and First Name matching the exam roster.',
+            zh: '请填写与考场名单一致的姓氏和名字。',
+          }),
+        );
         return;
       }
       if (!gender.trim() || !dob.trim()) {
-        setError('Vui lòng điền đầy đủ Giới tính và Ngày sinh (DD-MM-YYYY).');
+        setError(
+          tx({
+            vi: 'Vui lòng điền đầy đủ Giới tính và Ngày sinh (DD-MM-YYYY).',
+            en: 'Please enter your Gender and Date of Birth (DD-MM-YYYY).',
+            zh: '请填写性别与出生日期 (DD-MM-YYYY)。',
+          }),
+        );
         return;
       }
     } else if (studentName.trim().length < 2 || className.trim().length < 2) {
-      setError('Vui lòng điền đầy đủ Họ tên và Lớp học phần.');
+      setError(
+        tx({
+          vi: 'Vui lòng điền đầy đủ Họ tên và Lớp học phần.',
+          en: 'Please enter your Full Name and Class/Section.',
+          zh: '请填写完整的姓名和班级名称。',
+        }),
+      );
       return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(studentEmail.trim())) {
-      setError('Địa chỉ Email nhận kết quả chưa đúng định dạng.');
+      setError(
+        tx({
+          vi: 'Địa chỉ Email nhận kết quả chưa đúng định dạng.',
+          en: 'The result email address format is invalid.',
+          zh: '接收成绩的电子邮箱格式不正确。',
+        }),
+      );
       return;
     }
 
@@ -398,7 +490,7 @@ export const HomePortalPage: React.FC = () => {
       : studentName.trim();
 
     setLoading(true);
-    const loc = await requestStudentLocation();
+    const loc = await requestStudentLocation(tx);
     if (!loc.ok) {
       setLoading(false);
       setError(loc.error);
@@ -426,12 +518,25 @@ export const HomePortalPage: React.FC = () => {
 
     if (res.needsExamChoice && res.matches && res.matches.length > 1) {
       setPinMatches(res.matches);
-      setError('Mã PIN này có nhiều bài thi. Hãy chọn đúng học phần & bài kiểm tra bên dưới rồi bấm vào thi.');
+      setError(
+        tx({
+          vi: 'Mã PIN này có nhiều bài thi. Hãy chọn đúng học phần & bài kiểm tra bên dưới rồi bấm vào thi.',
+          en: 'This PIN matches multiple exams. Please select the correct course & exam below, then continue.',
+          zh: '此 PIN 码对应多个考试，请在下方选择正确的课程与考试后继续。',
+        }),
+      );
       return;
     }
 
     if (!res.ok || !res.attemptId || !res.examId) {
-      setError(res.error ?? 'Không thể vào phòng thi.');
+      setError(
+        res.error ??
+          tx({
+            vi: 'Không thể vào phòng thi.',
+            en: 'Unable to enter the exam room.',
+            zh: '无法进入考场。',
+          }),
+      );
       return;
     }
 
@@ -448,29 +553,45 @@ export const HomePortalPage: React.FC = () => {
       {/* Top Header spanning full viewport width */}
       <header className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-3 sm:px-6 lg:px-8 pt-[max(0.875rem,env(safe-area-inset-top))] sm:pt-[max(1rem,env(safe-area-inset-top))] pb-3 sm:pb-3.5">
         <div className="w-full flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3">
-          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center p-1 shadow-sm shrink-0 overflow-hidden">
-              <img src="/logo.png" alt="VNEconomics Logo" className="w-full h-full object-contain" />
+          <div className="flex items-center justify-between gap-2.5 sm:gap-3 min-w-0">
+            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center p-1 shadow-sm shrink-0 overflow-hidden">
+                <img src="/logo.png" alt="VNEconomics Logo" className="w-full h-full object-contain" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-sm font-extrabold text-ink-900 leading-none truncate">
+                  VNEconomics Testing
+                </p>
+                <p className="text-[11px] text-ink-500 mt-1 truncate">
+                  {tx({
+                    vi: 'Khảo thí Trực tuyến Mobile-First',
+                    en: 'Mobile-First Online Assessment',
+                    zh: '移动优先在线考试系统',
+                  })}
+                </p>
+              </div>
             </div>
-            <div className="min-w-0">
-              <p className="text-sm font-extrabold text-ink-900 leading-none truncate">
-                VNEconomics Testing
-              </p>
-              <p className="text-[11px] text-ink-500 mt-1 truncate">
-                Khảo thí Trực tuyến Mobile-First
-              </p>
+            <div className="sm:hidden shrink-0">
+              <LanguageSwitcher variant="compact" />
             </div>
           </div>
-          <nav className="grid grid-cols-3 sm:flex items-center gap-1.5 sm:gap-2 w-full sm:w-auto shrink-0">
+          <nav className="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2 w-full sm:w-auto sm:justify-end shrink-0">
+            <div className="hidden sm:block">
+              <LanguageSwitcher variant="light" dataTour="home-lang-switcher" />
+            </div>
             <button
               type="button"
               data-tour="home-btn-tour"
               onClick={startHomeTour}
-              title="Hướng dẫn nhanh các nút trên Trang chủ"
+              title={tx({
+                vi: 'Hướng dẫn nhanh các nút trên Trang chủ',
+                en: 'Quick interactive tour of Home page buttons',
+                zh: '首页按钮快速交互导览',
+              })}
               className="text-[11px] sm:text-xs font-bold px-2 sm:px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 flex items-center justify-center gap-1 sm:gap-1.5 transition whitespace-nowrap"
             >
               <Compass className="w-3.5 h-3.5 shrink-0" />
-              <span>Tour</span>
+              <span>{t('nav.tour')}</span>
             </button>
             <Link
               to="/huong-dan"
@@ -478,8 +599,10 @@ export const HomePortalPage: React.FC = () => {
               className="text-[11px] sm:text-xs font-bold px-2 sm:px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-ink-700 flex items-center justify-center gap-1 sm:gap-1.5 transition whitespace-nowrap"
             >
               <BookOpen className="w-3.5 h-3.5 text-brand-600 shrink-0" />
-              <span className="hidden sm:inline">Hướng dẫn GV</span>
-              <span className="sm:hidden truncate">Hướng dẫn</span>
+              <span className="hidden sm:inline">
+                {tx({ vi: 'Hướng dẫn GV', en: 'Instructor Guide', zh: '教师指南' })}
+              </span>
+              <span className="sm:hidden truncate">{t('nav.guide')}</span>
             </Link>
             <Link
               to="/attend"
@@ -487,8 +610,10 @@ export const HomePortalPage: React.FC = () => {
               className="text-[11px] sm:text-xs font-bold px-2 sm:px-3 py-2 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 flex items-center justify-center gap-1 sm:gap-1.5 transition whitespace-nowrap"
             >
               <QrCode className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-              <span className="hidden sm:inline">Điểm danh QR</span>
-              <span className="sm:hidden truncate">Điểm danh</span>
+              <span className="hidden sm:inline">{t('nav.attendQr')}</span>
+              <span className="sm:hidden truncate">
+                {tx({ vi: 'Điểm danh', en: 'Check-in', zh: '签到' })}
+              </span>
             </Link>
             <Link
               to="/tra-cuu"
@@ -496,8 +621,10 @@ export const HomePortalPage: React.FC = () => {
               className="text-[11px] sm:text-xs font-bold px-2 sm:px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 flex items-center justify-center gap-1 sm:gap-1.5 transition whitespace-nowrap"
             >
               <GraduationCap className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
-              <span className="hidden sm:inline">Tra cứu điểm</span>
-              <span className="sm:hidden truncate">Tra cứu</span>
+              <span className="hidden sm:inline">{t('nav.passport')}</span>
+              <span className="sm:hidden truncate">
+                {tx({ vi: 'Tra cứu', en: 'Scores', zh: '查分' })}
+              </span>
             </Link>
             <Link
               to="/play"
@@ -505,7 +632,7 @@ export const HomePortalPage: React.FC = () => {
               className="text-[11px] sm:text-xs font-bold px-2 sm:px-3 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white flex items-center justify-center gap-1 sm:gap-1.5 transition shadow-sm whitespace-nowrap"
             >
               <Gamepad2 className="w-3.5 h-3.5 shrink-0" />
-              <span className="hidden sm:inline">Kahoot Live</span>
+              <span className="hidden sm:inline">{t('nav.kahoot')}</span>
               <span className="sm:hidden truncate">Kahoot</span>
             </Link>
             <Link
@@ -514,7 +641,7 @@ export const HomePortalPage: React.FC = () => {
               className="text-[11px] sm:text-xs font-bold px-2 sm:px-3 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white flex items-center justify-center gap-1 sm:gap-1.5 transition shadow-sm whitespace-nowrap"
             >
               <Sparkles className="w-3.5 h-3.5 shrink-0" />
-              <span>Minigame</span>
+              <span>{t('nav.minigame')}</span>
             </Link>
             <Link
               to="/poll"
@@ -522,7 +649,7 @@ export const HomePortalPage: React.FC = () => {
               className="text-[11px] sm:text-xs font-bold px-2 sm:px-3 py-2 rounded-xl bg-gradient-to-r from-cyan-600 to-teal-600 hover:from-cyan-700 hover:to-teal-700 text-white flex items-center justify-center gap-1 sm:gap-1.5 transition shadow-sm whitespace-nowrap"
             >
               <BarChart3 className="w-3.5 h-3.5 shrink-0" />
-              <span>Quick Poll</span>
+              <span>{t('nav.quickPoll')}</span>
             </Link>
             <Link
               to="/thao-luan-nhom"
@@ -530,8 +657,10 @@ export const HomePortalPage: React.FC = () => {
               className="text-[11px] sm:text-xs font-bold px-2 sm:px-3 py-2 rounded-xl bg-gradient-to-r from-rose-500 to-pink-600 hover:from-rose-600 hover:to-pink-700 text-white flex items-center justify-center gap-1 sm:gap-1.5 transition shadow-sm whitespace-nowrap"
             >
               <MessageSquare className="w-3.5 h-3.5 shrink-0" />
-              <span className="hidden sm:inline">Thảo luận nhóm</span>
-              <span className="sm:hidden truncate">Thảo luận</span>
+              <span className="hidden sm:inline">{t('nav.discussion')}</span>
+              <span className="sm:hidden truncate">
+                {tx({ vi: 'Thảo luận', en: 'Discuss', zh: '讨论' })}
+              </span>
             </Link>
             <Link
               to="/admin"
@@ -539,7 +668,7 @@ export const HomePortalPage: React.FC = () => {
               className="text-[11px] sm:text-xs font-bold px-2 sm:px-4 py-2 rounded-xl bg-support-600 hover:bg-support-700 text-white flex items-center justify-center gap-1 sm:gap-1.5 transition shadow-sm whitespace-nowrap"
             >
               <Lock className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">Giảng viên</span>
+              <span className="truncate">{t('nav.instructorPortal')}</span>
             </Link>
           </nav>
         </div>
@@ -556,10 +685,18 @@ export const HomePortalPage: React.FC = () => {
                 <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
                 <div>
                   <h2 className="text-sm font-bold text-rose-900">
-                    Đang mở trong trình duyệt Zalo / Messenger
+                    {tx({
+                      vi: 'Đang mở trong trình duyệt Zalo / Messenger',
+                      en: 'Opened inside Zalo / Messenger in-app browser',
+                      zh: '正在 Zalo / Messenger 内置浏览器中打开',
+                    })}
                   </h2>
                   <p className="text-xs text-rose-800 mt-1 leading-relaxed">
-                    Trình duyệt nội bộ dễ bị tin nhắn bay tới làm văng bài và mất focus oan. Hãy mở bằng <strong>Chrome hoặc Safari</strong> trước khi làm bài.
+                    {tx({
+                      vi: 'Trình duyệt nội bộ dễ bị tin nhắn bay tới làm văng bài và mất focus oan. Hãy mở bằng Chrome hoặc Safari trước khi làm bài.',
+                      en: 'In-app browsers can lose exam focus when incoming notifications arrive. Please open in Chrome or Safari before starting your exam.',
+                      zh: '内置浏览器容易因弹窗消息导致考试失焦或中断。请先在 Chrome 或 Safari 中打开再开始作答。',
+                    })}
                   </p>
                 </div>
               </div>
@@ -570,14 +707,22 @@ export const HomePortalPage: React.FC = () => {
                   className="w-full py-2.5 px-4 rounded-xl bg-rose-600 text-white text-xs font-bold flex items-center justify-center gap-1.5"
                 >
                   <ExternalLink className="w-4 h-4" />
-                  Mở sang Chrome / Safari để thi an toàn
+                  {tx({
+                    vi: 'Mở sang Chrome / Safari để thi an toàn',
+                    en: 'Open in Chrome / Safari for safe testing',
+                    zh: '在 Chrome / Safari 中打开以安全考试',
+                  })}
                 </button>
                 <button
                   type="button"
                   onClick={() => setBypassWebViewNotice(true)}
                   className="text-[11px] text-rose-700 underline text-center"
                 >
-                  Tôi chỉ đang xem thử trên trình duyệt này
+                  {tx({
+                    vi: 'Tôi chỉ đang xem thử trên trình duyệt này',
+                    en: 'I am only previewing in this browser',
+                    zh: '我仅在此浏览器中预览',
+                  })}
                 </button>
               </div>
             </div>
@@ -591,10 +736,19 @@ export const HomePortalPage: React.FC = () => {
             <div className="flex items-center justify-between mb-4">
               <div>
                 <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-support-600 bg-support-50 px-2.5 py-1 rounded-full">
-                  <Smartphone className="w-3 h-3" /> Không cần tạo tài khoản
+                  <Smartphone className="w-3 h-3" />{' '}
+                  {tx({
+                    vi: 'Không cần tạo tài khoản',
+                    en: 'No account required',
+                    zh: '无需注册账号',
+                  })}
                 </span>
                 <h1 className="text-xl font-extrabold text-ink-900 mt-2">
-                  Vào phòng kiểm tra
+                  {tx({
+                    vi: 'Vào phòng kiểm tra',
+                    en: 'Enter Exam Room',
+                    zh: '进入考场',
+                  })}
                 </h1>
               </div>
               <ShieldCheck className="w-8 h-8 text-brand-600 shrink-0 opacity-85" />
@@ -604,7 +758,11 @@ export const HomePortalPage: React.FC = () => {
               {/* Room PIN */}
               <div>
                 <label className="block text-xs font-semibold text-ink-700 mb-1">
-                  Mã phòng thi (6 số)
+                  {tx({
+                    vi: 'Mã phòng thi (6 số)',
+                    en: 'Exam Room Code (6 digits)',
+                    zh: '考场码（6 位数字）',
+                  })}
                 </label>
                 <input
                   type="text"
@@ -616,13 +774,19 @@ export const HomePortalPage: React.FC = () => {
                     setPinMatches([]);
                     setSelectedExamId('');
                   }}
-                  placeholder="Ví dụ: 101202"
+                  placeholder={tx({ vi: 'Ví dụ: 101202', en: 'e.g. 101202', zh: '例如：101202' })}
                   className="w-full h-12 px-3.5 rounded-xl border border-slate-300 font-mono text-lg font-bold tracking-[0.2em] text-ink-900 placeholder:text-slate-300 placeholder:font-normal focus:outline-none focus:ring-2 focus:ring-brand-500"
                 />
                 {/* Quick Demo PIN pills (only visible when Sandbox Demo mode is expanded) */}
                 {(showDemoSandbox || studentCode.trim().toUpperCase().startsWith('DEMO')) && (
                   <div className="flex flex-wrap items-center gap-1.5 mt-2">
-                    <span className="text-[11px] text-ink-500">Phòng thi mở mẫu:</span>
+                    <span className="text-[11px] text-ink-500">
+                      {tx({
+                        vi: 'Phòng thi mở mẫu:',
+                        en: 'Sample open rooms:',
+                        zh: '演示考场：',
+                      })}
+                    </span>
                     {exams
                       .filter((ex) => ex.status === 'OPEN' || ex.status === 'WAITING')
                       .map((ex) => (
@@ -637,7 +801,9 @@ export const HomePortalPage: React.FC = () => {
                           }`}
                         >
                           {ex.roomPin}
-                          {ex.status === 'WAITING' ? ' (Phòng chờ)' : ''}
+                          {ex.status === 'WAITING'
+                            ? tx({ vi: ' (Phòng chờ)', en: ' (Waiting Room)', zh: '（候考室）' })
+                            : ''}
                         </button>
                       ))}
                   </div>
@@ -645,7 +811,11 @@ export const HomePortalPage: React.FC = () => {
                 {pinMatches.length > 1 && (
                   <div className="mt-2 p-2.5 rounded-xl bg-amber-50 border border-amber-200 space-y-1.5">
                     <div className="text-[11px] font-bold text-amber-900">
-                      Chọn đúng Học phần &amp; Bài kiểm tra cho mã PIN {pin}:
+                      {tx({
+                        vi: `Chọn đúng Học phần & Bài kiểm tra cho mã PIN ${pin}:`,
+                        en: `Select the correct Course & Exam for PIN ${pin}:`,
+                        zh: `请为 PIN 码 ${pin} 选择正确的课程与考试：`,
+                      })}
                     </div>
                     <div className="space-y-1">
                       {pinMatches.map((m) => (
@@ -666,11 +836,11 @@ export const HomePortalPage: React.FC = () => {
                             {m.courseCode ? `${m.courseCode} — ${m.courseName}` : m.courseId}
                           </div>
                           <div className="text-[11px] opacity-90">
-                            {m.examTitle} ({m.durationMinutes} phút •{' '}
+                            {m.examTitle} ({m.durationMinutes} {t('common.minutes')} •{' '}
                             {m.status === 'WAITING'
-                              ? 'Đang mở Phòng chờ'
+                              ? tx({ vi: 'Đang mở Phòng chờ', en: 'Waiting Room Open', zh: '候考室已开放' })
                               : m.status === 'OPEN'
-                                ? 'Đang mở thi'
+                                ? tx({ vi: 'Đang mở thi', en: 'Exam Open', zh: '正在考试' })
                                 : m.status}
                             )
                           </div>
@@ -681,7 +851,7 @@ export const HomePortalPage: React.FC = () => {
                 )}
                 {matchedExam && pinMatches.length <= 1 && (
                   <div className="mt-2 px-3 py-2 rounded-xl bg-brand-50 border border-brand-200 text-xs text-brand-900">
-                    <span className="font-bold">{matchedCourse?.code}:</span> {matchedExam.title} ({matchedExam.durationMinutes} phút)
+                    <span className="font-bold">{matchedCourse?.code}:</span> {matchedExam.title} ({matchedExam.durationMinutes} {t('common.minutes')})
                   </div>
                 )}
               </div>
@@ -696,14 +866,18 @@ export const HomePortalPage: React.FC = () => {
                       className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand-700 hover:text-brand-800 hover:underline"
                     >
                       <RefreshCw className="w-3 h-3" />
-                      Cấp MSSV Demo mới ngẫu nhiên
+                      {tx({
+                        vi: 'Cấp MSSV Demo mới ngẫu nhiên',
+                        en: 'Generate random Demo Student ID',
+                        zh: '随机生成演示学号',
+                      })}
                     </button>
                   </div>
                 )}
                 <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
                   <div className="min-w-0">
                     <label className="block text-xs font-semibold text-ink-700 mb-1">
-                      Mã số SV (MSSV)
+                      {tx({ vi: 'Mã số SV (MSSV)', en: 'Student ID', zh: '学号' })}
                     </label>
                     <input
                       type="text"
@@ -715,7 +889,9 @@ export const HomePortalPage: React.FC = () => {
                   </div>
                   <div className="min-w-0">
                     <label className="block text-xs font-semibold text-ink-700 mb-1">
-                      {requiresRosterVerification ? 'Lớp học phần (tùy chọn)' : 'Lớp học phần'}
+                      {requiresRosterVerification
+                        ? tx({ vi: 'Lớp học phần (tùy chọn)', en: 'Class / Section (optional)', zh: '班级（选填）' })
+                        : tx({ vi: 'Lớp học phần', en: 'Class / Section', zh: '班级' })}
                     </label>
                     <input
                       type="text"
@@ -732,30 +908,34 @@ export const HomePortalPage: React.FC = () => {
                 <div className="p-3.5 rounded-xl bg-brand-50/70 border border-brand-200 space-y-3">
                   <div className="text-[11px] font-bold text-brand-800 flex items-center gap-1.5">
                     <ShieldCheck className="w-4 h-4 text-brand-600 shrink-0" />
-                    Ca thi yêu cầu xác thực đúng thông tin theo danh sách sinh viên
+                    {tx({
+                      vi: 'Ca thi yêu cầu xác thực đúng thông tin theo danh sách sinh viên',
+                      en: 'This exam requires verification against the student roster',
+                      zh: '本场考试需核验学生名单信息',
+                    })}
                   </div>
                   <div className="grid grid-cols-2 gap-2.5">
                     <div className="min-w-0">
                       <label className="block text-xs font-semibold text-ink-700 mb-1">
-                        Họ đệm
+                        {tx({ vi: 'Họ đệm', en: 'Last / Middle Name', zh: '姓氏' })}
                       </label>
                       <input
                         type="text"
                         value={lastName}
                         onChange={(e) => setLastName(e.target.value)}
-                        placeholder="Đặng Quốc"
+                        placeholder={tx({ vi: 'Đặng Quốc', en: 'Nguyen Van', zh: '张' })}
                         className="w-full min-w-0 h-11 px-3 rounded-xl border border-slate-300 bg-white text-sm text-ink-900 placeholder:text-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-500"
                       />
                     </div>
                     <div className="min-w-0">
                       <label className="block text-xs font-semibold text-ink-700 mb-1">
-                        Tên
+                        {tx({ vi: 'Tên', en: 'First Name', zh: '名字' })}
                       </label>
                       <input
                         type="text"
                         value={firstName}
                         onChange={(e) => setFirstName(e.target.value)}
-                        placeholder="An"
+                        placeholder={tx({ vi: 'An', en: 'An', zh: '明' })}
                         className="w-full min-w-0 h-11 px-3 rounded-xl border border-slate-300 bg-white text-sm text-ink-900 placeholder:text-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-500"
                       />
                     </div>
@@ -763,21 +943,21 @@ export const HomePortalPage: React.FC = () => {
                   <div className="grid grid-cols-2 gap-2.5">
                     <div className="min-w-0">
                       <label className="block text-xs font-semibold text-ink-700 mb-1">
-                        Giới tính
+                        {tx({ vi: 'Giới tính', en: 'Gender', zh: '性别' })}
                       </label>
                       <select
                         value={gender}
                         onChange={(e) => setGender(e.target.value)}
                         className="w-full min-w-0 h-11 px-3 rounded-xl border border-slate-300 bg-white text-sm text-ink-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
                       >
-                        <option value="Nam">Nam</option>
-                        <option value="Nữ">Nữ</option>
-                        <option value="Khác">Khác</option>
+                        <option value="Nam">{tx({ vi: 'Nam', en: 'Male', zh: '男' })}</option>
+                        <option value="Nữ">{tx({ vi: 'Nữ', en: 'Female', zh: '女' })}</option>
+                        <option value="Khác">{tx({ vi: 'Khác', en: 'Other', zh: '其他' })}</option>
                       </select>
                     </div>
                     <div className="min-w-0">
                       <label className="block text-xs font-semibold text-ink-700 mb-1">
-                        Ngày sinh (DD-MM-YYYY)
+                        {tx({ vi: 'Ngày sinh (DD-MM-YYYY)', en: 'Date of Birth (DD-MM-YYYY)', zh: '出生日期 (DD-MM-YYYY)' })}
                       </label>
                       <input
                         type="text"
@@ -804,13 +984,13 @@ export const HomePortalPage: React.FC = () => {
               ) : (
                 <div>
                   <label className="block text-xs font-semibold text-ink-700 mb-1">
-                    Họ và tên sinh viên
+                    {tx({ vi: 'Họ và tên sinh viên', en: 'Student Full Name', zh: '学生姓名' })}
                   </label>
                   <input
                     type="text"
                     value={studentName}
                     onChange={(e) => setStudentName(e.target.value)}
-                    placeholder="Nguyễn Văn An"
+                    placeholder={tx({ vi: 'Nguyễn Văn An', en: 'Alex Nguyen', zh: '张明' })}
                     className="w-full h-11 px-3 rounded-xl border border-slate-300 text-sm text-ink-900 placeholder:text-slate-300 placeholder:font-normal focus:outline-none focus:ring-2 focus:ring-brand-500"
                   />
                 </div>
@@ -820,14 +1000,18 @@ export const HomePortalPage: React.FC = () => {
               <div>
                 <label className="block text-xs font-semibold text-ink-700 mb-1 flex items-center gap-1.5">
                   <Mail className="w-3.5 h-3.5 text-brand-600" />
-                  Email nhận kết quả bài thi
+                  {tx({
+                    vi: 'Email nhận kết quả bài thi',
+                    en: 'Email to receive exam results',
+                    zh: '接收考试成绩的邮箱',
+                  })}
                 </label>
                 <input
                   type="email"
                   inputMode="email"
                   value={studentEmail}
                   onChange={(e) => setStudentEmail(e.target.value)}
-                  placeholder="sinhvien@gmail.com"
+                  placeholder="student@gmail.com"
                   className="w-full h-11 px-3 rounded-xl border border-slate-300 text-sm text-ink-900 placeholder:text-slate-300 placeholder:font-normal focus:outline-none focus:ring-2 focus:ring-brand-500"
                 />
                 <div className="flex flex-wrap gap-1.5 mt-2">
@@ -844,12 +1028,20 @@ export const HomePortalPage: React.FC = () => {
                 </div>
                 {typoWarning && (
                   <p className="text-[11px] text-amber-700 font-semibold mt-1.5">
-                    Cảnh báo: Địa chỉ có chứa "{typoWarning}" — có thể bạn gõ nhầm "@gmail.com" hoặc "@yahoo.com"?
+                    {tx({
+                      vi: `Cảnh báo: Địa chỉ có chứa "${typoWarning}" — có thể bạn gõ nhầm "@gmail.com" hoặc "@yahoo.com"?`,
+                      en: `Warning: Address contains "${typoWarning}" — did you mean "@gmail.com" or "@yahoo.com"?`,
+                      zh: `提示：邮箱地址包含 "${typoWarning}" — 您是否误输了 "@gmail.com" 或 "@yahoo.com"？`,
+                    })}
                   </p>
                 )}
                 {studentEmail.trim().toLowerCase() === 'sinhvien.demo@vneconomics.com' && (
                   <p className="text-[11px] text-ink-500 mt-1.5">
-                    Mẹo: Có thể thay bằng Email thật của bạn để nhận thử biên nhận bảng điểm tự động sau khi nộp bài.
+                    {tx({
+                      vi: 'Mẹo: Có thể thay bằng Email thật của bạn để nhận thử biên nhận bảng điểm tự động sau khi nộp bài.',
+                      en: 'Tip: Replace with your real email to test receiving the automatic score receipt after submission.',
+                      zh: '提示：可更换为您的真实邮箱，在交卷后测试接收自动成绩回执。',
+                    })}
                   </p>
                 )}
               </div>
@@ -863,23 +1055,51 @@ export const HomePortalPage: React.FC = () => {
                   {locationDenied && (
                     <div className="rounded-lg bg-white border border-rose-200 p-2.5 text-[11px] text-ink-800 font-normal space-y-1.5">
                       <p className="font-bold text-rose-800">
-                        Hướng dẫn mở nhanh Vị trí ({isIOSDevice ? 'iPhone / iPad Safari' : 'Android / Chrome'}):
+                        {tx({
+                          vi: `Hướng dẫn mở nhanh Vị trí (${isIOSDevice ? 'iPhone / iPad Safari' : 'Android / Chrome'}):`,
+                          en: `Quick guide to enable Location (${isIOSDevice ? 'iPhone / iPad Safari' : 'Android / Chrome'}):`,
+                          zh: `快速开启定位权限指南（${isIOSDevice ? 'iPhone / iPad Safari' : 'Android / Chrome'}）：`,
+                        })}
                       </p>
                       {isIOSDevice ? (
                         <ol className="list-decimal list-inside space-y-1 leading-relaxed">
-                          <li>Bấm vào chữ <strong>AA</strong> (hoặc biểu tượng ổ khóa / mảnh ghép) ngay cạnh thanh địa chỉ Safari → chọn <strong>Cài đặt trang web (Website Settings)</strong> → Vị trí chọn <strong>Cho phép (Allow)</strong>.</li>
-                          <li>Hoặc mở <strong>Cài đặt iPhone → Quyền riêng tư &amp; Bảo mật → Dịch vụ định vị → Trang web Safari</strong> chọn <em>Khi dùng ứng dụng</em>.</li>
+                          <li>
+                            {tx({
+                              vi: 'Bấm vào chữ AA (hoặc biểu tượng ổ khóa / mảnh ghép) ngay cạnh thanh địa chỉ Safari → chọn Cài đặt trang web (Website Settings) → Vị trí chọn Cho phép (Allow).',
+                              en: 'Tap AA (or the lock/puzzle icon) next to the Safari address bar → Website Settings → Location → Allow.',
+                              zh: '点击 Safari 地址栏旁的 AA（或锁/拼图图标）→ 网站设置 → 位置 → 允许。',
+                            })}
+                          </li>
+                          <li>
+                            {tx({
+                              vi: 'Hoặc mở Cài đặt iPhone → Quyền riêng tư & Bảo mật → Dịch vụ định vị → Trang web Safari chọn Khi dùng ứng dụng.',
+                              en: 'Or open iPhone Settings → Privacy & Security → Location Services → Safari Websites → While Using the App.',
+                              zh: '或打开 iPhone 设置 → 隐私与安全性 → 定位服务 → Safari 网站 → 使用 App 期间。',
+                            })}
+                          </li>
                         </ol>
                       ) : (
                         <ol className="list-decimal list-inside space-y-1 leading-relaxed">
-                          <li>Bấm vào biểu tượng <strong>Ổ khóa / Cài đặt</strong> ngay bên trái thanh địa chỉ trình duyệt.</li>
-                          <li>Bật công tắc <strong>Vị trí (Location)</strong> sang <em>Cho phép</em>, sau đó bấm nút kiểm tra lại bên dưới.</li>
+                          <li>
+                            {tx({
+                              vi: 'Bấm vào biểu tượng Ổ khóa / Cài đặt ngay bên trái thanh địa chỉ trình duyệt.',
+                              en: 'Click the Lock / Site Settings icon on the left side of the browser address bar.',
+                              zh: '点击浏览器地址栏左侧的锁形/设置图标。',
+                            })}
+                          </li>
+                          <li>
+                            {tx({
+                              vi: 'Bật công tắc Vị trí (Location) sang Cho phép, sau đó bấm nút kiểm tra lại bên dưới.',
+                              en: 'Turn Location to Allow, then click Retry Location below.',
+                              zh: '将“位置 (Location)”开关设为允许，然后点击下方的重新检测按钮。',
+                            })}
+                          </li>
                         </ol>
                       )}
                       <button
                         type="button"
                         onClick={async () => {
-                          const retry = await requestStudentLocation();
+                          const retry = await requestStudentLocation(tx);
                           if (retry.ok) {
                             setLocationDenied(false);
                             setError('');
@@ -889,7 +1109,12 @@ export const HomePortalPage: React.FC = () => {
                         }}
                         className="mt-1 px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-bold text-[11px] inline-flex items-center gap-1"
                       >
-                        <RefreshCw className="w-3 h-3" /> Thử kiểm tra lại Vị trí
+                        <RefreshCw className="w-3 h-3" />{' '}
+                        {tx({
+                          vi: 'Thử kiểm tra lại Vị trí',
+                          en: 'Retry Location Check',
+                          zh: '重新检测定位',
+                        })}
                       </button>
                     </div>
                   )}
@@ -899,7 +1124,11 @@ export const HomePortalPage: React.FC = () => {
               <div className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-ink-600 flex items-center gap-2">
                 <MapPin className="w-3.5 h-3.5 text-brand-600 shrink-0" />
                 <span>
-                  Bắt buộc <strong>mở Vị trí (Location)</strong> trên trình duyệt/điện thoại khi vào thi để xác thực phòng thi.
+                  {tx({
+                    vi: 'Bắt buộc mở Vị trí (Location) trên trình duyệt/điện thoại khi vào thi để xác thực phòng thi.',
+                    en: 'Location access must be enabled on your browser/phone when entering an exam room for verification.',
+                    zh: '进入考场时必须在浏览器或手机上开启定位权限以核验考场。',
+                  })}
                 </span>
               </div>
 
@@ -908,7 +1137,17 @@ export const HomePortalPage: React.FC = () => {
                 disabled={loading}
                 className="w-full h-12 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-60 text-white font-bold text-sm shadow-sm flex items-center justify-center gap-2 transition active:scale-[0.99]"
               >
-                {loading ? 'Đang kết nối phòng thi...' : 'Kiểm tra thiết bị & Vào phòng chờ'}
+                {loading
+                  ? tx({
+                      vi: 'Đang kết nối phòng thi...',
+                      en: 'Connecting to exam room...',
+                      zh: '正在连接考场...',
+                    })
+                  : tx({
+                      vi: 'Kiểm tra thiết bị & Vào phòng chờ',
+                      en: 'Check Device & Enter Waiting Room',
+                      zh: '检测设备并进入候考室',
+                    })}
                 <ArrowRight className="w-4 h-4" />
               </button>
             </form>
@@ -917,7 +1156,11 @@ export const HomePortalPage: React.FC = () => {
           <div className="bg-white/80 rounded-xl border border-slate-200 px-4 py-3 text-[11px] text-ink-600 flex items-center gap-2.5">
             <CheckCircle2 className="w-4 h-4 text-support-600 shrink-0" />
             <span>
-              Điểm số &amp; biên nhận sẽ được gửi tự động về Email bạn cung cấp ngay sau khi hoàn thành (cho phép tự sửa lại email trong 5 phút nếu gõ nhầm).
+              {tx({
+                vi: 'Điểm số & biên nhận sẽ được gửi tự động về Email bạn cung cấp ngay sau khi hoàn thành (cho phép tự sửa lại email trong 5 phút nếu gõ nhầm).',
+                en: 'Your score and receipt will be sent automatically to your email right after submission (you can fix typos within 5 minutes).',
+                zh: '交卷后成绩与回执将自动发送至您填写的邮箱（提交后 5 分钟内可自助修改误输邮箱）。',
+              })}
             </span>
           </div>
           </div>
@@ -933,14 +1176,27 @@ export const HomePortalPage: React.FC = () => {
             >
               <div>
                 <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-brand-700 bg-brand-100/80 px-2.5 py-0.5 rounded-full">
-                  <Sparkles className="w-3 h-3" /> Khu vực Dùng thử Demo
+                  <Sparkles className="w-3 h-3" />{' '}
+                  {tx({
+                    vi: 'Khu vực Dùng thử Demo',
+                    en: 'Interactive Demo Sandbox',
+                    zh: '功能演示体验区',
+                  })}
                 </span>
                 <h2 className="text-sm font-extrabold text-ink-900 mt-1.5">
-                  Dành cho Giảng viên / Khách trải nghiệm thử
+                  {tx({
+                    vi: 'Dành cho Giảng viên / Khách trải nghiệm thử',
+                    en: 'For Instructors & Visitors to Try Out',
+                    zh: '供教师与访客体验测试',
+                  })}
                 </h2>
                 {!showDemoSandbox && (
                   <p className="text-[11px] text-ink-500 mt-0.5">
-                    Sinh viên thi thật không bấm vào mục này. Bấm để mở nếu muốn thi thử hoặc test quản trị.
+                    {tx({
+                      vi: 'Sinh viên thi thật không bấm vào mục này. Bấm để mở nếu muốn thi thử hoặc test quản trị.',
+                      en: 'Exam-takers should skip this section. Click to expand if you want to try a demo exam or admin mode.',
+                      zh: '正式考生请勿点击此项。如需体验模拟考试或管理功能请点击展开。',
+                    })}
                   </p>
                 )}
               </div>
@@ -958,10 +1214,18 @@ export const HomePortalPage: React.FC = () => {
                   <div>
                     <p className="text-xs font-extrabold text-brand-900 flex items-center gap-1.5">
                       <UserCheck className="w-4 h-4 text-brand-600 shrink-0" />
-                      Tài khoản Sinh viên Demo
+                      {tx({
+                        vi: 'Tài khoản Sinh viên Demo',
+                        en: 'Demo Student Account',
+                        zh: '演示学生账号',
+                      })}
                     </p>
                     <p className="text-[11px] text-ink-600 mt-1 leading-relaxed">
-                      Tự động cấp MSSV <span className="font-mono font-bold text-brand-700">DEMOxxxxxx</span> mới tinh không trùng người thi khác để vào thi thử.
+                      {tx({
+                        vi: 'Tự động cấp MSSV DEMOxxxxxx mới tinh không trùng người thi khác để vào thi thử.',
+                        en: 'Automatically generates a unique DEMOxxxxxx ID for a quick practice exam.',
+                        zh: '自动生成不重复的 DEMOxxxxxx 演示学号以快速进入模拟考试。',
+                      })}
                     </p>
                   </div>
                   <div className="flex flex-col gap-1.5">
@@ -971,7 +1235,17 @@ export const HomePortalPage: React.FC = () => {
                       onClick={() => void startQuickDemoStudent('101202')}
                       className="w-full py-2 px-3 rounded-lg bg-brand-600 hover:bg-brand-700 disabled:opacity-60 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition"
                     >
-                      {loading ? 'Đang tạo phiên thi Demo...' : 'Thi thử ngay (SV Demo • 101202)'}
+                      {loading
+                        ? tx({
+                            vi: 'Đang tạo phiên thi Demo...',
+                            en: 'Creating Demo session...',
+                            zh: '正在创建演示考场...',
+                          })
+                        : tx({
+                            vi: 'Thi thử ngay (SV Demo • 101202)',
+                            en: 'Try Exam Now (Demo • 101202)',
+                            zh: '立即试考（演示学生 • 101202）',
+                          })}
                       <ArrowRight className="w-3.5 h-3.5" />
                     </button>
                     <button
@@ -979,7 +1253,11 @@ export const HomePortalPage: React.FC = () => {
                       onClick={() => fillDemoStudent('101202', true)}
                       className="text-[11px] font-semibold text-brand-700 hover:underline text-center"
                     >
-                      Chỉ điền sẵn SV Demo (để tự đổi Email nhận điểm)
+                      {tx({
+                        vi: 'Chỉ điền sẵn SV Demo (để tự đổi Email nhận điểm)',
+                        en: 'Prefill Demo ID only (to use your own email)',
+                        zh: '仅自动填充演示信息（便于更换接收邮箱）',
+                      })}
                     </button>
                   </div>
                 </div>
@@ -989,10 +1267,18 @@ export const HomePortalPage: React.FC = () => {
                   <div>
                     <p className="text-xs font-extrabold text-ink-900 flex items-center gap-1.5">
                       <ShieldCheck className="w-4 h-4 text-support-600 shrink-0" />
-                      Tài khoản Giảng viên Demo
+                      {tx({
+                        vi: 'Tài khoản Giảng viên Demo',
+                        en: 'Demo Instructor Account',
+                        zh: '演示教师账号',
+                      })}
                     </p>
                     <p className="text-[11px] text-ink-600 mt-1 leading-relaxed">
-                      Vào ngay Cổng Quản trị (<span className="font-mono font-bold">vne2026</span>) để test Tạo đề Ma trận, Ngân hàng câu hỏi, Giám sát Live &amp; Điểm danh QR.
+                      {tx({
+                        vi: 'Vào ngay Cổng Quản trị (vne2026) để test Tạo đề Ma trận, Ngân hàng câu hỏi, Giám sát Live & Điểm danh QR.',
+                        en: 'Open the Instructor Portal (vne2026) to test Matrix Exams, Question Bank, Live Proctoring & QR Attendance.',
+                        zh: '进入教师端（vne2026）体验矩阵组卷、题库管理、实时监考与扫码签到。',
+                      })}
                     </p>
                   </div>
                   <Link
@@ -1000,7 +1286,11 @@ export const HomePortalPage: React.FC = () => {
                     className="w-full py-2 px-3 rounded-lg bg-support-600 hover:bg-support-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition"
                   >
                     <Lock className="w-3.5 h-3.5" />
-                    Vào Quản trị Giảng viên Demo
+                    {tx({
+                      vi: 'Vào Quản trị Giảng viên Demo',
+                      en: 'Open Demo Instructor Portal',
+                      zh: '进入演示教师管理端',
+                    })}
                   </Link>
                 </div>
 
@@ -1009,10 +1299,18 @@ export const HomePortalPage: React.FC = () => {
                   <div>
                     <p className="text-xs font-extrabold text-emerald-950 flex items-center gap-1.5">
                       <QrCode className="w-4 h-4 text-emerald-600 shrink-0" />
-                      Demo Điểm danh QR Lớp học
+                      {tx({
+                        vi: 'Demo Điểm danh QR Lớp học',
+                        en: 'Demo QR Class Attendance',
+                        zh: '课堂扫码签到演示',
+                      })}
                     </p>
                     <p className="text-[11px] text-ink-600 mt-1 leading-relaxed">
-                      Trải nghiệm quét QR điểm danh thử với danh sách lớp mẫu (PIN <span className="font-mono font-bold text-emerald-700">888999</span> • Pass <span className="font-mono font-bold text-emerald-700">2026</span>).
+                      {tx({
+                        vi: 'Trải nghiệm quét QR điểm danh thử với danh sách lớp mẫu (PIN 888999 • Pass 2026).',
+                        en: 'Try QR attendance check-in with a sample class roster (PIN 888999 • Pass 2026).',
+                        zh: '使用示例班级名单体验扫码签到（PIN 888999 • 密码 2026）。',
+                      })}
                     </p>
                   </div>
                   <Link
@@ -1020,7 +1318,11 @@ export const HomePortalPage: React.FC = () => {
                     className="w-full py-2 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition"
                   >
                     <QrCode className="w-3.5 h-3.5" />
-                    Điểm danh thử (SV Demo • 888999)
+                    {tx({
+                      vi: 'Điểm danh thử (SV Demo • 888999)',
+                      en: 'Try Check-in (Demo • 888999)',
+                      zh: '体验签到（演示 • 888999）',
+                    })}
                   </Link>
                 </div>
               </div>
@@ -1032,10 +1334,19 @@ export const HomePortalPage: React.FC = () => {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-brand-700 bg-brand-50 px-2.5 py-0.5 rounded-full">
-                  <Globe className="w-3 h-3" /> Hệ sinh thái VNEconomics
+                  <Globe className="w-3 h-3" />{' '}
+                  {tx({
+                    vi: 'Hệ sinh thái VNEconomics',
+                    en: 'VNEconomics Ecosystem',
+                    zh: 'VNEconomics 生态矩阵',
+                  })}
                 </span>
                 <h2 className="text-sm sm:text-base font-extrabold text-ink-900 mt-1.5">
-                  Khám phá các nền tảng học thuật, công cụ số &amp; cộng đồng
+                  {tx({
+                    vi: 'Khám phá các nền tảng học thuật, công cụ số & cộng đồng',
+                    en: 'Explore academic platforms, digital tools & community hubs',
+                    zh: '探索学术平台、数字工具与学习社区',
+                  })}
                 </h2>
               </div>
             </div>
@@ -1061,14 +1372,15 @@ export const HomePortalPage: React.FC = () => {
                         {name}
                       </h3>
                       <p className="text-[11px] text-ink-600 mt-1 leading-relaxed line-clamp-2">
-                        {description}
+                        {tx(description)}
                       </p>
                     </div>
                   </div>
                   <div className={`text-[11px] font-bold ${ctaClass} flex items-center justify-between gap-1 pt-1 border-t border-slate-200/60`}>
                     <span className="truncate font-mono text-[10px] opacity-85">{domain}</span>
                     <span className="inline-flex items-center gap-0.5 shrink-0">
-                      Mở <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
+                      {tx({ vi: 'Mở', en: 'Open', zh: '打开' })}{' '}
+                      <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
                     </span>
                   </div>
                 </a>
@@ -1091,7 +1403,11 @@ export const HomePortalPage: React.FC = () => {
                   VNEconomics Testing
                 </p>
                 <p className="text-[11px] text-ink-500 mt-0.5">
-                  Hệ thống Khảo thí &amp; Tương tác Lớp học Trực tuyến
+                  {tx({
+                    vi: 'Hệ thống Khảo thí & Tương tác Lớp học Trực tuyến',
+                    en: 'Online Assessment & Interactive Classroom Platform',
+                    zh: '在线考试与互动课堂系统',
+                  })}
                 </p>
               </div>
             </div>
@@ -1100,7 +1416,11 @@ export const HomePortalPage: React.FC = () => {
                 to="/founder"
                 className="inline-flex items-center gap-1 text-xs font-bold text-brand-700 hover:text-brand-800 hover:underline transition"
               >
-                Giới thiệu Admin &amp; Nhà sáng lập: ThS. Trần Thanh Tùng
+                {tx({
+                  vi: 'Giới thiệu Admin & Nhà sáng lập: ThS. Trần Thanh Tùng',
+                  en: 'About Admin & Founder: M.Sc. Tran Thanh Tung',
+                  zh: '关于管理员与创始人：Tran Thanh Tung 硕士',
+                })}
                 <ArrowRight className="w-3 h-3" />
               </Link>
             </div>
@@ -1108,10 +1428,10 @@ export const HomePortalPage: React.FC = () => {
 
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] font-semibold text-ink-500 pl-10 sm:pl-0">
             <Link to="/huong-dan" className="hover:text-ink-900 transition">
-              Hướng dẫn Giảng viên
+              {tx({ vi: 'Hướng dẫn Giảng viên', en: 'Instructor Guide', zh: '教师指南' })}
             </Link>
             <Link to="/tra-cuu" className="hover:text-ink-900 transition">
-              Tra cứu điểm SV
+              {tx({ vi: 'Tra cứu điểm SV', en: 'Student Score Lookup', zh: '学生成绩查询' })}
             </Link>
             <a
               href="https://orcid.org/0009-0003-9206-916X"

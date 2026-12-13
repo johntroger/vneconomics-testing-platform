@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ArrowDown, ArrowUp, CheckCircle2, Crosshair, Lock, Send } from 'lucide-react';
 import { POLL_COLORS, type PollQuestion, type PollVotePayload } from '../../types/poll';
 import { getPollTheme, type PollThemeConfig } from '../../data/pollThemes';
+import { useTranslation } from '../../i18n';
 
 interface PollStudentCardProps {
   question: PollQuestion;
@@ -26,6 +27,7 @@ export const PollStudentCard: React.FC<PollStudentCardProps> = ({
   theme,
   onSubmit,
 }) => {
+  const { t, tx } = useTranslation();
   const activeTheme = theme ?? getPollTheme('nordic-daylight');
   const palette = activeTheme.chartPalette.length ? activeTheme.chartPalette : POLL_COLORS;
 
@@ -91,7 +93,13 @@ export const PollStudentCard: React.FC<PollStudentCardProps> = ({
 
     if (question.type === 'MULTIPLE_CHOICE') {
       if (selectedIds.length === 0) {
-        setLocalError('Vui lòng chọn ít nhất 1 phương án.');
+        setLocalError(
+          tx({
+            vi: 'Vui lòng chọn ít nhất 1 phương án.',
+            en: 'Please select at least 1 option.',
+            zh: '请至少选择 1 个选项。',
+          }),
+        );
         return;
       }
       void onSubmit({ optionIds: selectedIds });
@@ -101,7 +109,13 @@ export const PollStudentCard: React.FC<PollStudentCardProps> = ({
     if (question.type === 'WORD_CLOUD') {
       const cleaned = words.map((w) => w.trim()).filter(Boolean);
       if (cleaned.length === 0) {
-        setLocalError('Hãy nhập ít nhất 1 từ khóa.');
+        setLocalError(
+          tx({
+            vi: 'Hãy nhập ít nhất 1 từ khóa.',
+            en: 'Please enter at least 1 keyword.',
+            zh: '请至少输入 1 个关键词。',
+          }),
+        );
         return;
       }
       void onSubmit({ words: cleaned });
@@ -111,7 +125,13 @@ export const PollStudentCard: React.FC<PollStudentCardProps> = ({
     if (question.type === 'OPEN_ENDED') {
       const text = openText.trim();
       if (!text) {
-        setLocalError('Hãy nhập ý kiến của bạn.');
+        setLocalError(
+          tx({
+            vi: 'Hãy nhập ý kiến của bạn.',
+            en: 'Please enter your response.',
+            zh: '请输入您的想法或回答。',
+          }),
+        );
         return;
       }
       void onSubmit({ text });
@@ -122,7 +142,13 @@ export const PollStudentCard: React.FC<PollStudentCardProps> = ({
       const stmts = question.scaleStatements ?? [];
       const missing = stmts.some((s) => ratings[s.id] === undefined);
       if (missing) {
-        setLocalError('Vui lòng chọn mức đánh giá cho tất cả phát biểu.');
+        setLocalError(
+          tx({
+            vi: 'Vui lòng chọn mức đánh giá cho tất cả phát biểu.',
+            en: 'Please rate all statements.',
+            zh: '请为所有陈述选择评分。',
+          }),
+        );
         return;
       }
       void onSubmit({ ratings });
@@ -137,7 +163,13 @@ export const PollStudentCard: React.FC<PollStudentCardProps> = ({
 
     if (question.type === 'MATRIX_2X2') {
       if (!matrixPoint) {
-        setLocalError('Vui lòng chạm chọn một điểm trên ma trận 2 trục.');
+        setLocalError(
+          tx({
+            vi: 'Vui lòng chạm chọn một điểm trên ma trận 2 trục.',
+            en: 'Please tap a point on the 2x2 matrix.',
+            zh: '请在二维矩阵上点击选择一个位置。',
+          }),
+        );
         return;
       }
       void onSubmit({ matrixPoint });
@@ -151,10 +183,18 @@ export const PollStudentCard: React.FC<PollStudentCardProps> = ({
           <CheckCircle2 className="w-7 h-7" />
         </div>
         <h3 className={`${compact ? 'text-sm' : 'text-base'} font-extrabold text-ink-900`}>
-          Đã ghi nhận phản hồi!
+          {tx({
+            vi: 'Đã ghi nhận phản hồi!',
+            en: 'Response recorded!',
+            zh: '已记录您的反馈！',
+          })}
         </h3>
         <p className={`${compact ? 'text-[11px]' : 'text-xs'} text-ink-500`}>
-          Hãy nhìn lên màn hình chiếu hoặc thả cảm xúc bên dưới trong khi chờ câu tiếp theo.
+          {tx({
+            vi: 'Hãy nhìn lên màn hình chiếu hoặc thả cảm xúc bên dưới trong khi chờ câu tiếp theo.',
+            en: 'Watch the screen or send reactions below while waiting for the next slide.',
+            zh: '请看大屏幕或发送下方表情，等待下一题。',
+          })}
         </p>
       </div>
     );
@@ -166,10 +206,10 @@ export const PollStudentCard: React.FC<PollStudentCardProps> = ({
   const scaleSteps: number[] = [];
   for (let v = minScale; v <= maxScale; v += 1) scaleSteps.push(v);
   const qLabels = question.quadrantLabels ?? [
-    'Góc trên trái',
-    'Góc trên phải',
-    'Góc dưới trái',
-    'Góc dưới phải',
+    tx({ vi: 'Góc trên trái', en: 'Top Left', zh: '左上象限' }),
+    tx({ vi: 'Góc trên phải', en: 'Top Right', zh: '右上象限' }),
+    tx({ vi: 'Góc dưới trái', en: 'Bottom Left', zh: '左下象限' }),
+    tx({ vi: 'Góc dưới phải', en: 'Bottom Right', zh: '右下象限' }),
   ];
 
   return (
@@ -201,7 +241,11 @@ export const PollStudentCard: React.FC<PollStudentCardProps> = ({
       {isLocked && (
         <div className="px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold flex items-center gap-2">
           <Lock className="w-4 h-4 shrink-0" />
-          Giảng viên đang tạm khóa bình chọn cho câu này.
+          {tx({
+            vi: 'Giảng viên đang tạm khóa bình chọn cho câu này.',
+            en: 'Voting is temporarily locked by the instructor.',
+            zh: '教师已暂时锁定本题投票。',
+          })}
         </div>
       )}
 
@@ -209,7 +253,11 @@ export const PollStudentCard: React.FC<PollStudentCardProps> = ({
         <div className="space-y-2">
           {question.allowMultipleSelections && (
             <p className="text-[11px] font-semibold text-indigo-600">
-              Có thể chọn nhiều đáp án
+              {tx({
+                vi: 'Có thể chọn nhiều đáp án',
+                en: 'Multiple selections allowed',
+                zh: '可多选',
+              })}
             </p>
           )}
           {(question.options ?? []).map((opt, idx) => {
@@ -260,7 +308,11 @@ export const PollStudentCard: React.FC<PollStudentCardProps> = ({
                 setLocalError('');
                 setWords((prev) => prev.map((w, i) => (i === idx ? e.target.value : w)));
               }}
-              placeholder={`Từ khóa #${idx + 1}${idx === 0 ? ' (bắt buộc)' : ' (tùy chọn)'}`}
+              placeholder={tx({
+                vi: `Từ khóa #${idx + 1}${idx === 0 ? ' (bắt buộc)' : ' (tùy chọn)'}`,
+                en: `Keyword #${idx + 1}${idx === 0 ? ' (required)' : ' (optional)'}`,
+                zh: `关键词 #${idx + 1}${idx === 0 ? '（必填）' : '（选填）'}`,
+              })}
               className={`w-full rounded-xl border border-slate-300 bg-white text-ink-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 ${
                 compact ? 'h-8 px-2.5 text-xs' : 'h-11 px-3.5 text-sm'
               }`}
@@ -280,7 +332,11 @@ export const PollStudentCard: React.FC<PollStudentCardProps> = ({
               setLocalError('');
               setOpenText(e.target.value);
             }}
-            placeholder="Nhập suy nghĩ hoặc câu hỏi của bạn..."
+            placeholder={tx({
+              vi: 'Nhập suy nghĩ hoặc câu hỏi của bạn...',
+              en: 'Enter your thoughts or question...',
+              zh: '输入您的想法或提问...',
+            })}
             className={`w-full rounded-xl border border-slate-300 bg-white text-ink-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none ${
               compact ? 'p-2.5 text-xs' : 'p-3.5 text-sm'
             }`}
@@ -344,7 +400,11 @@ export const PollStudentCard: React.FC<PollStudentCardProps> = ({
       {question.type === 'RANKING' && (
         <div className="space-y-2">
           <p className="text-[11px] font-semibold text-ink-500">
-            Bấm mũi tên để sắp xếp thứ tự ưu tiên từ #1 (cao nhất) xuống dưới:
+            {tx({
+              vi: 'Bấm mũi tên để sắp xếp thứ tự ưu tiên từ #1 (cao nhất) xuống dưới:',
+              en: 'Use arrows to rank options from #1 (highest) down:',
+              zh: '点击箭头从 #1（最高优先级）往下排序：',
+            })}
           </p>
           {rankedIds.map((oid, idx) => {
             const opt = (question.options ?? []).find((o) => o.id === oid);
@@ -368,7 +428,7 @@ export const PollStudentCard: React.FC<PollStudentCardProps> = ({
                     disabled={disabled || isLocked || idx === 0}
                     onClick={() => moveRankItem(idx, -1)}
                     className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 disabled:opacity-30"
-                    title="Đưa lên"
+                    title={tx({ vi: 'Đưa lên', en: 'Move up', zh: '上移' })}
                   >
                     <ArrowUp className="w-3.5 h-3.5" />
                   </button>
@@ -377,7 +437,7 @@ export const PollStudentCard: React.FC<PollStudentCardProps> = ({
                     disabled={disabled || isLocked || idx === rankedIds.length - 1}
                     onClick={() => moveRankItem(idx, 1)}
                     className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 disabled:opacity-30"
-                    title="Đưa xuống"
+                    title={tx({ vi: 'Đưa xuống', en: 'Move down', zh: '下移' })}
                   >
                     <ArrowDown className="w-3.5 h-3.5" />
                   </button>
@@ -391,7 +451,8 @@ export const PollStudentCard: React.FC<PollStudentCardProps> = ({
       {question.type === 'MATRIX_2X2' && (
         <div className="space-y-1.5">
           <div className="text-center text-[10px] font-bold text-ink-600">
-            ▲ {question.yMaxLabel || 'Cao'} ({question.yAxisLabel || 'Trục Y'})
+            ▲ {question.yMaxLabel || tx({ vi: 'Cao', en: 'High', zh: '高' })} (
+            {question.yAxisLabel || tx({ vi: 'Trục Y', en: 'Y Axis', zh: 'Y 轴' })})
           </div>
           <div
             onClick={handleMatrixClick}
@@ -434,13 +495,17 @@ export const PollStudentCard: React.FC<PollStudentCardProps> = ({
             )}
           </div>
           <div className="flex items-center justify-between text-[10px] font-bold text-ink-500">
-            <span>◀ {question.xMinLabel || 'Thấp'}</span>
+            <span>◀ {question.xMinLabel || tx({ vi: 'Thấp', en: 'Low', zh: '低' })}</span>
             <span>
               {matrixPoint
-                ? `Đã chọn: (${matrixPoint.x}, ${matrixPoint.y})`
-                : 'Chạm lên ô vuông để chọn vị trí'}
+                ? `${tx({ vi: 'Đã chọn:', en: 'Selected:', zh: '已选：' })} (${matrixPoint.x}, ${matrixPoint.y})`
+                : tx({
+                    vi: 'Chạm lên ô vuông để chọn vị trí',
+                    en: 'Tap inside the grid to place a point',
+                    zh: '点击方框选择位置',
+                  })}
             </span>
-            <span>{question.xMaxLabel || 'Cao'} ▶</span>
+            <span>{question.xMaxLabel || tx({ vi: 'Cao', en: 'High', zh: '高' })} ▶</span>
           </div>
         </div>
       )}
@@ -460,7 +525,9 @@ export const PollStudentCard: React.FC<PollStudentCardProps> = ({
         }}
       >
         <Send className={compact ? 'w-3.5 h-3.5' : 'w-4 h-4'} />
-        {submitting ? 'Đang gửi...' : 'Gửi bình chọn'}
+        {submitting
+          ? tx({ vi: 'Đang gửi...', en: 'Submitting...', zh: '正在提交...' })
+          : t('poll.submitVote')}
       </button>
     </form>
   );

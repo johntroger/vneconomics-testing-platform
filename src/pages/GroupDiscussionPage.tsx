@@ -14,11 +14,14 @@ import { fetchDiscussionBoardByPin } from '../services/discussionApi';
 import type { DiscussionBoardSnapshot } from '../types/discussion';
 import { DiscussionHubPanel } from '../components/discussion/DiscussionHubPanel';
 import { DiscussionBoardWorkspace } from '../components/discussion/DiscussionBoardWorkspace';
+import { LanguageSwitcher } from '../components/common/LanguageSwitcher';
+import { useTranslation } from '../i18n';
 
 export const GroupDiscussionPage: React.FC = () => {
   const { pin: paramPin } = useParams<{ pin?: string }>();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const { tx } = useTranslation();
 
   const resolvedPin = (paramPin || searchParams.get('pin') || '').trim().toUpperCase();
   const isLoggedIn = Boolean(getStoredAdminToken());
@@ -44,14 +47,21 @@ export const GroupDiscussionPage: React.FC = () => {
         setSnapshot(res.snapshot);
       } else {
         setSnapshot(null);
-        setPinError(res.error || `Không tìm thấy bảng thảo luận với Mã PIN "${resolvedPin}".`);
+        setPinError(
+          res.error ||
+            tx({
+              vi: `Không tìm thấy bảng thảo luận với Mã PIN "${resolvedPin}".`,
+              en: `Discussion board not found for PIN "${resolvedPin}".`,
+              zh: `未找到 PIN 码为 "${resolvedPin}" 的小组讨论板。`,
+            }),
+        );
       }
     });
 
     return () => {
       cancelled = true;
     };
-  }, [resolvedPin]);
+  }, [resolvedPin, tx]);
 
   return (
     <div className="min-h-[100dvh] bg-surface-100 text-ink-900 flex flex-col">
@@ -72,25 +82,42 @@ export const GroupDiscussionPage: React.FC = () => {
             <div className="min-w-0">
               <h1 className="text-xs sm:text-base font-black text-ink-900 truncate flex items-center gap-1.5">
                 <MessageSquarePlus className="w-4 h-4 text-rose-600 shrink-0 hidden sm:inline" />
-                <span>Thảo Luận Nhóm (VNE Padlet)</span>
+                <span>
+                  {tx({
+                    vi: 'Thảo Luận Nhóm (VNE Padlet)',
+                    en: 'Group Discussion Board',
+                    zh: '在线小组讨论板',
+                  })}
+                </span>
               </h1>
               <p className="hidden sm:block text-[11px] text-ink-500 truncate">
-                URL riêng: <code className="font-mono font-bold text-rose-700">/thao-luan-nhom</code>
+                URL: <code className="font-mono font-bold text-rose-700">/thao-luan-nhom</code>
                 {' • '}
                 {isLoggedIn
-                  ? 'Đã đăng nhập Giảng viên — Đồng bộ trực tiếp với Tab 11. Thảo luận nhóm'
-                  : 'Vào bảng bằng Mã PIN hoặc khởi tạo bảng thảo luận nhóm ngay'}
+                  ? tx({
+                      vi: 'Đã đăng nhập Giảng viên — Đồng bộ trực tiếp với Tab 11. Thảo luận nhóm',
+                      en: 'Instructor signed in — synced with Tab 11 Discussion Board',
+                      zh: '教师已登录 — 与后台讨论管理标签页实时同步',
+                    })
+                  : tx({
+                      vi: 'Vào bảng bằng Mã PIN hoặc khởi tạo bảng thảo luận nhóm ngay',
+                      en: 'Join a board with a PIN or start a new group discussion board',
+                      zh: '输入 PIN 码加入讨论板或立即新建讨论空间',
+                    })}
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <LanguageSwitcher variant="compact" />
             <Link
               to="/"
               className="text-[11px] sm:text-xs font-bold px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-ink-700 flex items-center gap-1 whitespace-nowrap"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              <span className="hidden xs:inline sm:inline">Trang chủ</span>
+              <span className="hidden xs:inline sm:inline">
+                {tx({ vi: 'Trang chủ', en: 'Home', zh: '首页' })}
+              </span>
             </Link>
             <Link
               to="/poll"
@@ -109,7 +136,11 @@ export const GroupDiscussionPage: React.FC = () => {
               className="text-[11px] sm:text-xs font-bold px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-support-600 hover:bg-support-700 text-white flex items-center gap-1 sm:gap-1.5 shadow-2xs whitespace-nowrap"
             >
               <Lock className="w-3.5 h-3.5" />
-              <span>{isLoggedIn ? 'Tab 11 GV' : 'Đăng nhập GV'}</span>
+              <span>
+                {isLoggedIn
+                  ? tx({ vi: 'Tab 11 GV', en: 'Admin Tab 11', zh: '教师管理' })
+                  : tx({ vi: 'Đăng nhập GV', en: 'Instructor', zh: '教师端' })}
+              </span>
             </Link>
           </div>
         </div>
@@ -121,7 +152,11 @@ export const GroupDiscussionPage: React.FC = () => {
             <div className="max-w-md mx-auto my-20 bg-white rounded-3xl border border-slate-200 p-8 text-center space-y-3 shadow-sm">
               <RefreshCw className="w-6 h-6 text-brand-600 animate-spin mx-auto" />
               <p className="text-xs font-bold text-ink-700">
-                Đang tải Bảng thảo luận nhóm (PIN: {resolvedPin})...
+                {tx({
+                  vi: `Đang tải Bảng thảo luận nhóm (PIN: ${resolvedPin})...`,
+                  en: `Loading Discussion Board (PIN: ${resolvedPin})...`,
+                  zh: `正在加载小组讨论板（PIN: ${resolvedPin}）...`,
+                })}
               </p>
             </div>
           ) : snapshot ? (
@@ -137,7 +172,11 @@ export const GroupDiscussionPage: React.FC = () => {
                 onClick={() => navigate('/thao-luan-nhom')}
                 className="px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-extrabold"
               >
-                Quay lại nhập Mã PIN khác
+                {tx({
+                  vi: 'Quay lại nhập Mã PIN khác',
+                  en: 'Back to Enter Another PIN',
+                  zh: '返回重新输入 PIN 码',
+                })}
               </button>
             </div>
           )

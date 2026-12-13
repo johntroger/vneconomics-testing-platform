@@ -16,7 +16,9 @@ import { DynamicWatermark } from '../components/exam/DynamicWatermark';
 import { ExamCalculatorSheet } from '../components/exam/ExamCalculatorSheet';
 import { PauseWarningModal } from '../components/exam/PauseWarningModal';
 import { QuestionRenderer } from '../components/exam/QuestionRenderer';
+import { LanguageSwitcher } from '../components/common/LanguageSwitcher';
 import { useExamPlatform } from '../context/ExamContext';
+import { useTranslation } from '../i18n';
 import type { KeystrokeTelemetry, ViolationEvent } from '../types/exam';
 import {
   computeForensicCode,
@@ -46,6 +48,7 @@ export const ExamTakePage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const attemptId = searchParams.get('attempt') ?? '';
   const navigate = useNavigate();
+  const { t, tx } = useTranslation();
 
   const {
     exams,
@@ -246,13 +249,19 @@ export const ExamTakePage: React.FC = () => {
   if (!exam || !attempt || !currentSnapshot || !currentQuestion) {
     return (
       <div className="min-h-screen bg-surface-100 flex flex-col items-center justify-center p-6 text-center">
-        <p className="text-sm text-ink-700 mb-3">Không tìm thấy phiên thi đang hoạt động.</p>
+        <p className="text-sm text-ink-700 mb-3">
+          {tx({
+            vi: 'Không tìm thấy phiên thi đang hoạt động.',
+            en: 'Active exam session not found.',
+            zh: '未找到正在进行的考试会话。',
+          })}
+        </p>
         <button
           type="button"
           onClick={() => navigate('/')}
           className="px-4 py-2.5 rounded-xl bg-brand-600 text-white text-xs font-bold"
         >
-          Về trang chủ
+          {t('common.backHome')}
         </button>
       </div>
     );
@@ -341,10 +350,18 @@ export const ExamTakePage: React.FC = () => {
           <div className="max-w-sm w-full bg-white rounded-2xl border border-slate-200 shadow-2xl p-6 space-y-3">
             <div className="w-10 h-10 mx-auto rounded-full border-4 border-brand-600 border-t-transparent animate-spin" />
             <h2 className="text-base font-extrabold text-ink-900">
-              Đã hết giờ làm bài
+              {tx({
+                vi: 'Đã hết giờ làm bài',
+                en: 'Time is up',
+                zh: '考试时间已到',
+              })}
             </h2>
             <p className="text-xs text-ink-600 leading-relaxed">
-              Hệ thống đã khóa bài làm tại mốc 00:00 và đang đồng bộ bài nộp an toàn lên máy chủ. Vui lòng không đóng trình duyệt...
+              {tx({
+                vi: 'Hệ thống đã khóa bài làm tại mốc 00:00 và đang đồng bộ bài nộp an toàn lên máy chủ. Vui lòng không đóng trình duyệt...',
+                en: 'The system locked your answers at 00:00 and is securely syncing your submission to the server. Please do not close your browser...',
+                zh: '系统已在 00:00 锁定答卷，正在安全同步提交至服务器，请勿关闭浏览器...',
+              })}
             </p>
           </div>
         </div>
@@ -411,20 +428,24 @@ export const ExamTakePage: React.FC = () => {
                     ? 'bg-amber-50 text-amber-800'
                     : 'bg-slate-100 text-ink-600'
               }`}
-              title="Trạng thái lưu bài làm"
+              title={tx({
+                vi: 'Trạng thái lưu bài làm',
+                en: 'Answer sync status',
+                zh: '答卷保存状态',
+              })}
             >
               {syncStatus === 'SAVED'
-                ? 'Đã lưu ✓'
+                ? tx({ vi: 'Đã lưu ✓', en: 'Saved ✓', zh: '已保存 ✓' })
                 : syncStatus === 'SAVING'
-                  ? 'Đang lưu...'
-                  : 'Lưu cục bộ'}
+                  ? tx({ vi: 'Đang lưu...', en: 'Saving...', zh: '正在保存...' })
+                  : tx({ vi: 'Lưu cục bộ', en: 'Saved locally', zh: '本地已存' })}
             </span>
 
             <button
               type="button"
               onClick={() => setFontSizePx((s) => Math.max(14, s - 1))}
               className="w-7 h-7 rounded-lg border border-slate-200 text-xs font-bold text-ink-700 bg-slate-50 shrink-0"
-              title="Giảm cỡ chữ"
+              title={tx({ vi: 'Giảm cỡ chữ', en: 'Decrease font size', zh: '减小字体' })}
             >
               A-
             </button>
@@ -432,7 +453,7 @@ export const ExamTakePage: React.FC = () => {
               type="button"
               onClick={() => setFontSizePx((s) => Math.min(20, s + 1))}
               className="w-7 h-7 rounded-lg border border-slate-200 text-xs font-bold text-ink-700 bg-slate-50 shrink-0"
-              title="Tăng cỡ chữ"
+              title={tx({ vi: 'Tăng cỡ chữ', en: 'Increase font size', zh: '增大字体' })}
             >
               A+
             </button>
@@ -442,16 +463,16 @@ export const ExamTakePage: React.FC = () => {
 
       {/* View Mode Switcher Bar */}
       {!exam.oneWayMode && (
-        <div className="bg-slate-50 border-b border-slate-200 px-2.5 sm:px-4 py-1.5 flex items-center justify-between gap-2 z-30 shrink-0">
+        <div className="bg-slate-50 border-b border-slate-200 px-2.5 sm:px-4 py-1.5 flex flex-wrap items-center justify-between gap-2 z-30 shrink-0">
           <span className="text-[11px] font-semibold text-ink-600 hidden sm:inline">
-            Chế độ hiển thị:
+            {tx({ vi: 'Chế độ hiển thị:', en: 'Display mode:', zh: '显示模式：' })}
           </span>
           <div className="flex items-center gap-1 bg-white border border-slate-200 rounded-xl p-0.5 mx-auto sm:mx-0">
             {(
               [
-                ['ONE', '1 câu'],
-                ['TEN', '10 câu / trang'],
-                ['ALL', `Tất cả (${totalQuestions})`],
+                ['ONE', tx({ vi: '1 câu', en: '1 Q', zh: '单题' })],
+                ['TEN', tx({ vi: '10 câu / trang', en: '10 / page', zh: '每页10题' })],
+                ['ALL', tx({ vi: `Tất cả (${totalQuestions})`, en: `All (${totalQuestions})`, zh: `全部 (${totalQuestions})` })],
               ] as const
             ).map(([modeKey, label]) => (
               <button
@@ -471,25 +492,45 @@ export const ExamTakePage: React.FC = () => {
               </button>
             ))}
           </div>
-          {effectiveViewMode === 'TEN' ? (
-            <span className="text-[11px] font-mono font-bold text-brand-700 whitespace-nowrap">
-              Trang {currentPage + 1}/{totalPages}
-            </span>
-          ) : exam.canvasAntiOcr ? (
-            <span className="text-[11px] font-mono font-semibold text-ink-500 hidden sm:inline whitespace-nowrap">
-              Thủy vân #{forensicCode}
-            </span>
-          ) : null}
+          <div className="flex items-center gap-2 mx-auto sm:mx-0">
+            {effectiveViewMode === 'TEN' ? (
+              <span className="text-[11px] font-mono font-bold text-brand-700 whitespace-nowrap">
+                {tx({
+                  vi: `Trang ${currentPage + 1}/${totalPages}`,
+                  en: `Page ${currentPage + 1}/${totalPages}`,
+                  zh: `第 ${currentPage + 1}/${totalPages} 页`,
+                })}
+              </span>
+            ) : exam.canvasAntiOcr ? (
+              <span className="text-[11px] font-mono font-semibold text-ink-500 hidden sm:inline whitespace-nowrap">
+                {tx({ vi: 'Thủy vân', en: 'Watermark', zh: '水印' })} #{forensicCode}
+              </span>
+            ) : null}
+            <LanguageSwitcher variant="compact" />
+          </div>
         </div>
       )}
 
       {/* One-way micro-timer bar */}
       {exam.oneWayMode && (
         <div className="bg-amber-50 border-b border-amber-200 px-3 sm:px-4 py-1.5 flex items-center justify-between gap-2 text-[11px] font-semibold text-amber-900 z-30 shrink-0">
-          <span className="truncate">Chế độ 1 chiều (Không quay lại câu trước)</span>
-          <span className="font-mono font-bold text-rose-700 shrink-0 whitespace-nowrap">
-            Chuyển câu sau: {oneWaySeconds}s
+          <span className="truncate">
+            {tx({
+              vi: 'Chế độ 1 chiều (Không quay lại câu trước)',
+              en: 'One-way mode (Cannot return to previous questions)',
+              zh: '单向答题模式（不可返回上一题）',
+            })}
           </span>
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="font-mono font-bold text-rose-700 whitespace-nowrap">
+              {tx({
+                vi: `Chuyển câu sau: ${oneWaySeconds}s`,
+                en: `Next in: ${oneWaySeconds}s`,
+                zh: `自动切换：${oneWaySeconds}秒`,
+              })}
+            </span>
+            <LanguageSwitcher variant="compact" />
+          </div>
         </div>
       )}
 
@@ -510,7 +551,11 @@ export const ExamTakePage: React.FC = () => {
                 <div className="flex items-center justify-between gap-2 mb-3 pb-2.5 border-b border-slate-100">
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-mono font-extrabold text-brand-600 uppercase">
-                      Câu hỏi số {idx + 1}
+                      {tx({
+                        vi: `Câu hỏi số ${idx + 1}`,
+                        en: `Question ${idx + 1}`,
+                        zh: `第 ${idx + 1} 题`,
+                      })}
                     </span>
                     {effectiveViewMode !== 'ONE' && (
                       <button
@@ -521,7 +566,7 @@ export const ExamTakePage: React.FC = () => {
                             ? 'bg-amber-50 border-amber-400 text-amber-700'
                             : 'bg-white border-slate-200 text-ink-500 hover:bg-slate-50'
                         }`}
-                        title="Đánh dấu xem lại"
+                        title={tx({ vi: 'Đánh dấu xem lại', en: 'Flag for review', zh: '标记待复查' })}
                       >
                         <Flag className="w-3 h-3" />
                       </button>
@@ -532,7 +577,9 @@ export const ExamTakePage: React.FC = () => {
                       isAnsDone ? 'text-support-600' : 'text-ink-400'
                     }`}
                   >
-                    {isAnsDone ? '✓ Đã tự lưu câu này' : 'Chưa trả lời'}
+                    {isAnsDone
+                      ? tx({ vi: '✓ Đã tự lưu câu này', en: '✓ Auto-saved', zh: '✓ 已自动保存' })
+                      : tx({ vi: 'Chưa trả lời', en: 'Unanswered', zh: '未作答' })}
                   </span>
                 </div>
 
@@ -569,12 +616,18 @@ export const ExamTakePage: React.FC = () => {
                   mainScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
                 }
               }}
-              aria-label={effectiveViewMode === 'ONE' ? 'Câu trước' : 'Trang trước'}
+              aria-label={
+                effectiveViewMode === 'ONE'
+                  ? tx({ vi: 'Câu trước', en: 'Previous question', zh: '上一题' })
+                  : tx({ vi: 'Trang trước', en: 'Previous page', zh: '上一页' })
+              }
               className="h-10 px-2 sm:px-3 rounded-xl border border-slate-200 bg-slate-50 text-ink-800 disabled:opacity-40 text-xs font-bold flex items-center gap-1 shrink-0 whitespace-nowrap"
             >
               <ChevronLeft className="w-4 h-4" />
               <span className="hidden min-[360px]:inline">
-                {effectiveViewMode === 'ONE' ? 'Trước' : 'Trang trước'}
+                {effectiveViewMode === 'ONE'
+                  ? tx({ vi: 'Trước', en: 'Prev', zh: '上一题' })
+                  : tx({ vi: 'Trang trước', en: 'Prev Page', zh: '上一页' })}
               </span>
             </button>
           )}
@@ -586,8 +639,8 @@ export const ExamTakePage: React.FC = () => {
                 ? 'bg-amber-100 border-amber-300 text-amber-800'
                 : 'bg-white border-slate-200 text-ink-600'
             }`}
-            title="Đánh dấu xem lại"
-            aria-label="Đánh dấu xem lại"
+            title={tx({ vi: 'Đánh dấu xem lại', en: 'Flag for review', zh: '标记待复查' })}
+            aria-label={tx({ vi: 'Đánh dấu xem lại', en: 'Flag for review', zh: '标记待复查' })}
           >
             <Flag className="w-4 h-4" />
           </button>
@@ -599,17 +652,19 @@ export const ExamTakePage: React.FC = () => {
                 ? 'bg-brand-600 text-white border-brand-600'
                 : 'bg-white border-slate-200 text-ink-700'
             }`}
-            title="Máy tính & Bảng nháp"
-            aria-label="Máy tính & Bảng nháp"
+            title={tx({ vi: 'Máy tính & Bảng nháp', en: 'Calculator & Scratchpad', zh: '计算器与草稿纸' })}
+            aria-label={tx({ vi: 'Máy tính & Bảng nháp', en: 'Calculator & Scratchpad', zh: '计算器与草稿纸' })}
           >
             <Calculator className="w-4 h-4" />
-            <span className="hidden sm:inline">Máy tính</span>
+            <span className="hidden sm:inline">
+              {tx({ vi: 'Máy tính', en: 'Calculator', zh: '计算器' })}
+            </span>
           </button>
           <button
             type="button"
             onClick={() => setGridOpen(true)}
             className="h-10 px-2.5 rounded-xl border border-slate-200 bg-white text-ink-700 text-xs font-bold flex items-center gap-1 shrink-0 whitespace-nowrap"
-            title="Danh sách câu hỏi"
+            title={tx({ vi: 'Danh sách câu hỏi', en: 'Question navigator', zh: '题目列表' })}
           >
             <LayoutGrid className="w-4 h-4" />
             <span>{answeredCount}/{attempt.assignedQuestions.length}</span>
@@ -622,17 +677,17 @@ export const ExamTakePage: React.FC = () => {
               type="button"
               onClick={() => setConfirmSubmitOpen(true)}
               className="h-10 px-2.5 sm:px-3 rounded-xl bg-support-600 hover:bg-support-700 text-white text-xs font-bold flex items-center gap-1 shadow-sm shrink-0 whitespace-nowrap"
-              title="Nộp bài ngay"
+              title={tx({ vi: 'Nộp bài ngay', en: 'Submit now', zh: '立即交卷' })}
             >
               <Send className="w-3.5 h-3.5" />
-              <span>Nộp<span className="hidden min-[420px]:inline"> bài</span></span>
+              <span>{t('exam.submitExam')}</span>
             </button>
             <button
               type="button"
               onClick={() => updateCurrentIndex(attempt.id, currentIndex + 1)}
               className="h-10 px-3 sm:px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold flex items-center gap-1 shadow-sm shrink-0 whitespace-nowrap"
             >
-              <span>Câu tiếp</span>
+              <span>{tx({ vi: 'Câu tiếp', en: 'Next', zh: '下一题' })}</span>
               <ChevronRight className="w-4 h-4" />
             </button>
           </div>
@@ -642,10 +697,10 @@ export const ExamTakePage: React.FC = () => {
               type="button"
               onClick={() => setConfirmSubmitOpen(true)}
               className="h-10 px-2.5 sm:px-3 rounded-xl bg-support-600 hover:bg-support-700 text-white text-xs font-bold flex items-center gap-1 shadow-sm shrink-0 whitespace-nowrap"
-              title="Nộp bài ngay"
+              title={tx({ vi: 'Nộp bài ngay', en: 'Submit now', zh: '立即交卷' })}
             >
               <Send className="w-3.5 h-3.5" />
-              <span>Nộp<span className="hidden min-[420px]:inline"> bài</span></span>
+              <span>{t('exam.submitExam')}</span>
             </button>
             <button
               type="button"
@@ -655,7 +710,7 @@ export const ExamTakePage: React.FC = () => {
               }}
               className="h-10 px-3 sm:px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold flex items-center gap-1 shadow-sm shrink-0 whitespace-nowrap"
             >
-              <span>Trang tiếp</span>
+              <span>{tx({ vi: 'Trang tiếp', en: 'Next Page', zh: '下一页' })}</span>
               <ChevronRight className="w-4 h-4" />
             </button>
           </div>
@@ -666,7 +721,7 @@ export const ExamTakePage: React.FC = () => {
             className="h-10 px-3.5 sm:px-4 rounded-xl bg-support-600 hover:bg-support-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm shrink-0 whitespace-nowrap"
           >
             <Send className="w-4 h-4" />
-            Nộp bài
+            {t('exam.submitExam')}
           </button>
         )}
       </footer>
@@ -698,7 +753,11 @@ export const ExamTakePage: React.FC = () => {
           <div className="w-full max-w-md bg-white rounded-t-2xl sm:rounded-2xl max-h-[82dvh] flex flex-col overflow-hidden">
             <div className="px-5 pt-4 pb-3 flex items-center justify-between border-b border-slate-100 shrink-0">
               <h3 className="text-sm font-bold text-ink-900">
-                Danh sách câu hỏi ({answeredCount}/{attempt.assignedQuestions.length} đã làm)
+                {tx({
+                  vi: `Danh sách câu hỏi (${answeredCount}/${attempt.assignedQuestions.length} đã làm)`,
+                  en: `Questions (${answeredCount}/${attempt.assignedQuestions.length} answered)`,
+                  zh: `题目列表（已答 ${answeredCount}/${attempt.assignedQuestions.length} 题）`,
+                })}
               </h3>
               <button
                 type="button"
@@ -758,7 +817,12 @@ export const ExamTakePage: React.FC = () => {
                 }}
                 className="w-full h-11 rounded-xl bg-support-600 text-white text-xs font-bold flex items-center justify-center gap-2"
               >
-                <Send className="w-4 h-4" /> Kết thúc & Nộp bài
+                <Send className="w-4 h-4" />{' '}
+                {tx({
+                  vi: 'Kết thúc & Nộp bài',
+                  en: 'Finish & Submit Exam',
+                  zh: '结束并交卷',
+                })}
               </button>
             </div>
           </div>
@@ -770,10 +834,18 @@ export const ExamTakePage: React.FC = () => {
         <div className="fixed inset-0 z-[80] bg-ink-900/60 flex items-center justify-center p-4">
           <div className="w-full max-w-sm bg-white rounded-2xl p-5 space-y-4 shadow-2xl">
             <h3 className="text-base font-extrabold text-ink-900">
-              Xác nhận nộp bài thi?
+              {tx({
+                vi: 'Xác nhận nộp bài thi?',
+                en: 'Confirm Exam Submission?',
+                zh: '确认提交试卷？',
+              })}
             </h3>
             <p className="text-xs text-ink-600 leading-relaxed">
-              Bạn đã trả lời <strong>{answeredCount}/{attempt.assignedQuestions.length}</strong> câu hỏi. Sau khi nộp bài, hệ thống sẽ tự chấm và gửi email về <strong>{attempt.studentEmail}</strong>.
+              {tx({
+                vi: `Bạn đã trả lời ${answeredCount}/${attempt.assignedQuestions.length} câu hỏi. Sau khi nộp bài, hệ thống sẽ tự chấm và gửi email về ${attempt.studentEmail}.`,
+                en: `You have answered ${answeredCount}/${attempt.assignedQuestions.length} questions. After submitting, the system will grade your exam and email the receipt to ${attempt.studentEmail}.`,
+                zh: `您已作答 ${answeredCount}/${attempt.assignedQuestions.length} 题。提交后系统将自动评分并发送回执至 ${attempt.studentEmail}。`,
+              })}
             </p>
             {(() => {
               const unansweredIndices = attempt.assignedQuestions
@@ -793,7 +865,11 @@ export const ExamTakePage: React.FC = () => {
                   {unansweredIndices.length > 0 && (
                     <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 space-y-1.5">
                       <div className="font-bold text-rose-800">
-                        Còn {unansweredIndices.length} câu chưa trả lời:
+                        {tx({
+                          vi: `Còn ${unansweredIndices.length} câu chưa trả lời:`,
+                          en: `${unansweredIndices.length} unanswered question(s):`,
+                          zh: `还有 ${unansweredIndices.length} 题未作答：`,
+                        })}
                       </div>
                       <div className="flex flex-wrap gap-1.5">
                         {unansweredIndices.map((idx) => (
@@ -807,7 +883,7 @@ export const ExamTakePage: React.FC = () => {
                             }}
                             className="px-2 py-0.5 rounded-md bg-white border border-rose-300 text-rose-700 font-mono font-bold hover:bg-rose-100 disabled:opacity-60"
                           >
-                            Câu {idx + 1}
+                            {tx({ vi: `Câu ${idx + 1}`, en: `Q${idx + 1}`, zh: `第${idx + 1}题` })}
                           </button>
                         ))}
                       </div>
@@ -816,7 +892,11 @@ export const ExamTakePage: React.FC = () => {
                   {flaggedIndices.length > 0 && (
                     <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 space-y-1.5">
                       <div className="font-bold text-amber-900">
-                        Đang gắn cờ xem lại ({flaggedIndices.length} câu):
+                        {tx({
+                          vi: `Đang gắn cờ xem lại (${flaggedIndices.length} câu):`,
+                          en: `Flagged for review (${flaggedIndices.length}):`,
+                          zh: `已标记待复查（${flaggedIndices.length} 题）：`,
+                        })}
                       </div>
                       <div className="flex flex-wrap gap-1.5">
                         {flaggedIndices.map((idx) => (
@@ -830,7 +910,7 @@ export const ExamTakePage: React.FC = () => {
                             }}
                             className="px-2 py-0.5 rounded-md bg-white border border-amber-300 text-amber-800 font-mono font-bold hover:bg-amber-100 disabled:opacity-60"
                           >
-                            Câu {idx + 1}
+                            {tx({ vi: `Câu ${idx + 1}`, en: `Q${idx + 1}`, zh: `第${idx + 1}题` })}
                           </button>
                         ))}
                       </div>
@@ -845,14 +925,14 @@ export const ExamTakePage: React.FC = () => {
                 onClick={() => setConfirmSubmitOpen(false)}
                 className="h-11 rounded-xl border border-slate-300 text-xs font-bold text-ink-700"
               >
-                Làm tiếp
+                {tx({ vi: 'Làm tiếp', en: 'Keep Working', zh: '继续答题' })}
               </button>
               <button
                 type="button"
                 onClick={handleConfirmSubmit}
                 className="h-11 rounded-xl bg-support-600 text-white text-xs font-bold"
               >
-                Chắc chắn nộp
+                {tx({ vi: 'Chắc chắn nộp', en: 'Submit Exam', zh: '确认交卷' })}
               </button>
             </div>
           </div>
