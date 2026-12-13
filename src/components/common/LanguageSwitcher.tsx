@@ -9,25 +9,21 @@ interface LanguageSwitcherProps {
 
 const LANG_OPTIONS: ReadonlyArray<{
   code: SupportedLanguage;
-  flag: string;
   labelKey: 'lang.vi' | 'lang.en' | 'lang.zh';
   title: { vi: string; en: string; zh: string };
 }> = [
   {
     code: 'vi',
-    flag: '🇻🇳',
     labelKey: 'lang.vi',
     title: { vi: 'Tiếng Việt', en: 'Vietnamese', zh: '越南语' },
   },
   {
     code: 'en',
-    flag: '🌐',
     labelKey: 'lang.en',
     title: { vi: 'English', en: 'English', zh: '英语 (English)' },
   },
   {
     code: 'zh',
-    flag: '🇨🇳',
     labelKey: 'lang.zh',
     title: { vi: 'Tiếng Trung (Giản thể)', en: 'Chinese (Simplified)', zh: '简体中文' },
   },
@@ -74,11 +70,10 @@ export const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({
             onClick={() => setLanguage(opt.code)}
             aria-pressed={active}
             title={tx(opt.title)}
-            className={`inline-flex items-center gap-1 rounded-full transition-colors whitespace-nowrap ${btnPadding} ${
+            className={`inline-flex items-center justify-center rounded-full transition-colors whitespace-nowrap ${btnPadding} ${
               active ? activeCls : inactiveCls
             }`}
           >
-            <span aria-hidden="true">{opt.flag}</span>
             <span>{t(opt.labelKey)}</span>
           </button>
         );

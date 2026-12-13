@@ -948,13 +948,13 @@ export const AdminDashboardPage: React.FC = () => {
     <div className="min-h-screen bg-surface-100 pb-12 safe-bottom">
       {/* Top Admin Navbar */}
       <header className="bg-white border-b border-slate-200 sticky top-0 z-40 safe-top">
-        <div className="w-full px-3 sm:px-6 lg:px-8 py-2.5 flex flex-col md:flex-row md:items-center md:justify-between gap-2.5">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center p-1 shadow-sm shrink-0 overflow-hidden">
+        <div className="w-full px-3 sm:px-5 lg:px-6 py-2 flex flex-col md:flex-row md:items-center md:justify-between gap-2 min-w-0">
+          <div className="flex items-center gap-2.5 min-w-0 shrink">
+            <div className="w-9 h-9 rounded-xl bg-white border border-slate-200 flex items-center justify-center p-1 shadow-sm shrink-0 overflow-hidden">
               <img src="/logo.png" alt="VNEconomics Logo" className="w-full h-full object-contain" />
             </div>
             <div className="min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
+              <div className="flex items-center gap-1.5 flex-wrap">
                 <h1 className="text-xs sm:text-sm font-extrabold text-ink-900 truncate">
                   {tx({
                     vi: 'VNEconomics Instructor Control Center',
@@ -966,16 +966,24 @@ export const AdminDashboardPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setUpgradeModalOpen(true)}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-extrabold hover:bg-amber-200 transition"
-                  >
-                    {tx({
+                    title={tx({
                       vi: 'CHẾ ĐỘ DEMO • Bấm để đăng ký tạo đề thật',
                       en: 'DEMO MODE • Click to register official account',
                       zh: '演示模式 • 点击注册正式账号',
                     })}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-extrabold hover:bg-amber-200 transition whitespace-nowrap shrink-0"
+                  >
+                    <span>{tx({ vi: 'CHẾ ĐỘ DEMO', en: 'DEMO MODE', zh: '演示模式' })}</span>
+                    <span className="hidden 2xl:inline">
+                      {tx({
+                        vi: '• Bấm để đăng ký tạo đề thật',
+                        en: '• Click to register official account',
+                        zh: '• 点击注册正式账号',
+                      })}
+                    </span>
                   </button>
                 ) : (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-support-100 text-support-800 border border-support-300 text-[10px] font-extrabold">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-support-100 text-support-800 border border-support-300 text-[10px] font-extrabold whitespace-nowrap max-w-[180px] truncate">
                     {tx({ vi: 'GV:', en: 'Instructor:', zh: '教师：' })} {instructorUser?.name || instructorUser?.email}
                   </span>
                 )}
@@ -990,13 +998,14 @@ export const AdminDashboardPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar pb-0.5 md:pb-0">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 md:pb-0 min-w-0 shrink-0 max-w-full">
             {courses.length > 0 && (
               <label
                 data-tour="admin-course-select"
-                className="inline-flex items-center h-9 px-2.5 sm:px-3 rounded-xl border border-slate-300 bg-slate-50 shrink-0"
+                title={selectedCourse ? `${tx({ vi: 'Học phần:', en: 'Course:', zh: '课程：' })} ${selectedCourse.code} — ${selectedCourse.name}` : undefined}
+                className="inline-flex items-center h-9 px-2.5 rounded-xl border border-slate-300 bg-slate-50 shrink-0"
               >
-                <span className="text-[11px] font-semibold text-ink-500 mr-1.5 whitespace-nowrap">
+                <span className="hidden 2xl:inline text-[11px] font-semibold text-ink-500 mr-1.5 whitespace-nowrap">
                   {tx({ vi: 'Học phần:', en: 'Course:', zh: '课程：' })}
                 </span>
                 <select
@@ -1010,7 +1019,7 @@ export const AdminDashboardPage: React.FC = () => {
                     }
                   }}
                   aria-label={tx({ vi: 'Chọn học phần', en: 'Select course', zh: '选择课程' })}
-                  className="bg-transparent text-xs font-bold text-ink-900 max-w-[130px] focus:outline-none"
+                  className="bg-transparent text-xs font-bold text-ink-900 max-w-[115px] xl:max-w-[135px] 2xl:max-w-[160px] focus:outline-none"
                 >
                   {courses.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -1023,9 +1032,10 @@ export const AdminDashboardPage: React.FC = () => {
 
             <label
               data-tour="admin-exam-select"
-              className="inline-flex items-center h-9 px-2.5 sm:px-3 rounded-xl border border-slate-300 bg-slate-50 shrink-0"
+              title={selectedExam ? `${tx({ vi: 'Đề thi:', en: 'Exam:', zh: '试卷：' })} PIN ${selectedExam.roomPin} — ${selectedExam.title}` : undefined}
+              className="inline-flex items-center h-9 px-2.5 rounded-xl border border-slate-300 bg-slate-50 shrink-0"
             >
-              <span className="text-[11px] font-semibold text-ink-500 mr-1.5 whitespace-nowrap">
+              <span className="hidden 2xl:inline text-[11px] font-semibold text-ink-500 mr-1.5 whitespace-nowrap">
                 {tx({ vi: 'Đề thi:', en: 'Exam:', zh: '试卷：' })}
               </span>
               <select
@@ -1038,7 +1048,7 @@ export const AdminDashboardPage: React.FC = () => {
                 }}
                 disabled={exams.length === 0}
                 aria-label={tx({ vi: 'Chọn đề thi', en: 'Select exam', zh: '选择试卷' })}
-                className="bg-transparent text-xs font-bold text-ink-900 min-w-[120px] max-w-[170px] focus:outline-none disabled:opacity-60"
+                className="bg-transparent text-xs font-bold text-ink-900 min-w-[96px] max-w-[130px] xl:max-w-[155px] 2xl:max-w-[180px] focus:outline-none disabled:opacity-60"
               >
                 {exams.length === 0 ? (
                   <option value="">
@@ -1072,10 +1082,10 @@ export const AdminDashboardPage: React.FC = () => {
                   en: 'Restore Demo sample data (101202, 202303, 303404)',
                   zh: '恢复演示示例数据 (101202, 202303, 303404)',
                 })}
-                className="h-9 px-3 rounded-xl border border-slate-200 bg-white text-ink-700 text-xs font-bold flex items-center gap-1.5 hover:bg-slate-50 hover:border-brand-300 shrink-0 whitespace-nowrap"
+                className="h-9 px-2.5 2xl:px-3 rounded-xl border border-slate-200 bg-white text-ink-700 text-xs font-bold flex items-center gap-1.5 hover:bg-slate-50 hover:border-brand-300 shrink-0 whitespace-nowrap"
               >
-                <RefreshCw className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">
+                <RefreshCw className="w-3.5 h-3.5 shrink-0" />
+                <span className="hidden 2xl:inline">
                   {tx({ vi: 'Khôi phục mẫu', en: 'Reset Demo', zh: '重置示例' })}
                 </span>
               </button>
@@ -1090,14 +1100,14 @@ export const AdminDashboardPage: React.FC = () => {
                   en: 'Master Admin platform-wide analytics',
                   zh: '超级管理员全局统计面板',
                 })}
-                className={`h-9 px-3 rounded-xl border text-xs font-bold flex items-center gap-1.5 shrink-0 whitespace-nowrap transition ${
+                className={`h-9 px-2.5 2xl:px-3 rounded-xl border text-xs font-bold flex items-center gap-1.5 shrink-0 whitespace-nowrap transition ${
                   showMasterStats
                     ? 'border-amber-500 bg-amber-500 text-white shadow-sm'
                     : 'border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100'
                 }`}
               >
-                <ShieldCheck className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">
+                <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                <span className="hidden 2xl:inline">
                   {tx({ vi: 'Thống kê', en: 'Analytics', zh: '统计' })}
                 </span>
               </button>
@@ -1121,10 +1131,10 @@ export const AdminDashboardPage: React.FC = () => {
                 en: 'Open guide for the current step in a new tab',
                 zh: '在新标签页打开当前步骤使用指南',
               })}
-              className="h-9 px-3 rounded-xl border border-brand-200 bg-brand-50 text-brand-700 text-xs font-bold flex items-center gap-1.5 hover:bg-brand-100 shrink-0 whitespace-nowrap"
+              className="h-9 px-2.5 2xl:px-3 rounded-xl border border-brand-200 bg-brand-50 text-brand-700 text-xs font-bold flex items-center gap-1.5 hover:bg-brand-100 shrink-0 whitespace-nowrap"
             >
-              <BookOpen className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">
+              <BookOpen className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden 2xl:inline">
                 {tx({ vi: 'Hướng dẫn', en: 'Guide', zh: '指南' })}
               </span>
             </Link>
