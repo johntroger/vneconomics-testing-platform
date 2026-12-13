@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Calculator, Delete, NotebookPen, X } from 'lucide-react';
+import { useTranslation } from '../../i18n';
 import { evaluateFormula } from '../../utils/dynamicQuestionEngine';
 
 interface ExamCalculatorSheetProps {
@@ -19,6 +20,7 @@ export const ExamCalculatorSheet: React.FC<ExamCalculatorSheetProps> = ({
   isOpen,
   onClose,
 }) => {
+  const { tx } = useTranslation();
   const [tab, setTab] = useState<'CALC' | 'SCRATCH'>('CALC');
   const [expr, setExpr] = useState('');
   const [result, setResult] = useState<string>('0');
@@ -58,7 +60,7 @@ export const ExamCalculatorSheet: React.FC<ExamCalculatorSheetProps> = ({
               }`}
             >
               <Calculator className="w-3.5 h-3.5 shrink-0" />
-              Máy tính Kinh tế
+              {tx({ vi: 'Máy tính Kinh tế', en: 'Calculator', zh: '经济学计算器' })}
             </button>
             <button
               type="button"
@@ -68,13 +70,13 @@ export const ExamCalculatorSheet: React.FC<ExamCalculatorSheetProps> = ({
               }`}
             >
               <NotebookPen className="w-3.5 h-3.5 shrink-0" />
-              Bảng nháp
+              {tx({ vi: 'Bảng nháp', en: 'Scratchpad', zh: '草稿本' })}
             </button>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Đóng công cụ"
+            aria-label={tx({ vi: 'Đóng công cụ', en: 'Close tool', zh: '关闭工具' })}
             className="p-1.5 rounded-lg text-ink-500 hover:bg-slate-100 shrink-0"
           >
             <X className="w-5 h-5" />
@@ -119,7 +121,7 @@ export const ExamCalculatorSheet: React.FC<ExamCalculatorSheetProps> = ({
                 onClick={handleEquals}
                 className="col-span-2 h-11 rounded-xl bg-brand-600 text-white font-mono text-base font-bold hover:bg-brand-700"
               >
-                = Tính
+                {tx({ vi: '= Tính', en: '= Calculate', zh: '= 计算' })}
               </button>
             </div>
           </div>
@@ -129,11 +131,19 @@ export const ExamCalculatorSheet: React.FC<ExamCalculatorSheetProps> = ({
               value={scratch}
               onChange={(e) => setScratch(e.target.value)}
               rows={6}
-              placeholder="Ghi nháp công thức trung gian (ví dụ: P* = (120 - 10)/5 = 22)..."
+              placeholder={tx({
+                vi: 'Ghi nháp công thức trung gian (ví dụ: P* = (120 - 10)/5 = 22)...',
+                en: 'Jot down intermediate formulas (e.g. P* = (120 - 10)/5 = 22)...',
+                zh: '记录中间计算公式（例如：P* = (120 - 10)/5 = 22）...',
+              })}
               className="w-full rounded-xl border border-slate-300 p-3 text-sm font-mono text-ink-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
             />
             <p className="text-[11px] text-ink-500 mt-1.5">
-              Ghi chú nháp chỉ lưu cục bộ trong phiên thi này, không thoát màn hình khi tính toán.
+              {tx({
+                vi: 'Ghi chú nháp chỉ lưu cục bộ trong phiên thi này, không thoát màn hình khi tính toán.',
+                en: 'Scratch notes stay strictly local during this session without leaving the exam screen.',
+                zh: '草稿内容仅在本次作答期间本地暂存，计算过程不会退出考试界面。',
+              })}
             </p>
           </div>
         )}

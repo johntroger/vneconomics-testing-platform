@@ -25,12 +25,12 @@ export function buildHomePortalTourSteps(): GuidedTourStep[] {
       selector: '[data-tour="home-lang-switcher"]',
       title: tx({
         vi: 'Chuyển đổi 3 ngôn ngữ (Việt / Anh / Trung)',
-        en: 'Switch 3 Languages (VI / EN / 中文)',
+        en: 'Switch 3 Languages (VI / EN / ZH)',
         zh: '切换 3 种语言（越语 / 英语 / 简体中文）',
       }),
       description: tx({
         vi: 'Bấm trực tiếp vào <b>🇻🇳 VI</b>, <b>🌐 EN</b> hoặc <b>🇨🇳 中文</b> để đổi ngôn ngữ giao diện ngay lập tức mà không làm gián đoạn phiên thi hay tải lại trang.',
-        en: 'Click <b>🇻🇳 VI</b>, <b>🌐 EN</b>, or <b>🇨🇳 中文</b> anytime to switch the interface language instantly without reloading the page or interrupting your session.',
+        en: 'Click <b>🇻🇳 VI</b>, <b>🌐 EN</b>, or <b>🇨🇳 ZH</b> anytime to switch the interface language instantly without reloading the page or interrupting your session.',
         zh: '随时点击 <b>🇻🇳 VI</b>、<b>🌐 EN</b> 或 <b>🇨🇳 中文</b> 即可即时切换界面语言，无需刷新页面，也不会中断当前考试或游戏。',
       }),
       side: 'bottom',

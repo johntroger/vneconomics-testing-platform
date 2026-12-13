@@ -65,6 +65,8 @@ import {
 } from '../types/game';
 import { ConfettiBurst } from '../components/game/ConfettiBurst';
 import { GameAvatarBadge } from '../components/game/GameAvatarBadge';
+import { LanguageSwitcher } from '../components/common/LanguageSwitcher';
+import { useTranslation } from '../i18n';
 import {
   isAudioReady,
   playIntroWhoosh,
@@ -77,16 +79,31 @@ import {
   unlockGameAudio,
 } from '../utils/gameAudio';
 
-function getQuestionTypeBadge(q: GameQuestionSnapshot | null): string {
+function getQuestionTypeBadge(
+  q: GameQuestionSnapshot | null,
+  tx: <T>(variants: { vi: T; en: T; zh?: T }) => T,
+): string {
   if (!q) return '';
-  if (q.type === 'SINGLE_CHOICE') return 'CHỌN 1 ĐÁP ÁN';
-  if (q.type === 'MULTI_CHOICE') return 'CHỌN NHIỀU ĐÁP ÁN';
-  if (q.type === 'TRUE_FALSE') {
-    return (q.trueFalseItems?.length ?? 0) > 1 ? 'ĐÚNG / SAI (NHIỀU Ý)' : 'ĐÚNG HAY SAI';
+  if (q.type === 'SINGLE_CHOICE') {
+    return tx({ vi: 'CHỌN 1 ĐÁP ÁN', en: 'SINGLE CHOICE', zh: '单选题' });
   }
-  if (q.type === 'NUMERICAL') return 'NHẬP ĐÁP ÁN SỐ';
-  if (q.type === 'FILL_IN_BLANK') return 'ĐIỀN TỪ KHÓA';
-  if (q.type === 'ESSAY') return 'GÕ TỪ KHÓA NHANH';
+  if (q.type === 'MULTI_CHOICE') {
+    return tx({ vi: 'CHỌN NHIỀU ĐÁP ÁN', en: 'MULTI SELECT', zh: '多选题' });
+  }
+  if (q.type === 'TRUE_FALSE') {
+    return (q.trueFalseItems?.length ?? 0) > 1
+      ? tx({ vi: 'ĐÚNG / SAI (NHIỀU Ý)', en: 'TRUE / FALSE (MULTI)', zh: '多项判断题' })
+      : tx({ vi: 'ĐÚNG HAY SAI', en: 'TRUE OR FALSE', zh: '判断题' });
+  }
+  if (q.type === 'NUMERICAL') {
+    return tx({ vi: 'NHẬP ĐÁP ÁN SỐ', en: 'NUMERICAL INPUT', zh: '数值题' });
+  }
+  if (q.type === 'FILL_IN_BLANK') {
+    return tx({ vi: 'ĐIỀN TỪ KHÓA', en: 'FILL IN BLANK', zh: '填空题' });
+  }
+  if (q.type === 'ESSAY') {
+    return tx({ vi: 'GÕ TỪ KHÓA NHANH', en: 'FAST KEYWORD TYPE', zh: '快速输入关键词' });
+  }
   return q.type;
 }
 
@@ -306,6 +323,8 @@ export const GameHostPage: React.FC = () => {
     };
   }, [view]);
 
+  const { tx, intlLocale } = useTranslation();
+
   const handleNext = useCallback(async () => {
     if (!sessionId || advancingRef.current) return;
     advancingRef.current = true;
@@ -420,36 +439,60 @@ export const GameHostPage: React.FC = () => {
   const handleExportExcel = async () => {
     if (!view) return;
     const XLSX = await import('xlsx');
+    const colRank = tx({ vi: 'Hạng', en: 'Rank', zh: '排名' });
+    const colNick = tx({ vi: 'Tên hiển thị', en: 'Nickname', zh: '昵称' });
+    const colCode = tx({ vi: 'MSSV', en: 'StudentID', zh: '学号' });
+    const colTeam = tx({ vi: 'Đội', en: 'Team', zh: '团队' });
+    const colScore = tx({ vi: 'Tổng điểm', en: 'TotalScore', zh: '总分' });
+    const colCorrect = tx({ vi: 'Số câu đúng', en: 'CorrectCount', zh: '答对题数' });
+    const colTotalQ = tx({ vi: 'Tổng số câu', en: 'TotalQuestions', zh: '总题数' });
+    const colAccPct = tx({ vi: 'Tỷ lệ đúng (%)', en: 'AccuracyPct', zh: '正确率(%)' });
+    const colStreak = tx({ vi: 'Chuỗi đúng cuối', en: 'FinalStreak', zh: '最终连对' });
     const rows = view.players.map((p) => ({
-      Hang: p.rank,
-      Nickname: p.nickname,
-      MSSV: p.studentCode || '',
-      Doi: p.teamName || '',
-      TongDiem: p.score,
-      SoCauDung: p.correctCount,
-      TongSoCau: view.session.totalQuestions,
-      TyLeDungPct:
+      [colRank]: p.rank,
+      [colNick]: p.nickname,
+      [colCode]: p.studentCode || '',
+      [colTeam]: p.teamName || '',
+      [colScore]: p.score,
+      [colCorrect]: p.correctCount,
+      [colTotalQ]: view.session.totalQuestions,
+      [colAccPct]:
         view.session.totalQuestions > 0
           ? Math.round((p.correctCount / view.session.totalQuestions) * 100)
           : 0,
-      ChuoiDungCuoi: p.streak,
+      [colStreak]: p.streak,
     }));
     const wb = XLSX.utils.book_new();
     const wsPlayers = XLSX.utils.json_to_sheet(rows);
-    XLSX.utils.book_append_sheet(wb, wsPlayers, 'BangDiemLiveGame');
+    XLSX.utils.book_append_sheet(
+      wb,
+      wsPlayers,
+      tx({ vi: 'BangDiemLiveGame', en: 'LiveGameStandings', zh: '竞赛排行榜' }),
+    );
 
     if (view.questionStats && view.questionStats.length > 0) {
+      const colQNo = tx({ vi: 'Câu số', en: 'QuestionNo', zh: '题号' });
+      const colQType = tx({ vi: 'Loại câu', en: 'QuestionType', zh: '题型' });
+      const colContent = tx({ vi: 'Nội dung', en: 'Content', zh: '题目内容' });
+      const colResp = tx({ vi: 'Số lượt trả lời', en: 'TotalAnswered', zh: '作答人次' });
+      const colRight = tx({ vi: 'Số lượt đúng', en: 'CorrectCount', zh: '答对人次' });
+      const colQAcc = tx({ vi: 'Tỷ lệ đúng (%)', en: 'AccuracyPct', zh: '正确率(%)' });
+      const colAvgTime = tx({ vi: 'Thời gian TB (s)', en: 'AvgResponseSec', zh: '平均用时(秒)' });
       const qRows = view.questionStats.map((qs) => ({
-        CauSo: qs.questionIndex + 1,
-        LoaiCau: qs.type,
-        NoiDung: qs.content,
-        SoLuotTraLoi: qs.totalAnswered,
-        SoLuotDung: qs.correctCount,
-        TyLeDungPct: qs.accuracyPct,
-        ThoiGianPhanHoiTBGiay: Math.round((qs.avgResponseMs / 1000) * 10) / 10,
+        [colQNo]: qs.questionIndex + 1,
+        [colQType]: qs.type,
+        [colContent]: qs.content,
+        [colResp]: qs.totalAnswered,
+        [colRight]: qs.correctCount,
+        [colQAcc]: qs.accuracyPct,
+        [colAvgTime]: Math.round((qs.avgResponseMs / 1000) * 10) / 10,
       }));
       const wsStats = XLSX.utils.json_to_sheet(qRows);
-      XLSX.utils.book_append_sheet(wb, wsStats, 'ThongKeCauHoi');
+      XLSX.utils.book_append_sheet(
+        wb,
+        wsStats,
+        tx({ vi: 'ThongKeCauHoi', en: 'QuestionStats', zh: '题目统计' }),
+      );
     }
 
     XLSX.writeFile(wb, `LiveGame_${view.session.gamePin}.xlsx`);
@@ -471,7 +514,9 @@ export const GameHostPage: React.FC = () => {
     if (!view) return;
     setAwardModalOpen(true);
     setAwardResultMsg('');
-    setAwardReason(`Thưởng Kahoot: ${view.session.title}`);
+    setAwardReason(
+      `${tx({ vi: 'Thưởng Kahoot', en: 'Kahoot Bonus', zh: 'Kahoot 奖励' })}: ${view.session.title}`,
+    );
     setLoadingClasses(true);
     const res = await listFixedClasses();
     setLoadingClasses(false);
@@ -538,13 +583,13 @@ export const GameHostPage: React.FC = () => {
         studentName: finalName,
         pointType: 'REWARD',
         points: pts,
-        reason: `${awardReason.trim() || 'Thưởng Kahoot'} (Hạng #${p.rank})`,
+        reason: `${awardReason.trim() || tx({ vi: 'Thưởng Kahoot', en: 'Kahoot Bonus', zh: 'Kahoot 奖励' })} (${tx({ vi: 'Hạng #', en: 'Rank #', zh: '排名 #' })}${p.rank})`,
         sourceType: 'LIVE_GAME',
         sourceId: view.session.id,
         sourceTitle: view.session.title,
       };
     });
-  }, [view, selectedFixedClass, awardPreset, awardBasePoints, awardReason]);
+  }, [view, selectedFixedClass, awardPreset, awardBasePoints, awardReason, tx]);
 
   const handleConfirmAwardPoints = async () => {
     if (!awardClassId || awardPreviewEntries.length === 0) return;
@@ -552,18 +597,36 @@ export const GameHostPage: React.FC = () => {
     const res = await recordClassPoints(awardClassId, awardPreviewEntries);
     setAwardSubmitting(false);
     if (res.ok) {
+      const count = res.data?.addedCount ?? awardPreviewEntries.length;
       setAwardResultMsg(
-        `✅ Đã cộng điểm vào Sổ Điểm Lớp cho ${res.data?.addedCount ?? awardPreviewEntries.length} sinh viên!`,
+        tx({
+          vi: `✅ Đã cộng điểm vào Sổ Điểm Lớp cho ${count} sinh viên!`,
+          en: `✅ Added points to the Class Gradebook for ${count} students!`,
+          zh: `✅ 已为 ${count} 名学生将积分记入班级积分册！`,
+        }),
       );
     } else {
-      setAwardResultMsg(`⚠️ ${res.error ?? 'Không thể ghi điểm (cần đăng nhập tài khoản Giảng viên chính thức).'}`);
+      setAwardResultMsg(
+        `⚠️ ${
+          res.error ??
+          tx({
+            vi: 'Không thể ghi điểm (cần đăng nhập tài khoản Giảng viên chính thức).',
+            en: 'Unable to record points (official Instructor login required).',
+            zh: '无法记录积分（需要登录正式教师账号）。',
+          })
+        }`,
+      );
     }
   };
 
   if (loading) {
     return (
       <div className="min-h-screen bg-slate-950 text-white flex items-center justify-center text-lg font-bold">
-        Đang tải phòng điều khiển Kahoot...
+        {tx({
+          vi: 'Đang tải phòng điều khiển Kahoot...',
+          en: 'Loading Kahoot host console...',
+          zh: '正在加载 Kahoot 主持控制台...',
+        })}
       </div>
     );
   }
@@ -571,9 +634,15 @@ export const GameHostPage: React.FC = () => {
   if (!view) {
     return (
       <div className="min-h-screen bg-slate-950 text-white flex flex-col items-center justify-center gap-4 p-6">
-        <p className="text-xl font-bold">Không tìm thấy phiên Game hoặc bạn không có quyền điều khiển.</p>
+        <p className="text-xl font-bold">
+          {tx({
+            vi: 'Không tìm thấy phiên Game hoặc bạn không có quyền điều khiển.',
+            en: 'Game session not found or you do not have host permissions.',
+            zh: '未找到竞赛场次，或您没有主持权限。',
+          })}
+        </p>
         <Link to={backPath} className="px-4 py-2 rounded-xl bg-indigo-600 font-bold">
-          ← Quay về Kahoot Studio
+          ← {tx({ vi: 'Quay về Kahoot Studio', en: 'Back to Kahoot Studio', zh: '返回 Kahoot 工作室' })}
         </Link>
       </div>
     );
@@ -613,7 +682,11 @@ export const GameHostPage: React.FC = () => {
           <Link
             to={backPath}
             className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition"
-            title="Quay về Kahoot Studio"
+            title={tx({
+              vi: 'Quay về Kahoot Studio',
+              en: 'Back to Kahoot Studio',
+              zh: '返回 Kahoot 工作室',
+            })}
           >
             <ArrowLeft className="w-5 h-5" />
           </Link>
@@ -626,6 +699,7 @@ export const GameHostPage: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <LanguageSwitcher variant="dark" />
           {audioBlocked && !muted && (
             <button
               type="button"
@@ -635,7 +709,8 @@ export const GameHostPage: React.FC = () => {
               }}
               className="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black animate-pulse flex items-center gap-1.5 shadow"
             >
-              <Volume2 className="w-4 h-4" /> Bấm để bật nhạc
+              <Volume2 className="w-4 h-4" />{' '}
+              {tx({ vi: 'Bấm để bật nhạc', en: 'Click to enable audio', zh: '点击开启音效' })}
             </button>
           )}
 
@@ -649,11 +724,21 @@ export const GameHostPage: React.FC = () => {
                 void updateGameMusicTheme(session.id, next).then(loadHostView);
               }}
               className="bg-transparent font-bold text-slate-200 focus:outline-none cursor-pointer"
-              title="Đổi nhạc nền Sân khấu"
+              title={tx({
+                vi: 'Đổi nhạc nền Sân khấu',
+                en: 'Change Stage Music',
+                zh: '切换舞台背景音乐',
+              })}
             >
-              <option value="ENERGETIC" className="bg-slate-900">Nhạc Sôi động</option>
-              <option value="TENSE" className="bg-slate-900">Nhạc Kịch tính</option>
-              <option value="VIET_FOLK" className="bg-slate-900">Nhạc Dân gian Việt</option>
+              <option value="ENERGETIC" className="bg-slate-900">
+                {tx({ vi: 'Nhạc Sôi động', en: 'Energetic Beat', zh: '动感节奏' })}
+              </option>
+              <option value="TENSE" className="bg-slate-900">
+                {tx({ vi: 'Nhạc Kịch tính', en: 'Suspenseful Beat', zh: '紧张悬疑' })}
+              </option>
+              <option value="VIET_FOLK" className="bg-slate-900">
+                {tx({ vi: 'Nhạc Dân gian Việt', en: 'Vietnamese Folk Beat', zh: '越南民谣风' })}
+              </option>
             </select>
           </div>
 
@@ -662,10 +747,16 @@ export const GameHostPage: React.FC = () => {
               type="button"
               onClick={() => setShowQrCardScanner(true)}
               className="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold flex items-center gap-1.5 shadow"
-              title="Quét thẻ giấy QR 4 hướng cho lớp không điện thoại"
+              title={tx({
+                vi: 'Quét thẻ giấy QR 4 hướng cho lớp không điện thoại',
+                en: 'Scan 4-way QR paper cards for classes without phones',
+                zh: '扫描四向 QR 答题卡（适用于无手机课堂）',
+              })}
             >
               <Camera className="w-3.5 h-3.5" />
-              <span className="hidden md:inline">Quét Thẻ QR</span>
+              <span className="hidden md:inline">
+                {tx({ vi: 'Quét Thẻ QR', en: 'Scan QR Cards', zh: '扫描答题卡' })}
+              </span>
             </button>
           )}
 
@@ -678,7 +769,11 @@ export const GameHostPage: React.FC = () => {
               setMuted((m) => !m);
             }}
             className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition"
-            title={muted ? 'Bật âm thanh' : 'Tắt âm thanh'}
+            title={
+              muted
+                ? tx({ vi: 'Bật âm thanh', en: 'Unmute audio', zh: '开启音效' })
+                : tx({ vi: 'Tắt âm thanh', en: 'Mute audio', zh: '静音' })
+            }
           >
             {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
           </button>
@@ -687,14 +782,22 @@ export const GameHostPage: React.FC = () => {
             type="button"
             onClick={() => void toggleFullscreen()}
             className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition"
-            title={isFullscreen ? 'Thoát toàn màn hình' : 'Toàn màn hình máy chiếu'}
+            title={
+              isFullscreen
+                ? tx({ vi: 'Thoát toàn màn hình', en: 'Exit fullscreen', zh: '退出全屏' })
+                : tx({ vi: 'Toàn màn hình máy chiếu', en: 'Projector fullscreen', zh: '投影仪全屏' })
+            }
           >
             {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
           </button>
 
           {session.totalQuestions > 0 && session.state !== 'LOBBY' && (
             <span className="px-3 py-1.5 rounded-xl bg-slate-800 text-xs sm:text-sm font-bold text-slate-200">
-              Câu {session.currentQIndex + 1} / {session.totalQuestions}
+              {tx({
+                vi: `Câu ${session.currentQIndex + 1} / ${session.totalQuestions}`,
+                en: `Question ${session.currentQIndex + 1} / ${session.totalQuestions}`,
+                zh: `第 ${session.currentQIndex + 1} / ${session.totalQuestions} 题`,
+              })}
             </span>
           )}
           <span className="px-3 py-1.5 rounded-xl bg-indigo-500/20 border border-indigo-400/30 text-indigo-200 text-xs sm:text-sm font-bold flex items-center gap-1.5">
@@ -710,7 +813,9 @@ export const GameHostPage: React.FC = () => {
             <div className="w-full max-w-3xl bg-gradient-to-br from-indigo-900/80 to-violet-900/80 border border-indigo-500/30 rounded-3xl p-6 sm:p-8 shadow-2xl flex flex-col sm:flex-row items-center justify-between gap-6">
               <div className="text-center sm:text-left flex-1">
                 <div className="text-sm font-bold uppercase tracking-widest text-indigo-200">
-                  Truy cập <span className="text-white underline">{window.location.origin}/play</span> và nhập Mã PIN
+                  {tx({ vi: 'Truy cập', en: 'Visit', zh: '访问' })}{' '}
+                  <span className="text-white underline">{window.location.origin}/play</span>{' '}
+                  {tx({ vi: 'và nhập Mã PIN', en: 'and enter Game PIN', zh: '并输入 PIN 码' })}
                 </div>
                 <div className="text-6xl sm:text-7xl font-black tracking-[0.18em] text-amber-300 my-4 select-all">
                   {session.gamePin}
@@ -723,7 +828,9 @@ export const GameHostPage: React.FC = () => {
                     className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-sm font-bold flex items-center gap-2 transition"
                   >
                     <Copy className="w-4 h-4" />
-                    {copied ? 'Đã sao chép link!' : 'Sao chép link vào nhanh'}
+                    {copied
+                      ? tx({ vi: 'Đã sao chép link!', en: 'Link copied!', zh: '已复制链接！' })
+                      : tx({ vi: 'Sao chép link vào nhanh', en: 'Copy quick-join link', zh: '复制快速加入链接' })}
                   </button>
                   <button
                     type="button"
@@ -736,11 +843,13 @@ export const GameHostPage: React.FC = () => {
                   >
                     {session.isLocked ? (
                       <>
-                        <Lock className="w-4 h-4" /> Đã khóa phòng
+                        <Lock className="w-4 h-4" />{' '}
+                        {tx({ vi: 'Đã khóa phòng', en: 'Room Locked', zh: '房间已锁定' })}
                       </>
                     ) : (
                       <>
-                        <Unlock className="w-4 h-4" /> Khóa phòng
+                        <Unlock className="w-4 h-4" />{' '}
+                        {tx({ vi: 'Khóa phòng', en: 'Lock Room', zh: '锁定房间' })}
                       </>
                     )}
                   </button>
@@ -750,7 +859,11 @@ export const GameHostPage: React.FC = () => {
               <div className="bg-white p-2.5 rounded-2xl shadow-lg shrink-0">
                 <img
                   src={`https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(`${window.location.origin}/play/${session.gamePin}`)}`}
-                  alt={`QR vào phòng ${session.gamePin}`}
+                  alt={tx({
+                    vi: `QR vào phòng ${session.gamePin}`,
+                    en: `QR code for room ${session.gamePin}`,
+                    zh: `加入房间 ${session.gamePin} 的二维码`,
+                  })}
                   className="w-36 h-36 rounded-lg"
                   onError={(e) => {
                     e.currentTarget.style.display = 'none';
@@ -764,7 +877,8 @@ export const GameHostPage: React.FC = () => {
               <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
                 <h2 className="text-lg font-bold text-slate-200 flex items-center gap-2">
                   <Users className="w-5 h-5 text-emerald-400" />
-                  Người chơi đã tham gia ({players.length})
+                  {tx({ vi: 'Người chơi đã tham gia', en: 'Players joined', zh: '已加入玩家' })} (
+                  {players.length})
                 </h2>
                 <button
                   type="button"
@@ -772,13 +886,18 @@ export const GameHostPage: React.FC = () => {
                   onClick={() => void handleNext()}
                   className="px-7 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-500 hover:from-emerald-300 hover:to-teal-400 text-slate-950 font-black text-lg shadow-xl shadow-emerald-500/20 flex items-center gap-2 transition disabled:opacity-40"
                 >
-                  <Play className="w-5 h-5 fill-current" /> Bắt đầu Game (Space)
+                  <Play className="w-5 h-5 fill-current" />{' '}
+                  {tx({ vi: 'Bắt đầu Game (Space)', en: 'Start Game (Space)', zh: '开始竞赛 (Space)' })}
                 </button>
               </div>
 
               {players.length === 0 ? (
                 <div className="rounded-2xl border border-dashed border-slate-700 p-10 text-center text-slate-400">
-                  Đang chờ sinh viên quét mã QR hoặc nhập mã PIN để vào phòng...
+                  {tx({
+                    vi: 'Đang chờ sinh viên quét mã QR hoặc nhập mã PIN để vào phòng...',
+                    en: 'Waiting for students to scan the QR code or enter the PIN to join...',
+                    zh: '正在等待学生扫描二维码或输入 PIN 码加入房间...',
+                  })}
                 </div>
               ) : (
                 <div className="flex flex-wrap gap-3">
@@ -803,7 +922,7 @@ export const GameHostPage: React.FC = () => {
                         type="button"
                         onClick={() => void kickGamePlayer(session.id, p.id).then(loadHostView)}
                         className="opacity-60 hover:opacity-100 text-rose-400 p-0.5"
-                        title="Mời ra khỏi phòng"
+                        title={tx({ vi: 'Mời ra khỏi phòng', en: 'Remove from room', zh: '移出房间' })}
                       >
                         <X className="w-4 h-4" />
                       </button>
@@ -819,11 +938,11 @@ export const GameHostPage: React.FC = () => {
           <div className="flex-1 flex flex-col items-center justify-center text-center gap-6">
             <div className="flex items-center gap-3">
               <span className="px-4 py-1.5 rounded-full bg-indigo-500/20 border border-indigo-400/40 text-indigo-200 font-black text-sm tracking-wider">
-                {getQuestionTypeBadge(currentQuestion)}
+                {getQuestionTypeBadge(currentQuestion, tx)}
               </span>
               {currentQuestion.isDoublePoints && (
                 <span className="px-4 py-1.5 rounded-full bg-amber-400 text-slate-950 font-black text-sm tracking-wider">
-                  ★ x2 ĐIỂM
+                  ★ {tx({ vi: 'x2 ĐIỂM', en: '2x POINTS', zh: '双倍积分' })}
                 </span>
               )}
             </div>
@@ -853,17 +972,20 @@ export const GameHostPage: React.FC = () => {
                   <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider">
                     <span className="text-indigo-300 flex items-center gap-2">
                       <span>
-                        {getQuestionTypeBadge(currentQuestion)}
-                        {currentQuestion.isDoublePoints ? ' • ★ x2 ĐIỂM' : ''}
+                        {getQuestionTypeBadge(currentQuestion, tx)}
+                        {currentQuestion.isDoublePoints
+                          ? ` • ★ ${tx({ vi: 'x2 ĐIỂM', en: '2x POINTS', zh: '双倍积分' })}`
+                          : ''}
                       </span>
                       {session.isPaused && (
                         <span className="px-2 py-0.5 rounded bg-amber-400 text-slate-950 font-black">
-                          ⏸ ĐANG TẠM DỪNG
+                          ⏸ {tx({ vi: 'ĐANG TẠM DỪNG', en: 'PAUSED', zh: '已暂停' })}
                         </span>
                       )}
                     </span>
                     <span className="text-emerald-300">
-                      Đã trả lời: {answeredCount} / {players.length}
+                      {tx({ vi: 'Đã trả lời', en: 'Answered', zh: '已作答' })}: {answeredCount} /{' '}
+                      {players.length}
                     </span>
                   </div>
                   <div className="h-3.5 w-full rounded-full bg-slate-800 overflow-hidden">
@@ -894,15 +1016,17 @@ export const GameHostPage: React.FC = () => {
                           ? 'bg-emerald-500 text-slate-950 font-black'
                           : 'bg-slate-800 hover:bg-slate-700 text-slate-200'
                       }`}
-                      title="Phím tắt: P"
+                      title={tx({ vi: 'Phím tắt: P', en: 'Shortcut: P', zh: '快捷键：P' })}
                     >
                       {session.isPaused ? (
                         <>
-                          <Play className="w-4 h-4 fill-current" /> Tiếp tục
+                          <Play className="w-4 h-4 fill-current" />{' '}
+                          {tx({ vi: 'Tiếp tục', en: 'Resume', zh: '继续' })}
                         </>
                       ) : (
                         <>
-                          <Pause className="w-4 h-4" /> Tạm dừng
+                          <Pause className="w-4 h-4" />{' '}
+                          {tx({ vi: 'Tạm dừng', en: 'Pause', zh: '暂停' })}
                         </>
                       )}
                     </button>
@@ -910,7 +1034,11 @@ export const GameHostPage: React.FC = () => {
                       type="button"
                       onClick={() => void handleAddTenSeconds()}
                       className="px-3 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 font-black text-xs sm:text-sm flex items-center gap-1"
-                      title="Cộng thêm 10 giây cho câu này"
+                      title={tx({
+                        vi: 'Cộng thêm 10 giây cho câu này',
+                        en: 'Add 10 seconds to this question',
+                        zh: '为本题增加 10 秒',
+                      })}
                     >
                       <Plus className="w-4 h-4" /> 10s
                     </button>
@@ -918,9 +1046,14 @@ export const GameHostPage: React.FC = () => {
                       type="button"
                       onClick={() => void handleNext()}
                       className="px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 font-bold text-xs sm:text-sm flex items-center gap-1.5"
-                      title="Phím tắt: Space / →"
+                      title={tx({
+                        vi: 'Phím tắt: Space / →',
+                        en: 'Shortcut: Space / →',
+                        zh: '快捷键：Space / →',
+                      })}
                     >
-                      <SkipForward className="w-4 h-4" /> Chốt câu
+                      <SkipForward className="w-4 h-4" />{' '}
+                      {tx({ vi: 'Chốt câu', en: 'End Question', zh: '结束本题' })}
                     </button>
                   </div>
                 ) : (
@@ -928,11 +1061,19 @@ export const GameHostPage: React.FC = () => {
                     type="button"
                     onClick={() => void handleNext()}
                     className="px-5 py-3 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-black text-sm flex items-center gap-2 shrink-0 shadow-lg"
-                    title="Phím tắt: Space / →"
+                    title={tx({
+                      vi: 'Phím tắt: Space / →',
+                      en: 'Shortcut: Space / →',
+                      zh: '快捷键：Space / →',
+                    })}
                   >
                     {session.currentQIndex + 1 >= session.totalQuestions
-                      ? 'Xem Bục Vinh Danh'
-                      : 'Bảng xếp hạng'}
+                      ? tx({
+                          vi: 'Xem Bục Vinh Danh',
+                          en: 'View Final Podium',
+                          zh: '查看领奖台',
+                        })
+                      : tx({ vi: 'Bảng xếp hạng', en: 'Leaderboard', zh: '排行榜' })}
                     <ArrowRight className="w-4 h-4" />
                   </button>
                 )}
@@ -947,7 +1088,11 @@ export const GameHostPage: React.FC = () => {
                   <div className="flex justify-center">
                     <img
                       src={currentQuestion.imageUrl}
-                      alt="Hình minh họa câu hỏi"
+                      alt={tx({
+                        vi: 'Hình minh họa câu hỏi',
+                        en: 'Question illustration',
+                        zh: '题目配图',
+                      })}
                       className="max-h-56 sm:max-h-64 rounded-2xl object-contain border border-slate-200"
                     />
                   </div>
@@ -959,7 +1104,9 @@ export const GameHostPage: React.FC = () => {
                 <div className="bg-emerald-500/15 border border-emerald-400/40 rounded-2xl px-5 py-3.5 flex items-start gap-3">
                   <Lightbulb className="w-5 h-5 text-amber-300 shrink-0 mt-0.5" />
                   <div className="text-sm sm:text-base text-emerald-50 font-semibold leading-relaxed">
-                    <span className="font-black text-emerald-300 mr-1.5">Giải thích:</span>
+                    <span className="font-black text-emerald-300 mr-1.5">
+                      {tx({ vi: 'Giải thích:', en: 'Explanation:', zh: '解析：' })}
+                    </span>
                     {currentQuestion.explanation}
                   </div>
                 </div>
@@ -1052,8 +1199,18 @@ export const GameHostPage: React.FC = () => {
                   {currentQuestion.trueFalseItems.length === 1 ? (
                     <div className="grid grid-cols-2 gap-4 h-40">
                       {[
-                        { label: 'ĐÚNG', val: true, keySuffix: 'T', style: GAME_OPTION_STYLES[1] },
-                        { label: 'SAI', val: false, keySuffix: 'F', style: GAME_OPTION_STYLES[0] },
+                        {
+                          label: tx({ vi: 'ĐÚNG', en: 'TRUE', zh: '正确' }),
+                          val: true,
+                          keySuffix: 'T',
+                          style: GAME_OPTION_STYLES[1],
+                        },
+                        {
+                          label: tx({ vi: 'SAI', en: 'FALSE', zh: '错误' }),
+                          val: false,
+                          keySuffix: 'F',
+                          style: GAME_OPTION_STYLES[0],
+                        },
                       ].map((btn) => {
                         const tfItem = currentQuestion.trueFalseItems![0];
                         const isRight = tfItem.answer === btn.val;
@@ -1061,7 +1218,7 @@ export const GameHostPage: React.FC = () => {
                         const cnt = optionCounts[`${tfItem.id}:${btn.keySuffix}`] ?? 0;
                         return (
                           <div
-                            key={btn.label}
+                            key={btn.keySuffix}
                             className={`${btn.style.bg} rounded-3xl flex flex-col items-center justify-center gap-2 text-3xl font-black shadow-xl ${
                               dimmed ? 'opacity-30' : ''
                             } ${
@@ -1079,7 +1236,7 @@ export const GameHostPage: React.FC = () => {
                             </div>
                             {session.state === 'QUESTION_RESULT' && (
                               <span className="text-sm font-bold bg-black/25 px-3 py-1 rounded-full">
-                                {cnt} bạn chọn
+                                {cnt} {tx({ vi: 'bạn chọn', en: 'picked', zh: '人选择' })}
                               </span>
                             )}
                           </div>
@@ -1107,7 +1264,9 @@ export const GameHostPage: React.FC = () => {
                                   : 'bg-rose-600 text-white'
                               }`}
                             >
-                              {it.answer ? 'ĐÚNG' : 'SAI'}
+                              {it.answer
+                                ? tx({ vi: 'ĐÚNG', en: 'TRUE', zh: '正确' })
+                                : tx({ vi: 'SAI', en: 'FALSE', zh: '错误' })}
                             </span>
                           )}
                         </div>
@@ -1124,10 +1283,15 @@ export const GameHostPage: React.FC = () => {
                 <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-4">
                   {session.state === 'QUESTION_ACTIVE' ? (
                     <div className="text-center py-6 text-slate-300 font-bold text-lg">
-                      Sinh viên đang nhập câu trả lời trên điện thoại...
+                      {tx({
+                        vi: 'Sinh viên đang nhập câu trả lời trên điện thoại...',
+                        en: 'Students are typing their answers on their devices...',
+                        zh: '学生正在手机上输入答案...',
+                      })}
                       {currentQuestion.numericalUnit && (
                         <span className="block text-sm text-amber-300 mt-1">
-                          Đơn vị tính: {currentQuestion.numericalUnit}
+                          {tx({ vi: 'Đơn vị tính', en: 'Unit', zh: '计量单位' })}:{' '}
+                          {currentQuestion.numericalUnit}
                         </span>
                       )}
                     </div>
@@ -1136,7 +1300,7 @@ export const GameHostPage: React.FC = () => {
                       <div className="flex flex-wrap items-center justify-between gap-3 bg-emerald-500/15 border border-emerald-400/40 rounded-2xl p-4">
                         <div>
                           <div className="text-xs font-bold uppercase tracking-wider text-emerald-300">
-                            Đáp án chuẩn
+                            {tx({ vi: 'Đáp án chuẩn', en: 'Correct Answer', zh: '标准答案' })}
                           </div>
                           <div className="text-2xl font-black text-white mt-0.5">
                             {currentQuestion.type === 'NUMERICAL'
@@ -1144,11 +1308,18 @@ export const GameHostPage: React.FC = () => {
                               : currentQuestion.acceptedAnswers &&
                                   currentQuestion.acceptedAnswers.length > 0
                                 ? currentQuestion.acceptedAnswers.join(' / ')
-                                : currentQuestion.sampleAnswer || 'Chấm theo Rubric từ khóa'}
+                                : currentQuestion.sampleAnswer ||
+                                  tx({
+                                    vi: 'Chấm theo Rubric từ khóa',
+                                    en: 'Graded by Keyword Rubric',
+                                    zh: '按关键词评分标准批改',
+                                  })}
                           </div>
                         </div>
                         <div className="text-right">
-                          <div className="text-xs text-slate-400 font-bold">Tỷ lệ đúng</div>
+                          <div className="text-xs text-slate-400 font-bold">
+                            {tx({ vi: 'Tỷ lệ đúng', en: 'Accuracy', zh: '正确率' })}
+                          </div>
                           <div className="text-2xl font-black text-emerald-400">
                             {answeredCount > 0
                               ? `${Math.round((view.correctAnsweredCount / answeredCount) * 100)}%`
@@ -1160,7 +1331,11 @@ export const GameHostPage: React.FC = () => {
                       {view.topAnswers && view.topAnswers.length > 0 && (
                         <div className="space-y-2">
                           <div className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                            Top câu trả lời phổ biến nhất
+                            {tx({
+                              vi: 'Top câu trả lời phổ biến nhất',
+                              en: 'Most Common Answers',
+                              zh: '最常见回答',
+                            })}
                           </div>
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                             {view.topAnswers.map((ans, idx) => (
@@ -1174,7 +1349,7 @@ export const GameHostPage: React.FC = () => {
                               >
                                 <span className="font-bold truncate">{ans.label}</span>
                                 <span className="text-xs font-black px-2 py-0.5 rounded-md bg-black/30 shrink-0">
-                                  {ans.count} bạn
+                                  {ans.count} {tx({ vi: 'bạn', en: 'players', zh: '人' })}
                                 </span>
                               </div>
                             ))}
@@ -1193,7 +1368,17 @@ export const GameHostPage: React.FC = () => {
             <div className="flex items-center gap-3">
               <Trophy className="w-9 h-9 text-amber-400" />
               <h2 className="text-3xl font-black">
-                {session.gameMode === 'TEAM' ? 'Bảng xếp hạng Đội (Điểm TB)' : 'Bảng xếp hạng Top 5'}
+                {session.gameMode === 'TEAM'
+                  ? tx({
+                      vi: 'Bảng xếp hạng Đội (Điểm TB)',
+                      en: 'Team Leaderboard (Avg Score)',
+                      zh: '团队排行榜（平均分）',
+                    })
+                  : tx({
+                      vi: 'Bảng xếp hạng Top 5',
+                      en: 'Top 5 Leaderboard',
+                      zh: '前 5 名排行榜',
+                    })}
               </h2>
             </div>
 
@@ -1215,12 +1400,18 @@ export const GameHostPage: React.FC = () => {
                       <div>
                         <div className="font-bold text-lg">{t.teamName}</div>
                         <div className="text-xs text-slate-400">
-                          {t.memberCount} thành viên • Tổng {t.totalScore.toLocaleString('vi-VN')} đ
+                          {t.memberCount} {tx({ vi: 'thành viên', en: 'members', zh: '名成员' })} •{' '}
+                          {tx({ vi: 'Tổng', en: 'Total', zh: '总分' })}{' '}
+                          {t.totalScore.toLocaleString(intlLocale)}{' '}
+                          {tx({ vi: 'đ', en: 'pts', zh: '分' })}
                         </div>
                       </div>
                     </div>
                     <div className="text-2xl font-black text-emerald-400">
-                      {t.avgScore.toLocaleString('vi-VN')} <span className="text-xs text-slate-400">TB</span>
+                      {t.avgScore.toLocaleString(intlLocale)}{' '}
+                      <span className="text-xs text-slate-400">
+                        {tx({ vi: 'TB', en: 'AVG', zh: '均分' })}
+                      </span>
                     </div>
                   </div>
                 ))}
@@ -1245,13 +1436,18 @@ export const GameHostPage: React.FC = () => {
                         <div className="font-bold text-lg">{p.nickname}</div>
                         {p.streak >= 2 && (
                           <div className="text-xs text-amber-300 font-bold flex items-center gap-1">
-                            <Flame className="w-3.5 h-3.5" /> Chuỗi {p.streak} câu đúng
+                            <Flame className="w-3.5 h-3.5" />{' '}
+                            {tx({
+                              vi: `Chuỗi ${p.streak} câu đúng`,
+                              en: `${p.streak} answer streak`,
+                              zh: `连对 ${p.streak} 题`,
+                            })}
                           </div>
                         )}
                       </div>
                     </div>
                     <div className="text-2xl font-black text-emerald-400">
-                      {p.score.toLocaleString('vi-VN')}
+                      {p.score.toLocaleString(intlLocale)}
                     </div>
                   </div>
                 ))}
@@ -1263,7 +1459,8 @@ export const GameHostPage: React.FC = () => {
               onClick={() => void handleNext()}
               className="px-8 py-4 rounded-2xl bg-indigo-500 hover:bg-indigo-400 font-black text-lg flex items-center gap-2 shadow-xl"
             >
-              Câu tiếp theo (Space) <ArrowRight className="w-5 h-5" />
+              {tx({ vi: 'Câu tiếp theo (Space)', en: 'Next Question (Space)', zh: '下一题 (Space)' })}{' '}
+              <ArrowRight className="w-5 h-5" />
             </button>
           </div>
         )}
@@ -1272,9 +1469,19 @@ export const GameHostPage: React.FC = () => {
           <div className="flex-1 flex flex-col items-center gap-6 max-w-5xl w-full mx-auto py-2">
             <div className="text-center">
               <Award className="w-12 h-12 text-amber-400 mx-auto mb-1.5" />
-              <h2 className="text-3xl sm:text-4xl font-black">Bục Vinh Danh Chung Cuộc</h2>
+              <h2 className="text-3xl sm:text-4xl font-black">
+                {tx({
+                  vi: 'Bục Vinh Danh Chung Cuộc',
+                  en: 'Final Victory Podium',
+                  zh: '最终荣誉领奖台',
+                })}
+              </h2>
               <p className="text-slate-400 text-sm mt-1">
-                Tổng kết {session.totalQuestions} câu hỏi • {players.length} người chơi
+                {tx({
+                  vi: `Tổng kết ${session.totalQuestions} câu hỏi • ${players.length} người chơi`,
+                  en: `Summary of ${session.totalQuestions} questions • ${players.length} players`,
+                  zh: `共 ${session.totalQuestions} 题 • ${players.length} 位玩家`,
+                })}
               </p>
             </div>
 
@@ -1289,7 +1496,8 @@ export const GameHostPage: React.FC = () => {
                     : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                 }`}
               >
-                <Trophy className="w-4 h-4" /> Top 3 Vinh Danh
+                <Trophy className="w-4 h-4" />{' '}
+                {tx({ vi: 'Top 3 Vinh Danh', en: 'Top 3 Podium', zh: '前三名领奖台' })}
               </button>
               <button
                 type="button"
@@ -1300,7 +1508,8 @@ export const GameHostPage: React.FC = () => {
                     : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                 }`}
               >
-                <Users className="w-4 h-4" /> Toàn bộ Xếp hạng ({players.length})
+                <Users className="w-4 h-4" />{' '}
+                {tx({ vi: 'Toàn bộ Xếp hạng', en: 'Full Standings', zh: '完整排行榜' })} ({players.length})
               </button>
               <button
                 type="button"
@@ -1311,7 +1520,12 @@ export const GameHostPage: React.FC = () => {
                     : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                 }`}
               >
-                <BarChart3 className="w-4 h-4" /> Phân tích Câu sai &amp; Chữa bài
+                <BarChart3 className="w-4 h-4" />{' '}
+                {tx({
+                  vi: 'Phân tích Câu sai & Chữa bài',
+                  en: 'Question Review & Analysis',
+                  zh: '错题分析与讲评',
+                })}
               </button>
             </div>
 
@@ -1349,7 +1563,9 @@ export const GameHostPage: React.FC = () => {
                                   {t.teamName}
                                 </div>
                                 <div className="text-sm font-bold text-emerald-400 mb-2">
-                                  {t.avgScore.toLocaleString('vi-VN')} TB ({t.memberCount} TV)
+                                  {t.avgScore.toLocaleString(intlLocale)}{' '}
+                                  {tx({ vi: 'TB', en: 'AVG', zh: '均分' })} ({t.memberCount}{' '}
+                                  {tx({ vi: 'TV', en: 'mbrs', zh: '人' })})
                                 </div>
                               </>
                             ) : (
@@ -1402,7 +1618,8 @@ export const GameHostPage: React.FC = () => {
                                 </div>
                               )}
                               <div className="text-sm font-bold text-emerald-400">
-                                {p.score.toLocaleString('vi-VN')} đ
+                                {p.score.toLocaleString(intlLocale)}{' '}
+                                {tx({ vi: 'đ', en: 'pts', zh: '分' })}
                               </div>
                             </div>
                           ) : (
@@ -1426,11 +1643,17 @@ export const GameHostPage: React.FC = () => {
                 <table className="w-full text-left text-sm">
                   <thead className="bg-slate-800/80 text-xs uppercase text-slate-400 sticky top-0">
                     <tr>
-                      <th className="px-4 py-3">Hạng</th>
-                      <th className="px-4 py-3">Người chơi</th>
-                      <th className="px-4 py-3">MSSV / Đội</th>
-                      <th className="px-4 py-3 text-center">Câu đúng</th>
-                      <th className="px-4 py-3 text-right">Tổng điểm</th>
+                      <th className="px-4 py-3">{tx({ vi: 'Hạng', en: 'Rank', zh: '排名' })}</th>
+                      <th className="px-4 py-3">{tx({ vi: 'Người chơi', en: 'Player', zh: '玩家' })}</th>
+                      <th className="px-4 py-3">
+                        {tx({ vi: 'MSSV / Đội', en: 'Student ID / Team', zh: '学号 / 团队' })}
+                      </th>
+                      <th className="px-4 py-3 text-center">
+                        {tx({ vi: 'Câu đúng', en: 'Correct', zh: '答对题数' })}
+                      </th>
+                      <th className="px-4 py-3 text-right">
+                        {tx({ vi: 'Tổng điểm', en: 'Total Score', zh: '总分' })}
+                      </th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-800">
@@ -1448,7 +1671,7 @@ export const GameHostPage: React.FC = () => {
                           {p.correctCount} / {session.totalQuestions}
                         </td>
                         <td className="px-4 py-3 text-right font-black text-emerald-400">
-                          {p.score.toLocaleString('vi-VN')}
+                          {p.score.toLocaleString(intlLocale)}
                         </td>
                       </tr>
                     ))}
@@ -1461,7 +1684,11 @@ export const GameHostPage: React.FC = () => {
               <div className="w-full max-w-4xl space-y-2.5 max-h-[420px] overflow-y-auto pr-1">
                 {(!view.questionStats || view.questionStats.length === 0) ? (
                   <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 text-center text-slate-400 text-sm">
-                    Chưa có dữ liệu thống kê câu trả lời.
+                    {tx({
+                      vi: 'Chưa có dữ liệu thống kê câu trả lời.',
+                      en: 'No question statistics available yet.',
+                      zh: '暂无答题统计数据。',
+                    })}
                   </div>
                 ) : (
                   [...view.questionStats]
@@ -1480,15 +1707,25 @@ export const GameHostPage: React.FC = () => {
                           <div className="flex-1 min-w-[220px]">
                             <div className="flex items-center gap-2 text-xs font-bold mb-1">
                               <span className="px-2 py-0.5 rounded bg-slate-800 text-indigo-300">
-                                Câu #{qs.questionIndex + 1}
+                                {tx({
+                                  vi: `Câu #${qs.questionIndex + 1}`,
+                                  en: `Question #${qs.questionIndex + 1}`,
+                                  zh: `第 ${qs.questionIndex + 1} 题`,
+                                })}
                               </span>
                               {isHard && (
                                 <span className="px-2 py-0.5 rounded bg-rose-500/25 text-rose-300 flex items-center gap-1">
-                                  <AlertTriangle className="w-3 h-3" /> Nên chữa kỹ câu này
+                                  <AlertTriangle className="w-3 h-3" />{' '}
+                                  {tx({
+                                    vi: 'Nên chữa kỹ câu này',
+                                    en: 'Needs review',
+                                    zh: '建议重点讲评',
+                                  })}
                                 </span>
                               )}
                               <span className="text-slate-400 flex items-center gap-1">
-                                <Clock className="w-3 h-3" /> TB{' '}
+                                <Clock className="w-3 h-3" />{' '}
+                                {tx({ vi: 'TB', en: 'Avg', zh: '平均' })}{' '}
                                 {Math.round((qs.avgResponseMs / 1000) * 10) / 10}s
                               </span>
                             </div>
@@ -1502,10 +1739,11 @@ export const GameHostPage: React.FC = () => {
                                 isHard ? 'text-rose-400' : 'text-emerald-400'
                               }`}
                             >
-                              {qs.accuracyPct}% đúng
+                              {qs.accuracyPct}% {tx({ vi: 'đúng', en: 'correct', zh: '正确' })}
                             </div>
                             <div className="text-xs text-slate-400">
-                              {qs.correctCount} / {qs.totalAnswered} lượt trả lời
+                              {qs.correctCount} / {qs.totalAnswered}{' '}
+                              {tx({ vi: 'lượt trả lời', en: 'responses', zh: '人次作答' })}
                             </div>
                           </div>
                         </div>
@@ -1522,7 +1760,12 @@ export const GameHostPage: React.FC = () => {
                 onClick={() => void handleExportExcel()}
                 className="px-5 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm flex items-center gap-2 shadow-lg"
               >
-                <Download className="w-4 h-4" /> Xuất Excel (.xlsx)
+                <Download className="w-4 h-4" />{' '}
+                {tx({
+                  vi: 'Xuất Excel (.xlsx)',
+                  en: 'Export Excel (.xlsx)',
+                  zh: '导出 Excel (.xlsx)',
+                })}
               </button>
 
               {isLoggedInInstructor && players.length > 0 && (
@@ -1531,7 +1774,12 @@ export const GameHostPage: React.FC = () => {
                   onClick={() => void openAwardClassPointsModal()}
                   className="px-5 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm flex items-center gap-2 shadow-lg"
                 >
-                  <Gift className="w-4 h-4" /> Cộng điểm vào Sổ Điểm Lớp
+                  <Gift className="w-4 h-4" />{' '}
+                  {tx({
+                    vi: 'Cộng điểm vào Sổ Điểm Lớp',
+                    en: 'Award Class Points',
+                    zh: '记入班级积分册',
+                  })}
                 </button>
               )}
 
@@ -1542,14 +1790,24 @@ export const GameHostPage: React.FC = () => {
                 className="px-5 py-3 rounded-2xl bg-violet-600 hover:bg-violet-500 text-white font-bold text-sm flex items-center gap-2 shadow-lg disabled:opacity-50"
               >
                 <RotateCcw className="w-4 h-4" />
-                {replaying ? 'Đang mở phòng mới...' : 'Chơi lại (Cấp PIN mới)'}
+                {replaying
+                  ? tx({
+                      vi: 'Đang mở phòng mới...',
+                      en: 'Creating new room...',
+                      zh: '正在创建新房间...',
+                    })
+                  : tx({
+                      vi: 'Chơi lại (Cấp PIN mới)',
+                      en: 'Play Again (New PIN)',
+                      zh: '再玩一次（新 PIN 码）',
+                    })}
               </button>
 
               <Link
                 to={backPath}
                 className="px-5 py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 font-bold text-sm"
               >
-                Quay về Studio
+                {tx({ vi: 'Quay về Studio', en: 'Back to Studio', zh: '返回工作室' })}
               </Link>
             </div>
           </div>
@@ -1562,7 +1820,12 @@ export const GameHostPage: React.FC = () => {
           <div className="bg-white rounded-3xl max-w-lg w-full max-h-[88dvh] flex flex-col shadow-2xl overflow-hidden">
             <div className="px-5 py-3.5 bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 flex items-center justify-between">
               <div className="font-black text-base flex items-center gap-2">
-                <Gift className="w-5 h-5" /> Cộng điểm thưởng Kahoot vào Sổ Điểm Lớp
+                <Gift className="w-5 h-5" />{' '}
+                {tx({
+                  vi: 'Cộng điểm thưởng Kahoot vào Sổ Điểm Lớp',
+                  en: 'Award Kahoot Bonus Points to Class Gradebook',
+                  zh: '将 Kahoot 奖励积分记入班级积分册',
+                })}
               </div>
               <button
                 type="button"
@@ -1574,21 +1837,39 @@ export const GameHostPage: React.FC = () => {
             </div>
             <div className="p-5 overflow-y-auto space-y-4 text-xs">
               {loadingClasses ? (
-                <div className="p-6 text-center text-slate-500">Đang tải danh sách lớp cố định...</div>
+                <div className="p-6 text-center text-slate-500">
+                  {tx({
+                    vi: 'Đang tải danh sách lớp cố định...',
+                    en: 'Loading fixed class rosters...',
+                    zh: '正在加载固定班级名单...',
+                  })}
+                </div>
               ) : fixedClasses.length === 0 ? (
                 <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 space-y-2">
                   <p className="font-bold">
-                    Bạn chưa có Lớp cố định nào trong Sổ Điểm Lớp (hoặc đang dùng tài khoản Demo).
+                    {tx({
+                      vi: 'Bạn chưa có Lớp cố định nào trong Sổ Điểm Lớp (hoặc đang dùng tài khoản Demo).',
+                      en: 'You have no Fixed Class in the Gradebook yet (or you are using a Demo account).',
+                      zh: '您的班级积分册中尚无固定班级（或正在使用演示账号）。',
+                    })}
                   </p>
                   <p>
-                    Hãy đăng nhập Tài khoản Giảng viên chính thức và tạo Lớp học trong Tab 7 → Sổ Điểm Lớp (hoặc Tab 8 Điểm danh QR) để lưu điểm tích lũy cả học kỳ.
+                    {tx({
+                      vi: 'Hãy đăng nhập Tài khoản Giảng viên chính thức và tạo Lớp học trong Tab 7 → Sổ Điểm Lớp (hoặc Tab 8 Điểm danh QR) để lưu điểm tích lũy cả học kỳ.',
+                      en: 'Please sign in with an official Instructor account and create a class in Tab 7 → Class Gradebook (or Tab 8 QR Attendance) to accumulate semester points.',
+                      zh: '请使用正式教师账号登录，并在“选项卡 7 → 班级积分册”（或“选项卡 8 QR 考勤”）中创建班级，以累计整学期积分。',
+                    })}
                   </p>
                 </div>
               ) : (
                 <>
                   <div>
                     <label className="block font-bold uppercase text-slate-500 mb-1">
-                      Chọn Lớp học phần nhận điểm
+                      {tx({
+                        vi: 'Chọn Lớp học phần nhận điểm',
+                        en: 'Select Target Course Class',
+                        zh: '选择接收积分的班级',
+                      })}
                     </label>
                     <select
                       value={awardClassId}
@@ -1598,7 +1879,8 @@ export const GameHostPage: React.FC = () => {
                       {fixedClasses.map((cls) => (
                         <option key={cls.id} value={cls.id}>
                           {cls.classCode ? `${cls.classCode} — ` : ''}
-                          {cls.title} ({cls.studentCount} SV)
+                          {cls.title} ({cls.studentCount}{' '}
+                          {tx({ vi: 'SV', en: 'students', zh: '名学生' })})
                         </option>
                       ))}
                     </select>
@@ -1606,14 +1888,46 @@ export const GameHostPage: React.FC = () => {
 
                   <div>
                     <label className="block font-bold uppercase text-slate-500 mb-1.5">
-                      Nhóm sinh viên được thưởng
+                      {tx({
+                        vi: 'Nhóm sinh viên được thưởng',
+                        en: 'Eligible Student Group',
+                        zh: '获奖学生范围',
+                      })}
                     </label>
                     <div className="grid grid-cols-2 gap-2">
                       {[
-                        { id: 'TOP3', label: '🏆 Top 3 dẫn đầu (x2 / x1.5 / x1)' },
-                        { id: 'TOP5', label: '⭐ Top 5 xuất sắc nhất' },
-                        { id: 'TOP10', label: '🔥 Top 10 bảng xếp hạng' },
-                        { id: 'ACCURACY_50', label: '✅ Đạt từ 50% câu đúng trở lên' },
+                        {
+                          id: 'TOP3',
+                          label: `🏆 ${tx({
+                            vi: 'Top 3 dẫn đầu (x2 / x1.5 / x1)',
+                            en: 'Top 3 Leaders (2x / 1.5x / 1x)',
+                            zh: '前三名（x2 / x1.5 / x1）',
+                          })}`,
+                        },
+                        {
+                          id: 'TOP5',
+                          label: `⭐ ${tx({
+                            vi: 'Top 5 xuất sắc nhất',
+                            en: 'Top 5 Performers',
+                            zh: '前 5 名优秀玩家',
+                          })}`,
+                        },
+                        {
+                          id: 'TOP10',
+                          label: `🔥 ${tx({
+                            vi: 'Top 10 bảng xếp hạng',
+                            en: 'Top 10 on Leaderboard',
+                            zh: '排行榜前 10 名',
+                          })}`,
+                        },
+                        {
+                          id: 'ACCURACY_50',
+                          label: `✅ ${tx({
+                            vi: 'Đạt từ 50% câu đúng trở lên',
+                            en: 'Scored 50%+ Accuracy',
+                            zh: '正确率达 50% 及以上',
+                          })}`,
+                        },
                       ].map((opt) => (
                         <button
                           key={opt.id}
@@ -1634,7 +1948,11 @@ export const GameHostPage: React.FC = () => {
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label className="block font-bold uppercase text-slate-500 mb-1">
-                        Mức điểm cơ sở (+)
+                        {tx({
+                          vi: 'Mức điểm cơ sở (+)',
+                          en: 'Base Bonus Points (+)',
+                          zh: '基础加分 (+)',
+                        })}
                       </label>
                       <input
                         type="number"
@@ -1650,7 +1968,7 @@ export const GameHostPage: React.FC = () => {
                     </div>
                     <div>
                       <label className="block font-bold uppercase text-slate-500 mb-1">
-                        Ghi chú lý do
+                        {tx({ vi: 'Ghi chú lý do', en: 'Reason Note', zh: '加分说明' })}
                       </label>
                       <input
                         type="text"
@@ -1663,7 +1981,13 @@ export const GameHostPage: React.FC = () => {
 
                   <div className="rounded-2xl bg-slate-50 border border-slate-200 p-3 max-h-40 overflow-y-auto space-y-1">
                     <div className="font-bold text-indigo-800 mb-1">
-                      Danh sách sẽ cộng điểm ({awardPreviewEntries.length} bạn):
+                      {tx({
+                        vi: 'Danh sách sẽ cộng điểm',
+                        en: 'Students to be awarded',
+                        zh: '即将加分名单',
+                      })}{' '}
+                      ({awardPreviewEntries.length}{' '}
+                      {tx({ vi: 'bạn', en: 'students', zh: '人' })}):
                     </div>
                     {awardPreviewEntries.map((ent, idx) => (
                       <div key={idx} className="flex items-center justify-between text-xs py-0.5">
@@ -1672,7 +1996,7 @@ export const GameHostPage: React.FC = () => {
                           <span className="text-slate-400 font-mono">({ent.studentCode})</span>
                         </span>
                         <span className="font-black text-emerald-700 shrink-0">
-                          +{ent.points} đ
+                          +{ent.points} {tx({ vi: 'đ', en: 'pts', zh: '分' })}
                         </span>
                       </div>
                     ))}
@@ -1692,7 +2016,7 @@ export const GameHostPage: React.FC = () => {
                 onClick={() => setAwardModalOpen(false)}
                 className="px-4 py-2 rounded-xl font-bold text-xs text-slate-600"
               >
-                Đóng
+                {tx({ vi: 'Đóng', en: 'Close', zh: '关闭' })}
               </button>
               {fixedClasses.length > 0 && (
                 <button
@@ -1702,8 +2026,12 @@ export const GameHostPage: React.FC = () => {
                   className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs disabled:opacity-40"
                 >
                   {awardSubmitting
-                    ? 'Đang ghi sổ...'
-                    : `Xác nhận cộng điểm (${awardPreviewEntries.length} SV)`}
+                    ? tx({ vi: 'Đang ghi sổ...', en: 'Saving to gradebook...', zh: '正在写入积分册...' })
+                    : tx({
+                        vi: `Xác nhận cộng điểm (${awardPreviewEntries.length} SV)`,
+                        en: `Confirm Award Points (${awardPreviewEntries.length} students)`,
+                        zh: `确认加分（${awardPreviewEntries.length} 名学生）`,
+                      })}
                 </button>
               )}
             </div>
@@ -1719,14 +2047,18 @@ export const GameHostPage: React.FC = () => {
             mode="GAME"
             questionTitle={
               view.currentQuestion?.content?.replace(/<[^>]+>/g, ' ') ||
-              `Câu ${session.currentQIndex + 1} — ${session.title}`
+              `${tx({ vi: 'Câu', en: 'Q', zh: '第' })} ${session.currentQIndex + 1}${tx({
+                vi: '',
+                en: '',
+                zh: ' 题',
+              })} — ${session.title}`
             }
             optionLabels={(['A', 'B', 'C', 'D'] as const).map((ltr, idx) => ({
               key: ltr,
               id: view.currentQuestion?.options?.[idx]?.id ?? ltr,
               text:
                 view.currentQuestion?.options?.[idx]?.text?.replace(/<[^>]+>/g, ' ') ??
-                `Phương án ${ltr}`,
+                `${tx({ vi: 'Phương án', en: 'Option', zh: '选项' })} ${ltr}`,
             }))}
             onSubmitBatch={async (cards) => {
               const opts = view.currentQuestion?.options ?? [];
@@ -1762,8 +2094,16 @@ export const GameHostPage: React.FC = () => {
                 submittedCount: submitted,
                 message:
                   submitted > 0
-                    ? `Đã ghi nhận ${submitted} đáp án thẻ QR vào Live Game!`
-                    : 'Chưa ghi nhận được đáp án (đảm bảo game đang ở trạng thái Câu hỏi đang mở).',
+                    ? tx({
+                        vi: `Đã ghi nhận ${submitted} đáp án thẻ QR vào Live Game!`,
+                        en: `Recorded ${submitted} QR card answers into Live Game!`,
+                        zh: `已将 ${submitted} 份 QR 答题卡答案录入竞赛！`,
+                      })
+                    : tx({
+                        vi: 'Chưa ghi nhận được đáp án (đảm bảo game đang ở trạng thái Câu hỏi đang mở).',
+                        en: 'No answers recorded (ensure the game is currently in an active question state).',
+                        zh: '尚未记录到答案（请确保竞赛当前处于开放作答状态）。',
+                      }),
               };
             }}
           />

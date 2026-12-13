@@ -22,6 +22,13 @@ import {
   STANDALONE_TOOLS,
   getLocalizedAdminTabLabel,
 } from '../data/adminGuideRegistry';
+import {
+  getLocalizedAdminTabSpec,
+  getLocalizedGuideReleaseNotes,
+  getLocalizedInstructorFaq,
+  getLocalizedPreExamChecklist,
+  getLocalizedStandaloneTools,
+} from '../data/instructorGuideI18n';
 import { LanguageSwitcher } from '../components/common/LanguageSwitcher';
 import { useTranslation } from '../i18n';
 
@@ -29,6 +36,11 @@ export const InstructorGuidePage: React.FC = () => {
   const { tx } = useTranslation();
   const [checkedItems, setCheckedItems] = useState<Record<number, boolean>>({});
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const localizedNotes = getLocalizedGuideReleaseNotes(GUIDE_RELEASE_NOTES);
+  const localizedSteps = ADMIN_TAB_REGISTRY.map(getLocalizedAdminTabSpec);
+  const localizedTools = getLocalizedStandaloneTools(STANDALONE_TOOLS);
+  const localizedChecklist = getLocalizedPreExamChecklist(PRE_EXAM_CHECKLIST);
+  const localizedFaqs = getLocalizedInstructorFaq(INSTRUCTOR_FAQ_ITEMS);
 
   const toggleCheck = (index: number) => {
     setCheckedItems((prev) => ({ ...prev, [index]: !prev[index] }));
@@ -168,7 +180,7 @@ export const InstructorGuidePage: React.FC = () => {
         </section>
 
         {/* What's New / Synced Updates */}
-        {GUIDE_RELEASE_NOTES.map((note, idx) => (
+        {localizedNotes.map((note, idx) => (
           <section
             key={idx}
             id="cap-nhat-moi"
@@ -221,7 +233,7 @@ export const InstructorGuidePage: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {ADMIN_TAB_REGISTRY.map((s) => (
+                {localizedSteps.map((s) => (
                   <tr key={s.id} className="hover:bg-slate-50/70">
                     <td className="py-2.5 pr-3 font-extrabold text-brand-700 whitespace-nowrap">
                       {tx({ vi: 'Bước', en: 'Step', zh: '第' })} {s.stepNumber}
@@ -295,7 +307,7 @@ export const InstructorGuidePage: React.FC = () => {
         </section>
 
         {/* Detailed Steps 1 -> 11 */}
-        {ADMIN_TAB_REGISTRY.map((step) => (
+        {localizedSteps.map((step) => (
           <section
             key={step.id}
             id={step.guideAnchor}
@@ -396,7 +408,7 @@ export const InstructorGuidePage: React.FC = () => {
             })}
           </p>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-            {STANDALONE_TOOLS.map((tool) => (
+            {localizedTools.map((tool) => (
               <Link
                 key={tool.path}
                 to={tool.path}
@@ -443,7 +455,7 @@ export const InstructorGuidePage: React.FC = () => {
             })}
           </p>
           <div className="space-y-2">
-            {PRE_EXAM_CHECKLIST.map((item, idx) => {
+            {localizedChecklist.map((item, idx) => {
               const checked = Boolean(checkedItems[idx]);
               return (
                 <label
@@ -483,7 +495,7 @@ export const InstructorGuidePage: React.FC = () => {
             })}
           </h2>
           <div className="space-y-2">
-            {INSTRUCTOR_FAQ_ITEMS.map((faq, idx) => {
+            {localizedFaqs.map((faq, idx) => {
               const isOpen = openFaq === idx;
               return (
                 <div key={idx} className="rounded-xl border border-slate-200 overflow-hidden">

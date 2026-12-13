@@ -1,4 +1,5 @@
 import React from 'react';
+import { tx } from '../../i18n';
 
 export interface GameAvatarSpec {
   id: string;
@@ -6,19 +7,34 @@ export interface GameAvatarSpec {
   gradient: string;
 }
 
+const AVATAR_LABELS_I18N: Record<string, { vi: string; en: string; zh: string }> = {
+  fox: { vi: 'Cáo Thông Thái', en: 'Wise Fox', zh: '机智狐狸' },
+  lion: { vi: 'Sư Tử Bản Lĩnh', en: 'Bold Lion', zh: '勇敢雄狮' },
+  owl: { vi: 'Cú Đêm Ôn Thi', en: 'Study Owl', zh: '学霸猫头鹰' },
+  rocket: { vi: 'Tên Lửa Tăng Trưởng', en: 'Growth Rocket', zh: '增长火箭' },
+  unicorn: { vi: 'Kỳ Lân Startup', en: 'Startup Unicorn', zh: '独角兽' },
+  robot: { vi: 'Robot AI', en: 'AI Robot', zh: 'AI 机器人' },
+  dragon: { vi: 'Rồng Vàng', en: 'Golden Dragon', zh: '金龙' },
+  diamond: { vi: 'Kim Cương', en: 'Diamond', zh: '璀璨钻石' },
+  crown: { vi: 'Vương Miện', en: 'Royal Crown', zh: '王者皇冠' },
+  penguin: { vi: 'Cánh Cụt', en: 'Penguin', zh: '企鹅' },
+  panda: { vi: 'Gấu Trúc', en: 'Panda', zh: '大熊猫' },
+  bolt: { vi: 'Tia Chớp', en: 'Lightning Bolt', zh: '闪电侠' },
+};
+
 export const GAME_AVATARS: GameAvatarSpec[] = [
-  { id: 'fox', label: 'Cáo Thông Thái', gradient: 'from-orange-400 to-rose-500' },
-  { id: 'lion', label: 'Sư Tử Bản Lĩnh', gradient: 'from-amber-400 to-orange-600' },
-  { id: 'owl', label: 'Cú Đêm Ôn Thi', gradient: 'from-indigo-400 to-purple-600' },
-  { id: 'rocket', label: 'Tên Lửa Tăng Trưởng', gradient: 'from-sky-400 to-blue-600' },
-  { id: 'unicorn', label: 'Kỳ Lân Startup', gradient: 'from-pink-400 to-fuchsia-600' },
-  { id: 'robot', label: 'Robot AI', gradient: 'from-cyan-400 to-teal-600' },
-  { id: 'dragon', label: 'Rồng Vàng', gradient: 'from-emerald-400 to-green-600' },
-  { id: 'diamond', label: 'Kim Cương', gradient: 'from-blue-400 to-indigo-600' },
-  { id: 'crown', label: 'Vương Miện', gradient: 'from-yellow-400 to-amber-500' },
-  { id: 'penguin', label: 'Cánh Cụt', gradient: 'from-slate-500 to-slate-700' },
-  { id: 'panda', label: 'Gấu Trúc', gradient: 'from-teal-400 to-emerald-600' },
-  { id: 'bolt', label: 'Tia Chớp', gradient: 'from-violet-500 to-rose-500' },
+  { id: 'fox', label: 'Wise Fox', gradient: 'from-orange-400 to-rose-500' },
+  { id: 'lion', label: 'Bold Lion', gradient: 'from-amber-400 to-orange-600' },
+  { id: 'owl', label: 'Study Owl', gradient: 'from-indigo-400 to-purple-600' },
+  { id: 'rocket', label: 'Growth Rocket', gradient: 'from-sky-400 to-blue-600' },
+  { id: 'unicorn', label: 'Startup Unicorn', gradient: 'from-pink-400 to-fuchsia-600' },
+  { id: 'robot', label: 'AI Robot', gradient: 'from-cyan-400 to-teal-600' },
+  { id: 'dragon', label: 'Golden Dragon', gradient: 'from-emerald-400 to-green-600' },
+  { id: 'diamond', label: 'Diamond', gradient: 'from-blue-400 to-indigo-600' },
+  { id: 'crown', label: 'Royal Crown', gradient: 'from-yellow-400 to-amber-500' },
+  { id: 'penguin', label: 'Penguin', gradient: 'from-slate-500 to-slate-700' },
+  { id: 'panda', label: 'Panda', gradient: 'from-teal-400 to-emerald-600' },
+  { id: 'bolt', label: 'Lightning Bolt', gradient: 'from-violet-500 to-rose-500' },
 ];
 
 function renderMascotSvg(id: string): React.ReactNode {
@@ -159,7 +175,7 @@ export const GameAvatarBadge: React.FC<{
       className={`relative inline-flex items-center justify-center rounded-2xl bg-gradient-to-br ${spec.gradient} ${dims} shrink-0 shadow-md ${
         onFire ? 'ring-2 ring-amber-300 shadow-amber-500/40 animate-pulse' : ''
       }`}
-      title={spec.label}
+      title={tx(AVATAR_LABELS_I18N[spec.id] ?? { vi: spec.label, en: spec.label, zh: spec.label })}
     >
       {renderMascotSvg(spec.id)}
       {onFire && (

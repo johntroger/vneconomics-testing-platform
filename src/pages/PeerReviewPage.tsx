@@ -477,7 +477,8 @@ export const PeerReviewPage: React.FC = () => {
                             ) : null}
                           </span>
                           <span className="font-mono text-indigo-700">
-                            {val} / {crit.maxPoints}đ
+                            {val} / {crit.maxPoints}
+                            {tx({ vi: 'đ', en: ' pts', zh: ' 分' })}
                           </span>
                         </div>
                         {crit.levels && crit.levels.length > 0 && (

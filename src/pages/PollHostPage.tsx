@@ -48,6 +48,8 @@ import type {
 } from '../types/poll';
 import { getPollTheme, POLL_THEME_LIST } from '../data/pollThemes';
 import { PollResultChart } from '../components/poll/PollResultChart';
+import { LanguageSwitcher } from '../components/common/LanguageSwitcher';
+import { useTranslation } from '../i18n';
 import { getStoredAdminToken } from '../services/apiClient';
 
 function playSoftPopChime(): void {
@@ -75,6 +77,7 @@ function playSoftPopChime(): void {
 }
 
 export const PollHostPage: React.FC = () => {
+  const { tx } = useTranslation();
   const { sessionId = '' } = useParams();
   const [snapshot, setSnapshot] = useState<PollLiveSnapshot | null>(null);
   const [error, setError] = useState('');
@@ -257,71 +260,110 @@ export const PollHostPage: React.FC = () => {
     const rows: Array<Record<string, string | number>> = [];
 
     if (q.type === 'MULTIPLE_CHOICE') {
+      const colOpt = tx({ vi: 'Phương án', en: 'Option', zh: '选项' });
+      const colVotes = tx({ vi: 'Số lượt chọn', en: 'Votes', zh: '票数' });
       (q.options ?? []).forEach((o) => {
         rows.push({
-          'Phương án': o.text,
-          'Số lượt chọn': agg.optionCounts[o.id] ?? 0,
+          [colOpt]: o.text,
+          [colVotes]: agg.optionCounts[o.id] ?? 0,
         });
       });
     } else if (q.type === 'WORD_CLOUD') {
+      const colKw = tx({ vi: 'Từ khóa', en: 'Keyword', zh: '关键词' });
+      const colCount = tx({ vi: 'Số lần xuất hiện', en: 'Occurrences', zh: '出现次数' });
       agg.wordCounts.forEach((w) => {
-        rows.push({ 'Từ khóa': w.word, 'Số lần xuất hiện': w.count });
+        rows.push({ [colKw]: w.word, [colCount]: w.count });
       });
     } else if (q.type === 'OPEN_ENDED') {
+      const colNo = tx({ vi: 'STT', en: 'No.', zh: '序号' });
+      const colResp = tx({ vi: 'Nội dung phản hồi', en: 'Response', zh: '反馈内容' });
+      const colPin = tx({ vi: 'Ghim', en: 'Pinned', zh: '置顶' });
+      const colTime = tx({ vi: 'Thời gian', en: 'Timestamp', zh: '时间' });
+      const yesLabel = tx({ vi: 'Có', en: 'Yes', zh: '是' });
+      const noLabel = tx({ vi: 'Không', en: 'No', zh: '否' });
       agg.openResponses.forEach((r, idx) => {
         rows.push({
-          STT: idx + 1,
-          'Nội dung phản hồi': r.text,
-          Ghim: r.pinned ? 'Có' : 'Không',
-          'Thời gian': r.createdAt,
+          [colNo]: idx + 1,
+          [colResp]: r.text,
+          [colPin]: r.pinned ? yesLabel : noLabel,
+          [colTime]: r.createdAt,
         });
       });
     } else if (q.type === 'SCALES') {
+      const colStmt = tx({ vi: 'Phát biểu', en: 'Statement', zh: '陈述项' });
+      const colAvg = tx({ vi: 'Điểm trung bình', en: 'Average Score', zh: '平均分' });
+      const colCount = tx({ vi: 'Số lượt đánh giá', en: 'Ratings Count', zh: '评分人数' });
       (q.scaleStatements ?? []).forEach((st) => {
         const stat = agg.scaleStats[st.id];
         rows.push({
-          'Phát biểu': st.text,
-          'Điểm trung bình': stat?.avg ?? 0,
-          'Số lượt đánh giá': stat?.count ?? 0,
+          [colStmt]: st.text,
+          [colAvg]: stat?.avg ?? 0,
+          [colCount]: stat?.count ?? 0,
         });
       });
     } else if (q.type === 'RANKING') {
+      const colRank = tx({ vi: 'Hạng', en: 'Rank', zh: '排名' });
+      const colOpt = tx({ vi: 'Phương án', en: 'Option', zh: '选项' });
+      const colBorda = tx({ vi: 'Điểm Borda', en: 'Borda Score', zh: 'Borda 分数' });
+      const colAvgRank = tx({ vi: 'Hạng trung bình', en: 'Average Rank', zh: '平均排名' });
+      const colFirst = tx({ vi: 'Số lần chọn #1', en: '#1 Picks', zh: '选为第一次数' });
       agg.rankingStats.forEach((r, idx) => {
         rows.push({
-          'Hạng': idx + 1,
-          'Phương án': r.text,
-          'Điểm Borda': r.score,
-          'Hạng trung bình': r.avgRank,
-          'Số lần chọn #1': r.firstPlaceCount,
+          [colRank]: idx + 1,
+          [colOpt]: r.text,
+          [colBorda]: r.score,
+          [colAvgRank]: r.avgRank,
+          [colFirst]: r.firstPlaceCount,
         });
       });
     } else if (q.type === 'MATRIX_2X2') {
-      (agg.matrixStats?.points ?? []).forEach((pt, idx) => {
+      const colNo = tx({ vi: 'STT', en: 'No.', zh: '序号' });
+      agg.matrixStats?.points.forEach((pt, idx) => {
         rows.push({
-          STT: idx + 1,
-          [q.xAxisLabel || 'Trục X']: pt.x,
-          [q.yAxisLabel || 'Trục Y']: pt.y,
+          [colNo]: idx + 1,
+          [q.xAxisLabel || tx({ vi: 'Trục X', en: 'X-Axis', zh: 'X 轴' })]: pt.x,
+          [q.yAxisLabel || tx({ vi: 'Trục Y', en: 'Y-Axis', zh: 'Y 轴' })]: pt.y,
         });
       });
     }
 
-    const ws = XLSX.utils.json_to_sheet(rows.length ? rows : [{ GhiChu: 'Chưa có lượt bầu chọn' }]);
+    const ws = XLSX.utils.json_to_sheet(
+      rows.length
+        ? rows
+        : [
+            {
+              [tx({ vi: 'GhiChu', en: 'Note', zh: '备注' })]: tx({
+                vi: 'Chưa có lượt bầu chọn',
+                en: 'No votes recorded yet',
+                zh: '暂无投票记录',
+              }),
+            },
+          ],
+    );
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'QuickPoll');
-    XLSX.writeFile(wb, `QuickPoll_${snapshot.session.pollPin}_Cau${snapshot.session.currentQIndex + 1}.xlsx`);
+    const qPrefix = tx({ vi: 'Cau', en: 'Q', zh: 'Q' });
+    XLSX.writeFile(wb, `QuickPoll_${snapshot.session.pollPin}_${qPrefix}${snapshot.session.currentQIndex + 1}.xlsx`);
   };
 
   if (error && !snapshot) {
     return (
       <div className="min-h-screen bg-slate-950 text-white flex items-center justify-center p-6">
         <div className="max-w-md w-full rounded-2xl bg-slate-900 border border-slate-800 p-6 text-center space-y-4">
-          <h1 className="text-lg font-extrabold">Không thể mở màn hình trình chiếu</h1>
+          <h1 className="text-lg font-extrabold">
+            {tx({
+              vi: 'Không thể mở màn hình trình chiếu',
+              en: 'Unable to open presentation view',
+              zh: '无法打开大屏演示页面',
+            })}
+          </h1>
           <p className="text-sm text-slate-300">{error}</p>
           <Link
             to={isLoggedIn ? '/admin?tab=LIVE_GAME&sub=POLL' : '/poll'}
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-sm font-bold"
           >
-            <ArrowLeft className="w-4 h-4" /> Quay lại Quick Poll
+            <ArrowLeft className="w-4 h-4" />{' '}
+            {tx({ vi: 'Quay lại Quick Poll', en: 'Back to Quick Poll', zh: '返回 Quick Poll' })}
           </Link>
         </div>
       </div>
@@ -332,7 +374,11 @@ export const PollHostPage: React.FC = () => {
     return (
       <div className="min-h-screen bg-slate-950 flex items-center justify-center p-6">
         <div className="px-4 py-3 rounded-xl bg-slate-900 border border-slate-800 text-xs font-bold text-slate-200">
-          Đang tải phòng khảo sát...
+          {tx({
+            vi: 'Đang tải phòng khảo sát...',
+            en: 'Loading poll session...',
+            zh: '正在加载课堂调查...',
+          })}
         </div>
       </div>
     );
@@ -372,7 +418,7 @@ export const PollHostPage: React.FC = () => {
           <Link
             to={isLoggedIn ? '/admin?tab=LIVE_GAME&sub=POLL' : '/poll'}
             className={`p-2 rounded-xl border shrink-0 transition ${theme.pillClass}`}
-            title="Quay lại"
+            title={tx({ vi: 'Quay lại', en: 'Back', zh: '返回' })}
           >
             <ArrowLeft className="w-4 h-4" />
           </Link>
@@ -381,10 +427,17 @@ export const PollHostPage: React.FC = () => {
               className="text-[11px] font-extrabold uppercase tracking-wider truncate"
               style={{ color: theme.accentHex }}
             >
-              {session.title} • Câu {session.currentQIndex + 1}/{session.totalQuestions}
+              {session.title} •{' '}
+              {tx({
+                vi: `Câu ${session.currentQIndex + 1}/${session.totalQuestions}`,
+                en: `Q ${session.currentQIndex + 1}/${session.totalQuestions}`,
+                zh: `第 ${session.currentQIndex + 1}/${session.totalQuestions} 题`,
+              })}
             </div>
             <div className="text-xs sm:text-sm font-bold flex flex-wrap items-center gap-1.5">
-              <span className={theme.textSecondaryClass}>Tham gia tại</span>
+              <span className={theme.textSecondaryClass}>
+                {tx({ vi: 'Tham gia tại', en: 'Join at', zh: '加入地址' })}
+              </span>
               <code className={`px-2 py-0.5 rounded-lg font-mono font-bold border ${theme.pillClass}`}>
                 {typeof window !== 'undefined' ? `${window.location.host}/vote` : '/vote'}
               </code>
@@ -397,6 +450,7 @@ export const PollHostPage: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
+          <LanguageSwitcher variant="dark" />
           <button
             type="button"
             onClick={() => {
@@ -407,7 +461,11 @@ export const PollHostPage: React.FC = () => {
             className={`px-3 py-2 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition ${theme.pillClass}`}
           >
             {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-            <span className="hidden md:inline">{copied ? 'Đã chép link' : 'Copy link SV'}</span>
+            <span className="hidden md:inline">
+              {copied
+                ? tx({ vi: 'Đã chép link', en: 'Copied link', zh: '已复制链接' })
+                : tx({ vi: 'Copy link SV', en: 'Copy student link', zh: '复制学生链接' })}
+            </span>
           </button>
 
           {qrDataUrl && (
@@ -415,10 +473,12 @@ export const PollHostPage: React.FC = () => {
               type="button"
               onClick={() => setShowQrModal(true)}
               className="px-3 py-1.5 rounded-xl bg-white text-slate-900 hover:bg-slate-100 text-xs font-extrabold flex items-center gap-2 shadow-sm"
-              title="Phím tắt: Q"
+              title={tx({ vi: 'Phím tắt: Q', en: 'Shortcut: Q', zh: '快捷键：Q' })}
             >
               <img src={qrDataUrl} alt="QR" className="w-6 h-6 rounded" />
-              <span className="hidden sm:inline">QR Lớp (Q)</span>
+              <span className="hidden sm:inline">
+                {tx({ vi: 'QR Lớp (Q)', en: 'Class QR (Q)', zh: '课堂 QR (Q)' })}
+              </span>
               <QrCode className="w-3.5 h-3.5 sm:hidden" />
             </button>
           )}
@@ -427,23 +487,43 @@ export const PollHostPage: React.FC = () => {
             type="button"
             onClick={() => setShowQrCardScanner(true)}
             className="px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold flex items-center gap-1.5 shadow-sm"
-            title="Quét thẻ giấy QR 4 hướng cho lớp không điện thoại"
+            title={tx({
+              vi: 'Quét thẻ giấy QR 4 hướng cho lớp không điện thoại',
+              en: 'Scan 4-way QR paper cards for classes without phones',
+              zh: '扫描四向 QR 答题卡（适用于无手机课堂）',
+            })}
           >
             <Camera className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Quét Thẻ QR</span>
+            <span className="hidden sm:inline">
+              {tx({ vi: 'Quét Thẻ QR', en: 'Scan QR Cards', zh: '扫描答题卡' })}
+            </span>
           </button>
 
           <div className="px-3 py-2 rounded-xl bg-slate-950/90 text-white border border-white/15 font-mono text-xs font-extrabold flex items-center gap-1.5">
             <Users className="w-3.5 h-3.5 text-cyan-400" />
-            {totalVotesCurrent} phiếu
-            <span className="text-slate-400 font-normal hidden sm:inline">({totalVoters} SV)</span>
+            {totalVotesCurrent} {tx({ vi: 'phiếu', en: 'votes', zh: '票' })}
+            <span className="text-slate-400 font-normal hidden sm:inline">
+              ({totalVoters} {tx({ vi: 'SV', en: 'voters', zh: '人' })})
+            </span>
           </div>
 
           <button
             type="button"
             onClick={() => setSoundEnabled((v) => !v)}
             className={`p-2 rounded-xl border transition ${theme.pillClass}`}
-            title={soundEnabled ? 'Tắt âm thanh khi có phiếu mới' : 'Bật âm thanh nhẹ khi có phiếu mới'}
+            title={
+              soundEnabled
+                ? tx({
+                    vi: 'Tắt âm thanh khi có phiếu mới',
+                    en: 'Mute chime on new vote',
+                    zh: '关闭新投票提示音',
+                  })
+                : tx({
+                    vi: 'Bật âm thanh nhẹ khi có phiếu mới',
+                    en: 'Enable chime on new vote',
+                    zh: '开启新投票提示音',
+                  })
+            }
           >
             {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4 opacity-60" />}
           </button>
@@ -452,7 +532,7 @@ export const PollHostPage: React.FC = () => {
             type="button"
             onClick={toggleFullscreen}
             className={`p-2 rounded-xl border transition ${theme.pillClass}`}
-            title="Toàn màn hình (F)"
+            title={tx({ vi: 'Toàn màn hình (F)', en: 'Fullscreen (F)', zh: '全屏 (F)' })}
           >
             {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
           </button>
@@ -468,7 +548,8 @@ export const PollHostPage: React.FC = () => {
             </h1>
             {session.isLocked && (
               <span className="px-3 py-1 rounded-full bg-amber-400 text-slate-950 text-xs font-extrabold inline-flex items-center gap-1">
-                <Lock className="w-3.5 h-3.5" /> Đang khóa vote
+                <Lock className="w-3.5 h-3.5" />{' '}
+                {tx({ vi: 'Đang khóa vote', en: 'Voting Locked', zh: '投票已锁定' })}
               </span>
             )}
           </div>
@@ -510,7 +591,7 @@ export const PollHostPage: React.FC = () => {
               onClick={() => void applyUpdate({ currentQIndex: session.currentQIndex - 1 })}
               className={`px-3 py-2 rounded-xl border disabled:opacity-40 text-xs font-bold flex items-center gap-1 ${theme.pillClass}`}
             >
-              <ChevronLeft className="w-4 h-4" /> Trước
+              <ChevronLeft className="w-4 h-4" /> {tx({ vi: 'Trước', en: 'Prev', zh: '上一题' })}
             </button>
             <span className="px-2.5 font-mono text-xs font-bold">
               {session.currentQIndex + 1} / {session.totalQuestions}
@@ -521,7 +602,7 @@ export const PollHostPage: React.FC = () => {
               onClick={() => void applyUpdate({ currentQIndex: session.currentQIndex + 1 })}
               className={`px-3 py-2 rounded-xl border disabled:opacity-40 text-xs font-bold flex items-center gap-1 ${theme.pillClass}`}
             >
-              Tiếp <ChevronRight className="w-4 h-4" />
+              {tx({ vi: 'Tiếp', en: 'Next', zh: '下一题' })} <ChevronRight className="w-4 h-4" />
             </button>
           </div>
 
@@ -530,10 +611,10 @@ export const PollHostPage: React.FC = () => {
             <div className={`flex flex-wrap items-center gap-1 p-1 rounded-xl border ${theme.pillClass}`}>
               {(
                 [
-                  ['BAR', 'Cột đứng'],
-                  ['HORIZONTAL_BAR', 'Thanh ngang'],
+                  ['BAR', tx({ vi: 'Cột đứng', en: 'Columns', zh: '柱状图' })],
+                  ['HORIZONTAL_BAR', tx({ vi: 'Thanh ngang', en: 'Bars', zh: '条形图' })],
                   ['DONUT', 'Donut %'],
-                  ['DOTS', 'Chấm tròn'],
+                  ['DOTS', tx({ vi: 'Chấm tròn', en: 'Dots', zh: '圆点图' })],
                 ] as Array<[PollChartType, string]>
               ).map(([ct, lbl]) => (
                 <button
@@ -556,8 +637,8 @@ export const PollHostPage: React.FC = () => {
             <div className={`flex items-center gap-1 p-1 rounded-xl border ${theme.pillClass}`}>
               {(
                 [
-                  ['GRID', 'Lưới thẻ'],
-                  ['FLOW', 'Dòng chảy'],
+                  ['GRID', tx({ vi: 'Lưới thẻ', en: 'Card Grid', zh: '卡片网格' })],
+                  ['FLOW', tx({ vi: 'Dòng chảy', en: 'Flow', zh: '滚动流' })],
                 ] as Array<[OpenEndedLayout, string]>
               ).map(([lo, lbl]) => (
                 <button
@@ -583,7 +664,8 @@ export const PollHostPage: React.FC = () => {
               onClick={() => setShowThemePicker((v) => !v)}
               className={`px-3 py-2 rounded-xl text-xs font-bold border flex items-center gap-1.5 ${theme.pillClass}`}
             >
-              <Palette className="w-3.5 h-3.5" /> Giao diện
+              <Palette className="w-3.5 h-3.5" />{' '}
+              {tx({ vi: 'Giao diện', en: 'Theme', zh: '主题' })}
             </button>
 
             {showThemePicker && (
@@ -621,10 +703,12 @@ export const PollHostPage: React.FC = () => {
                   ? 'bg-indigo-600 text-white border-indigo-600'
                   : theme.pillClass
               }`}
-              title="Phím tắt: H"
+              title={tx({ vi: 'Phím tắt: H', en: 'Shortcut: H', zh: '快捷键：H' })}
             >
               {session.hideResults ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
-              {session.hideResults ? 'Hiện kết quả' : 'Ẩn kết quả'}
+              {session.hideResults
+                ? tx({ vi: 'Hiện kết quả', en: 'Show Results', zh: '显示结果' })
+                : tx({ vi: 'Ẩn kết quả', en: 'Hide Results', zh: '隐藏结果' })}
             </button>
 
             <button
@@ -635,22 +719,32 @@ export const PollHostPage: React.FC = () => {
                   ? 'bg-amber-400 text-slate-950 border-amber-400'
                   : theme.pillClass
               }`}
-              title="Phím tắt: L"
+              title={tx({ vi: 'Phím tắt: L', en: 'Shortcut: L', zh: '快捷键：L' })}
             >
               {session.isLocked ? <Unlock className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
-              {session.isLocked ? 'Mở khóa' : 'Khóa vote'}
+              {session.isLocked
+                ? tx({ vi: 'Mở khóa', en: 'Unlock', zh: '解锁投票' })
+                : tx({ vi: 'Khóa vote', en: 'Lock Vote', zh: '锁定投票' })}
             </button>
 
             <button
               type="button"
               onClick={() => {
-                if (window.confirm('Xóa toàn bộ phiếu bầu của câu hỏi hiện tại để vote lại?')) {
+                if (
+                  window.confirm(
+                    tx({
+                      vi: 'Xóa toàn bộ phiếu bầu của câu hỏi hiện tại để vote lại?',
+                      en: 'Clear all votes for the current question to vote again?',
+                      zh: '清空当前题目的所有投票并重新投票？',
+                    }),
+                  )
+                ) {
                   void applyUpdate({ resetCurrentVotes: true });
                 }
               }}
               className={`px-3 py-2 rounded-xl text-xs font-bold border flex items-center gap-1.5 ${theme.pillClass}`}
             >
-              <RotateCcw className="w-3.5 h-3.5" /> Reset
+              <RotateCcw className="w-3.5 h-3.5" /> {tx({ vi: 'Làm mới', en: 'Reset', zh: '重置' })}
             </button>
 
             <button
@@ -683,20 +777,30 @@ export const PollHostPage: React.FC = () => {
             </button>
             <div className="space-y-1">
               <span className="inline-block px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-extrabold uppercase tracking-wider">
-                Mời cả lớp tham gia
+                {tx({ vi: 'Mời cả lớp tham gia', en: 'Invite the Class', zh: '邀请全班参与' })}
               </span>
               <h2 className="text-xl sm:text-2xl font-black text-ink-900">
-                Quét mã QR để bình chọn ngay
+                {tx({
+                  vi: 'Quét mã QR để bình chọn ngay',
+                  en: 'Scan QR Code to Vote Now',
+                  zh: '扫描二维码立即投票',
+                })}
               </h2>
             </div>
             <img
               src={qrDataUrl}
-              alt="QR Code tham gia khảo sát"
+              alt={tx({
+                vi: 'QR Code tham gia khảo sát',
+                en: 'Poll join QR code',
+                zh: '加入课堂调查二维码',
+              })}
               className="w-72 h-72 mx-auto rounded-2xl border-2 border-slate-200 p-2 bg-white shadow-sm"
             />
             <div className="space-y-1.5">
               <div className="text-xs font-semibold text-ink-500">
-                Hoặc truy cập <span className="font-mono font-bold text-ink-800">{window.location.host}/vote</span> và nhập mã PIN:
+                {tx({ vi: 'Hoặc truy cập', en: 'Or visit', zh: '或访问' })}{' '}
+                <span className="font-mono font-bold text-ink-800">{window.location.host}/vote</span>{' '}
+                {tx({ vi: 'và nhập mã PIN:', en: 'and enter PIN:', zh: '并输入 PIN 码：' })}
               </div>
               <div className="text-4xl font-mono font-black tracking-[0.22em] text-indigo-700">
                 {session.pollPin}
@@ -716,7 +820,9 @@ export const PollHostPage: React.FC = () => {
             optionLabels={(['A', 'B', 'C', 'D'] as const).map((ltr, idx) => ({
               key: ltr,
               id: currentQuestion.options?.[idx]?.id ?? ltr,
-              text: currentQuestion.options?.[idx]?.text ?? `Phương án ${ltr}`,
+              text:
+                currentQuestion.options?.[idx]?.text ??
+                `${tx({ vi: 'Phương án', en: 'Option', zh: '选项' })} ${ltr}`,
             }))}
             onSubmitBatch={async (cards) => {
               const opts = currentQuestion.options ?? [];
@@ -741,8 +847,16 @@ export const PollHostPage: React.FC = () => {
                 submittedCount: submitted,
                 message:
                   submitted > 0
-                    ? `Đã ghi nhận ${submitted} phiếu thẻ QR lên màn chiếu!`
-                    : 'Chưa ghi nhận được phiếu hợp lệ (kiểm tra lại số phương án câu hỏi hoặc trạng thái khóa vote).',
+                    ? tx({
+                        vi: `Đã ghi nhận ${submitted} phiếu thẻ QR lên màn chiếu!`,
+                        en: `Recorded ${submitted} QR card votes onto the screen!`,
+                        zh: `已将 ${submitted} 份 QR 答题卡投票录入大屏！`,
+                      })
+                    : tx({
+                        vi: 'Chưa ghi nhận được phiếu hợp lệ (kiểm tra lại số phương án câu hỏi hoặc trạng thái khóa vote).',
+                        en: 'No valid votes recorded (check the question options count or voting lock state).',
+                        zh: '尚未记录到有效投票（请检查题目选项数或投票锁定状态）。',
+                      }),
               };
             }}
           />

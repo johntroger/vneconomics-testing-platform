@@ -325,7 +325,7 @@ export const LiveGameHubTabPanel: React.FC<LiveGameHubTabPanelProps> = ({
                       type="button"
                       onClick={() =>
                         onOpenGameModal({
-                          title: `Ôn tập: ${selectedExam.title}`,
+                          title: `${tx({ vi: 'Ôn tập', en: 'Review', zh: '复习' })}: ${selectedExam.title}`,
                           courseId: selectedExam.courseId,
                           questions: examScopedQuestions,
                         })
@@ -343,7 +343,7 @@ export const LiveGameHubTabPanel: React.FC<LiveGameHubTabPanelProps> = ({
                       type="button"
                       onClick={() =>
                         setLocalStudioDeck({
-                          title: `Ôn tập: ${selectedExam.title}`,
+                          title: `${tx({ vi: 'Ôn tập', en: 'Review', zh: '复习' })}: ${selectedExam.title}`,
                           courseId: selectedExam.courseId,
                           questions: buildGameQuestionsSnapshot(examScopedQuestions, {
                             flattenTrueFalse: true,

@@ -75,7 +75,11 @@ export const GroupDiscussionPage: React.FC = () => {
             <Link
               to="/"
               className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-rose-500 to-indigo-600 text-white flex items-center justify-center shadow-xs shrink-0"
-              title="Trang chủ VNEconomics"
+              title={tx({
+                vi: 'Trang chủ VNEconomics',
+                en: 'VNEconomics Home',
+                zh: 'VNEconomics 首页',
+              })}
             >
               <GraduationCap className="w-4 h-4 sm:w-5 sm:h-5" />
             </Link>

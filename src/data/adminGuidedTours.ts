@@ -11,79 +11,149 @@ export const ADMIN_OVERVIEW_TOUR_ID = 'admin_overview';
 export function buildAdminOverviewTourSteps(): GuidedTourStep[] {
   return [
     {
-      title: 'Chào mừng thầy/cô đến Cổng Giảng viên 👋',
-      description:
-        'Hệ thống sẽ lần lượt làm nổi bật từng khu vực quan trọng và giải thích cụ thể tác dụng của từng nút.<br/><br/>• Bấm <b>Tiếp theo →</b> để sang bước kế tiếp.<br/>• Bấm <b>← Trước</b> nếu muốn xem lại.<br/>• Bấm <b>Bỏ qua</b> (hoặc phím ESC) bất cứ lúc nào nếu thầy/cô đã quen thao tác.<div class="vne-tour-tip"><b>Gợi ý:</b> Quy trình tổ chức thi trọn gói gồm 5 bước: <b>1. Học phần → 2. Ngân hàng câu hỏi → 3. Tạo Đề thi → 4. Giám sát Live → 5. Thống kê &amp; Xuất Excel</b>.</div>',
+      title: tx({
+        vi: 'Chào mừng thầy/cô đến Cổng Giảng viên 👋',
+        en: 'Welcome to the Instructor Portal 👋',
+        zh: '欢迎来到教师后台 👋',
+      }),
+      description: tx({
+        vi: 'Hệ thống sẽ lần lượt làm nổi bật từng khu vực quan trọng và giải thích cụ thể tác dụng của từng nút.<br/><br/>• Bấm <b>Tiếp theo →</b> để sang bước kế tiếp.<br/>• Bấm <b>← Trước</b> nếu muốn xem lại.<br/>• Bấm <b>Bỏ qua</b> (hoặc phím ESC) bất cứ lúc nào nếu thầy/cô đã quen thao tác.<div class="vne-tour-tip"><b>Gợi ý:</b> Quy trình tổ chức thi trọn gói gồm 5 bước: <b>1. Học phần → 2. Ngân hàng câu hỏi → 3. Tạo Đề thi → 4. Giám sát Live → 5. Thống kê &amp; Xuất Excel</b>.</div>',
+        en: 'This tour highlights each key workspace area and explains what each button does.<br/><br/>• Click <b>Next →</b> to move forward.<br/>• Click <b>← Previous</b> to review.<br/>• Click <b>Skip</b> (or press ESC) anytime once you are familiar.<div class="vne-tour-tip"><b>Tip:</b> The complete exam workflow follows 5 steps: <b>1. Courses → 2. Question Bank → 3. Exams → 4. Live Proctor → 5. Analytics &amp; Excel Export</b>.</div>',
+        zh: '本引导将依次高亮重点操作区域并说明各按钮作用。<br/><br/>• 点击 <b>下一步 →</b> 继续。<br/>• 点击 <b>← 上一步</b> 返回查看。<br/>• 熟悉后可随时点击 <b>跳过</b>（或按 ESC）退出。<div class="vne-tour-tip"><b>提示：</b>完整组考流程包含 5 步：<b>1. 课程 → 2. 题库 → 3. 试卷 → 4. 实时监考 → 5. 统计与导出 Excel</b>。</div>',
+      }),
     },
     {
       selector: '[data-tour="admin-course-select"]',
-      title: '1. Ô chọn Học phần (Môn học đang làm việc)',
-      description:
-        'Nếu thầy/cô dạy nhiều môn (ví dụ: Kinh tế Vi mô, Kinh tế Vĩ mô...), hãy bấm vào ô này để chọn đúng môn muốn thao tác.<br/><br/>Toàn bộ Ngân hàng câu hỏi, Đề thi và Ca thi bên dưới sẽ tự động lọc theo đúng môn học thầy/cô chọn ở đây.',
+      title: tx({
+        vi: '1. Ô chọn Học phần (Môn học đang làm việc)',
+        en: '1. Course Selector (Active Subject)',
+        zh: '1. 选择当前课程',
+      }),
+      description: tx({
+        vi: 'Nếu thầy/cô dạy nhiều môn (ví dụ: Kinh tế Vi mô, Kinh tế Vĩ mô...), hãy bấm vào ô này để chọn đúng môn muốn thao tác.<br/><br/>Toàn bộ Ngân hàng câu hỏi, Đề thi và Ca thi bên dưới sẽ tự động lọc theo đúng môn học thầy/cô chọn ở đây.',
+        en: 'If you teach multiple subjects (e.g., Microeconomics, Macroeconomics), use this dropdown to choose the active course.<br/><br/>Your Question Bank, Exams, and Live Shifts filter automatically by this selection.',
+        zh: '如果您教授多门课程（如微观经济学、宏观经济学等），请在此选择目标课程。<br/><br/>下方的题库、试卷和考场场次都会自动按所选课程筛选。',
+      }),
       side: 'bottom',
       align: 'start',
     },
     {
       selector: '[data-tour="admin-exam-select"]',
-      title: '2. Ô chọn Đề thi & Mã PIN hiện tại',
-      description:
-        'Mỗi môn học có thể có nhiều đề (Giữa kỳ, Cuối kỳ, Kiểm tra 15 phút...). Thầy/cô chọn đúng Đề thi cần mở phòng hoặc xem điểm tại đây.<div class="vne-tour-tip"><b>Mẹo:</b> Con số 6 chữ số ghi chữ <code>PIN</code> chính là mã phòng để sinh viên nhập vào điện thoại khi thi.</div>',
+      title: tx({
+        vi: '2. Ô chọn Đề thi & Mã PIN hiện tại',
+        en: '2. Active Exam & Room PIN Selector',
+        zh: '2. 当前试卷与考场 PIN 码选择框',
+      }),
+      description: tx({
+        vi: 'Mỗi môn học có thể có nhiều đề (Giữa kỳ, Cuối kỳ, Kiểm tra 15 phút...). Thầy/cô chọn đúng Đề thi cần mở phòng hoặc xem điểm tại đây.<div class="vne-tour-tip"><b>Mẹo:</b> Con số 6 chữ số ghi chữ <code>PIN</code> chính là mã phòng để sinh viên nhập vào điện thoại khi thi.</div>',
+        en: 'A course can contain multiple exams (Midterm, Final, Pop Quiz...). Select the exam you want to host or grade here.<div class="vne-tour-tip"><b>Tip:</b> The 6-digit <code>PIN</code> number is the Room Code students enter on their phones.</div>',
+        zh: '每门课程可包含多套试卷（期中、期末、随堂测验等），请在此选择要开考或阅卷的试卷。<div class="vne-tour-tip"><b>技巧：</b>标有 <code>PIN</code> 的 6 位数字即学生在手机端输入加入考场的房间码。</div>',
+      }),
       side: 'bottom',
       align: 'center',
     },
     {
       selector: '[data-tour="admin-nav-tabs"]',
-      title: '3. Thanh 11 Tab chức năng (sắp xếp đúng thứ tự làm việc)',
-      description:
-        '• <b>Tab 1 → 6 (Khảo thí &amp; Chấm điểm):</b> Học phần → Ngân hàng câu hỏi → Tạo Đề thi → Coi thi Live → Thống kê &amp; Xuất Excel → Nhật ký Email.<br/>• <b>Tab 7 → 11 (Tương tác lớp học):</b> Live Game/Minigame/Poll → Điểm danh QR → Sổ điểm tổng hợp → Chấm thuyết trình → Thảo luận nhóm.',
+      title: tx({
+        vi: '3. Thanh 11 Tab chức năng (sắp xếp đúng thứ tự làm việc)',
+        en: '3. All 11 Workspace Tabs (Workflow Order)',
+        zh: '3. 11 个功能标签页（按工作流程排序）',
+      }),
+      description: tx({
+        vi: '• <b>Tab 1 → 6 (Khảo thí &amp; Chấm điểm):</b> Học phần → Ngân hàng câu hỏi → Tạo Đề thi → Coi thi Live → Thống kê &amp; Xuất Excel → Nhật ký Email.<br/>• <b>Tab 7 → 11 (Tương tác lớp học):</b> Live Game/Minigame/Poll → Điểm danh QR → Sổ điểm tổng hợp → Chấm thuyết trình → Thảo luận nhóm.',
+        en: '• <b>Tabs 1 → 6 (Testing &amp; Grading):</b> Courses → Question Bank → Exams → Live Proctor → Analytics &amp; Export → Email Logs.<br/>• <b>Tabs 7 → 11 (Class Engagement):</b> Live Game/Minigame/Poll → QR Attendance → Master Gradebook → Presentations → Group Discussions.',
+        zh: '• <b>Tab 1 → 6（考试与评分）：</b>课程 → 题库 → 试卷 → 实时监考 → 统计与导出 Excel → 邮件日志。<br/>• <b>Tab 7 → 11（课堂互动）：</b>实时游戏/小游戏/投票 → 二维码考勤 → 综合成绩册 → 小组汇报评分 → 小组讨论板。',
+      }),
       side: 'bottom',
       align: 'center',
     },
     {
       selector: '[data-tour="admin-tab-COURSES"]',
-      title: 'Bước 1 (Làm 1 lần đầu kỳ): 1. Học phần',
-      description:
-        'Tạo tên môn học tại đây (ví dụ: <code>ECO101 — Kinh tế Vi mô</code>). Tạo 1 lần và dùng lại cho nhiều học kỳ sau.',
+      title: tx({
+        vi: 'Bước 1 (Làm 1 lần đầu kỳ): 1. Học phần',
+        en: 'Step 1 (Once per Semester): 1. Courses',
+        zh: '第 1 步（每学期初创建一次）：1. 课程',
+      }),
+      description: tx({
+        vi: 'Tạo tên môn học tại đây (ví dụ: <code>ECO101 — Kinh tế Vi mô</code>). Tạo 1 lần và dùng lại cho nhiều học kỳ sau.',
+        en: 'Create your subject here (e.g., <code>ECO101 — Microeconomics</code>). Set it up once and reuse across semesters.',
+        zh: '在此创建课程名称（例如：<code>ECO101 — 微观经济学</code>），一次配置可跨学期复用。',
+      }),
       side: 'bottom',
       align: 'start',
     },
     {
       selector: '[data-tour="admin-tab-BANK"]',
-      title: 'Bước 2: 2. Ngân hàng câu hỏi',
-      description:
-        'Nhập câu hỏi cho môn học bằng <b>Trợ lý AI</b>, <b>Import Excel</b> hoặc gõ tay từng câu, phân loại theo từng Chương.',
+      title: tx({
+        vi: 'Bước 2: 2. Ngân hàng câu hỏi',
+        en: 'Step 2: 2. Question Bank',
+        zh: '第 2 步：2. 题库',
+      }),
+      description: tx({
+        vi: 'Nhập câu hỏi cho môn học bằng <b>Trợ lý AI</b>, <b>Import Excel</b> hoặc gõ tay từng câu, phân loại theo từng Chương.',
+        en: 'Populate course questions via the <b>AI Assistant</b>, <b>Excel Import</b>, or manual authoring organized by Chapter.',
+        zh: '通过 <b>AI 助手</b>、<b>Excel 导入</b>或逐题手动录入试题，并按章节分类管理。',
+      }),
       side: 'bottom',
       align: 'center',
     },
     {
       selector: '[data-tour="admin-tab-EXAMS"]',
-      title: 'Bước 3: 3. Tạo Đề thi',
-      description:
-        'Chia số câu rút từ mỗi Chương, chọn chế độ chống gian lận 1-chạm, lưu cấu hình hoặc xuất ra <b>Đề Giấy (.docx)</b>.',
+      title: tx({
+        vi: 'Bước 3: 3. Tạo Đề thi',
+        en: 'Step 3: 3. Create Exam',
+        zh: '第 3 步：3. 创建试卷',
+      }),
+      description: tx({
+        vi: 'Chia số câu rút từ mỗi Chương, chọn chế độ chống gian lận 1-chạm, lưu cấu hình hoặc xuất ra <b>Đề Giấy (.docx)</b>.',
+        en: 'Configure chapter draw quotas, apply 1-click anti-cheat presets, save room rules, or export <b>Paper Exams (.docx)</b>.',
+        zh: '设置各章节抽题比例，一键开启防作弊模式，保存考场配置或导出<b>纸质试卷 (.docx)</b>。',
+      }),
       side: 'bottom',
       align: 'center',
     },
     {
       selector: '[data-tour="admin-tab-LIVE"]',
-      title: 'Bước 4 (Dùng trên lớp): 4. Giám sát Live',
-      description:
-        'Chiếu <b>Mã PIN &amp; QR</b> phóng to lên màn chiếu, bật Phòng chờ điểm danh, phát đề đồng loạt và theo dõi thí sinh làm bài trực tiếp.',
+      title: tx({
+        vi: 'Bước 4 (Dùng trên lớp): 4. Giám sát Live',
+        en: 'Step 4 (In Class): 4. Live Proctor',
+        zh: '第 4 步（课堂使用）：4. 实时监考',
+      }),
+      description: tx({
+        vi: 'Chiếu <b>Mã PIN &amp; QR</b> phóng to lên màn chiếu, bật Phòng chờ điểm danh, phát đề đồng loạt và theo dõi thí sinh làm bài trực tiếp.',
+        en: 'Project the fullscreen <b>PIN &amp; QR</b> code, run the Waiting Room check-in, launch the exam together, and monitor live progress.',
+        zh: '全屏投影放大 <b>PIN 码与二维码</b>，开启候考室点名、统一发卷并实时监控考生作答。',
+      }),
       side: 'bottom',
       align: 'center',
     },
     {
       selector: '[data-tour="admin-tab-ANALYTICS_ESSAY"]',
-      title: 'Bước 5 (Sau buổi thi): 5. Thống kê & Tự luận',
-      description:
-        'Xem biểu đồ phổ điểm, rà soát câu hỏi hay sai, chấm tự luận và bấm <b>Xuất Excel (.xlsx)</b> để lưu điểm.',
+      title: tx({
+        vi: 'Bước 5 (Sau buổi thi): 5. Thống kê & Tự luận',
+        en: 'Step 5 (After Exam): 5. Analytics & Essays',
+        zh: '第 5 步（考后分析）：5. 统计与主观题批改',
+      }),
+      description: tx({
+        vi: 'Xem biểu đồ phổ điểm, rà soát câu hỏi hay sai, chấm tự luận và bấm <b>Xuất Excel (.xlsx)</b> để lưu điểm.',
+        en: 'Inspect score distributions, review missed items, grade short essays, and click <b>Export Excel (.xlsx)</b>.',
+        zh: '查看成绩分布图表、分析错题情况、批改简答题，并点击<b>导出 Excel (.xlsx)</b>。',
+      }),
       side: 'bottom',
       align: 'center',
     },
     {
       selector: '[data-tour="system-load-guard"]',
-      title: 'Thanh Bảo vệ Tải Hệ thống (Tự động khóa tạm khi quá đông)',
-      description:
-        'Khi hệ thống gần đạt ngưỡng chịu tải tối đa, thanh này sẽ tự động báo mức tải (%) và tạm khóa các thao tác tạo mới nặng (như Import Excel, tạo thêm đề/game/bảng thảo luận mới) kèm đồng hồ đếm ngược vài chục giây để hệ thống hạ tải.<div class="vne-tour-tip"><b>An toàn tuyệt đối:</b> Sinh viên đang làm bài thi, nộp bài và màn hình Giám sát Live <b>không bao giờ bị khóa</b>.</div>',
+      title: tx({
+        vi: 'Thanh Bảo vệ Tải Hệ thống (Tự động khóa tạm khi quá đông)',
+        en: 'System Load Guard (Auto-throttle under heavy traffic)',
+        zh: '系统负载保护条（高并发时自动限流）',
+      }),
+      description: tx({
+        vi: 'Khi hệ thống gần đạt ngưỡng chịu tải tối đa, thanh này sẽ tự động báo mức tải (%) và tạm khóa các thao tác tạo mới nặng (như Import Excel, tạo thêm đề/game/bảng thảo luận mới) kèm đồng hồ đếm ngược vài chục giây để hệ thống hạ tải.<div class="vne-tour-tip"><b>An toàn tuyệt đối:</b> Sinh viên đang làm bài thi, nộp bài và màn hình Giám sát Live <b>không bao giờ bị khóa</b>.</div>',
+        en: 'When server traffic approaches peak capacity, this banner displays the load (%) and temporarily pauses heavy creation actions (Excel imports, new exams/games/boards) with a brief cooldown.<div class="vne-tour-tip"><b>Always safe:</b> Active student exams, submissions, and Live Proctoring are <b>never locked</b>.</div>',
+        zh: '当并发接近服务器上限时，该横幅会提示负载百分比并暂时限制高开销新建操作（如批量导入、创建新考试/游戏），倒计时后自动恢复。<div class="vne-tour-tip"><b>绝对安全：</b>正在作答中的考试、交卷与实时监考画面<b>绝不会被锁定</b>。</div>',
+      }),
       side: 'bottom',
       align: 'center',
     },
@@ -91,12 +161,12 @@ export function buildAdminOverviewTourSteps(): GuidedTourStep[] {
       selector: '[data-tour="admin-lang-switcher"]',
       title: tx({
         vi: 'Chuyển đổi 3 ngôn ngữ (Việt / Anh / Trung)',
-        en: 'Switch 3 Languages (VI / EN / 中文)',
+        en: 'Switch 3 Languages (VI / EN / ZH)',
         zh: '切换 3 种语言（越语 / 英语 / 简体中文）',
       }),
       description: tx({
         vi: 'Bấm <b>🇻🇳 VI</b>, <b>🌐 EN</b> hoặc <b>🇨🇳 中文</b> để đổi ngôn ngữ giao diện Cổng Giảng viên tức thì mà không tải lại trang. Đề thi và câu hỏi do thầy/cô soạn vẫn giữ nguyên.',
-        en: 'Click <b>🇻🇳 VI</b>, <b>🌐 EN</b>, or <b>🇨🇳 中文</b> to switch the Instructor Portal language immediately without reloading. Your authored courses and questions stay unchanged.',
+        en: 'Click <b>🇻🇳 VI</b>, <b>🌐 EN</b>, or <b>🇨🇳 ZH</b> to switch the Instructor Portal language immediately without reloading. Your authored courses and questions stay unchanged.',
         zh: '点击 <b>🇻🇳 VI</b>、<b>🌐 EN</b> 或 <b>🇨🇳 中文</b> 可即时切换教师端界面语言，无需刷新页面；您编写的课程与试题内容保持不变。',
       }),
       side: 'bottom',
@@ -104,9 +174,16 @@ export function buildAdminOverviewTourSteps(): GuidedTourStep[] {
     },
     {
       selector: '[data-tour="admin-tour-trigger"]',
-      title: 'Nút Tour — Mở quy trình hoàn chỉnh của từng Tab bất cứ lúc nào!',
-      description:
-        'Thầy/cô bấm vào nút <b>Tour</b> này rồi bấm vào tên bất kỳ Tab nào để xổ danh sách từng bước từ đầu đến cuối của Tab đó. Muốn học bước nào chỉ cần bấm thẳng vào bước đó!',
+      title: tx({
+        vi: 'Nút Tour — Mở quy trình hoàn chỉnh của từng Tab bất cứ lúc nào!',
+        en: 'Tour Menu — Open Any Tab Walkthrough Anytime!',
+        zh: '引导菜单 — 随时打开各标签页完整操作教程！',
+      }),
+      description: tx({
+        vi: 'Thầy/cô bấm vào nút <b>Tour</b> này rồi bấm vào tên bất kỳ Tab nào để xổ danh sách từng bước từ đầu đến cuối của Tab đó. Muốn học bước nào chỉ cần bấm thẳng vào bước đó!',
+        en: 'Click this <b>Tour</b> button and choose any tab to view its end-to-end steps and jump straight to any control you want to learn.',
+        zh: '点击此 <b>引导</b> 按钮并选择任意标签页，即可按顺序浏览完整操作流程或直接跳转到对应功能按钮。',
+      }),
       side: 'bottom',
       align: 'end',
     },

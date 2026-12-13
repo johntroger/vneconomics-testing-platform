@@ -290,7 +290,11 @@ export const ExamTakePage: React.FC = () => {
         severity: 'HONEYPOT',
         eventType: 'AI_HONEYPOT_OPTION',
         durationSeconds: 0,
-        detail: `Chọn đúng đáp án Bẫy AI ở câu ${targetIdx + 1}`,
+        detail: tx({
+          vi: `Chọn đúng đáp án Bẫy AI ở câu ${targetIdx + 1}`,
+          en: `Selected AI-honeypot trap option on question ${targetIdx + 1}`,
+          zh: `第 ${targetIdx + 1} 题选择了 AI 诱捕干扰选项`,
+        }),
       });
     }
   };

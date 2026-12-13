@@ -154,7 +154,7 @@ export const WrongQuestionPracticePanel: React.FC<WrongQuestionPracticePanelProp
               {q.imageUrl && (
                 <img
                   src={q.imageUrl}
-                  alt="Hình minh họa"
+                  alt={tx({ vi: 'Hình minh họa', en: 'Illustration', zh: '题目配图' })}
                   className="max-h-44 rounded border border-slate-200 bg-white object-contain"
                 />
               )}

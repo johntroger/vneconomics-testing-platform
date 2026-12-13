@@ -41,8 +41,8 @@ interface EducationItem {
 interface PublicationItem {
   year: string;
   kind: LocalizedString;
-  title: string;
-  venue: string;
+  title: LocalizedString;
+  venue: LocalizedString;
   doi?: string;
   url?: string;
 }
@@ -218,21 +218,45 @@ const PUBLICATIONS: PublicationItem[] = [
   {
     year: '2026',
     kind: { vi: 'Sách chuyên khảo', en: 'Monograph', zh: '学术专著' },
-    title: 'Thập kỷ Tài sản số Việt Nam: Pháp lý, Quản trị, Giáo dục, Marketing',
-    venue: 'VNEconomics Publishing',
+    title: {
+      vi: 'Thập kỷ Tài sản số Việt Nam: Pháp lý, Quản trị, Giáo dục, Marketing',
+      en: "Vietnam's Digital Asset Decade: Law, Governance, Education & Marketing",
+      zh: '越南数字资产十年：法律、治理、教育与营销',
+    },
+    venue: {
+      vi: 'VNEconomics Publishing',
+      en: 'VNEconomics Publishing',
+      zh: 'VNEconomics Publishing',
+    },
     url: 'https://vneconomics.com/product/thap-ky-tai-san-so-viet-nam-phap-ly-quan-tri-giao-duc-marketing/',
   },
   {
     year: '2023',
     kind: { vi: 'Chương sách / Giáo trình', en: 'Book Chapter / Textbook', zh: '教材章节' },
-    title: 'Chapter 9: Digital Marketing',
-    venue: 'Giáo trình Nguyên lý Marketing (Principles of Marketing)',
+    title: {
+      vi: 'Chapter 9: Digital Marketing',
+      en: 'Chapter 9: Digital Marketing',
+      zh: '第 9 章：数字营销',
+    },
+    venue: {
+      vi: 'Giáo trình Nguyên lý Marketing (Principles of Marketing)',
+      en: 'Principles of Marketing Textbook',
+      zh: '《市场营销学原理》教材',
+    },
   },
   {
     year: '2022',
     kind: { vi: 'Bài báo khoa học', en: 'Journal Article', zh: '学术期刊论文' },
-    title: 'Ứng dụng mạng xã hội trong việc định hướng dư luận sinh viên tại các trường đại học ở Việt Nam',
-    venue: 'Tạp chí Khoa học và Công nghệ — Trường Đại học Nguyễn Tất Thành',
+    title: {
+      vi: 'Ứng dụng mạng xã hội trong việc định hướng dư luận sinh viên tại các trường đại học ở Việt Nam',
+      en: 'Applying Social Media to Shape Student Public Opinion at Vietnamese Universities',
+      zh: '社交媒体在越南高校学生舆论引导中的应用研究',
+    },
+    venue: {
+      vi: 'Tạp chí Khoa học và Công nghệ — Trường Đại học Nguyễn Tất Thành',
+      en: 'Journal of Science and Technology — Nguyen Tat Thanh University',
+      zh: '阮必成大学《科学技术》期刊',
+    },
     doi: '10.55401/75z0j675',
     url: 'https://jst.ntt.edu.vn/index.php/jst/article/view/80',
   },
@@ -306,7 +330,11 @@ export const FounderPage: React.FC = () => {
               <div className="w-44 h-44 sm:w-52 sm:h-52 rounded-2xl overflow-hidden border-4 border-slate-100 shadow-md shrink-0 bg-slate-100">
                 <img
                   src="/assets/founder-tran-thanh-tung.jpg"
-                  alt="ThS. Trần Thanh Tùng — Nhà sáng lập VNEconomics"
+                  alt={tx({
+                    vi: 'ThS. Trần Thanh Tùng — Nhà sáng lập VNEconomics',
+                    en: 'Tran Thanh Tung, MBA — Founder of VNEconomics',
+                    zh: '陈清松硕士 (Tran Thanh Tung, MBA) — VNEconomics 创始人',
+                  })}
                   className="w-full h-full object-cover object-top"
                 />
               </div>
@@ -314,7 +342,18 @@ export const FounderPage: React.FC = () => {
               <div className="flex-1 space-y-4 text-center md:text-left">
                 <div>
                   <h1 className="text-2xl sm:text-3xl font-extrabold text-ink-900 tracking-tight">
-                    ThS. Trần Thanh Tùng <span className="text-brand-700 font-bold text-lg sm:text-xl">(Tran Thanh Tung, MBA)</span>
+                    {tx({
+                      vi: 'ThS. Trần Thanh Tùng',
+                      en: 'Tran Thanh Tung',
+                      zh: '陈清松硕士 (Tran Thanh Tung)',
+                    })}{' '}
+                    <span className="text-brand-700 font-bold text-lg sm:text-xl">
+                      {tx({
+                        vi: '(Tran Thanh Tung, MBA)',
+                        en: '(MBA)',
+                        zh: '(MBA)',
+                      })}
+                    </span>
                   </h1>
                   <p className="text-sm sm:text-base font-semibold text-brand-700 mt-1">
                     {tx({
@@ -535,7 +574,7 @@ export const FounderPage: React.FC = () => {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
               {PUBLICATIONS.map((pub) => (
                 <article
-                  key={pub.title}
+                  key={pub.title.en}
                   className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 flex flex-col justify-between gap-3"
                 >
                   <div className="space-y-1.5">
@@ -546,9 +585,9 @@ export const FounderPage: React.FC = () => {
                       <span className="text-xs font-mono font-bold text-ink-500">{pub.year}</span>
                     </div>
                     <h3 className="text-xs sm:text-sm font-extrabold text-ink-900 leading-snug">
-                      {pub.title}
+                      {tx(pub.title)}
                     </h3>
-                    <p className="text-[11px] text-ink-600">{pub.venue}</p>
+                    <p className="text-[11px] text-ink-600">{tx(pub.venue)}</p>
                     {pub.doi && (
                       <p className="text-[11px] font-mono text-ink-500">DOI: {pub.doi}</p>
                     )}

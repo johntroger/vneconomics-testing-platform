@@ -23,9 +23,11 @@ import type { AttendanceLookupResult, AttendanceRecord } from '../types/attendan
 import { LanguageSwitcher } from '../components/common/LanguageSwitcher';
 import { useTranslation } from '../i18n';
 
-function getDeviceLabel(): string {
+function getDeviceLabel(
+  txFn: <T>(variants: { vi: T; en: T; zh?: T }) => T,
+): string {
   const ua = navigator.userAgent || '';
-  let browser = 'Trình duyệt khác';
+  let browser = txFn({ vi: 'Trình duyệt khác', en: 'Other Browser', zh: '其他浏览器' });
   if (/Edg\//i.test(ua)) browser = 'Edge';
   else if (/Chrome\//i.test(ua) && !/Chromium/i.test(ua)) browser = 'Chrome';
   else if (/Firefox\//i.test(ua)) browser = 'Firefox';
@@ -257,7 +259,7 @@ export const AttendanceCheckInPage: React.FC = () => {
       deviceToken: getOrCreateDeviceToken(),
       browserId: getOrCreateBrowserId(),
       hardwareFingerprint: computeHardwareFingerprint(),
-      deviceLabel: getDeviceLabel(),
+      deviceLabel: getDeviceLabel(tx),
       locationLat: lat,
       locationLng: lng,
       locationAccuracy: acc,
@@ -405,7 +407,7 @@ export const AttendanceCheckInPage: React.FC = () => {
                     {tx({ vi: 'Thiết bị:', en: 'Device:', zh: '设备：' })}
                   </span>
                   <span className="font-semibold text-ink-800">
-                    {receipt.record.deviceLabel || getDeviceLabel()}
+                    {receipt.record.deviceLabel || getDeviceLabel(tx)}
                   </span>
                 </div>
                 {receipt.record.distanceMeters !== null && (
@@ -712,9 +714,9 @@ export const AttendanceCheckInPage: React.FC = () => {
                       <Smartphone className="w-3.5 h-3.5 text-brand-600" />
                       <span>
                         {tx({
-                          vi: `Thiết bị: ${getDeviceLabel()} (Khóa 1 SV / 1 máy)`,
-                          en: `Device: ${getDeviceLabel()} (Locked 1 student / device)`,
-                          zh: `设备：${getDeviceLabel()}（锁定一机一人）`,
+                          vi: `Thiết bị: ${getDeviceLabel(tx)} (Khóa 1 SV / 1 máy)`,
+                          en: `Device: ${getDeviceLabel(tx)} (Locked 1 student / device)`,
+                          zh: `设备：${getDeviceLabel(tx)}（锁定一机一人）`,
                         })}
                       </span>
                     </div>

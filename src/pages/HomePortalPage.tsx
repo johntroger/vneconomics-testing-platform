@@ -54,7 +54,7 @@ const ECOSYSTEM_SITES = [
     Icon: Globe,
   },
   {
-    name: 'VibeLab Việt',
+    name: { vi: 'VibeLab Việt', en: 'VibeLab Viet', zh: 'VibeLab 越南' },
     domain: 'store.vneconomics.com',
     url: 'https://store.vneconomics.com/',
     description: {
@@ -110,7 +110,7 @@ const ECOSYSTEM_SITES = [
     Icon: Sparkles,
   },
   {
-    name: 'Yêu Trồng Cây',
+    name: { vi: 'Yêu Trồng Cây', en: 'Plant Lovers Hub', zh: '绿植爱好者' },
     domain: 'yeutrongcay.com',
     url: 'https://yeutrongcay.com/',
     description: {
@@ -125,9 +125,11 @@ const ECOSYSTEM_SITES = [
   },
 ] as const;
 
-function getDeviceLabel(): string {
+function getDeviceLabel(
+  txFn: <T>(v: { vi: T; en: T; zh?: T }) => T,
+): string {
   const ua = navigator.userAgent || '';
-  let browser = 'Trình duyệt khác';
+  let browser = txFn({ vi: 'Trình duyệt khác', en: 'Other Browser', zh: '其他浏览器' });
   if (/Edg\//i.test(ua)) browser = 'Edge';
   else if (/Chrome\//i.test(ua) && !/Chromium/i.test(ua)) browser = 'Chrome';
   else if (/Firefox\//i.test(ua)) browser = 'Firefox';
@@ -321,8 +323,14 @@ export const HomePortalPage: React.FC = () => {
     const chosenName =
       !studentName.trim() ||
       studentName === 'Trần Thanh Tùng' ||
-      studentName.startsWith('Sinh viên ')
-        ? `Sinh viên Trải nghiệm #${suffix}`
+      studentName.startsWith('Sinh viên ') ||
+      studentName.startsWith('Demo Student') ||
+      studentName.startsWith('体验学生')
+        ? tx({
+            vi: `Sinh viên Trải nghiệm #${suffix}`,
+            en: `Demo Student #${suffix}`,
+            zh: `体验学生 #${suffix}`,
+          })
         : studentName.trim();
     const chosenEmail = isDefaultDemoEmail(studentEmail)
       ? 'sinhvien.demo@vneconomics.com'
@@ -509,7 +517,7 @@ export const HomePortalPage: React.FC = () => {
       dob: requiresRosterVerification ? dob : undefined,
       className: className.trim() || (requiresRosterVerification ? 'K48' : ''),
       studentEmail,
-      deviceLabel: getDeviceLabel(),
+      deviceLabel: getDeviceLabel(tx),
       locationLat: loc.lat,
       locationLng: loc.lng,
       locationAccuracy: loc.accuracy,
@@ -1369,7 +1377,7 @@ export const HomePortalPage: React.FC = () => {
                     </div>
                     <div>
                       <h3 className="text-xs font-extrabold text-ink-900 group-hover:underline leading-snug">
-                        {name}
+                        {typeof name === 'string' ? name : tx(name)}
                       </h3>
                       <p className="text-[11px] text-ink-600 mt-1 leading-relaxed line-clamp-2">
                         {tx(description)}

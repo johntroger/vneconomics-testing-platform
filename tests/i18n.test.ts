@@ -1,5 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import ts from 'typescript';
 import {
   DEFAULT_LANGUAGE,
   getIntlLocale,
@@ -90,4 +93,98 @@ test('vi, en, and zh locale dictionaries have identical non-empty key trees', ()
 
   assert.deepEqual(Array.from(enFlat.keys()).sort(), Array.from(viFlat.keys()).sort());
   assert.deepEqual(Array.from(zhFlat.keys()).sort(), Array.from(viFlat.keys()).sort());
+});
+
+const VN_DIACRITIC_RE =
+  /[ÀÁẢÃẠĂẰẮẲẴẶÂẦẤẨẪẬÈÉẺẼẸÊỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌÔỒỐỔỖỘƠỜỚỞỠỢÙÚỦŨỤƯỪỨỬỮỰỲÝỶỸỴĐàáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]/;
+const CJK_RE = /[\u4e00-\u9fff\u3400-\u4dbf]/;
+
+function walkSrcFiles(dir: string): string[] {
+  const out: string[] = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      out.push(...walkSrcFiles(full));
+    } else if (entry.isFile() && /\.(ts|tsx)$/.test(entry.name)) {
+      out.push(full);
+    }
+  }
+  return out;
+}
+
+function collectStringChunks(node: ts.Node): string[] {
+  if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
+    return [node.text];
+  }
+  if (ts.isTemplateExpression(node)) {
+    return [node.head.text, ...node.templateSpans.map((s) => s.literal.text)];
+  }
+  if (ts.isArrayLiteralExpression(node)) {
+    return node.elements.flatMap((el) => collectStringChunks(el));
+  }
+  if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.PlusToken) {
+    return [...collectStringChunks(node.left), ...collectStringChunks(node.right)];
+  }
+  return [];
+}
+
+test('en locale has zero Vietnamese diacritics and zero CJK; zh locale has zero Vietnamese diacritics', () => {
+  const enFlat = flattenKeys(en as unknown as Record<string, unknown>);
+  const zhFlat = flattenKeys(zh as unknown as Record<string, unknown>);
+
+  const enViolations: string[] = [];
+  enFlat.forEach((val, key) => {
+    if (VN_DIACRITIC_RE.test(val) || CJK_RE.test(val)) {
+      enViolations.push(`en.${key}: ${val}`);
+    }
+  });
+  assert.deepEqual(enViolations, [], `English locale purity violations:\n${enViolations.join('\n')}`);
+
+  const zhViolations: string[] = [];
+  zhFlat.forEach((val, key) => {
+    if (VN_DIACRITIC_RE.test(val)) {
+      zhViolations.push(`zh.${key}: ${val}`);
+    }
+  });
+  assert.deepEqual(zhViolations, [], `Chinese locale Vietnamese leaks:\n${zhViolations.join('\n')}`);
+});
+
+test('inline en: and zh: translations across src/ obey strict language purity rules', () => {
+  const srcRoot = path.resolve(process.cwd(), 'src');
+  const files = walkSrcFiles(srcRoot);
+  const violations: string[] = [];
+
+  for (const file of files) {
+    const rel = path.relative(process.cwd(), file);
+    const content = fs.readFileSync(file, 'utf8');
+    const sourceFile = ts.createSourceFile(
+      file,
+      content,
+      ts.ScriptTarget.Latest,
+      true,
+      file.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
+    );
+
+    const visit = (node: ts.Node) => {
+      if (ts.isPropertyAssignment(node) && ts.isIdentifier(node.name)) {
+        const key = node.name.text;
+        if (key === 'en' || key === 'zh') {
+          const texts = collectStringChunks(node.initializer);
+          const line = sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1;
+          for (const txt of texts) {
+            if (key === 'en' && (VN_DIACRITIC_RE.test(txt) || CJK_RE.test(txt))) {
+              violations.push(`${rel}:${line} [en] "${txt}"`);
+            } else if (key === 'zh' && VN_DIACRITIC_RE.test(txt)) {
+              violations.push(`${rel}:${line} [zh] "${txt}"`);
+            }
+          }
+        }
+      }
+      ts.forEachChild(node, visit);
+    };
+
+    visit(sourceFile);
+  }
+
+  assert.deepEqual(violations, [], `Language purity violations in src/:\n${violations.join('\n')}`);
 });

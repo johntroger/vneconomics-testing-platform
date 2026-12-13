@@ -36,7 +36,7 @@ export const en: LocaleDictionary = {
     switcherLabel: 'Switch language: Vietnamese / English / Chinese',
     vi: 'VI',
     en: 'EN',
-    zh: '中文',
+    zh: 'ZH',
   },
   nav: {
     attendQr: 'QR Check-in',

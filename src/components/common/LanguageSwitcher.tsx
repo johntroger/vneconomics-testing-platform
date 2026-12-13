@@ -10,12 +10,27 @@ interface LanguageSwitcherProps {
 const LANG_OPTIONS: ReadonlyArray<{
   code: SupportedLanguage;
   flag: string;
-  label: string;
-  title: string;
+  labelKey: 'lang.vi' | 'lang.en' | 'lang.zh';
+  title: { vi: string; en: string; zh: string };
 }> = [
-  { code: 'vi', flag: '🇻🇳', label: 'VI', title: 'Tiếng Việt' },
-  { code: 'en', flag: '🌐', label: 'EN', title: 'English' },
-  { code: 'zh', flag: '🇨🇳', label: '中文', title: '简体中文' },
+  {
+    code: 'vi',
+    flag: '🇻🇳',
+    labelKey: 'lang.vi',
+    title: { vi: 'Tiếng Việt', en: 'Vietnamese', zh: '越南语' },
+  },
+  {
+    code: 'en',
+    flag: '🌐',
+    labelKey: 'lang.en',
+    title: { vi: 'English', en: 'English', zh: '英语 (English)' },
+  },
+  {
+    code: 'zh',
+    flag: '🇨🇳',
+    labelKey: 'lang.zh',
+    title: { vi: 'Tiếng Trung (Giản thể)', en: 'Chinese (Simplified)', zh: '简体中文' },
+  },
 ];
 
 export const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({
@@ -23,7 +38,7 @@ export const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({
   className = '',
   dataTour,
 }) => {
-  const { lang, setLanguage, t } = useTranslation();
+  const { lang, setLanguage, t, tx } = useTranslation();
 
   const containerCls =
     variant === 'dark'
@@ -58,13 +73,13 @@ export const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({
             type="button"
             onClick={() => setLanguage(opt.code)}
             aria-pressed={active}
-            title={opt.title}
+            title={tx(opt.title)}
             className={`inline-flex items-center gap-1 rounded-full transition-colors whitespace-nowrap ${btnPadding} ${
               active ? activeCls : inactiveCls
             }`}
           >
             <span aria-hidden="true">{opt.flag}</span>
-            <span>{opt.label}</span>
+            <span>{t(opt.labelKey)}</span>
           </button>
         );
       })}

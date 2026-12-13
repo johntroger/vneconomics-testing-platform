@@ -116,7 +116,11 @@ export const AntiCheatGuard: React.FC<AntiCheatGuardProps> = ({
         severity: 'MINOR_BLUR',
         eventType: 'BLUR_AMNESTY',
         durationSeconds: secs,
-        detail: `Mất focus ${elapsedMs}ms (< ${(gracePeriodMs / 1000).toFixed(1)}s ân xá thông minh)`,
+        detail: tx({
+          vi: `Mất focus ${elapsedMs}ms (< ${(gracePeriodMs / 1000).toFixed(1)}s ân xá thông minh)`,
+          en: `Lost window focus for ${elapsedMs}ms (< ${(gracePeriodMs / 1000).toFixed(1)}s grace period)`,
+          zh: `窗口失焦 ${elapsedMs}ms（未超 ${(gracePeriodMs / 1000).toFixed(1)}s 宽限期）`,
+        }),
       });
       onPauseChange(false, 0, '');
       // Chỉ hiện thông báo ngắn gọn nếu mất focus >= 350ms và ngoài 1.5s đầu lúc vào thi
@@ -138,7 +142,11 @@ export const AntiCheatGuard: React.FC<AntiCheatGuardProps> = ({
       severity: 'MAJOR_LEAVE',
       eventType: 'SCREEN_LEAVE',
       durationSeconds: awaySecs,
-      detail: `Rời màn hình thi ${awaySecs} giây`,
+      detail: tx({
+        vi: `Rời màn hình thi ${awaySecs} giây`,
+        en: `Left exam screen for ${awaySecs}s`,
+        zh: `离开考试页面 ${awaySecs} 秒`,
+      }),
     });
     onPauseChange(
       true,
@@ -235,7 +243,11 @@ export const AntiCheatGuard: React.FC<AntiCheatGuardProps> = ({
           severity: 'SPLIT_SCREEN',
           eventType: 'SPLIT_SCREEN_DETECTED',
           durationSeconds: 3,
-          detail: `Phát hiện chia đôi màn hình / cửa sổ nổi (${Math.round(vw)}x${Math.round(vh)})`,
+          detail: tx({
+            vi: `Phát hiện chia đôi màn hình / cửa sổ nổi (${Math.round(vw)}x${Math.round(vh)})`,
+            en: `Split-screen / floating window detected (${Math.round(vw)}x${Math.round(vh)})`,
+            zh: `检测到分屏或悬浮窗口 (${Math.round(vw)}x${Math.round(vh)})`,
+          }),
         });
       }
     };
@@ -308,7 +320,11 @@ export const AntiCheatGuard: React.FC<AntiCheatGuardProps> = ({
         severity: 'DEVTOOLS',
         eventType: 'SCREENSHOT_ATTEMPT',
         durationSeconds: 2,
-        detail: `Phát hiện thao tác chụp/quay màn hình (${shortcutLabel})`,
+        detail: tx({
+          vi: `Phát hiện thao tác chụp/quay màn hình (${shortcutLabel})`,
+          en: `Screenshot / screen capture attempt detected (${shortcutLabel})`,
+          zh: `检测到截屏 / 录屏操作 (${shortcutLabel})`,
+        }),
       });
     };
 
@@ -330,7 +346,11 @@ export const AntiCheatGuard: React.FC<AntiCheatGuardProps> = ({
             severity: 'DEVTOOLS',
             eventType: 'EXTENDED_DISPLAY_DETECTED',
             durationSeconds: 3,
-            detail: 'Phát hiện kết nối màn hình phụ thứ 2 (Dual/Extended Display) khi đang làm bài',
+            detail: tx({
+              vi: 'Phát hiện kết nối màn hình phụ thứ 2 (Dual/Extended Display) khi đang làm bài',
+              en: 'Dual / extended external display detected during exam',
+              zh: '考试期间检测到连接外接扩展屏幕',
+            }),
           });
         }
       }
@@ -381,7 +401,11 @@ export const AntiCheatGuard: React.FC<AntiCheatGuardProps> = ({
           severity: 'DEVTOOLS',
           eventType: 'RESTRICTED_SHORTCUT',
           durationSeconds: 1,
-          detail: `Tổ hợp phím bị hạn chế: ${e.key}`,
+          detail: tx({
+            vi: `Tổ hợp phím bị hạn chế: ${e.key}`,
+            en: `Restricted shortcut pressed: ${e.key}`,
+            zh: `触发受限快捷键：${e.key}`,
+          }),
         });
       }
     };
@@ -464,7 +488,11 @@ export const AntiCheatGuard: React.FC<AntiCheatGuardProps> = ({
             severity: 'MAJOR_LEAVE',
             eventType: 'FULLSCREEN_EXIT',
             durationSeconds: 3,
-            detail: 'Thoát chế độ Toàn màn hình trong khi làm bài',
+            detail: tx({
+              vi: 'Thoát chế độ Toàn màn hình trong khi làm bài',
+              en: 'Exited Fullscreen mode during exam',
+              zh: '作答期间退出了全屏模式',
+            }),
           });
         }
       }
