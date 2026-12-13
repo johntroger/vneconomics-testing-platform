@@ -1,4 +1,5 @@
 import type { PeerCriterion } from '../utils/peerReviewEngine';
+import { tx } from '../i18n/i18nService.ts';
 
 export type DiscussionLayoutMode = 'SHELF' | 'WALL' | 'STREAM' | 'CANVAS';
 
@@ -622,3 +623,392 @@ export const DISCUSSION_BOARD_TEMPLATES: DiscussionBoardTemplate[] = [
     columns: [{ id: 'col_canvas', title: 'Không gian 2D', color: 'indigo' }],
   },
 ];
+
+export function getLocalizedWallpaperName(id: DiscussionWallpaperId): string {
+  switch (id) {
+    case 'cork-warm':
+      return tx({ vi: 'Bảng Bần Ấm Áp', en: 'Warm Corkboard', zh: '暖色软木板' });
+    case 'blueprint-grid':
+      return tx({ vi: 'Giấy Kẻ Ô Kỹ Thuật', en: 'Technical Grid Paper', zh: '工程网格纸' });
+    case 'mint-meadow':
+      return tx({ vi: 'Xanh Ngọc Học Đường', en: 'Mint Campus', zh: '清新薄荷绿' });
+    case 'sunset-pastel':
+      return tx({ vi: 'Hoàng Hôn Sáng Tạo', en: 'Creative Sunset', zh: '创意粉彩晚霞' });
+    case 'chalkboard-emerald':
+      return tx({ vi: 'Bảng Phấn Giảng Đường', en: 'Lecture Chalkboard', zh: '讲堂绿黑板' });
+    case 'aurora-slate':
+      return tx({ vi: 'Không Gian Đêm 2K', en: '2K Night Space', zh: '2K 暗夜星空' });
+  }
+}
+
+export function getLocalizedCardColorLabel(id: DiscussionCardColor): string {
+  switch (id) {
+    case 'white':
+      return tx({ vi: 'Trắng chuẩn', en: 'Classic White', zh: '经典白' });
+    case 'amber':
+      return tx({ vi: 'Vàng Ghi chú', en: 'Note Amber', zh: '便签黄' });
+    case 'rose':
+      return tx({ vi: 'Hồng Phản biện', en: 'Critique Rose', zh: '思辨粉' });
+    case 'emerald':
+      return tx({ vi: 'Xanh Giải pháp', en: 'Solution Emerald', zh: '方案绿' });
+    case 'sky':
+      return tx({ vi: 'Xanh Dữ liệu', en: 'Data Sky', zh: '数据蓝' });
+    case 'violet':
+      return tx({ vi: 'Tím Ý tưởng', en: 'Idea Violet', zh: '创意紫' });
+    case 'orange':
+      return tx({ vi: 'Cam Nổi bật', en: 'Highlight Orange', zh: '高亮橙' });
+  }
+}
+
+export function getLocalizedColumnColorLabel(color: DiscussionColumnColor): string {
+  switch (color) {
+    case 'indigo':
+      return tx({ vi: 'Xanh chàm', en: 'Indigo', zh: '靛蓝' });
+    case 'emerald':
+      return tx({ vi: 'Xanh lá', en: 'Emerald', zh: '翠绿' });
+    case 'amber':
+      return tx({ vi: 'Vàng cam', en: 'Amber', zh: '琥珀黄' });
+    case 'rose':
+      return tx({ vi: 'Đỏ hồng', en: 'Rose', zh: '玫瑰红' });
+    case 'sky':
+      return tx({ vi: 'Xanh biển', en: 'Sky Blue', zh: '天蓝' });
+    case 'violet':
+      return tx({ vi: 'Tím', en: 'Violet', zh: '紫罗兰' });
+    case 'slate':
+      return tx({ vi: 'Xám đậm', en: 'Slate', zh: '深灰' });
+  }
+}
+
+export function getLocalizedBoardLayoutLabel(mode: DiscussionLayoutMode): {
+  name: string;
+  shortName: string;
+  description: string;
+} {
+  switch (mode) {
+    case 'SHELF':
+      return {
+        name: tx({
+          vi: 'Chia Cột theo Nhóm (Shelf)',
+          en: 'Group Columns (Shelf)',
+          zh: '分组分栏 (Shelf)',
+        }),
+        shortName: tx({ vi: 'Cột Nhóm', en: 'Columns', zh: '分组栏' }),
+        description: tx({
+          vi: 'Mỗi nhóm hoặc chủ đề có một cột riêng để đăng bài có cấu trúc rõ ràng.',
+          en: 'Each group or topic gets its own column for structured posting.',
+          zh: '每个小组或主题拥有独立分栏，便于结构化发帖。',
+        }),
+      };
+    case 'WALL':
+      return {
+        name: tx({
+          vi: 'Tường Gạch Tự Do (Wall)',
+          en: 'Freeform Brick Wall (Wall)',
+          zh: '自由砖墙 (Wall)',
+        }),
+        shortName: tx({ vi: 'Tường Gạch', en: 'Wall', zh: '砖墙模式' }),
+        description: tx({
+          vi: 'Xếp thẻ tự động dạng lưới gạch nhiều cột giống Padlet Wall truyền thống.',
+          en: 'Automatically arranges cards in a multi-column masonry grid like classic Padlet Wall.',
+          zh: '像经典 Padlet 墙面一样以多列瀑布流自动排列卡片。',
+        }),
+      };
+    case 'STREAM':
+      return {
+        name: tx({
+          vi: 'Dòng Thời Gian (Stream)',
+          en: 'Timeline Feed (Stream)',
+          zh: '时间线流 (Stream)',
+        }),
+        shortName: tx({ vi: 'Dòng Tin', en: 'Stream', zh: '信息流' }),
+        description: tx({
+          vi: 'Hiển thị dọc từ trên xuống dễ đọc chi tiết bài phân tích dài trên điện thoại.',
+          en: 'Top-to-bottom vertical feed that makes long analysis posts easy to read on mobile.',
+          zh: '从上到下纵向排列，方便在手机上阅读长篇分析。',
+        }),
+      };
+    case 'CANVAS':
+      return {
+        name: tx({
+          vi: 'Bảng Ghim 2D & Nối Ý Tưởng (Canvas)',
+          en: '2D Pinboard & Connectors (Canvas)',
+          zh: '2D 画布与连线 (Canvas)',
+        }),
+        shortName: tx({ vi: 'Canvas 2D', en: '2D Canvas', zh: '2D 画布' }),
+        description: tx({
+          vi: 'Kéo-thả thẻ tự do trên mặt phẳng 2D và vẽ mũi tên liên kết sơ đồ tư duy.',
+          en: 'Freely drag and drop cards on a 2D plane and draw arrows to connect mind-map ideas.',
+          zh: '在 2D 平面上自由拖拽卡片，并绘制箭头连接思维导图。',
+        }),
+      };
+  }
+}
+
+export function getLocalizedDiscussionTemplate(
+  tpl: DiscussionBoardTemplate,
+): DiscussionBoardTemplate {
+  switch (tpl.id) {
+    case 'four-groups':
+      return {
+        ...tpl,
+        name: tx({
+          vi: 'Thảo luận Chia Nhóm (4–8 Nhóm)',
+          en: 'Group Discussion (4–8 Groups)',
+          zh: '小组讨论（4–8 组）',
+        }),
+        subtitle: tx({
+          vi: 'Mỗi nhóm nộp kết quả thảo luận vào đúng cột nhóm mình',
+          en: 'Each group submits its discussion output into its own column',
+          zh: '每组将讨论成果提交至各自对应的小组分栏',
+        }),
+        defaultTitle: tx({
+          vi: 'Thảo luận tình huống thực tế theo Nhóm',
+          en: 'Team Case Study Discussion',
+          zh: '小组真实案例讨论',
+        }),
+        defaultDescription: tx({
+          vi: 'Mỗi nhóm thảo luận trong 10 phút, đăng kết quả phân tích vào cột nhóm mình và bình luận phản biện ít nhất 1 nhóm khác.',
+          en: 'Each group discusses for 10 minutes, posts its analysis in its column, and comments with constructive critique on at least one other group.',
+          zh: '每组讨论 10 分钟，将分析结果发布至本组分栏，并对至少 1 个其他小组发表思辨评论。',
+        }),
+        columns: tpl.columns.map((c, idx) => ({
+          ...c,
+          title: tx({
+            vi: `Nhóm ${idx + 1}`,
+            en: `Group ${idx + 1}`,
+            zh: `第 ${idx + 1} 组`,
+          }),
+        })),
+      };
+    case 'pros-cons-solution':
+      return {
+        ...tpl,
+        name: tx({
+          vi: 'Phân tích Đa chiều (Ưu – Nhược – Giải pháp)',
+          en: 'Multi-Perspective Analysis (Pros – Cons – Solutions)',
+          zh: '多维度分析（优势 – 风险 – 方案）',
+        }),
+        subtitle: tx({
+          vi: 'Tranh biện tình huống Kinh tế, Quản trị & Marketing',
+          en: 'Debate Economics, Management & Marketing cases',
+          zh: '经济、管理与营销案例辩论',
+        }),
+        defaultTitle: tx({
+          vi: 'Phân tích Chính sách & Giải pháp Doanh nghiệp',
+          en: 'Policy & Business Solution Analysis',
+          zh: '政策与企业解决方案分析',
+        }),
+        defaultDescription: tx({
+          vi: 'Hãy đăng góc nhìn của bạn vào 1 trong 3 khía cạnh dưới đây và thả tim cho lập luận thuyết phục nhất.',
+          en: 'Post your perspective in one of the 3 columns below and like the most convincing arguments.',
+          zh: '请在下方 3 个维度中选择其一发表观点，并为最有说服力的论点点赞。',
+        }),
+        columns: tpl.columns.map((c) => {
+          if (c.id === 'col_pros') {
+            return {
+              ...c,
+              title: tx({
+                vi: 'Lợi ích / Cơ hội',
+                en: 'Benefits / Opportunities',
+                zh: '收益 / 机遇',
+              }),
+            };
+          }
+          if (c.id === 'col_cons') {
+            return {
+              ...c,
+              title: tx({
+                vi: 'Rủi ro / Thách thức',
+                en: 'Risks / Challenges',
+                zh: '风险 / 挑战',
+              }),
+            };
+          }
+          return {
+            ...c,
+            title: tx({
+              vi: 'Giải pháp Đề xuất',
+              en: 'Proposed Solutions',
+              zh: '建议方案',
+            }),
+          };
+        }),
+      };
+    case 'kwl-reflection':
+      return {
+        ...tpl,
+        name: tx({
+          vi: 'Mô hình K – W – L Đầu & Cuối buổi học',
+          en: 'K – W – L Opening & Closing Reflection',
+          zh: 'K – W – L 课前与课末反思',
+        }),
+        subtitle: tx({
+          vi: 'Đã biết gì (Know) • Muốn hỏi gì (Want) • Đúc kết (Learned)',
+          en: 'What I Know • What I Want to ask • What I Learned',
+          zh: '已知 (Know) • 想问 (Want) • 所学 (Learned)',
+        }),
+        defaultTitle: tx({
+          vi: 'Bảng Phản tư Bài học (K – W – L)',
+          en: 'Lesson Reflection Board (K – W – L)',
+          zh: '课程反思板 (K – W – L)',
+        }),
+        defaultDescription: tx({
+          vi: 'Chia sẻ điều bạn đã biết đầu giờ, câu hỏi còn thắc mắc và kiến thức tâm đắc nhất cuối buổi học.',
+          en: 'Share what you already know at the start, questions you still have, and your key takeaways at the end of class.',
+          zh: '分享课前已知内容、仍有疑问的问题以及课末最大收获。',
+        }),
+        columns: tpl.columns.map((c) => {
+          if (c.id === 'col_k') {
+            return {
+              ...c,
+              title: tx({
+                vi: 'K — Điều em đã biết',
+                en: 'K — What I Already Know',
+                zh: 'K — 我已知的内容',
+              }),
+            };
+          }
+          if (c.id === 'col_w') {
+            return {
+              ...c,
+              title: tx({
+                vi: 'W — Câu hỏi muốn giải đáp',
+                en: 'W — Questions I Want Answered',
+                zh: 'W — 我想解答的问题',
+              }),
+            };
+          }
+          return {
+            ...c,
+            title: tx({
+              vi: 'L — Bài học rút ra hôm nay',
+              en: 'L — Key Takeaways Today',
+              zh: 'L — 今日收获总结',
+            }),
+          };
+        }),
+      };
+    case 'brainstorm-wall':
+      return {
+        ...tpl,
+        name: tx({
+          vi: 'Tường Ý Tưởng Nhanh (Padlet Wall)',
+          en: 'Rapid Idea Wall (Padlet Wall)',
+          zh: '快速灵感墙 (Padlet Wall)',
+        }),
+        subtitle: tx({
+          vi: 'Thu thập nhanh 50–100 ý kiến cá nhân hiển thị tức thì lên màn chiếu',
+          en: 'Rapidly collect 50–100 individual ideas displayed live on the projector',
+          zh: '快速收集 50–100 条个人观点并实时展示到大屏幕',
+        }),
+        defaultTitle: tx({
+          vi: 'Động não nhanh: Ý tưởng Khởi nghiệp & Đổi mới Sáng tạo',
+          en: 'Rapid Brainstorm: Startup & Innovation Ideas',
+          zh: '头脑风暴：创业与创新想法',
+        }),
+        defaultDescription: tx({
+          vi: 'Mỗi sinh viên ghim ít nhất 1 thẻ ý tưởng kèm hình minh họa hoặc phác thảo nhanh.',
+          en: 'Each student pins at least 1 idea card with an illustration or quick sketch.',
+          zh: '每位学生至少固定 1 张创意卡片，可附插图或手绘草图。',
+        }),
+        columns: tpl.columns.map((c) => ({
+          ...c,
+          title: tx({ vi: 'Ý tưởng chung', en: 'Shared Ideas', zh: '共同创意' }),
+        })),
+      };
+    case 'mindmap-canvas':
+      return {
+        ...tpl,
+        name: tx({
+          vi: 'Sơ đồ Tư duy & Nối Mũi tên 2D (Canvas)',
+          en: '2D Mind Map & Arrow Connectors (Canvas)',
+          zh: '2D 思维导图与箭头连线 (Canvas)',
+        }),
+        subtitle: tx({
+          vi: 'Kéo thả thẻ tự do và nối quan hệ Nguyên nhân → Hệ quả',
+          en: 'Freely drag cards and connect Cause → Effect relationships',
+          zh: '自由拖拽卡片并连接因果关系',
+        }),
+        defaultTitle: tx({
+          vi: 'Bản đồ Nguyên nhân – Hệ quả Kinh tế Vĩ mô',
+          en: 'Macroeconomic Cause – Effect Map',
+          zh: '宏观经济因果关系图',
+        }),
+        defaultDescription: tx({
+          vi: 'Đăng các biến số kinh tế lên mặt phẳng 2D, kéo sắp xếp vị trí và dùng công cụ "Nối ý tưởng" để chỉ ra chiều tác động.',
+          en: 'Post economic variables onto the 2D plane, arrange them, and use "Connect" to indicate direction of impact.',
+          zh: '将经济变量发布到 2D 平面，调整位置并使用“连线”工具标明影响方向。',
+        }),
+        columns: tpl.columns.map((c) => ({
+          ...c,
+          title: tx({ vi: 'Không gian 2D', en: '2D Workspace', zh: '2D 空间' }),
+        })),
+      };
+    default:
+      return tpl;
+  }
+}
+
+export function getLocalizedDiscussionCriterionLabel(crit: {
+  id: string;
+  label: string;
+}): string {
+  switch (crit.id) {
+    case 'dp_argument':
+      return tx({
+        vi: 'Lập luận & Dẫn chứng thảo luận',
+        en: 'Discussion Arguments & Evidence',
+        zh: '讨论论点与论据',
+      });
+    case 'dp_visual':
+      return tx({
+        vi: 'Trực quan hóa bảng & Sơ đồ',
+        en: 'Board Visualization & Diagrams',
+        zh: '看板可视化与图表',
+      });
+    case 'dp_delivery':
+      return tx({
+        vi: 'Kỹ năng trình bày & Phối hợp',
+        en: 'Presentation Skills & Teamwork',
+        zh: '展示技巧与团队协作',
+      });
+    case 'dp_qa_time':
+      return tx({
+        vi: 'Trả lời phản biện & Thời gian',
+        en: 'Q&A Defense & Time Management',
+        zh: '答辩回应与时间控制',
+      });
+    case 'r4_format':
+      return tx({
+        vi: 'Hình thức trình bày thuyết trình',
+        en: 'Presentation Visual Format',
+        zh: '演示视觉排版',
+      });
+    case 'r4_content':
+      return tx({
+        vi: 'Nội dung trình bày',
+        en: 'Presentation Content',
+        zh: '演示内容',
+      });
+    case 'r4_tech':
+      return tx({
+        vi: 'Hỗ trợ kĩ thuật',
+        en: 'Technical & Media Support',
+        zh: '技术与工具支持',
+      });
+    case 'r4_delivery':
+      return tx({
+        vi: 'Kỹ năng thuyết trình',
+        en: 'Delivery & Engagement',
+        zh: '演讲与互动技巧',
+      });
+    case 'r4_time':
+      return tx({
+        vi: 'Thời gian',
+        en: 'Time Management',
+        zh: '时间控制',
+      });
+    default:
+      return crit.label;
+  }
+}

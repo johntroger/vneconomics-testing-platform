@@ -71,21 +71,25 @@ import {
   parseKahootExcelFile,
   parseKahootSmartText,
 } from '../../utils/kahootQuestionParser';
+import { useTranslation } from '../../i18n';
 import { PaginationBar, paginateSlice } from '../common/PaginationBar';
 import { InfoHint } from '../common/InfoHint';
 
-const DEFAULT_TEAM_PRESET = [
-  'Đội Đỏ',
-  'Đội Xanh',
-  'Đội Vàng',
-  'Đội Lục',
-  'Đội Tím',
-  'Đội Cam',
-  'Đội Hồng',
-  'Đội Lam',
+type TranslateFn = <T>(variants: { vi: T; en: T; zh?: T }) => T;
+
+const DEFAULT_TEAM_PRESET_ITEMS: Array<{ vi: string; en: string; zh: string }> = [
+  { vi: 'Đội Đỏ', en: 'Red Team', zh: '红队' },
+  { vi: 'Đội Xanh', en: 'Blue Team', zh: '蓝队' },
+  { vi: 'Đội Vàng', en: 'Gold Team', zh: '黄队' },
+  { vi: 'Đội Lục', en: 'Green Team', zh: '绿队' },
+  { vi: 'Đội Tím', en: 'Purple Team', zh: '紫队' },
+  { vi: 'Đội Cam', en: 'Orange Team', zh: '橙队' },
+  { vi: 'Đội Hồng', en: 'Pink Team', zh: '粉队' },
+  { vi: 'Đội Lam', en: 'Cyan Team', zh: '青队' },
 ];
 
-const SAMPLE_PASTE_TEXT = `Câu 1: Khi giá của chính hàng hóa X tăng lên (các yếu tố khác không đổi), điều gì xảy ra?
+const SAMPLE_PASTE_TEXT_MAP = {
+  vi: `Câu 1: Khi giá của chính hàng hóa X tăng lên (các yếu tố khác không đổi), điều gì xảy ra?
 *A. Lượng cầu hàng hóa X giảm (trượt dọc đường cầu)
 B. Đường cầu hàng hóa X dịch chuyển sang trái
 C. Lượng cung hàng hóa X giảm xuống
@@ -98,12 +102,43 @@ Giải thích: Vì doanh nghiệp cạnh tranh hoàn hảo là người chấp n
 
 Câu 3: Giao điểm giữa đường cung và đường cầu xác định trạng thái ___ của thị trường. [x2]
 Đáp án: cân bằng | cân bằng thị trường
-Giải thích: Tại điểm cân bằng, lượng cung bằng lượng cầu (Qs = Qd) và không có sức ép thay đổi giá.`;
+Giải thích: Tại điểm cân bằng, lượng cung bằng lượng cầu (Qs = Qd) và không có sức ép thay đổi giá.`,
+  en: `Question 1: When the price of good X itself increases (ceteris paribus), what happens?
+*A. The quantity demanded of good X decreases (movement along the demand curve)
+B. The demand curve for good X shifts to the left
+C. The quantity supplied of good X decreases
+D. The supply curve shifts to the right
+Explanation: A change in the good's own price only causes movement along the demand curve, without shifting the demand curve.
+
+Question 2: In a perfectly competitive market, a firm maximizes profit at the output level where P = MC.
+Answer: True
+Explanation: Since a perfectly competitive firm is a price taker, MR = P, so the MR = MC condition becomes P = MC.
+
+Question 3: The intersection of the supply and demand curves determines the ___ state of the market. [x2]
+Answer: equilibrium | market equilibrium
+Explanation: At the equilibrium point, quantity supplied equals quantity demanded (Qs = Qd) and there is no pressure for price to change.`,
+  zh: `1. 当商品 X 自身的价格上涨（其他条件不变）时，会发生什么？
+*A. 商品 X 的需求量减少（沿需求曲线移动）
+B. 商品 X 的需求曲线向左移动
+C. 商品 X 的供给量减少
+D. 供给曲线向右移动
+Explanation: 商品自身价格变化只会引起沿需求曲线的移动，不会使需求曲线发生平移。
+
+2. 在完全竞争市场中，企业在 P = MC 的产量水平下实现利润最大化。
+Answer: True
+Explanation: 由于完全竞争企业是价格接受者，MR = P，因此 MR = MC 的条件变为 P = MC。
+
+3. 供给曲线与需求曲线的交点决定了市场的 ___ 状态。[x2]
+Answer: 均衡 | 市场均衡
+Explanation: 在均衡点处，供给量等于需求量（Qs = Qd），市场不存在价格变动的压力。`,
+};
 
 function createStarterQuestion(
   type: QuestionType = 'SINGLE_CHOICE',
   idx = 1,
+  tx?: TranslateFn,
 ): GameQuestionSnapshot {
+  const tr: TranslateFn = tx ?? ((v) => v.vi);
   const id = `kq_${Date.now().toString(36)}_${idx}_${Math.random().toString(36).slice(2, 5)}`;
   if (type === 'TRUE_FALSE') {
     return {
@@ -112,13 +147,31 @@ function createStarterQuestion(
       type: 'TRUE_FALSE',
       content:
         idx === 1
-          ? 'Trong ngắn hạn, khi chi phí cố định (FC) tăng thì chi phí biên (MC) cũng tăng theo.'
+          ? tr({
+              vi: 'Trong ngắn hạn, khi chi phí cố định (FC) tăng thì chi phí biên (MC) cũng tăng theo.',
+              en: 'In the short run, when fixed cost (FC) increases, marginal cost (MC) also increases.',
+              zh: '在短期内，当固定成本（FC）增加时，边际成本（MC）也会随之增加。',
+            })
           : '',
       timeLimitSec: 15,
-      trueFalseItems: [{ id: 'tf_1', statement: 'Nhận định Đúng hay Sai', answer: false }],
+      trueFalseItems: [
+        {
+          id: 'tf_1',
+          statement: tr({
+            vi: 'Nhận định Đúng hay Sai',
+            en: 'True or False statement',
+            zh: '判断正误陈述',
+          }),
+          answer: false,
+        },
+      ],
       explanation:
         idx === 1
-          ? 'Sai. Chi phí biên MC chỉ phụ thuộc vào sự thay đổi của chi phí biến đổi (VC), không phụ thuộc FC.'
+          ? tr({
+              vi: 'Sai. Chi phí biên MC chỉ phụ thuộc vào sự thay đổi của chi phí biến đổi (VC), không phụ thuộc FC.',
+              en: 'False. Marginal cost (MC) depends only on changes in variable cost (VC), not fixed cost (FC).',
+              zh: '错误。边际成本（MC）仅取决于变动成本（VC）的变化，与固定成本（FC）无关。',
+            })
           : '',
     };
   }
@@ -129,11 +182,29 @@ function createStarterQuestion(
       type: 'FILL_IN_BLANK',
       content:
         idx === 1
-          ? 'Trạng thái mà lượng cung bằng đúng lượng cầu trên thị trường gọi là điểm ___.'
+          ? tr({
+              vi: 'Trạng thái mà lượng cung bằng đúng lượng cầu trên thị trường gọi là điểm ___.',
+              en: 'The state where quantity supplied equals quantity demanded in a market is called the ___ point.',
+              zh: '市场上供给量恰好等于需求量的状态称为___点。',
+            })
           : '',
       timeLimitSec: 25,
-      acceptedAnswers: idx === 1 ? ['cân bằng', 'can bang'] : [''],
-      sampleAnswer: idx === 1 ? 'cân bằng' : '',
+      acceptedAnswers:
+        idx === 1
+          ? tr({
+              vi: ['cân bằng', 'can bang'],
+              en: ['equilibrium', 'market equilibrium'],
+              zh: ['均衡', '市场均衡'],
+            })
+          : [''],
+      sampleAnswer:
+        idx === 1
+          ? tr({
+              vi: 'cân bằng',
+              en: 'equilibrium',
+              zh: '均衡',
+            })
+          : '',
     };
   }
   if (type === 'NUMERICAL') {
@@ -143,12 +214,23 @@ function createStarterQuestion(
       type: 'NUMERICAL',
       content:
         idx === 1
-          ? 'Cho hàm cầu Qd = 120 - 2P và hàm cung Qs = 30 + P. Giá cân bằng P* bằng bao nhiêu?'
+          ? tr({
+              vi: 'Cho hàm cầu Qd = 120 - 2P và hàm cung Qs = 30 + P. Giá cân bằng P* bằng bao nhiêu?',
+              en: 'Given demand Qd = 120 - 2P and supply Qs = 30 + P, what is the equilibrium price P*?',
+              zh: '已知需求函数 Qd = 120 - 2P，供给函数 Qs = 30 + P。均衡价格 P* 是多少？',
+            })
           : '',
       timeLimitSec: 35,
       expectedValue: idx === 1 ? 30 : 0,
       tolerance: 0.01,
-      numericalUnit: idx === 1 ? 'nghìn đồng' : '',
+      numericalUnit:
+        idx === 1
+          ? tr({
+              vi: 'nghìn đồng',
+              en: 'USD',
+              zh: '元',
+            })
+          : '',
       explanation: idx === 1 ? '120 - 2P = 30 + P => 3P = 90 => P* = 30.' : '',
     };
   }
@@ -158,16 +240,48 @@ function createStarterQuestion(
     type,
     content:
       idx === 1
-        ? 'Yếu tố nào sau đây làm đường cầu hàng hóa thông thường dịch chuyển sang phải?'
+        ? tr({
+            vi: 'Yếu tố nào sau đây làm đường cầu hàng hóa thông thường dịch chuyển sang phải?',
+            en: 'Which of the following shifts the demand curve for a normal good to the right?',
+            zh: '下列哪项因素会使正常商品的需求曲线向右移动？',
+          })
         : '',
     timeLimitSec: type === 'MULTI_CHOICE' ? 25 : 20,
     options:
       idx === 1
         ? [
-            { id: 'opt_1', text: 'Thu nhập của người tiêu dùng tăng lên' },
-            { id: 'opt_2', text: 'Giá của chính hàng hóa đó giảm xuống' },
-            { id: 'opt_3', text: 'Giá hàng hóa bổ sung tăng mạnh' },
-            { id: 'opt_4', text: 'Chi phí sản xuất đầu vào giảm' },
+            {
+              id: 'opt_1',
+              text: tr({
+                vi: 'Thu nhập của người tiêu dùng tăng lên',
+                en: 'Consumer income increases',
+                zh: '消费者收入增加',
+              }),
+            },
+            {
+              id: 'opt_2',
+              text: tr({
+                vi: 'Giá của chính hàng hóa đó giảm xuống',
+                en: 'The price of the good itself decreases',
+                zh: '该商品自身的价格下降',
+              }),
+            },
+            {
+              id: 'opt_3',
+              text: tr({
+                vi: 'Giá hàng hóa bổ sung tăng mạnh',
+                en: 'The price of a complementary good rises sharply',
+                zh: '互补品价格大幅上涨',
+              }),
+            },
+            {
+              id: 'opt_4',
+              text: tr({
+                vi: 'Chi phí sản xuất đầu vào giảm',
+                en: 'Input production costs decrease',
+                zh: '投入生产成本下降',
+              }),
+            },
           ]
         : [
             { id: 'opt_1', text: '' },
@@ -178,23 +292,30 @@ function createStarterQuestion(
     correctOptionIds: ['opt_1'],
     explanation:
       idx === 1
-        ? 'Thu nhập tăng làm tăng cầu ở mọi mức giá đối với hàng hóa thông thường, dịch chuyển đường cầu sang phải.'
+        ? tr({
+            vi: 'Thu nhập tăng làm tăng cầu ở mọi mức giá đối với hàng hóa thông thường, dịch chuyển đường cầu sang phải.',
+            en: 'Higher income increases demand for a normal good at every price level, shifting the demand curve to the right.',
+            zh: '收入增加会提高正常商品在各价格水平下的需求量，从而使需求曲线向右移动。',
+          })
         : '',
   };
 }
 
-async function compressImageFileToDataUrl(file: File): Promise<string> {
+async function compressImageFileToDataUrl(
+  file: File,
+  msgs?: { readErr: string; emptyErr: string; formatErr: string },
+): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onerror = () => reject(new Error('Không thể đọc file ảnh.'));
+    reader.onerror = () => reject(new Error(msgs?.readErr ?? 'Cannot read image file.'));
     reader.onload = () => {
       const src = typeof reader.result === 'string' ? reader.result : '';
       if (!src) {
-        reject(new Error('Dữ liệu ảnh trống.'));
+        reject(new Error(msgs?.emptyErr ?? 'Image data is empty.'));
         return;
       }
       const img = new Image();
-      img.onerror = () => reject(new Error('Định dạng ảnh không hợp lệ.'));
+      img.onerror = () => reject(new Error(msgs?.formatErr ?? 'Invalid image format.'));
       img.onload = () => {
         const maxDim = 920;
         let { width, height } = img;
@@ -263,21 +384,37 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
   onToast,
   initialDeck,
 }) => {
+  const { tx, intlLocale } = useTranslation();
   const navigate = useNavigate();
 
+  const defaultTeamPreset = useMemo(
+    () => DEFAULT_TEAM_PRESET_ITEMS.map((item) => tx(item)),
+    [tx],
+  );
+
   const [gameTitle, setGameTitle] = useState(
-    () => initialDeck?.title || (selectedCourse ? `Kahoot: ${selectedCourse.name}` : 'Đấu trường Kahoot Live'),
+    () =>
+      initialDeck?.title ||
+      (selectedCourse
+        ? `Kahoot: ${selectedCourse.name}`
+        : tx({
+            vi: 'Đấu trường Kahoot Live',
+            en: 'Kahoot Live Arena',
+            zh: 'Kahoot 实时竞技场',
+          })),
   );
   const [slides, setSlides] = useState<GameQuestionSnapshot[]>(() =>
     initialDeck?.questions && initialDeck.questions.length > 0
       ? initialDeck.questions
-      : [createStarterQuestion('SINGLE_CHOICE', 1)],
+      : [createStarterQuestion('SINGLE_CHOICE', 1, tx)],
   );
   const [activeIdx, setActiveIdx] = useState(0);
 
   // Room settings
   const [gameMode, setGameMode] = useState<GameMode>('CLASSIC');
-  const [teamNames, setTeamNames] = useState<string[]>(DEFAULT_TEAM_PRESET.slice(0, 4));
+  const [teamNames, setTeamNames] = useState<string[]>(() =>
+    DEFAULT_TEAM_PRESET_ITEMS.slice(0, 4).map((item) => tx(item)),
+  );
   const [musicTheme, setMusicTheme] = useState<GameMusicTheme>('ENERGETIC');
   const [previewingMusic, setPreviewingMusic] = useState(false);
   const [showQuestionOnPlayer, setShowQuestionOnPlayer] = useState(true);
@@ -312,7 +449,9 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
 
   const [saveToBankOpen, setSaveToBankOpen] = useState(false);
   const [saveBankCourseId, setSaveBankCourseId] = useState(selectedCourse?.id ?? courses[0]?.id ?? '');
-  const [saveBankChapter, setSaveBankChapter] = useState('Kahoot Ôn Tập');
+  const [saveBankChapter, setSaveBankChapter] = useState(() =>
+    tx({ vi: 'Kahoot Ôn Tập', en: 'Kahoot Review', zh: 'Kahoot 复习' }),
+  );
 
   // Kahoot Classes & Multi-Quiz Management
   const [kahootClasses, setKahootClasses] = useState<KahootClassItem[]>([]);
@@ -457,7 +596,15 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
         trueFalseItems:
           currentQ.trueFalseItems && currentQ.trueFalseItems.length > 0
             ? [currentQ.trueFalseItems[0]]
-            : [{ id: 'tf_1', statement: currentQ.content || 'Nhận định', answer: true }],
+            : [
+                {
+                  id: 'tf_1',
+                  statement:
+                    currentQ.content ||
+                    tx({ vi: 'Nhận định', en: 'Statement', zh: '陈述' }),
+                  answer: true,
+                },
+              ],
         options: undefined,
         correctOptionIds: undefined,
       });
@@ -487,7 +634,7 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
   };
 
   const addSlide = (type: QuestionType = 'SINGLE_CHOICE') => {
-    const fresh = createStarterQuestion(type, slides.length + 1);
+    const fresh = createStarterQuestion(type, slides.length + 1, tx);
     setSlides((prev) => {
       const next = [...prev, fresh];
       setActiveIdx(next.length - 1);
@@ -529,7 +676,7 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
 
   const removeSlide = (idx: number) => {
     if (slides.length <= 1) {
-      setSlides([createStarterQuestion('SINGLE_CHOICE', 2)]);
+      setSlides([createStarterQuestion('SINGLE_CHOICE', 2, tx)]);
       setActiveIdx(0);
       return;
     }
@@ -539,7 +686,13 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
 
   const applyTimeToAll = (sec: number) => {
     setSlides((prev) => prev.map((s) => ({ ...s, timeLimitSec: sec })));
-    notify(`Đã áp dụng ${sec} giây cho toàn bộ ${slides.length} câu hỏi.`);
+    notify(
+      tx({
+        vi: `Đã áp dụng ${sec} giây cho toàn bộ ${slides.length} câu hỏi.`,
+        en: `Applied ${sec}s to all ${slides.length} questions.`,
+        zh: `已将 ${sec} 秒应用到全部 ${slides.length} 道题目。`,
+      }),
+    );
   };
 
   const handleImagePicked = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -547,11 +700,35 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
     e.target.value = '';
     if (!file) return;
     try {
-      const dataUrl = await compressImageFileToDataUrl(file);
+      const dataUrl = await compressImageFileToDataUrl(file, {
+        readErr: tx({
+          vi: 'Không thể đọc file ảnh.',
+          en: 'Unable to read image file.',
+          zh: '无法读取图片文件。',
+        }),
+        emptyErr: tx({
+          vi: 'Dữ liệu ảnh trống.',
+          en: 'Image data is empty.',
+          zh: '图片数据为空。',
+        }),
+        formatErr: tx({
+          vi: 'Định dạng ảnh không hợp lệ.',
+          en: 'Invalid image format.',
+          zh: '图片格式无效。',
+        }),
+      });
       updateCurrentSlide({ imageUrl: dataUrl });
       setError('');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể xử lý ảnh minh họa.');
+      setError(
+        err instanceof Error
+          ? err.message
+          : tx({
+              vi: 'Không thể xử lý ảnh minh họa.',
+              en: 'Unable to process illustration image.',
+              zh: '无法处理插图。',
+            }),
+      );
     }
   };
 
@@ -562,7 +739,14 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
     try {
       const { questions: imported, warnings } = await parseKahootExcelFile(file, 20);
       if (imported.length === 0) {
-        setError(warnings[0] ?? 'Không tìm thấy câu hỏi hợp lệ trong file Excel.');
+        setError(
+          warnings[0] ??
+            tx({
+              vi: 'Không tìm thấy câu hỏi hợp lệ trong file Excel.',
+              en: 'No valid questions found in the Excel file.',
+              zh: '在 Excel 文件中未找到有效题目。',
+            }),
+        );
         return;
       }
       const isOnlyBlankStarter =
@@ -571,10 +755,20 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
       setActiveIdx(isOnlyBlankStarter ? 0 : slides.length);
       setError('');
       notify(
-        `Đã nhập thành công ${imported.length} câu hỏi từ Excel${warnings.length > 0 ? ` (${warnings.length} lưu ý)` : ''}!`,
+        tx({
+          vi: `Đã nhập thành công ${imported.length} câu hỏi từ Excel${warnings.length > 0 ? ` (${warnings.length} lưu ý)` : ''}!`,
+          en: `Successfully imported ${imported.length} questions from Excel${warnings.length > 0 ? ` (${warnings.length} notices)` : ''}!`,
+          zh: `已成功从 Excel 导入 ${imported.length} 道题目${warnings.length > 0 ? `（${warnings.length} 条提示）` : ''}！`,
+        }),
       );
     } catch {
-      setError('Không đọc được file Excel. Vui lòng dùng định dạng .xlsx hoặc tải file mẫu.');
+      setError(
+        tx({
+          vi: 'Không đọc được file Excel. Vui lòng dùng định dạng .xlsx hoặc tải file mẫu.',
+          en: 'Unable to read Excel file. Please use .xlsx format or download the template.',
+          zh: '无法读取 Excel 文件。请使用 .xlsx 格式或下载模板文件。',
+        }),
+      );
     }
   };
 
@@ -585,7 +779,14 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
 
   const handleConfirmPaste = () => {
     if (pastePreview.questions.length === 0) {
-      setError(pastePreview.warnings[0] ?? 'Chưa nhận diện được câu hỏi nào từ văn bản.');
+      setError(
+        pastePreview.warnings[0] ??
+          tx({
+            vi: 'Chưa nhận diện được câu hỏi nào từ văn bản.',
+            en: 'No questions recognized from the pasted text.',
+            zh: '未能从文本中识别出任何题目。',
+          }),
+      );
       return;
     }
     if (pasteMode === 'REPLACE') {
@@ -599,7 +800,13 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
     setPasteModalOpen(false);
     setPasteText('');
     setError('');
-    notify(`Đã đưa ${pastePreview.questions.length} câu hỏi vào Kahoot Studio!`);
+    notify(
+      tx({
+        vi: `Đã đưa ${pastePreview.questions.length} câu hỏi vào Kahoot Studio!`,
+        en: `Added ${pastePreview.questions.length} questions to Kahoot Studio!`,
+        zh: `已将 ${pastePreview.questions.length} 道题目导入 Kahoot Studio！`,
+      }),
+    );
   };
 
   // Bank filtering
@@ -614,9 +821,9 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
   const bankChapters = useMemo(
     () =>
       Array.from(new Set(bankCourseQuestions.map((q) => q.chapterCategory))).sort((a, b) =>
-        a.localeCompare(b, 'vi'),
+        a.localeCompare(b, intlLocale),
       ),
-    [bankCourseQuestions],
+    [bankCourseQuestions, intlLocale],
   );
 
   const bankFilteredPreview = useMemo(() => {
@@ -673,7 +880,13 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
       maxQuestions: bankLimit > 0 ? bankLimit : undefined,
     });
     if (built.length === 0) {
-      setError('Không có câu hỏi nào thỏa điều kiện lọc.');
+      setError(
+        tx({
+          vi: 'Không có câu hỏi nào thỏa điều kiện lọc.',
+          en: 'No questions match the filter criteria.',
+          zh: '没有符合筛选条件的题目。',
+        }),
+      );
       return;
     }
     if (mode === 'REPLACE') {
@@ -684,7 +897,13 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
       setActiveIdx(slides.length);
     }
     setBankModalOpen(false);
-    notify(`Đã nạp ${built.length} câu hỏi từ Ngân hàng vào Studio!`);
+    notify(
+      tx({
+        vi: `Đã nạp ${built.length} câu hỏi từ Ngân hàng vào Studio!`,
+        en: `Loaded ${built.length} questions from the Bank into Studio!`,
+        zh: `已从题库加载 ${built.length} 道题目到 Studio！`,
+      }),
+    );
   };
 
   const handleSaveDeckLocal = () => {
@@ -692,13 +911,21 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
     if (!valid) return;
     const saved = saveGameDeckTemplate({
       id: activeDeckId || undefined,
-      title: gameTitle.trim() || 'Bộ đề Kahoot',
+      title:
+        gameTitle.trim() ||
+        tx({ vi: 'Bộ đề Kahoot', en: 'Kahoot Deck', zh: 'Kahoot 题组' }),
       musicTheme,
       questions: valid,
     });
     setActiveDeckId(saved.id);
     setSavedDecks(readSavedGameDecks());
-    notify(`Đã lưu bộ đề "${saved.title}" (${valid.length} câu) vào Kho Bộ đề Mẫu!`);
+    notify(
+      tx({
+        vi: `Đã lưu bộ đề "${saved.title}" (${valid.length} câu) vào Kho Bộ đề Mẫu!`,
+        en: `Saved deck "${saved.title}" (${valid.length} Qs) to Saved Decks!`,
+        zh: `已将题组“${saved.title}”（${valid.length} 题）保存到题组库！`,
+      }),
+    );
   };
 
   const validateSlides = (): GameQuestionSnapshot[] | null => {
@@ -708,7 +935,13 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
       const s = slides[i];
       const content = s.content.trim();
       if (!content) {
-        setError(`Câu hỏi #${i + 1} chưa nhập nội dung đề bài.`);
+        setError(
+          tx({
+            vi: `Câu hỏi #${i + 1} chưa nhập nội dung đề bài.`,
+            en: `Question #${i + 1} is missing its prompt text.`,
+            zh: `第 #${i + 1} 题尚未输入题干内容。`,
+          }),
+        );
         setActiveIdx(i);
         return null;
       }
@@ -717,14 +950,26 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
           .map((o) => ({ id: o.id, text: o.text.trim() }))
           .filter((o) => o.text !== '');
         if (nonEmptyOpts.length < 2) {
-          setError(`Câu hỏi #${i + 1} cần ít nhất 2 phương án trả lời không để trống.`);
+          setError(
+            tx({
+              vi: `Câu hỏi #${i + 1} cần ít nhất 2 phương án trả lời không để trống.`,
+              en: `Question #${i + 1} needs at least 2 non-empty answer choices.`,
+              zh: `第 #${i + 1} 题至少需要 2 个非空选项。`,
+            }),
+          );
           setActiveIdx(i);
           return null;
         }
         const validIds = new Set(nonEmptyOpts.map((o) => o.id));
         const corr = (s.correctOptionIds ?? []).filter((id) => validIds.has(id));
         if (corr.length === 0) {
-          setError(`Câu hỏi #${i + 1} chưa đánh dấu đáp án đúng.`);
+          setError(
+            tx({
+              vi: `Câu hỏi #${i + 1} chưa đánh dấu đáp án đúng.`,
+              en: `Question #${i + 1} has no correct answer marked.`,
+              zh: `第 #${i + 1} 题尚未标记正确答案。`,
+            }),
+          );
           setActiveIdx(i);
           return null;
         }
@@ -745,7 +990,13 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
         cleaned.push({ ...s, content, trueFalseItems: items });
       } else if (s.type === 'NUMERICAL') {
         if (!Number.isFinite(s.expectedValue)) {
-          setError(`Câu hỏi #${i + 1} cần nhập giá trị đáp án số hợp lệ.`);
+          setError(
+            tx({
+              vi: `Câu hỏi #${i + 1} cần nhập giá trị đáp án số hợp lệ.`,
+              en: `Question #${i + 1} needs a valid numeric answer.`,
+              zh: `第 #${i + 1} 题需要输入有效的数值答案。`,
+            }),
+          );
           setActiveIdx(i);
           return null;
         }
@@ -756,7 +1007,13 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
           .map((a) => a.trim())
           .filter(Boolean);
         if (acc.length === 0 && !(s.gradingRubric && s.gradingRubric.length > 0) && !s.sampleAnswer?.trim()) {
-          setError(`Câu hỏi #${i + 1} cần ít nhất 1 đáp án từ khóa đúng.`);
+          setError(
+            tx({
+              vi: `Câu hỏi #${i + 1} cần ít nhất 1 đáp án từ khóa đúng.`,
+              en: `Question #${i + 1} needs at least 1 accepted keyword answer.`,
+              zh: `第 #${i + 1} 题至少需要 1 个有效关键词答案。`,
+            }),
+          );
           setActiveIdx(i);
           return null;
         }
@@ -786,7 +1043,9 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
     const res = await saveKahootQuiz({
       id: activeQuizId || undefined,
       classId: targetClassId,
-      title: gameTitle.trim() || 'Bài thi Kahoot mới',
+      title:
+        gameTitle.trim() ||
+        tx({ vi: 'Bài thi Kahoot mới', en: 'New Kahoot Quiz', zh: '新建 Kahoot 测验' }),
       gameMode,
       teamNames: gameMode === 'TEAM' ? validTeams : [],
       musicTheme,
@@ -799,7 +1058,14 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
     setSavingQuiz(false);
 
     if (!res.ok || !res.quiz) {
-      setError(res.error ?? 'Không thể lưu bài thi vào lớp.');
+      setError(
+        res.error ??
+          tx({
+            vi: 'Không thể lưu bài thi vào lớp.',
+            en: 'Unable to save quiz to class.',
+            zh: '无法将测验保存到班级。',
+          }),
+      );
       return null;
     }
 
@@ -809,8 +1075,16 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
     const clsName = kahootClasses.find((c) => c.id === targetClassId)?.name;
     notify(
       activeQuizId
-        ? `Đã cập nhật bài thi "${res.quiz.title}" (${cleaned.length} câu)!`
-        : `Đã lưu bài thi "${res.quiz.title}" vào lớp${clsName ? ` "${clsName}"` : ''}!`,
+        ? tx({
+            vi: `Đã cập nhật bài thi "${res.quiz.title}" (${cleaned.length} câu)!`,
+            en: `Updated quiz "${res.quiz.title}" (${cleaned.length} Qs)!`,
+            zh: `已更新测验“${res.quiz.title}”（${cleaned.length} 题）！`,
+          })
+        : tx({
+            vi: `Đã lưu bài thi "${res.quiz.title}" vào lớp${clsName ? ` "${clsName}"` : ''}!`,
+            en: `Saved quiz "${res.quiz.title}" to class${clsName ? ` "${clsName}"` : ''}!`,
+            zh: `已将测验“${res.quiz.title}”保存到班级${clsName ? `“${clsName}”` : ''}！`,
+          }),
     );
     return res.quiz.id;
   };
@@ -821,12 +1095,28 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
     const cls = kahootClasses.find((c) => c.id === classId);
     const existingCount = kahootQuizzes.filter((q) => q.classId === classId).length;
     setGameTitle(
-      cls ? `Bài ${existingCount + 1} — ${cls.name}` : `Bài thi Kahoot #${existingCount + 1}`,
+      cls
+        ? tx({
+            vi: `Bài ${existingCount + 1} — ${cls.name}`,
+            en: `Quiz ${existingCount + 1} — ${cls.name}`,
+            zh: `测验 ${existingCount + 1} — ${cls.name}`,
+          })
+        : tx({
+            vi: `Bài thi Kahoot #${existingCount + 1}`,
+            en: `Kahoot Quiz #${existingCount + 1}`,
+            zh: `Kahoot 测验 #${existingCount + 1}`,
+          }),
     );
-    setSlides([createStarterQuestion('SINGLE_CHOICE', 1)]);
+    setSlides([createStarterQuestion('SINGLE_CHOICE', 1, tx)]);
     setActiveIdx(0);
     setError('');
-    notify('Đã tạo khung bài thi mới! Hãy soạn câu hỏi rồi bấm "Lưu bài thi vào lớp".');
+    notify(
+      tx({
+        vi: 'Đã tạo khung bài thi mới! Hãy soạn câu hỏi rồi bấm "Lưu bài thi vào lớp".',
+        en: 'Created a new quiz draft! Author your questions then click "Save Quiz to Class".',
+        zh: '已创建新测验草稿！请编辑题目后点击“保存测验到班级”。',
+      }),
+    );
     studioSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
@@ -845,11 +1135,17 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
     setSlides(
       quiz.questionsSnapshot.length > 0
         ? quiz.questionsSnapshot
-        : [createStarterQuestion('SINGLE_CHOICE', 1)],
+        : [createStarterQuestion('SINGLE_CHOICE', 1, tx)],
     );
     setActiveIdx(0);
     setError('');
-    notify(`Đang mở bài thi "${quiz.title}" (${quiz.questionsSnapshot.length} câu) trong Studio.`);
+    notify(
+      tx({
+        vi: `Đang mở bài thi "${quiz.title}" (${quiz.questionsSnapshot.length} câu) trong Studio.`,
+        en: `Opened quiz "${quiz.title}" (${quiz.questionsSnapshot.length} Qs) in Studio.`,
+        zh: `已在 Studio 中打开测验“${quiz.title}”（${quiz.questionsSnapshot.length} 题）。`,
+      }),
+    );
     studioSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
@@ -866,7 +1162,13 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
 
     const validTeams = teamNames.map((t) => t.trim()).filter(Boolean);
     if (gameMode === 'TEAM' && validTeams.length < 2) {
-      setError('Chế độ Theo Đội cần ít nhất 2 tên đội.');
+      setError(
+        tx({
+          vi: 'Chế độ Theo Đội cần ít nhất 2 tên đội.',
+          en: 'Team Mode requires at least 2 team names.',
+          zh: '团队模式至少需要 2 个队伍名称。',
+        }),
+      );
       return;
     }
 
@@ -878,7 +1180,13 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
 
     setLaunching(true);
     const res = await createLiveGame({
-      title: gameTitle.trim() || 'Đấu trường Kahoot Live',
+      title:
+        gameTitle.trim() ||
+        tx({
+          vi: 'Đấu trường Kahoot Live',
+          en: 'Kahoot Live Arena',
+          zh: 'Kahoot 实时竞技场',
+        }),
       courseId: selectedCourse?.id || bankCourseId || undefined,
       classId: selectedClassId || undefined,
       quizId: linkedQuizId || undefined,
@@ -894,7 +1202,14 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
     setLaunching(false);
 
     if (!res.ok || !res.sessionId) {
-      setError(res.error ?? 'Không thể mở phòng Kahoot. Vui lòng thử lại.');
+      setError(
+        res.error ??
+          tx({
+            vi: 'Không thể mở phòng Kahoot. Vui lòng thử lại.',
+            en: 'Unable to open Kahoot room. Please try again.',
+            zh: '无法开启 Kahoot 房间，请重试。',
+          }),
+      );
       return;
     }
 
@@ -917,7 +1232,14 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
     const res = await replayLiveGame(g.id, { shuffleQuestions });
     setReplayingId(null);
     if (!res.ok || !res.sessionId) {
-      setError(res.error ?? 'Không thể mở lại phòng chơi này.');
+      setError(
+        res.error ??
+          tx({
+            vi: 'Không thể mở lại phòng chơi này.',
+            en: 'Unable to replay this game room.',
+            zh: '无法重开此游戏房间。',
+          }),
+      );
       return;
     }
     navigate(`/game/host/${res.sessionId}`);
@@ -926,7 +1248,14 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
   const handleLoadRoomIntoStudio = async (g: GameListItem) => {
     const res = await fetchGameSessionDeck(g.id);
     if (!res.ok || !res.deck) {
-      setError(res.error ?? 'Không tải được bộ đề của phòng chơi này.');
+      setError(
+        res.error ??
+          tx({
+            vi: 'Không tải được bộ đề của phòng chơi này.',
+            en: 'Unable to load the deck for this game room.',
+            zh: '无法加载此游戏房间的题组。',
+          }),
+      );
       return;
     }
     setGameTitle(res.deck.title);
@@ -942,16 +1271,31 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
       setSlides(res.deck.questionsSnapshot);
       setActiveIdx(0);
     }
-    notify(`Đã nạp ${res.deck.questionsSnapshot.length} câu hỏi từ phòng "${g.title}" lên Studio!`);
+    notify(
+      tx({
+        vi: `Đã nạp ${res.deck.questionsSnapshot.length} câu hỏi từ phòng "${g.title}" lên Studio!`,
+        en: `Loaded ${res.deck.questionsSnapshot.length} questions from room "${g.title}" into Studio!`,
+        zh: `已将房间“${g.title}”中的 ${res.deck.questionsSnapshot.length} 道题目加载到 Studio！`,
+      }),
+    );
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleDeleteRoom = async (g: GameListItem) => {
-    if (!window.confirm(`Xóa vĩnh viễn phòng Kahoot "${g.title}" (PIN ${g.gamePin})?`)) return;
+    if (
+      !window.confirm(
+        tx({
+          vi: `Xóa vĩnh viễn phòng Kahoot "${g.title}" (PIN ${g.gamePin})?`,
+          en: `Permanently delete Kahoot room "${g.title}" (PIN ${g.gamePin})?`,
+          zh: `确定永久删除 Kahoot 房间“${g.title}”（PIN ${g.gamePin}）吗？`,
+        }),
+      )
+    )
+      return;
     const ok = await deleteLiveGame(g.id);
     if (ok) {
       setInstructorGames((prev) => prev.filter((x) => x.id !== g.id));
-      notify('Đã xóa phòng game.');
+      notify(tx({ vi: 'Đã xóa phòng game.', en: 'Game room deleted.', zh: '已删除游戏房间。' }));
     }
   };
 
@@ -1021,14 +1365,23 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
           <div className="flex flex-wrap items-center gap-2 text-[11px] font-black uppercase tracking-widest text-amber-300">
             <Gamepad2 className="w-4 h-4" /> VNE Kahoot Live Studio
             <InfoHint
-              title="Cách tổ chức Đấu trường Kahoot Live"
-              text={
-                '• Soạn câu hỏi trực tiếp, dán nhanh từ Word/ChatGPT, nhập Excel hoặc bốc từ Ngân hàng môn học.\n• Chọn chế độ Cá nhân hoặc Theo Đội, bấm "Mở Phòng Kahoot" để chiếu mã PIN & QR cho sinh viên vào /play thi đua.'
-              }
+              title={tx({
+                vi: 'Cách tổ chức Đấu trường Kahoot Live',
+                en: 'How to Host Kahoot Live Arena',
+                zh: '如何组织 Kahoot 实时竞技场',
+              })}
+              text={tx({
+                vi: '• Soạn câu hỏi trực tiếp, dán nhanh từ Word/ChatGPT, nhập Excel hoặc bốc từ Ngân hàng môn học.\n• Chọn chế độ Cá nhân hoặc Theo Đội, bấm "Mở Phòng Kahoot" để chiếu mã PIN & QR cho sinh viên vào /play thi đua.',
+                en: '• Author questions directly, quick-paste from Word/ChatGPT, import Excel, or pull from the Course Question Bank.\n• Pick Solo or Team Mode, then click "Launch Kahoot Room" to display the PIN & QR code so students can join at /play.',
+                zh: '• 可直接编写题目、从 Word/ChatGPT 快速粘贴、导入 Excel 或从课程题库抽题。\n• 选择个人或团队模式，点击“开启 Kahoot 房间”即可展示 PIN 码与二维码供学生进入 /play 参赛。',
+              })}
             />
             {activeClassObj && (
               <span className="px-2 py-0.5 rounded-md bg-white/15 text-white normal-case tracking-normal font-bold">
-                🏫 {activeClassObj.name} • {activeQuizId ? 'Đang sửa bài thi' : 'Bài thi mới'}
+                🏫 {activeClassObj.name} •{' '}
+                {activeQuizId
+                  ? tx({ vi: 'Đang sửa bài thi', en: 'Editing quiz', zh: '正在编辑测验' })
+                  : tx({ vi: 'Bài thi mới', en: 'New quiz', zh: '新测验' })}
               </span>
             )}
           </div>
@@ -1037,11 +1390,19 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
               type="text"
               value={gameTitle}
               onChange={(e) => setGameTitle(e.target.value)}
-              placeholder="Nhập tên trò chơi Kahoot..."
+              placeholder={tx({
+                vi: 'Nhập tên trò chơi Kahoot...',
+                en: 'Enter Kahoot game title...',
+                zh: '输入 Kahoot 游戏标题...',
+              })}
               className="flex-1 min-w-[220px] max-w-md px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 focus:bg-white focus:text-slate-900 border border-white/20 font-extrabold text-sm sm:text-base placeholder:text-indigo-200/70 focus:outline-none focus:ring-2 focus:ring-amber-400 transition"
             />
             <span className="px-3 py-1.5 rounded-xl bg-indigo-500/30 border border-indigo-400/30 text-xs font-extrabold">
-              {slides.length} câu hỏi
+              {tx({
+                vi: `${slides.length} câu hỏi`,
+                en: `${slides.length} ${slides.length === 1 ? 'question' : 'questions'}`,
+                zh: `${slides.length} 道题`,
+              })}
             </span>
           </div>
         </div>
@@ -1052,7 +1413,12 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
             onClick={() => setPasteModalOpen(true)}
             className="px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black flex items-center gap-1.5 shadow-sm transition"
           >
-            <ClipboardPaste className="w-3.5 h-3.5" /> Dán nhanh (Word / AI)
+            <ClipboardPaste className="w-3.5 h-3.5" />{' '}
+            {tx({
+              vi: 'Dán nhanh (Word / AI)',
+              en: 'Quick Paste (Word / AI)',
+              zh: '快速粘贴 (Word / AI)',
+            })}
           </button>
 
           <button
@@ -1060,7 +1426,8 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
             onClick={() => excelInputRef.current?.click()}
             className="px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black flex items-center gap-1.5 shadow-sm transition"
           >
-            <Upload className="w-3.5 h-3.5" /> Nhập Excel
+            <Upload className="w-3.5 h-3.5" />{' '}
+            {tx({ vi: 'Nhập Excel', en: 'Import Excel', zh: '导入 Excel' })}
           </button>
           <input
             ref={excelInputRef}
@@ -1074,9 +1441,14 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
             type="button"
             onClick={() => void downloadKahootExcelTemplate()}
             className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold flex items-center gap-1.5 border border-white/15 transition"
-            title="Tải file Excel mẫu dành cho Kahoot"
+            title={tx({
+              vi: 'Tải file Excel mẫu dành cho Kahoot',
+              en: 'Download Kahoot sample Excel template',
+              zh: '下载 Kahoot Excel 示例模板',
+            })}
           >
-            <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-300" /> Mẫu Excel
+            <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-300" />{' '}
+            {tx({ vi: 'Mẫu Excel', en: 'Excel Template', zh: 'Excel 模板' })}
           </button>
 
           {(courses.length > 0 || onCreateCourseQuick) && (
@@ -1085,7 +1457,12 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
               onClick={() => setBankModalOpen(true)}
               className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold flex items-center gap-1.5 border border-white/15 transition"
             >
-              <BookOpen className="w-3.5 h-3.5 text-sky-300" /> Lấy từ Ngân hàng ({allQuestions.length})
+              <BookOpen className="w-3.5 h-3.5 text-sky-300" />{' '}
+              {tx({
+                vi: `Lấy từ Ngân hàng (${allQuestions.length})`,
+                en: `From Bank (${allQuestions.length})`,
+                zh: `从题库导入 (${allQuestions.length})`,
+              })}
             </button>
           )}
 
@@ -1097,7 +1474,12 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
             }}
             className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold flex items-center gap-1.5 border border-white/15 transition"
           >
-            <FolderHeart className="w-3.5 h-3.5 text-pink-300" /> Kho đề lưu ({savedDecks.length})
+            <FolderHeart className="w-3.5 h-3.5 text-pink-300" />{' '}
+            {tx({
+              vi: `Kho đề lưu (${savedDecks.length})`,
+              en: `Saved Decks (${savedDecks.length})`,
+              zh: `已存题组 (${savedDecks.length})`,
+            })}
           </button>
 
           <Link
@@ -1106,7 +1488,11 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
             rel="noreferrer"
             className="px-3 py-2 rounded-xl bg-indigo-500/30 hover:bg-indigo-500/50 text-indigo-100 text-xs font-bold border border-indigo-400/30 transition"
           >
-            Trang SV (/play) ↗
+            {tx({
+              vi: 'Trang SV (/play) ↗',
+              en: 'Student Join (/play) ↗',
+              zh: '学生端 (/play) ↗',
+            })}
           </Link>
         </div>
       </div>
@@ -1135,22 +1521,34 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
         <div className="lg:col-span-3 bg-slate-50 rounded-2xl border border-slate-200 p-3.5 space-y-3">
           <div className="flex items-center justify-between">
             <span className="text-xs font-extrabold uppercase tracking-wider text-ink-700">
-              Danh sách câu ({slides.length})
+              {tx({
+                vi: `Danh sách câu (${slides.length})`,
+                en: `Question List (${slides.length})`,
+                zh: `题目列表 (${slides.length})`,
+              })}
             </span>
             <div className="flex items-center gap-1">
               <button
                 type="button"
                 onClick={handleSaveDeckLocal}
                 className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-indigo-50 hover:border-indigo-300 text-[11px] font-bold text-indigo-700 flex items-center gap-1"
-                title="Lưu bộ câu hỏi này để dùng lại sau"
+                title={tx({
+                  vi: 'Lưu bộ câu hỏi này để dùng lại sau',
+                  en: 'Save this deck to reuse later',
+                  zh: '保存此题组以便日后复用',
+                })}
               >
-                <Save className="w-3 h-3" /> Lưu đề
+                <Save className="w-3 h-3" /> {tx({ vi: 'Lưu đề', en: 'Save Deck', zh: '保存题组' })}
               </button>
               <button
                 type="button"
                 onClick={() => void exportKahootDeckToExcel(gameTitle, slides)}
                 className="p-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-600"
-                title="Xuất bộ câu hỏi ra file Excel (.xlsx)"
+                title={tx({
+                  vi: 'Xuất bộ câu hỏi ra file Excel (.xlsx)',
+                  en: 'Export question deck to Excel (.xlsx)',
+                  zh: '将题组导出为 Excel (.xlsx)',
+                })}
               >
                 <Download className="w-3.5 h-3.5" />
               </button>
@@ -1162,14 +1560,14 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
               const isSelected = idx === safeIdx;
               const typeShort =
                 s.type === 'SINGLE_CHOICE'
-                  ? '1 Đáp án'
+                  ? tx({ vi: '1 Đáp án', en: 'Single', zh: '单选' })
                   : s.type === 'MULTI_CHOICE'
-                    ? 'Nhiều ĐA'
+                    ? tx({ vi: 'Nhiều ĐA', en: 'Multi', zh: '多选' })
                     : s.type === 'TRUE_FALSE'
-                      ? 'Đúng/Sai'
+                      ? tx({ vi: 'Đúng/Sai', en: 'T/F', zh: '判断' })
                       : s.type === 'NUMERICAL'
-                        ? 'Tính số'
-                        : 'Điền từ';
+                        ? tx({ vi: 'Tính số', en: 'Numeric', zh: '数值' })
+                        : tx({ vi: 'Điền từ', en: 'Blank', zh: '填空' });
               return (
                 <div
                   key={s.id}
@@ -1182,7 +1580,8 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
                 >
                   <div className="flex items-center justify-between gap-1 text-[11px] font-bold">
                     <span className="text-indigo-700 font-extrabold">
-                      Câu {idx + 1} • {typeShort}
+                      {tx({ vi: `Câu ${idx + 1}`, en: `Q${idx + 1}`, zh: `第 ${idx + 1} 题` })} •{' '}
+                      {typeShort}
                     </span>
                     <div className="flex items-center gap-1">
                       {s.isDoublePoints && (
@@ -1194,7 +1593,15 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
                     </div>
                   </div>
                   <p className="text-xs font-semibold text-ink-800 line-clamp-2 mt-1 min-h-[2rem]">
-                    {s.content.trim() || <span className="italic text-slate-400">Chưa nhập nội dung...</span>}
+                    {s.content.trim() || (
+                      <span className="italic text-slate-400">
+                        {tx({
+                          vi: 'Chưa nhập nội dung...',
+                          en: 'No question text yet...',
+                          zh: '尚未输入题干...',
+                        })}
+                      </span>
+                    )}
                   </p>
                   <div
                     className="flex items-center justify-end gap-1 mt-1.5 pt-1.5 border-t border-slate-100"
@@ -1205,7 +1612,7 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
                       disabled={idx === 0}
                       onClick={() => moveSlide(idx, -1)}
                       className="p-1 rounded hover:bg-slate-100 text-slate-500 disabled:opacity-30"
-                      title="Chuyển lên"
+                      title={tx({ vi: 'Chuyển lên', en: 'Move up', zh: '上移' })}
                     >
                       <ArrowUp className="w-3.5 h-3.5" />
                     </button>
@@ -1214,7 +1621,7 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
                       disabled={idx === slides.length - 1}
                       onClick={() => moveSlide(idx, 1)}
                       className="p-1 rounded hover:bg-slate-100 text-slate-500 disabled:opacity-30"
-                      title="Chuyển xuống"
+                      title={tx({ vi: 'Chuyển xuống', en: 'Move down', zh: '下移' })}
                     >
                       <ArrowDown className="w-3.5 h-3.5" />
                     </button>
@@ -1222,7 +1629,7 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
                       type="button"
                       onClick={() => duplicateSlide(idx)}
                       className="p-1 rounded hover:bg-slate-100 text-slate-500"
-                      title="Nhân bản câu này"
+                      title={tx({ vi: 'Nhân bản câu này', en: 'Duplicate this question', zh: '复制此题' })}
                     >
                       <Copy className="w-3.5 h-3.5" />
                     </button>
@@ -1230,7 +1637,7 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
                       type="button"
                       onClick={() => removeSlide(idx)}
                       className="p-1 rounded hover:bg-rose-50 text-rose-500"
-                      title="Xóa câu này"
+                      title={tx({ vi: 'Xóa câu này', en: 'Delete this question', zh: '删除此题' })}
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -1246,7 +1653,8 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
               onClick={() => addSlide('SINGLE_CHOICE')}
               className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-sm transition"
             >
-              <Plus className="w-4 h-4" /> Thêm câu Trắc nghiệm
+              <Plus className="w-4 h-4" />{' '}
+              {tx({ vi: 'Thêm câu Trắc nghiệm', en: 'Add Multiple Choice', zh: '添加单选题' })}
             </button>
             <div className="grid grid-cols-2 gap-1.5">
               <button
@@ -1254,28 +1662,28 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
                 onClick={() => addSlide('TRUE_FALSE')}
                 className="py-1.5 px-2 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-[11px] font-bold text-ink-700"
               >
-                + Đúng / Sai
+                {tx({ vi: '+ Đúng / Sai', en: '+ True / False', zh: '+ 判断题' })}
               </button>
               <button
                 type="button"
                 onClick={() => addSlide('MULTI_CHOICE')}
                 className="py-1.5 px-2 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-[11px] font-bold text-ink-700"
               >
-                + Nhiều đáp án
+                {tx({ vi: '+ Nhiều đáp án', en: '+ Multi-Select', zh: '+ 多选题' })}
               </button>
               <button
                 type="button"
                 onClick={() => addSlide('FILL_IN_BLANK')}
                 className="py-1.5 px-2 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-[11px] font-bold text-ink-700"
               >
-                + Điền từ ngắn
+                {tx({ vi: '+ Điền từ ngắn', en: '+ Fill in Blank', zh: '+ 填空题' })}
               </button>
               <button
                 type="button"
                 onClick={() => addSlide('NUMERICAL')}
                 className="py-1.5 px-2 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-[11px] font-bold text-ink-700"
               >
-                + Tính toán số
+                {tx({ vi: '+ Tính toán số', en: '+ Numerical', zh: '+ 数值计算' })}
               </button>
             </div>
 
@@ -1291,7 +1699,12 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
                 }}
                 className="w-full py-2 px-3 rounded-xl border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 text-indigo-800 text-[11px] font-bold flex items-center justify-center gap-1.5 transition"
               >
-                <BookOpen className="w-3.5 h-3.5" /> Lưu vào Ngân hàng Học phần
+                <BookOpen className="w-3.5 h-3.5" />{' '}
+                {tx({
+                  vi: 'Lưu vào Ngân hàng Học phần',
+                  en: 'Save to Course Bank',
+                  zh: '保存到课程题库',
+                })}
               </button>
             )}
           </div>
@@ -1304,18 +1717,52 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="px-2.5 py-1 rounded-lg bg-indigo-500/25 text-indigo-200 font-black text-xs">
-                  Câu #{safeIdx + 1}
+                  {tx({
+                    vi: `Câu #${safeIdx + 1}`,
+                    en: `Question #${safeIdx + 1}`,
+                    zh: `第 #${safeIdx + 1} 题`,
+                  })}
                 </span>
                 <select
                   value={currentQ.type}
                   onChange={(e) => handleChangeQuestionType(e.target.value as QuestionType)}
                   className="px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-white focus:outline-none focus:ring-2 focus:ring-indigo-400"
                 >
-                  <option value="SINGLE_CHOICE">Trắc nghiệm — Chọn 1 đáp án đúng</option>
-                  <option value="MULTI_CHOICE">Trắc nghiệm — Chọn nhiều đáp án</option>
-                  <option value="TRUE_FALSE">Đúng hoặc Sai (True / False)</option>
-                  <option value="FILL_IN_BLANK">Điền từ / Gõ đáp án ngắn</option>
-                  <option value="NUMERICAL">Tính toán số (kèm sai số &amp; đơn vị)</option>
+                  <option value="SINGLE_CHOICE">
+                    {tx({
+                      vi: 'Trắc nghiệm — Chọn 1 đáp án đúng',
+                      en: 'Multiple Choice — Single Correct Answer',
+                      zh: '选择题 — 单项选择',
+                    })}
+                  </option>
+                  <option value="MULTI_CHOICE">
+                    {tx({
+                      vi: 'Trắc nghiệm — Chọn nhiều đáp án',
+                      en: 'Multiple Choice — Multiple Correct Answers',
+                      zh: '选择题 — 多项选择',
+                    })}
+                  </option>
+                  <option value="TRUE_FALSE">
+                    {tx({
+                      vi: 'Đúng hoặc Sai (True / False)',
+                      en: 'True or False',
+                      zh: '判断题（对 / 错）',
+                    })}
+                  </option>
+                  <option value="FILL_IN_BLANK">
+                    {tx({
+                      vi: 'Điền từ / Gõ đáp án ngắn',
+                      en: 'Fill in the Blank / Short Answer',
+                      zh: '填空题 / 简答关键词',
+                    })}
+                  </option>
+                  <option value="NUMERICAL">
+                    {tx({
+                      vi: 'Tính toán số (kèm sai số & đơn vị)',
+                      en: 'Numerical (with tolerance & unit)',
+                      zh: '数值计算（含容差与单位）',
+                    })}
+                  </option>
                 </select>
               </div>
 
@@ -1326,11 +1773,15 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
                     updateCurrentSlide({ timeLimitSec: Number(e.target.value) || 20 })
                   }
                   className="px-2.5 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-amber-300"
-                  title="Thời gian suy nghĩ câu này"
+                  title={tx({
+                    vi: 'Thời gian suy nghĩ câu này',
+                    en: 'Time limit for this question',
+                    zh: '本题作答限时',
+                  })}
                 >
                   {[10, 15, 20, 25, 30, 45, 60, 90, 120].map((sec) => (
                     <option key={sec} value={sec}>
-                      ⏱ {sec} giây
+                      ⏱ {tx({ vi: `${sec} giây`, en: `${sec}s`, zh: `${sec} 秒` })}
                     </option>
                   ))}
                 </select>
@@ -1338,9 +1789,13 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
                   type="button"
                   onClick={() => applyTimeToAll(currentQ.timeLimitSec)}
                   className="text-[11px] font-bold text-slate-400 hover:text-white underline"
-                  title="Áp dụng mức thời gian này cho mọi câu trong bộ đề"
+                  title={tx({
+                    vi: 'Áp dụng mức thời gian này cho mọi câu trong bộ đề',
+                    en: 'Apply this time limit to every question in the deck',
+                    zh: '将此时间限制应用到题组中的所有题目',
+                  })}
                 >
-                  Áp cho tất cả
+                  {tx({ vi: 'Áp cho tất cả', en: 'Apply to all', zh: '应用到全部' })}
                 </button>
                 <button
                   type="button"
@@ -1353,7 +1808,8 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
                       : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
                   }`}
                 >
-                  <Star className="w-3.5 h-3.5 fill-current" /> x2 Điểm
+                  <Star className="w-3.5 h-3.5 fill-current" />{' '}
+                  {tx({ vi: 'x2 Điểm', en: '2x Points', zh: '双倍积分' })}
                 </button>
               </div>
             </div>
@@ -1364,7 +1820,11 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
                 rows={3}
                 value={currentQ.content}
                 onChange={(e) => updateCurrentSlide({ content: e.target.value })}
-                placeholder="Gõ nội dung câu hỏi tại đây... (VD: Khi ngân hàng trung ương mua trái phiếu chính phủ, cung tiền thay đổi thế nào?)"
+                placeholder={tx({
+                  vi: 'Gõ nội dung câu hỏi tại đây... (VD: Khi ngân hàng trung ương mua trái phiếu chính phủ, cung tiền thay đổi thế nào?)',
+                  en: 'Type your question here... (e.g. When the central bank buys government bonds, how does the money supply change?)',
+                  zh: '在此输入题目内容...（例如：当中央银行购买政府债券时，货币供给会如何变化？）',
+                })}
                 className="w-full resize-none text-base sm:text-lg font-extrabold text-center text-slate-900 placeholder:text-slate-400 placeholder:font-semibold focus:outline-none"
               />
 
@@ -1372,14 +1832,14 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
                 <div className="relative rounded-xl overflow-hidden bg-slate-100 border border-slate-200 max-h-48 flex items-center justify-center">
                   <img
                     src={currentQ.imageUrl}
-                    alt="Minh họa câu hỏi"
+                    alt={tx({ vi: 'Minh họa câu hỏi', en: 'Question illustration', zh: '题目插图' })}
                     className="max-h-48 object-contain"
                   />
                   <button
                     type="button"
                     onClick={() => updateCurrentSlide({ imageUrl: undefined })}
                     className="absolute top-2 right-2 p-1.5 rounded-lg bg-slate-900/80 text-white hover:bg-rose-600 transition"
-                    title="Gỡ ảnh"
+                    title={tx({ vi: 'Gỡ ảnh', en: 'Remove image', zh: '移除图片' })}
                   >
                     <X className="w-4 h-4" />
                   </button>
@@ -1391,7 +1851,12 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
                     onClick={() => imageInputRef.current?.click()}
                     className="px-3 py-1.5 rounded-xl border border-dashed border-slate-300 hover:border-indigo-400 hover:bg-indigo-50 text-xs font-bold text-slate-500 hover:text-indigo-700 flex items-center gap-1.5 transition"
                   >
-                    <ImagePlus className="w-3.5 h-3.5" /> Đính kèm ảnh / biểu đồ minh họa (tự động nén nhẹ)
+                    <ImagePlus className="w-3.5 h-3.5" />{' '}
+                    {tx({
+                      vi: 'Đính kèm ảnh / biểu đồ minh họa (tự động nén nhẹ)',
+                      en: 'Attach image / chart (auto-compressed)',
+                      zh: '添加图片 / 图表说明（自动压缩）',
+                    })}
                   </button>
                   <input
                     ref={imageInputRef}
@@ -1410,8 +1875,16 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
                 <div className="flex items-center justify-between text-[11px] text-slate-300 font-bold px-1">
                   <span>
                     {currentQ.type === 'SINGLE_CHOICE'
-                      ? 'Bấm vào vòng tròn bên phải ô màu để chọn 1 ĐÁP ÁN ĐÚNG:'
-                      : 'Tích chọn TẤT CẢ các đáp án đúng:'}
+                      ? tx({
+                          vi: 'Bấm vào vòng tròn bên phải ô màu để chọn 1 ĐÁP ÁN ĐÚNG:',
+                          en: 'Click the circle on the right of a colored card to mark 1 CORRECT ANSWER:',
+                          zh: '点击色块右侧圆圈以标记 1 个正确答案：',
+                        })
+                      : tx({
+                          vi: 'Tích chọn TẤT CẢ các đáp án đúng:',
+                          en: 'Check ALL correct answers:',
+                          zh: '勾选所有正确答案：',
+                        })}
                   </span>
                   <div className="flex items-center gap-2">
                     {(currentQ.options?.length ?? 0) < 6 && (
@@ -1425,7 +1898,11 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
                         }}
                         className="text-indigo-300 hover:text-white underline"
                       >
-                        + Thêm lựa chọn ({currentQ.options?.length ?? 0}/6)
+                        {tx({
+                          vi: `+ Thêm lựa chọn (${currentQ.options?.length ?? 0}/6)`,
+                          en: `+ Add option (${currentQ.options?.length ?? 0}/6)`,
+                          zh: `+ 添加选项 (${currentQ.options?.length ?? 0}/6)`,
+                        })}
                       </button>
                     )}
                   </div>
@@ -1454,7 +1931,11 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
                             );
                             updateCurrentSlide({ options: nextOpts });
                           }}
-                          placeholder={`Nhập đáp án ${style.letter}...`}
+                          placeholder={tx({
+                            vi: `Nhập đáp án ${style.letter}...`,
+                            en: `Enter option ${style.letter}...`,
+                            zh: `输入选项 ${style.letter}...`,
+                          })}
                           className="flex-1 min-w-0 bg-transparent text-white placeholder:text-white/65 font-bold text-sm focus:outline-none"
                         />
                         <button
@@ -1477,7 +1958,11 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
                               ? 'bg-emerald-400 border-white text-slate-950 scale-110 shadow'
                               : 'border-white/70 bg-black/20 text-transparent hover:bg-white/20'
                           }`}
-                          title="Đánh dấu là đáp án đúng"
+                          title={tx({
+                            vi: 'Đánh dấu là đáp án đúng',
+                            en: 'Mark as correct answer',
+                            zh: '标记为正确答案',
+                          })}
                         >
                           <Check className="w-4 h-4 stroke-[3]" />
                         </button>
@@ -1498,7 +1983,11 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
                               });
                             }}
                             className="text-white/60 hover:text-white p-0.5"
-                            title="Xóa phương án này"
+                            title={tx({
+                              vi: 'Xóa phương án này',
+                              en: 'Remove this option',
+                              zh: '删除此选项',
+                            })}
                           >
                             <X className="w-3.5 h-3.5" />
                           </button>
@@ -1515,12 +2004,26 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
                 {(currentQ.trueFalseItems?.length ?? 1) <= 1 ? (
                   <>
                     <div className="text-[11px] font-bold text-slate-300">
-                      Chọn đáp án đúng cho nhận định phía trên:
+                      {tx({
+                        vi: 'Chọn đáp án đúng cho nhận định phía trên:',
+                        en: 'Select the correct answer for the statement above:',
+                        zh: '为上方陈述选择正确答案：',
+                      })}
                     </div>
                     <div className="grid grid-cols-2 gap-3">
                       {[
-                        { label: 'ĐÚNG (True)', val: true, bg: 'bg-blue-600', shape: '◆' },
-                        { label: 'SAI (False)', val: false, bg: 'bg-rose-600', shape: '▲' },
+                        {
+                          label: tx({ vi: 'ĐÚNG (True)', en: 'TRUE', zh: '正确 (True)' }),
+                          val: true,
+                          bg: 'bg-blue-600',
+                          shape: '◆',
+                        },
+                        {
+                          label: tx({ vi: 'SAI (False)', en: 'FALSE', zh: '错误 (False)' }),
+                          val: false,
+                          bg: 'bg-rose-600',
+                          shape: '▲',
+                        },
                       ].map((choice) => {
                         const active =
                           (currentQ.trueFalseItems?.[0]?.answer ?? true) === choice.val;
@@ -1533,7 +2036,9 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
                                 trueFalseItems: [
                                   {
                                     id: currentQ.trueFalseItems?.[0]?.id ?? 'tf_1',
-                                    statement: currentQ.content || 'Nhận định',
+                                    statement:
+                                      currentQ.content ||
+                                      tx({ vi: 'Nhận định', en: 'Statement', zh: '陈述' }),
                                     answer: choice.val,
                                   },
                                 ],
@@ -1554,7 +2059,11 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
                 ) : (
                   <div className="space-y-2">
                     <div className="text-xs font-bold text-indigo-200">
-                      Câu Đúng/Sai nhiều ý ({currentQ.trueFalseItems?.length} mệnh đề):
+                      {tx({
+                        vi: `Câu Đúng/Sai nhiều ý (${currentQ.trueFalseItems?.length} mệnh đề):`,
+                        en: `Multi-statement True/False (${currentQ.trueFalseItems?.length} items):`,
+                        zh: `多项判断题（${currentQ.trueFalseItems?.length} 条陈述）：`,
+                      })}
                     </div>
                     {(currentQ.trueFalseItems ?? []).map((it, tIdx) => (
                       <div
@@ -1587,7 +2096,9 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
                             it.answer ? 'bg-blue-600 text-white' : 'bg-rose-600 text-white'
                           }`}
                         >
-                          {it.answer ? 'ĐÚNG' : 'SAI'}
+                          {it.answer
+                            ? tx({ vi: 'ĐÚNG', en: 'TRUE', zh: '正确' })
+                            : tx({ vi: 'SAI', en: 'FALSE', zh: '错误' })}
                         </button>
                       </div>
                     ))}
@@ -1599,7 +2110,11 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
             {(currentQ.type === 'FILL_IN_BLANK' || currentQ.type === 'ESSAY') && (
               <div className="bg-slate-800 border border-slate-700 rounded-2xl p-4 space-y-2">
                 <label className="block text-xs font-bold text-amber-300">
-                  Các đáp án từ khóa được chấp nhận đúng (cách nhau bằng dấu |, không phân biệt hoa thường):
+                  {tx({
+                    vi: 'Các đáp án từ khóa được chấp nhận đúng (cách nhau bằng dấu |, không phân biệt hoa thường):',
+                    en: 'Accepted keyword answers (separated by |, case-insensitive):',
+                    zh: '可接受的关键词答案（用 | 分隔，不区分大小写）：',
+                  })}
                 </label>
                 <input
                   type="text"
@@ -1614,11 +2129,25 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
                       sampleAnswer: e.target.value,
                     })
                   }
-                  placeholder="VD: cân bằng | điểm cân bằng | equilibrium"
+                  placeholder={tx({
+                    vi: 'VD: cân bằng | điểm cân bằng | equilibrium',
+                    en: 'e.g. equilibrium | market equilibrium',
+                    zh: '例如：均衡 | 市场均衡 | equilibrium',
+                  })}
                   className="w-full px-3.5 py-2.5 rounded-xl bg-white text-slate-900 font-bold text-sm focus:outline-none focus:ring-2 focus:ring-amber-400"
                 />
                 <p className="text-[11px] text-slate-400">
-                  Mẹo: Bạn có thể gõ dấu <code className="text-indigo-300">___</code> trong câu hỏi để đánh dấu chỗ trống cho sinh viên dễ nhìn.
+                  {tx({
+                    vi: 'Mẹo: Bạn có thể gõ dấu',
+                    en: 'Tip: Type',
+                    zh: '提示：您可以在题目中输入',
+                  })}{' '}
+                  <code className="text-indigo-300">___</code>{' '}
+                  {tx({
+                    vi: 'trong câu hỏi để đánh dấu chỗ trống cho sinh viên dễ nhìn.',
+                    en: 'inside the question prompt to mark the blank clearly for students.',
+                    zh: '来标记填空位置，方便学生查看。',
+                  })}
                 </p>
               </div>
             )}
@@ -1627,7 +2156,11 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
               <div className="bg-slate-800 border border-slate-700 rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="block text-[11px] font-bold text-amber-300 mb-1">
-                    Đáp án số chuẩn *
+                    {tx({
+                      vi: 'Đáp án số chuẩn *',
+                      en: 'Exact Numeric Answer *',
+                      zh: '标准数值答案 *',
+                    })}
                   </label>
                   <input
                     type="number"
@@ -1641,7 +2174,11 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold text-slate-300 mb-1">
-                    Sai số cho phép (±)
+                    {tx({
+                      vi: 'Sai số cho phép (±)',
+                      en: 'Allowed Tolerance (±)',
+                      zh: '允许误差 (±)',
+                    })}
                   </label>
                   <input
                     type="number"
@@ -1658,13 +2195,21 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold text-slate-300 mb-1">
-                    Đơn vị tính (tùy chọn)
+                    {tx({
+                      vi: 'Đơn vị tính (tùy chọn)',
+                      en: 'Unit (optional)',
+                      zh: '计量单位（可选）',
+                    })}
                   </label>
                   <input
                     type="text"
                     value={currentQ.numericalUnit ?? ''}
                     onChange={(e) => updateCurrentSlide({ numericalUnit: e.target.value })}
-                    placeholder="VD: %, triệu đồng"
+                    placeholder={tx({
+                      vi: 'VD: %, triệu đồng',
+                      en: 'e.g. %, USD, units',
+                      zh: '例如：%、万元、件',
+                    })}
                     className="w-full px-3 py-2 rounded-xl bg-white text-slate-900 font-bold text-sm"
                   />
                 </div>
@@ -1674,13 +2219,21 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
             {/* Explanation Note */}
             <div className="bg-slate-800/75 border border-slate-700/80 rounded-2xl p-3.5 space-y-1.5">
               <label className="block text-[11px] font-bold uppercase tracking-wider text-emerald-300">
-                💡 Giải thích ngắn hiện ra sau khi hết giờ (Tùy chọn — giúp giảng bài nhanh)
+                {tx({
+                  vi: '💡 Giải thích ngắn hiện ra sau khi hết giờ (Tùy chọn — giúp giảng bài nhanh)',
+                  en: '💡 Brief explanation shown after time expires (Optional — great for quick debrief)',
+                  zh: '💡 倒计时结束后显示的简短解析（可选 — 便于快速讲解）',
+                })}
               </label>
               <input
                 type="text"
                 value={currentQ.explanation ?? ''}
                 onChange={(e) => updateCurrentSlide({ explanation: e.target.value })}
-                placeholder="VD: Vì đường cầu dốc xuống nên khi cung tăng (dịch phải), giá cân bằng giảm và lượng cân bằng tăng..."
+                placeholder={tx({
+                  vi: 'VD: Vì đường cầu dốc xuống nên khi cung tăng (dịch phải), giá cân bằng giảm và lượng cân bằng tăng...',
+                  en: 'e.g. Since the demand curve slopes downward, an increase in supply (rightward shift) lowers equilibrium price and raises equilibrium quantity...',
+                  zh: '例如：由于需求曲线向右下方倾斜，供给增加（右移）会导致均衡价格下降、均衡数量增加...',
+                })}
                 className="w-full px-3 py-2 rounded-xl bg-slate-900/90 border border-slate-700 text-xs font-medium text-white placeholder:text-slate-500 focus:outline-none focus:border-emerald-400"
               />
             </div>
@@ -1690,13 +2243,18 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
         {/* RIGHT COLUMN: Launch & Arena Settings */}
         <div className="lg:col-span-3 bg-white rounded-2xl border border-slate-200 p-4 space-y-4 shadow-sm">
           <div className="text-xs font-extrabold uppercase tracking-wider text-indigo-700 flex items-center gap-1.5">
-            <Sparkles className="w-4 h-4" /> Cấu hình Sân khấu &amp; Mở phòng
+            <Sparkles className="w-4 h-4" />{' '}
+            {tx({
+              vi: 'Cấu hình Sân khấu & Mở phòng',
+              en: 'Arena & Room Settings',
+              zh: '舞台配置与开房设置',
+            })}
           </div>
 
           {/* Game Mode */}
           <div>
             <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
-              Chế độ thi đấu
+              {tx({ vi: 'Chế độ thi đấu', en: 'Game Mode', zh: '竞赛模式' })}
             </label>
             <div className="grid grid-cols-2 gap-1.5">
               <button
@@ -1708,7 +2266,7 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
                     : 'bg-slate-50 text-ink-700 border-slate-200 hover:bg-slate-100'
                 }`}
               >
-                👤 Cá nhân
+                {tx({ vi: '👤 Cá nhân', en: '👤 Solo', zh: '👤 个人模式' })}
               </button>
               <button
                 type="button"
@@ -1720,14 +2278,20 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
                 }`}
               >
                 <Users className="w-3.5 h-3.5 inline mr-1" />
-                Theo Đội
+                {tx({ vi: 'Theo Đội', en: 'Team Mode', zh: '团队模式' })}
               </button>
             </div>
 
             {gameMode === 'TEAM' && (
               <div className="mt-2.5 p-2.5 rounded-xl bg-violet-50/70 border border-violet-200 space-y-2">
                 <div className="flex items-center justify-between text-[11px] font-bold text-violet-900">
-                  <span>Tên các đội ({teamNames.length} đội):</span>
+                  <span>
+                    {tx({
+                      vi: `Tên các đội (${teamNames.length} đội):`,
+                      en: `Team Names (${teamNames.length} teams):`,
+                      zh: `队伍名称（${teamNames.length} 支队伍）：`,
+                    })}
+                  </span>
                   <div className="flex gap-1">
                     {[2, 3, 4, 6].map((cnt) => (
                       <button
@@ -1739,7 +2303,7 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
                               ? prev.slice(0, cnt)
                               : [
                                   ...prev,
-                                  ...DEFAULT_TEAM_PRESET.slice(prev.length, cnt),
+                                  ...defaultTeamPreset.slice(prev.length, cnt),
                                 ],
                           )
                         }
@@ -1765,7 +2329,11 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
                           prev.map((x, xi) => (xi === ti ? e.target.value : x)),
                         )
                       }
-                      placeholder={`Đội ${ti + 1}`}
+                      placeholder={tx({
+                        vi: `Đội ${ti + 1}`,
+                        en: `Team ${ti + 1}`,
+                        zh: `第 ${ti + 1} 队`,
+                      })}
                       className="px-2 py-1 rounded-lg border border-violet-200 bg-white text-xs font-bold text-ink-900"
                     />
                   ))}
@@ -1778,7 +2346,12 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
           <div>
             <div className="flex items-center justify-between mb-1.5">
               <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1">
-                <Music className="w-3.5 h-3.5 text-indigo-500" /> Nhạc nền Sân khấu
+                <Music className="w-3.5 h-3.5 text-indigo-500" />{' '}
+                {tx({
+                  vi: 'Nhạc nền Sân khấu',
+                  en: 'Arena Background Music',
+                  zh: '舞台背景音乐',
+                })}
               </label>
               <button
                 type="button"
@@ -1789,7 +2362,10 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
                     : 'text-indigo-600 hover:bg-indigo-50'
                 }`}
               >
-                <Volume2 className="w-3 h-3" /> {previewingMusic ? 'Dừng thử' : 'Nghe thử'}
+                <Volume2 className="w-3 h-3" />{' '}
+                {previewingMusic
+                  ? tx({ vi: 'Dừng thử', en: 'Stop', zh: '停止试听' })
+                  : tx({ vi: 'Nghe thử', en: 'Preview', zh: '试听' })}
               </button>
             </div>
             <select
@@ -1803,9 +2379,27 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
               }}
               className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-ink-900"
             >
-              <option value="ENERGETIC">🔥 Sôi động (Kahoot Funky Groove)</option>
-              <option value="TENSE">⚡ Kịch tính (Đấu trí / Ai Là Triệu Phú)</option>
-              <option value="VIET_FOLK">🏮 Dân gian Việt (Trống hội &amp; Sáo trúc)</option>
+              <option value="ENERGETIC">
+                {tx({
+                  vi: '🔥 Sôi động (Kahoot Funky Groove)',
+                  en: '🔥 Energetic (Kahoot Funky Groove)',
+                  zh: '🔥 动感活力（Kahoot Funky Groove）',
+                })}
+              </option>
+              <option value="TENSE">
+                {tx({
+                  vi: '⚡ Kịch tính (Đấu trí / Ai Là Triệu Phú)',
+                  en: '⚡ Tense (Quiz Show / Millionaire)',
+                  zh: '⚡ 紧张刺激（益智竞答 / 百万富翁）',
+                })}
+              </option>
+              <option value="VIET_FOLK">
+                {tx({
+                  vi: '🏮 Dân gian Việt (Trống hội & Sáo trúc)',
+                  en: '🏮 Vietnamese Folk (Festival Drum & Bamboo Flute)',
+                  zh: '🏮 越南民俗（节庆鼓乐与竹笛）',
+                })}
+              </option>
             </select>
           </div>
 
@@ -1819,9 +2413,19 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
                 className="mt-0.5 h-4 w-4 accent-indigo-600"
               />
               <div>
-                <div className="font-bold text-ink-900">Hiện đề &amp; đáp án trên máy SV</div>
+                <div className="font-bold text-ink-900">
+                  {tx({
+                    vi: 'Hiện đề & đáp án trên máy SV',
+                    en: 'Show question & options on student screen',
+                    zh: '在学生端显示题目与选项',
+                  })}
+                </div>
                 <div className="text-[11px] text-ink-500">
-                  Khuyên bật để SV ngồi cuối lớp hoặc học Online đều đọc rõ.
+                  {tx({
+                    vi: 'Khuyên bật để SV ngồi cuối lớp hoặc học Online đều đọc rõ.',
+                    en: 'Recommended so back-row and online students can read clearly.',
+                    zh: '建议开启，方便后排或线上学习的学生清晰阅读。',
+                  })}
                 </div>
               </div>
             </label>
@@ -1834,9 +2438,19 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
                 className="mt-0.5 h-4 w-4 accent-indigo-600"
               />
               <div>
-                <div className="font-bold text-ink-900">Bắt buộc nhập MSSV</div>
+                <div className="font-bold text-ink-900">
+                  {tx({
+                    vi: 'Bắt buộc nhập MSSV',
+                    en: 'Require Student ID',
+                    zh: '强制输入学号',
+                  })}
+                </div>
                 <div className="text-[11px] text-ink-500">
-                  Bật nếu cần xuất Excel điểm danh hoặc cộng thẳng vào Sổ Điểm Lớp.
+                  {tx({
+                    vi: 'Bật nếu cần xuất Excel điểm danh hoặc cộng thẳng vào Sổ Điểm Lớp.',
+                    en: 'Enable to export attendance Excel or sync directly to the Class Gradebook.',
+                    zh: '如需导出考勤 Excel 或直接计入班级成绩册，请开启此项。',
+                  })}
                 </div>
               </div>
             </label>
@@ -1849,7 +2463,12 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
                 className="h-4 w-4 accent-indigo-600"
               />
               <span className="font-semibold text-ink-800 flex items-center gap-1">
-                <Shuffle className="w-3.5 h-3.5 text-indigo-600" /> Đảo thứ tự câu khi mở phòng
+                <Shuffle className="w-3.5 h-3.5 text-indigo-600" />{' '}
+                {tx({
+                  vi: 'Đảo thứ tự câu khi mở phòng',
+                  en: 'Shuffle questions on launch',
+                  zh: '开房时随机打乱题目顺序',
+                })}
               </span>
             </label>
 
@@ -1860,7 +2479,13 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
                 onChange={(e) => setDoubleFinalQuestion(e.target.checked)}
                 className="h-4 w-4 accent-indigo-600"
               />
-              <span className="font-semibold text-ink-800">Nhân đôi điểm câu cuối (x2)</span>
+              <span className="font-semibold text-ink-800">
+                {tx({
+                  vi: 'Nhân đôi điểm câu cuối (x2)',
+                  en: 'Double points on final question (2x)',
+                  zh: '最后一题双倍积分 (x2)',
+                })}
+              </span>
             </label>
           </div>
 
@@ -1873,12 +2498,24 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
             >
               <Save className="w-4 h-4" />
               {savingQuiz
-                ? 'Đang lưu bài thi...'
+                ? tx({ vi: 'Đang lưu bài thi...', en: 'Saving quiz...', zh: '正在保存测验...' })
                 : activeQuizId
-                  ? 'Cập nhật bài thi trong lớp'
+                  ? tx({
+                      vi: 'Cập nhật bài thi trong lớp',
+                      en: 'Update Quiz in Class',
+                      zh: '更新班级测验',
+                    })
                   : activeClassObj
-                    ? `Lưu bài thi vào "${activeClassObj.name}"`
-                    : 'Lưu bài thi vào Lớp học'}
+                    ? tx({
+                        vi: `Lưu bài thi vào "${activeClassObj.name}"`,
+                        en: `Save Quiz to "${activeClassObj.name}"`,
+                        zh: `保存测验到“${activeClassObj.name}”`,
+                      })
+                    : tx({
+                        vi: 'Lưu bài thi vào Lớp học',
+                        en: 'Save Quiz to Class',
+                        zh: '保存测验到班级',
+                      })}
             </button>
 
             <button
@@ -1888,7 +2525,13 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
               className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 hover:from-indigo-500 hover:to-fuchsia-500 text-white font-black text-sm shadow-lg shadow-indigo-500/25 flex items-center justify-center gap-2 transition active:scale-[0.99] disabled:opacity-50"
             >
               <Play className="w-4 h-4 fill-current" />
-              {launching ? 'Đang mở phòng...' : `Mở Phòng Kahoot (${slides.length} câu)`}
+              {launching
+                ? tx({ vi: 'Đang mở phòng...', en: 'Launching room...', zh: '正在开启房间...' })
+                : tx({
+                    vi: `Mở Phòng Kahoot (${slides.length} câu)`,
+                    en: `Launch Kahoot Room (${slides.length} Qs)`,
+                    zh: `开启 Kahoot 房间（${slides.length} 题）`,
+                  })}
             </button>
           </div>
         </div>
@@ -1899,10 +2542,18 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="text-sm font-extrabold text-ink-900">
-              Lịch sử phòng Kahoot của bạn ({instructorGames.length})
+              {tx({
+                vi: `Lịch sử phòng Kahoot của bạn (${instructorGames.length})`,
+                en: `Your Kahoot Room History (${instructorGames.length})`,
+                zh: `您的 Kahoot 房间历史（${instructorGames.length}）`,
+              })}
             </h3>
             <p className="text-[11px] text-ink-500">
-              Có thể vào lại màn hình Host, xem kết quả Podium, nạp lại bộ câu hỏi lên Studio hoặc bấm Chơi lại (cấp mã PIN mới cho lớp khác).
+              {tx({
+                vi: 'Có thể vào lại màn hình Host, xem kết quả Podium, nạp lại bộ câu hỏi lên Studio hoặc bấm Chơi lại (cấp mã PIN mới cho lớp khác).',
+                en: 'Re-enter the Host screen, view Podium results, reload the deck into Studio, or click Replay (issues a new PIN for another class).',
+                zh: '可重新进入主持人界面、查看领奖台结果、将题组重新加载到 Studio 或点击重玩（为其他班级生成新 PIN 码）。',
+              })}
             </p>
           </div>
           <button
@@ -1912,7 +2563,7 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
             className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-ink-700 hover:bg-slate-50 flex items-center gap-1.5"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loadingGames ? 'animate-spin' : ''}`} />
-            Làm mới
+            {tx({ vi: 'Làm mới', en: 'Refresh', zh: '刷新' })}
           </button>
         </div>
 
@@ -1926,7 +2577,11 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
                   setGameSearch(e.target.value);
                   setGamePage(1);
                 }}
-                placeholder="Tìm theo tên phòng game hoặc mã PIN..."
+                placeholder={tx({
+                  vi: 'Tìm theo tên phòng game hoặc mã PIN...',
+                  en: 'Search by room title or PIN...',
+                  zh: '按房间名称或 PIN 码搜索...',
+                })}
                 className="w-full h-9 pl-8 pr-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs"
               />
             </div>
@@ -1939,9 +2594,15 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
                 }}
                 className="h-9 px-3 rounded-xl border border-slate-200 bg-white font-semibold"
               >
-                <option value="ALL">Mọi lớp học</option>
+                <option value="ALL">
+                  {tx({ vi: 'Mọi lớp học', en: 'All classes', zh: '所有班级' })}
+                </option>
                 <option value="SELECTED_CLASS">
-                  Chỉ lớp đang chọn ({activeClassObj?.name ?? ''})
+                  {tx({
+                    vi: `Chỉ lớp đang chọn (${activeClassObj?.name ?? ''})`,
+                    en: `Selected class only (${activeClassObj?.name ?? ''})`,
+                    zh: `仅当前选中班级 (${activeClassObj?.name ?? ''})`,
+                  })}
                 </option>
               </select>
             )}
@@ -1953,20 +2614,50 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
               }}
               className="h-9 px-3 rounded-xl border border-slate-200 bg-white font-semibold"
             >
-              <option value="ALL">Tất cả trạng thái ({instructorGames.length})</option>
-              <option value="ACTIVE">Đang mở / Đang diễn ra</option>
-              <option value="ENDED">Đã kết thúc</option>
+              <option value="ALL">
+                {tx({
+                  vi: `Tất cả trạng thái (${instructorGames.length})`,
+                  en: `All statuses (${instructorGames.length})`,
+                  zh: `全部状态 (${instructorGames.length})`,
+                })}
+              </option>
+              <option value="ACTIVE">
+                {tx({
+                  vi: 'Đang mở / Đang diễn ra',
+                  en: 'Open / In Progress',
+                  zh: '进行中 / 等待中',
+                })}
+              </option>
+              <option value="ENDED">
+                {tx({ vi: 'Đã kết thúc', en: 'Ended', zh: '已结束' })}
+              </option>
             </select>
           </div>
         )}
 
         {instructorGames.length === 0 ? (
           <div className="p-5 rounded-2xl bg-slate-50 border border-dashed border-slate-200 text-center text-xs text-ink-500">
-            Chưa có phòng Kahoot nào được mở trên thiết bị/tài khoản này. Hãy soạn câu hỏi ở khung trên và bấm <strong>Mở Phòng Kahoot</strong>!
+            {tx({
+              vi: 'Chưa có phòng Kahoot nào được mở trên thiết bị/tài khoản này. Hãy soạn câu hỏi ở khung trên và bấm',
+              en: 'No Kahoot rooms have been launched on this device/account yet. Author questions above and click',
+              zh: '此设备/账号下尚未开启任何 Kahoot 房间。请在上方编辑题目并点击',
+            })}{' '}
+            <strong>
+              {tx({
+                vi: 'Mở Phòng Kahoot',
+                en: 'Launch Kahoot Room',
+                zh: '开启 Kahoot 房间',
+              })}
+            </strong>
+            !
           </div>
         ) : filteredInstructorGames.length === 0 ? (
           <div className="p-5 rounded-2xl bg-slate-50 border border-dashed border-slate-200 text-center text-xs text-ink-500">
-            Không có phòng Kahoot nào khớp điều kiện lọc.
+            {tx({
+              vi: 'Không có phòng Kahoot nào khớp điều kiện lọc.',
+              en: 'No Kahoot rooms match the current filters.',
+              zh: '没有符合筛选条件的 Kahoot 房间。',
+            })}
           </div>
         ) : (
           <div className="space-y-2">
@@ -1984,7 +2675,9 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
                       PIN: {g.gamePin}
                     </span>
                     <span className="px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-700 font-bold text-[11px]">
-                      {g.gameMode === 'TEAM' ? 'Theo Đội' : 'Cá nhân'}
+                      {g.gameMode === 'TEAM'
+                        ? tx({ vi: 'Theo Đội', en: 'Team Mode', zh: '团队模式' })
+                        : tx({ vi: 'Cá nhân', en: 'Solo', zh: '个人模式' })}
                     </span>
                     <span
                       className={`px-2 py-0.5 rounded-md font-bold text-[11px] ${
@@ -1996,15 +2689,25 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
                       }`}
                     >
                       {g.state === 'ENDED'
-                        ? 'Đã kết thúc'
+                        ? tx({ vi: 'Đã kết thúc', en: 'Ended', zh: '已结束' })
                         : g.state === 'LOBBY'
-                          ? 'Đang chờ (Lobby)'
-                          : 'Đang diễn ra'}
+                          ? tx({ vi: 'Đang chờ (Lobby)', en: 'Waiting (Lobby)', zh: '等待中 (大厅)' })
+                          : tx({ vi: 'Đang diễn ra', en: 'Live', zh: '进行中' })}
                     </span>
                   </div>
                   <div className="text-[11px] text-ink-500 mt-1">
-                    {g.totalQuestions} câu hỏi • {g.playerCount} người chơi •{' '}
-                    {new Date(g.createdAt).toLocaleString('vi-VN')}
+                    {tx({
+                      vi: `${g.totalQuestions} câu hỏi`,
+                      en: `${g.totalQuestions} questions`,
+                      zh: `${g.totalQuestions} 道题`,
+                    })}{' '}
+                    •{' '}
+                    {tx({
+                      vi: `${g.playerCount} người chơi`,
+                      en: `${g.playerCount} players`,
+                      zh: `${g.playerCount} 名玩家`,
+                    })}{' '}
+                    • {new Date(g.createdAt).toLocaleString(intlLocale)}
                   </div>
                 </div>
 
@@ -2013,31 +2716,52 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
                     type="button"
                     onClick={() => void handleLoadRoomIntoStudio(g)}
                     className="px-2.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-ink-700 text-xs font-bold flex items-center gap-1"
-                    title="Nạp bộ câu hỏi của phòng này lên Studio để chỉnh sửa"
+                    title={tx({
+                      vi: 'Nạp bộ câu hỏi của phòng này lên Studio để chỉnh sửa',
+                      en: "Load this room's deck into Studio for editing",
+                      zh: '将此房间的题组加载到 Studio 进行编辑',
+                    })}
                   >
-                    <Edit3 className="w-3.5 h-3.5" /> Sửa đề
+                    <Edit3 className="w-3.5 h-3.5" />{' '}
+                    {tx({ vi: 'Sửa đề', en: 'Edit Deck', zh: '编辑题组' })}
                   </button>
                   <button
                     type="button"
                     disabled={replayingId === g.id}
                     onClick={() => void handleReplayRoom(g, false)}
                     className="px-2.5 py-2 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold flex items-center gap-1"
-                    title="Tạo phòng mới với Mã PIN mới từ bộ câu hỏi này"
+                    title={tx({
+                      vi: 'Tạo phòng mới với Mã PIN mới từ bộ câu hỏi này',
+                      en: 'Create a new room with a fresh PIN from this deck',
+                      zh: '使用此题组创建带新 PIN 码的新房间',
+                    })}
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
-                    {replayingId === g.id ? 'Đang tạo...' : 'Chơi lại (PIN mới)'}
+                    {replayingId === g.id
+                      ? tx({ vi: 'Đang tạo...', en: 'Creating...', zh: '正在创建...' })
+                      : tx({ vi: 'Chơi lại (PIN mới)', en: 'Replay (New PIN)', zh: '再玩一次（新 PIN）' })}
                   </button>
                   <Link
                     to={`/game/host/${g.id}`}
                     className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold"
                   >
-                    {g.state === 'ENDED' ? 'Xem Podium & Excel' : 'Màn hình Host'}
+                    {g.state === 'ENDED'
+                      ? tx({
+                          vi: 'Xem Podium & Excel',
+                          en: 'Podium & Excel',
+                          zh: '领奖台与 Excel',
+                        })
+                      : tx({ vi: 'Màn hình Host', en: 'Host Screen', zh: '主持人界面' })}
                   </Link>
                   <button
                     type="button"
                     onClick={() => void handleDeleteRoom(g)}
                     className="p-2 rounded-xl border border-rose-200 bg-white hover:bg-rose-50 text-rose-600"
-                    title="Xóa phòng game này"
+                    title={tx({
+                      vi: 'Xóa phòng game này',
+                      en: 'Delete this game room',
+                      zh: '删除此游戏房间',
+                    })}
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -2054,7 +2778,7 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
                 setGamePage(1);
               }}
               pageSizeOptions={[6, 12, 24]}
-              itemLabel="phòng game"
+              itemLabel={tx({ vi: 'phòng game', en: 'game rooms', zh: '个房间' })}
             />
           </div>
         )}
@@ -2066,7 +2790,12 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
           <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[90dvh] flex flex-col shadow-2xl overflow-hidden">
             <div className="px-5 py-3.5 bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 flex items-center justify-between">
               <div className="font-black text-base flex items-center gap-2">
-                <ClipboardPaste className="w-5 h-5" /> Dán văn bản nhanh (Word / PDF / ChatGPT / Bảng Excel)
+                <ClipboardPaste className="w-5 h-5" />{' '}
+                {tx({
+                  vi: 'Dán văn bản nhanh (Word / PDF / ChatGPT / Bảng Excel)',
+                  en: 'Smart Quick Paste (Word / PDF / ChatGPT / Excel Table)',
+                  zh: '智能快速粘贴（Word / PDF / ChatGPT / Excel 表格）',
+                })}
               </div>
               <button
                 type="button"
@@ -2079,14 +2808,36 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
             <div className="p-5 overflow-y-auto space-y-3 text-xs text-ink-700">
               <div className="flex flex-wrap items-center justify-between gap-2 bg-amber-50 border border-amber-200 rounded-xl p-3">
                 <div>
-                  Đánh dấu đáp án đúng bằng dấu sao <code className="font-bold">*A.</code> ở đầu dòng hoặc ghi dòng <code className="font-bold">Đáp án: B</code> ở cuối câu. Hỗ trợ cả câu Đúng/Sai, Điền từ, Số &amp; Giải thích!
+                  {tx({
+                    vi: 'Đánh dấu đáp án đúng bằng dấu sao',
+                    en: 'Mark the correct answer with',
+                    zh: '在行首使用',
+                  })}{' '}
+                  <code className="font-bold">*A.</code>{' '}
+                  {tx({
+                    vi: 'ở đầu dòng hoặc ghi dòng',
+                    en: 'at the start of a line, or add',
+                    zh: '标记正确答案，或在题目末尾写',
+                  })}{' '}
+                  <code className="font-bold">
+                    {tx({ vi: 'Đáp án: B', en: 'Answer: B', zh: 'Answer: B' })}
+                  </code>{' '}
+                  {tx({
+                    vi: 'ở cuối câu. Hỗ trợ cả câu Đúng/Sai, Điền từ, Số & Giải thích!',
+                    en: 'at the end. Supports True/False, Fill-in-Blank, Numerical & Explanations!',
+                    zh: '。同时支持判断题、填空题、数值题及解析！',
+                  })}
                 </div>
                 <button
                   type="button"
-                  onClick={() => setPasteText(SAMPLE_PASTE_TEXT)}
+                  onClick={() => setPasteText(tx(SAMPLE_PASTE_TEXT_MAP))}
                   className="px-2.5 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-black shrink-0"
                 >
-                  Điền 3 câu mẫu thử
+                  {tx({
+                    vi: 'Điền 3 câu mẫu thử',
+                    en: 'Fill 3 Sample Questions',
+                    zh: '填入 3 道示例题目',
+                  })}
                 </button>
               </div>
 
@@ -2094,14 +2845,24 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
                 rows={11}
                 value={pasteText}
                 onChange={(e) => setPasteText(e.target.value)}
-                placeholder={SAMPLE_PASTE_TEXT}
+                placeholder={tx(SAMPLE_PASTE_TEXT_MAP)}
                 className="w-full p-3.5 rounded-2xl border border-slate-300 font-mono text-xs text-ink-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
               />
 
               <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-50 rounded-xl p-3 border border-slate-200">
                 <span className="font-bold">
-                  Nhận diện tự động:{' '}
-                  <strong className="text-indigo-700">{pastePreview.questions.length} câu hỏi hợp lệ</strong>
+                  {tx({
+                    vi: 'Nhận diện tự động:',
+                    en: 'Auto-detected:',
+                    zh: '自动识别：',
+                  })}{' '}
+                  <strong className="text-indigo-700">
+                    {tx({
+                      vi: `${pastePreview.questions.length} câu hỏi hợp lệ`,
+                      en: `${pastePreview.questions.length} valid questions`,
+                      zh: `${pastePreview.questions.length} 道有效题目`,
+                    })}
+                  </strong>
                 </span>
                 <div className="flex items-center gap-2">
                   <label className="flex items-center gap-1 font-semibold cursor-pointer">
@@ -2110,7 +2871,11 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
                       checked={pasteMode === 'REPLACE'}
                       onChange={() => setPasteMode('REPLACE')}
                     />
-                    Thay thế bộ đề hiện tại
+                    {tx({
+                      vi: 'Thay thế bộ đề hiện tại',
+                      en: 'Replace current deck',
+                      zh: '替换当前题组',
+                    })}
                   </label>
                   <label className="flex items-center gap-1 font-semibold cursor-pointer">
                     <input
@@ -2118,7 +2883,11 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
                       checked={pasteMode === 'APPEND'}
                       onChange={() => setPasteMode('APPEND')}
                     />
-                    Nối thêm vào cuối
+                    {tx({
+                      vi: 'Nối thêm vào cuối',
+                      en: 'Append to end',
+                      zh: '追加到末尾',
+                    })}
                   </label>
                 </div>
               </div>
@@ -2136,7 +2905,7 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
                 onClick={() => setPasteModalOpen(false)}
                 className="px-4 py-2 rounded-xl font-bold text-xs text-slate-600 hover:bg-slate-200"
               >
-                Đóng
+                {tx({ vi: 'Đóng', en: 'Close', zh: '关闭' })}
               </button>
               <button
                 type="button"
@@ -2144,7 +2913,11 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
                 onClick={handleConfirmPaste}
                 className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs disabled:opacity-40"
               >
-                Đưa {pastePreview.questions.length} câu vào Studio
+                {tx({
+                  vi: `Đưa ${pastePreview.questions.length} câu vào Studio`,
+                  en: `Import ${pastePreview.questions.length} Qs to Studio`,
+                  zh: `导入 ${pastePreview.questions.length} 题到 Studio`,
+                })}
               </button>
             </div>
           </div>
@@ -2157,7 +2930,12 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
           <div className="bg-white rounded-3xl max-w-xl w-full max-h-[90dvh] flex flex-col shadow-2xl overflow-hidden">
             <div className="px-5 py-3.5 bg-gradient-to-r from-indigo-600 to-violet-600 text-white flex items-center justify-between">
               <div className="font-black text-base flex items-center gap-2">
-                <BookOpen className="w-5 h-5" /> Lấy câu hỏi từ Ngân hàng Học phần / Đề thi
+                <BookOpen className="w-5 h-5" />{' '}
+                {tx({
+                  vi: 'Lấy câu hỏi từ Ngân hàng Học phần / Đề thi',
+                  en: 'Import from Course Question Bank / Exam',
+                  zh: '从课程题库 / 试卷导入题目',
+                })}
               </div>
               <button
                 type="button"
@@ -2171,23 +2949,39 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
               {courses.length === 0 ? (
                 <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
                   <p className="font-bold text-ink-900">
-                    Tài khoản của bạn chưa có Học phần nào trong Ngân hàng câu hỏi.
+                    {tx({
+                      vi: 'Tài khoản của bạn chưa có Học phần nào trong Ngân hàng câu hỏi.',
+                      en: 'Your account has no courses in the Question Bank yet.',
+                      zh: '您的账号在题库中暂无任何课程。',
+                    })}
                   </p>
                   <p className="text-ink-600">
-                    Bạn vẫn có thể soạn câu hỏi trực tiếp ngay ngoài Kahoot Studio, hoặc tạo nhanh Học phần đầu tiên tại đây:
+                    {tx({
+                      vi: 'Bạn vẫn có thể soạn câu hỏi trực tiếp ngay ngoài Kahoot Studio, hoặc tạo nhanh Học phần đầu tiên tại đây:',
+                      en: 'You can still author questions directly in Kahoot Studio, or quickly create your first course here:',
+                      zh: '您仍可直接在 Kahoot Studio 中编写题目，或在此快速创建第一门课程：',
+                    })}
                   </p>
                   {onCreateCourseQuick && isOfficialInstructor && (
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                       <input
                         value={newCourseCode}
                         onChange={(e) => setNewCourseCode(e.target.value.toUpperCase())}
-                        placeholder="Mã HP (VD: ECO101)"
+                        placeholder={tx({
+                          vi: 'Mã HP (VD: ECO101)',
+                          en: 'Course Code (e.g. ECO101)',
+                          zh: '课程代码（如 ECO101）',
+                        })}
                         className="px-3 py-2 rounded-xl border border-slate-300 font-bold"
                       />
                       <input
                         value={newCourseName}
                         onChange={(e) => setNewCourseName(e.target.value)}
-                        placeholder="Tên Học phần..."
+                        placeholder={tx({
+                          vi: 'Tên Học phần...',
+                          en: 'Course Name...',
+                          zh: '课程名称...',
+                        })}
                         className="sm:col-span-2 px-3 py-2 rounded-xl border border-slate-300 font-bold"
                       />
                       <button
@@ -2209,7 +3003,13 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
                         }}
                         className="sm:col-span-3 py-2 rounded-xl bg-indigo-600 text-white font-bold disabled:opacity-40"
                       >
-                        {creatingCourse ? 'Đang tạo...' : '+ Tạo Học phần mới'}
+                        {creatingCourse
+                          ? tx({ vi: 'Đang tạo...', en: 'Creating...', zh: '正在创建...' })
+                          : tx({
+                              vi: '+ Tạo Học phần mới',
+                              en: '+ Create New Course',
+                              zh: '+ 创建新课程',
+                            })}
                       </button>
                     </div>
                   )}
@@ -2218,7 +3018,7 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
                 <>
                   <div>
                     <label className="block font-bold text-slate-500 uppercase mb-1">
-                      Chọn Học phần
+                      {tx({ vi: 'Chọn Học phần', en: 'Select Course', zh: '选择课程' })}
                     </label>
                     <select
                       value={bankCourseId}
@@ -2246,7 +3046,11 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
                           : 'bg-slate-50 border-slate-200'
                       }`}
                     >
-                      Lọc theo Chương / Độ khó
+                      {tx({
+                        vi: 'Lọc theo Chương / Độ khó',
+                        en: 'Filter by Chapter / Difficulty',
+                        zh: '按章节 / 难度筛选',
+                      })}
                     </button>
                     <button
                       type="button"
@@ -2263,14 +3067,18 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
                           : 'bg-slate-50 border-slate-200'
                       }`}
                     >
-                      Theo Ma trận Đề thi ({bankCourseExams.length})
+                      {tx({
+                        vi: `Theo Ma trận Đề thi (${bankCourseExams.length})`,
+                        en: `By Exam Blueprint (${bankCourseExams.length})`,
+                        zh: `按试卷蓝图 (${bankCourseExams.length})`,
+                      })}
                     </button>
                   </div>
 
                   {bankSourceType === 'EXAM' ? (
                     <div>
                       <label className="block font-bold text-slate-500 uppercase mb-1">
-                        Chọn Đề thi
+                        {tx({ vi: 'Chọn Đề thi', en: 'Select Exam', zh: '选择试卷' })}
                       </label>
                       <select
                         value={bankExamId}
@@ -2288,14 +3096,20 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
                         <label className="block font-bold text-slate-500 uppercase mb-1">
-                          Chương
+                          {tx({ vi: 'Chương', en: 'Chapter', zh: '章节' })}
                         </label>
                         <select
                           value={bankChapter}
                           onChange={(e) => setBankChapter(e.target.value)}
                           className="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold"
                         >
-                          <option value="ALL">Tất cả chương ({bankCourseQuestions.length} câu)</option>
+                          <option value="ALL">
+                            {tx({
+                              vi: `Tất cả chương (${bankCourseQuestions.length} câu)`,
+                              en: `All chapters (${bankCourseQuestions.length} Qs)`,
+                              zh: `全部章节 (${bankCourseQuestions.length} 题)`,
+                            })}
+                          </option>
                           {bankChapters.map((ch) => (
                             <option key={ch} value={ch}>
                               {ch}
@@ -2305,7 +3119,7 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
                       </div>
                       <div>
                         <label className="block font-bold text-slate-500 uppercase mb-1">
-                          Độ khó
+                          {tx({ vi: 'Độ khó', en: 'Difficulty', zh: '难度' })}
                         </label>
                         <select
                           value={bankDifficulty}
@@ -2314,10 +3128,26 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
                           }
                           className="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold"
                         >
-                          <option value="ALL">Mọi mức độ khó</option>
-                          <option value="EASY">Dễ (Easy)</option>
-                          <option value="MEDIUM">Trung bình (Medium)</option>
-                          <option value="HARD">Khó (Hard)</option>
+                          <option value="ALL">
+                            {tx({
+                              vi: 'Mọi mức độ khó',
+                              en: 'All difficulty levels',
+                              zh: '所有难度',
+                            })}
+                          </option>
+                          <option value="EASY">
+                            {tx({ vi: 'Dễ (Easy)', en: 'Easy', zh: '简单 (Easy)' })}
+                          </option>
+                          <option value="MEDIUM">
+                            {tx({
+                              vi: 'Trung bình (Medium)',
+                              en: 'Medium',
+                              zh: '中等 (Medium)',
+                            })}
+                          </option>
+                          <option value="HARD">
+                            {tx({ vi: 'Khó (Hard)', en: 'Hard', zh: '困难 (Hard)' })}
+                          </option>
                         </select>
                       </div>
                     </div>
@@ -2325,7 +3155,11 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
 
                   <div>
                     <label className="block font-bold text-slate-500 uppercase mb-1.5">
-                      Số lượng câu muốn bốc vào Game
+                      {tx({
+                        vi: 'Số lượng câu muốn bốc vào Game',
+                        en: 'Number of questions to pull',
+                        zh: '抽取题目数量',
+                      })}
                     </label>
                     <div className="flex flex-wrap gap-1.5">
                       {[5, 10, 15, 20, 30, 0].map((lim) => (
@@ -2339,7 +3173,9 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
                               : 'bg-slate-50 border-slate-200'
                           }`}
                         >
-                          {lim === 0 ? 'Tất cả' : `${lim} câu`}
+                          {lim === 0
+                            ? tx({ vi: 'Tất cả', en: 'All', zh: '全部' })
+                            : tx({ vi: `${lim} câu`, en: `${lim} Qs`, zh: `${lim} 题` })}
                         </button>
                       ))}
                     </div>
@@ -2353,7 +3189,11 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
                         onChange={(e) => setBankShuffle(e.target.checked)}
                         className="accent-indigo-600"
                       />
-                      Bốc &amp; tráo ngẫu nhiên
+                      {tx({
+                        vi: 'Bốc & tráo ngẫu nhiên',
+                        en: 'Random draw & shuffle',
+                        zh: '随机抽取并打乱',
+                      })}
                     </label>
                     <label className="flex items-center gap-2 font-semibold cursor-pointer">
                       <input
@@ -2362,12 +3202,32 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
                         onChange={(e) => setBankFlattenTf(e.target.checked)}
                         className="accent-indigo-600"
                       />
-                      Tách cụm Đúng/Sai nhiều ý thành câu lẻ
+                      {tx({
+                        vi: 'Tách cụm Đúng/Sai nhiều ý thành câu lẻ',
+                        en: 'Split multi-item True/False into single questions',
+                        zh: '将多项判断题拆分为独立小题',
+                      })}
                     </label>
                   </div>
 
                   <div className="p-3 rounded-xl bg-indigo-50 border border-indigo-200 font-bold text-indigo-900">
-                    Số câu hỏi sẵn sàng nạp vào Studio: <strong>{bankFilteredPreview.length} câu</strong> (hỗ trợ cả Điền từ khuyết, Tính số, Đúng/Sai &amp; Tự luận ngắn)
+                    {tx({
+                      vi: 'Số câu hỏi sẵn sàng nạp vào Studio:',
+                      en: 'Questions ready to load into Studio:',
+                      zh: '准备导入 Studio 的题目数量：',
+                    })}{' '}
+                    <strong>
+                      {tx({
+                        vi: `${bankFilteredPreview.length} câu`,
+                        en: `${bankFilteredPreview.length} Qs`,
+                        zh: `${bankFilteredPreview.length} 题`,
+                      })}
+                    </strong>{' '}
+                    {tx({
+                      vi: '(hỗ trợ cả Điền từ khuyết, Tính số, Đúng/Sai & Tự luận ngắn)',
+                      en: '(supports Fill-in-Blank, Numerical, True/False & Short Answer)',
+                      zh: '（支持填空题、数值题、判断题与简答题）',
+                    })}
                   </div>
                 </>
               )}
@@ -2378,7 +3238,7 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
                 onClick={() => setBankModalOpen(false)}
                 className="px-4 py-2 rounded-xl font-bold text-xs text-slate-600 hover:bg-slate-200"
               >
-                Đóng
+                {tx({ vi: 'Đóng', en: 'Close', zh: '关闭' })}
               </button>
               <button
                 type="button"
@@ -2386,7 +3246,11 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
                 onClick={() => handlePullFromBank('APPEND')}
                 className="px-4 py-2 rounded-xl border border-indigo-300 bg-white text-indigo-700 font-bold text-xs disabled:opacity-40"
               >
-                + Nối thêm vào bộ đề
+                {tx({
+                  vi: '+ Nối thêm vào bộ đề',
+                  en: '+ Append to Deck',
+                  zh: '+ 追加到题组',
+                })}
               </button>
               <button
                 type="button"
@@ -2394,7 +3258,11 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
                 onClick={() => handlePullFromBank('REPLACE')}
                 className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs disabled:opacity-40"
               >
-                Thay thế bằng {bankFilteredPreview.length} câu này
+                {tx({
+                  vi: `Thay thế bằng ${bankFilteredPreview.length} câu này`,
+                  en: `Replace with ${bankFilteredPreview.length} Qs`,
+                  zh: `用这 ${bankFilteredPreview.length} 题替换`,
+                })}
               </button>
             </div>
           </div>
@@ -2407,7 +3275,12 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
           <div className="bg-white rounded-3xl max-w-lg w-full max-h-[85dvh] flex flex-col shadow-2xl overflow-hidden">
             <div className="px-5 py-3.5 bg-gradient-to-r from-pink-600 to-rose-600 text-white flex items-center justify-between">
               <div className="font-black text-base flex items-center gap-2">
-                <FolderHeart className="w-5 h-5" /> Kho Bộ đề Kahoot đã lưu ({savedDecks.length})
+                <FolderHeart className="w-5 h-5" />{' '}
+                {tx({
+                  vi: `Kho Bộ đề Kahoot đã lưu (${savedDecks.length})`,
+                  en: `Saved Kahoot Decks (${savedDecks.length})`,
+                  zh: `已保存的 Kahoot 题组库 (${savedDecks.length})`,
+                })}
               </div>
               <button
                 type="button"
@@ -2420,7 +3293,17 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
             <div className="p-5 overflow-y-auto space-y-2.5 text-xs">
               {savedDecks.length === 0 ? (
                 <div className="p-6 text-center text-slate-500">
-                  Chưa có bộ đề nào được lưu. Hãy bấm nút <strong>Lưu đề</strong> ở cột trái để cất bộ câu hỏi dùng cho nhiều lớp!
+                  {tx({
+                    vi: 'Chưa có bộ đề nào được lưu. Hãy bấm nút',
+                    en: 'No decks saved yet. Click',
+                    zh: '暂无已保存的题组。请点击左侧栏的',
+                  })}{' '}
+                  <strong>{tx({ vi: 'Lưu đề', en: 'Save Deck', zh: '保存题组' })}</strong>{' '}
+                  {tx({
+                    vi: 'ở cột trái để cất bộ câu hỏi dùng cho nhiều lớp!',
+                    en: 'in the left column to store decks for reuse across classes!',
+                    zh: '按钮保存题组以便跨班级复用！',
+                  })}
                 </div>
               ) : (
                 savedDecks.map((d) => (
@@ -2431,8 +3314,13 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
                     <div className="min-w-0">
                       <div className="font-extrabold text-sm text-ink-900 truncate">{d.title}</div>
                       <div className="text-[11px] text-ink-500 mt-0.5">
-                        {d.questions.length} câu hỏi • Lưu lúc{' '}
-                        {new Date(d.updatedAt).toLocaleString('vi-VN')}
+                        {tx({
+                          vi: `${d.questions.length} câu hỏi`,
+                          en: `${d.questions.length} questions`,
+                          zh: `${d.questions.length} 道题`,
+                        })}{' '}
+                        • {tx({ vi: 'Lưu lúc', en: 'Saved at', zh: '保存于' })}{' '}
+                        {new Date(d.updatedAt).toLocaleString(intlLocale)}
                       </div>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
@@ -2445,11 +3333,17 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
                           setSlides(d.questions);
                           setActiveIdx(0);
                           setSavedDecksModalOpen(false);
-                          notify(`Đã mở bộ đề "${d.title}"!`);
+                          notify(
+                            tx({
+                              vi: `Đã mở bộ đề "${d.title}"!`,
+                              en: `Loaded deck "${d.title}"!`,
+                              zh: `已加载题组“${d.title}”！`,
+                            }),
+                          );
                         }}
                         className="px-3 py-1.5 rounded-xl bg-indigo-600 text-white font-bold"
                       >
-                        Nạp đề
+                        {tx({ vi: 'Nạp đề', en: 'Load Deck', zh: '加载题组' })}
                       </button>
                       <button
                         type="button"
@@ -2475,7 +3369,13 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
         <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
           <div className="bg-white rounded-3xl max-w-md w-full shadow-2xl overflow-hidden">
             <div className="px-5 py-3.5 bg-indigo-600 text-white flex items-center justify-between">
-              <span className="font-black text-sm">Lưu bộ câu hỏi vào Ngân hàng Học phần</span>
+              <span className="font-black text-sm">
+                {tx({
+                  vi: 'Lưu bộ câu hỏi vào Ngân hàng Học phần',
+                  en: 'Save Questions to Course Bank',
+                  zh: '保存题目到课程题库',
+                })}
+              </span>
               <button type="button" onClick={() => setSaveToBankOpen(false)}>
                 <X className="w-4 h-4" />
               </button>
@@ -2483,17 +3383,31 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
             <div className="p-5 space-y-3 text-xs">
               {courses.length === 0 && onCreateCourseQuick ? (
                 <div className="space-y-2">
-                  <p className="font-bold text-ink-800">Tạo Học phần mới để lưu bộ câu hỏi này:</p>
+                  <p className="font-bold text-ink-800">
+                    {tx({
+                      vi: 'Tạo Học phần mới để lưu bộ câu hỏi này:',
+                      en: 'Create a new course to save this deck:',
+                      zh: '创建新课程以保存此题组：',
+                    })}
+                  </p>
                   <input
                     value={newCourseCode}
                     onChange={(e) => setNewCourseCode(e.target.value.toUpperCase())}
-                    placeholder="Mã học phần (VD: ECO101)"
+                    placeholder={tx({
+                      vi: 'Mã học phần (VD: ECO101)',
+                      en: 'Course code (e.g. ECO101)',
+                      zh: '课程代码（如 ECO101）',
+                    })}
                     className="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold"
                   />
                   <input
                     value={newCourseName}
                     onChange={(e) => setNewCourseName(e.target.value)}
-                    placeholder="Tên học phần (VD: Kinh tế Vi mô)"
+                    placeholder={tx({
+                      vi: 'Tên học phần (VD: Kinh tế Vi mô)',
+                      en: 'Course name (e.g. Microeconomics)',
+                      zh: '课程名称（如微观经济学）',
+                    })}
                     className="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold"
                   />
                   <button
@@ -2507,14 +3421,18 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
                     }}
                     className="w-full py-2 rounded-xl bg-indigo-600 text-white font-bold"
                   >
-                    + Tạo Học phần
+                    {tx({
+                      vi: '+ Tạo Học phần',
+                      en: '+ Create Course',
+                      zh: '+ 创建课程',
+                    })}
                   </button>
                 </div>
               ) : (
                 <>
                   <div>
                     <label className="block font-bold text-slate-500 uppercase mb-1">
-                      Học phần đích
+                      {tx({ vi: 'Học phần đích', en: 'Target Course', zh: '目标课程' })}
                     </label>
                     <select
                       value={saveBankCourseId}
@@ -2530,7 +3448,11 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
                   </div>
                   <div>
                     <label className="block font-bold text-slate-500 uppercase mb-1">
-                      Tên Chương / Chủ đề
+                      {tx({
+                        vi: 'Tên Chương / Chủ đề',
+                        en: 'Chapter / Topic Name',
+                        zh: '章节 / 主题名称',
+                      })}
                     </label>
                     <input
                       type="text"
@@ -2548,7 +3470,7 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
                 onClick={() => setSaveToBankOpen(false)}
                 className="px-4 py-2 rounded-xl font-bold text-xs text-slate-600"
               >
-                Hủy
+                {tx({ vi: 'Hủy', en: 'Cancel', zh: '取消' })}
               </button>
               <button
                 type="button"
@@ -2567,11 +3489,21 @@ export const KahootStudioPanel: React.FC<KahootStudioPanelProps> = ({
                     converted,
                   );
                   setSaveToBankOpen(false);
-                  notify(`Đã lưu ${converted.length} câu hỏi vào Ngân hàng Học phần!`);
+                  notify(
+                    tx({
+                      vi: `Đã lưu ${converted.length} câu hỏi vào Ngân hàng Học phần!`,
+                      en: `Saved ${converted.length} questions to the Course Bank!`,
+                      zh: `已将 ${converted.length} 道题目保存到课程题库！`,
+                    }),
+                  );
                 }}
                 className="px-5 py-2 rounded-xl bg-indigo-600 text-white font-black text-xs disabled:opacity-40"
               >
-                Lưu {slides.length} câu vào Ngân hàng
+                {tx({
+                  vi: `Lưu ${slides.length} câu vào Ngân hàng`,
+                  en: `Save ${slides.length} Qs to Bank`,
+                  zh: `保存 ${slides.length} 题到题库`,
+                })}
               </button>
             </div>
           </div>

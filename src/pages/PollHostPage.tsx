@@ -46,7 +46,7 @@ import type {
   PollLiveSnapshot,
   PollReaction,
 } from '../types/poll';
-import { getPollTheme, POLL_THEME_LIST } from '../data/pollThemes';
+import { getLocalizedPollThemeName, getPollTheme, POLL_THEME_LIST } from '../data/pollThemes';
 import { PollResultChart } from '../components/poll/PollResultChart';
 import { LanguageSwitcher } from '../components/common/LanguageSwitcher';
 import { useTranslation } from '../i18n';
@@ -689,7 +689,7 @@ export const PollHostPage: React.FC = () => {
                         backgroundColor: t.swatchColor,
                       }}
                     />
-                    <div className="text-[11px] font-bold truncate">{t.name}</div>
+                    <div className="text-[11px] font-bold truncate">{getLocalizedPollThemeName(t)}</div>
                   </button>
                 ))}
               </div>

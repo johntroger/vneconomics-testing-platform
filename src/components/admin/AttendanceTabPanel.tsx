@@ -58,17 +58,33 @@ import {
   ATTEND_SESSION_MODAL_STEPS,
   MODAL_TOUR_IDS,
 } from '../../data/modalGuidedTours';
+import { useTranslation } from '../../i18n';
 
 interface AttendanceTabPanelProps {
   defaultInstructorName?: string;
   onToast: (msg: string) => void;
 }
 
-const STATUS_BADGE: Record<AttendanceStatus, { label: string; cls: string }> = {
-  PRESENT: { label: 'Có mặt', cls: 'bg-emerald-100 text-emerald-800 border-emerald-200' },
-  LATE: { label: 'Đi muộn', cls: 'bg-amber-100 text-amber-800 border-amber-200' },
-  ABSENT_EXCUSED: { label: 'Vắng có phép', cls: 'bg-sky-100 text-sky-800 border-sky-200' },
-  ABSENT_UNEXCUSED: { label: 'Vắng không phép', cls: 'bg-rose-100 text-rose-800 border-rose-200' },
+const STATUS_BADGE: Record<
+  AttendanceStatus,
+  { label: { vi: string; en: string; zh: string }; cls: string }
+> = {
+  PRESENT: {
+    label: { vi: 'Có mặt', en: 'Present', zh: '出勤' },
+    cls: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+  },
+  LATE: {
+    label: { vi: 'Đi muộn', en: 'Late', zh: '迟到' },
+    cls: 'bg-amber-100 text-amber-800 border-amber-200',
+  },
+  ABSENT_EXCUSED: {
+    label: { vi: 'Vắng có phép', en: 'Excused', zh: '请假' },
+    cls: 'bg-sky-100 text-sky-800 border-sky-200',
+  },
+  ABSENT_UNEXCUSED: {
+    label: { vi: 'Vắng không phép', en: 'Unexcused', zh: '旷课' },
+    cls: 'bg-rose-100 text-rose-800 border-rose-200',
+  },
 };
 
 function randomPasscode4(): string {
@@ -79,6 +95,7 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
   defaultInstructorName = '',
   onToast,
 }) => {
+  const { tx, intlLocale } = useTranslation();
   const [classes, setClasses] = useState<AttendanceClass[]>([]);
   const [selectedClassId, setSelectedClassId] = useState<string>('');
   const [sessions, setSessions] = useState<AttendanceSession[]>([]);
@@ -92,7 +109,13 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
   const [editingClassId, setEditingClassId] = useState<string>('');
   const [clsTitle, setClsTitle] = useState('');
   const [clsCode, setClsCode] = useState('');
-  const [clsSemester, setClsSemester] = useState('HK 1 NH 2026-2027');
+  const [clsSemester, setClsSemester] = useState(() =>
+    tx({
+      vi: 'HK 1 NH 2026-2027',
+      en: 'Sem 1 AY 2026-2027',
+      zh: '2026-2027学年 第1学期',
+    }),
+  );
   const [clsCredits, setClsCredits] = useState(3);
   const [clsInstructor, setClsInstructor] = useState(defaultInstructorName);
   const [clsRoster, setClsRoster] = useState<AttendanceRosterStudent[]>([]);
@@ -252,7 +275,13 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
     setEditingClassId('');
     setClsTitle('');
     setClsCode('');
-    setClsSemester('HK 1 NH 2026-2027');
+    setClsSemester(
+      tx({
+        vi: 'HK 1 NH 2026-2027',
+        en: 'Sem 1 AY 2026-2027',
+        zh: '2026-2027学年 第1学期',
+      }),
+    );
     setClsCredits(3);
     setClsInstructor(defaultInstructorName);
     setClsRoster([]);
@@ -268,7 +297,13 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
     setClsCredits(cls.credits);
     setClsInstructor(cls.instructorName);
     setClsRoster(cls.rosterEntries);
-    setClsParseNotice(`Đang có ${cls.rosterEntries.length} sinh viên trong lớp.`);
+    setClsParseNotice(
+      tx({
+        vi: `Đang có ${cls.rosterEntries.length} sinh viên trong lớp.`,
+        en: `Currently ${cls.rosterEntries.length} students in this class.`,
+        zh: `当前班级共有 ${cls.rosterEntries.length} 名学生。`,
+      }),
+    );
     setClassModalOpen(true);
   };
 
@@ -278,7 +313,14 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
     if (!file) return;
     const res = await parseAttendanceRosterFile(file);
     if (res.entries.length === 0) {
-      setClsParseNotice(res.errors[0] || 'Không đọc được danh sách sinh viên từ file.');
+      setClsParseNotice(
+        res.errors[0] ||
+          tx({
+            vi: 'Không đọc được danh sách sinh viên từ file.',
+            en: 'Could not read the student roster from the file.',
+            zh: '无法从文件中读取学生名单。',
+          }),
+      );
       return;
     }
     setClsRoster(res.entries);
@@ -291,15 +333,29 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
     }
     setClsParseNotice(
       res.errors.length > 0
-        ? `Đã đọc ${res.entries.length} sinh viên (bỏ qua ${res.errors.length} dòng lỗi).`
-        : `Đã đọc thành công ${res.entries.length} sinh viên từ file Excel.`,
+        ? tx({
+            vi: `Đã đọc ${res.entries.length} sinh viên (bỏ qua ${res.errors.length} dòng lỗi).`,
+            en: `Loaded ${res.entries.length} students (skipped ${res.errors.length} invalid rows).`,
+            zh: `已读取 ${res.entries.length} 名学生（跳过 ${res.errors.length} 行错误）。`,
+          })
+        : tx({
+            vi: `Đã đọc thành công ${res.entries.length} sinh viên từ file Excel.`,
+            en: `Successfully loaded ${res.entries.length} students from the Excel file.`,
+            zh: `已成功从 Excel 文件读取 ${res.entries.length} 名学生。`,
+          }),
     );
   };
 
   const handleSaveClass = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!clsTitle.trim()) {
-      onToast('Vui lòng nhập Tên lớp học phần.');
+      onToast(
+        tx({
+          vi: 'Vui lòng nhập Tên lớp học phần.',
+          en: 'Please enter the course class name.',
+          zh: '请输入课程班级名称。',
+        }),
+      );
       return;
     }
     const res = await saveAttendanceClass({
@@ -312,21 +368,49 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
       rosterEntries: clsRoster,
     });
     if (!res.ok || !res.classItem) {
-      onToast(res.error ?? 'Không thể lưu lớp điểm danh.');
+      onToast(
+        res.error ??
+          tx({
+            vi: 'Không thể lưu lớp điểm danh.',
+            en: 'Could not save attendance class.',
+            zh: '无法保存考勤班级。',
+          }),
+      );
       return;
     }
     setClassModalOpen(false);
     await loadClasses();
     setSelectedClassId(res.classItem.id);
-    onToast(`Đã lưu lớp "${res.classItem.title}" (${res.classItem.rosterEntries.length} SV).`);
+    onToast(
+      tx({
+        vi: `Đã lưu lớp "${res.classItem.title}" (${res.classItem.rosterEntries.length} SV).`,
+        en: `Saved class "${res.classItem.title}" (${res.classItem.rosterEntries.length} students).`,
+        zh: `已保存班级“${res.classItem.title}”（${res.classItem.rosterEntries.length} 名学生）。`,
+      }),
+    );
   };
 
   const handleDeleteClass = async () => {
     if (!selectedClass) return;
-    if (!window.confirm(`Xóa lớp "${selectedClass.title}" và toàn bộ các buổi điểm danh?`)) return;
+    if (
+      !window.confirm(
+        tx({
+          vi: `Xóa lớp "${selectedClass.title}" và toàn bộ các buổi điểm danh?`,
+          en: `Delete class "${selectedClass.title}" and all its attendance sessions?`,
+          zh: `确认删除班级“${selectedClass.title}”及其所有考勤场次吗？`,
+        }),
+      )
+    )
+      return;
     const res = await deleteAttendanceClass(selectedClass.id);
     if (res.ok) {
-      onToast('Đã xóa lớp điểm danh.');
+      onToast(
+        tx({
+          vi: 'Đã xóa lớp điểm danh.',
+          en: 'Attendance class deleted.',
+          zh: '已删除考勤班级。',
+        }),
+      );
       setSelectedClassId('');
       setSessions([]);
       setActiveSession(null);
@@ -338,8 +422,14 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
   const openCreateSessionModal = () => {
     if (!selectedClass) return;
     const nextNum = sessions.length + 1;
-    const todayStr = new Date().toLocaleDateString('vi-VN');
-    setSesTitle(`Buổi ${nextNum} - ${todayStr}`);
+    const todayStr = new Date().toLocaleDateString(intlLocale);
+    setSesTitle(
+      tx({
+        vi: `Buổi ${nextNum} - ${todayStr}`,
+        en: `Session ${nextNum} - ${todayStr}`,
+        zh: `第 ${nextNum} 次课 - ${todayStr}`,
+      }),
+    );
     setSesDate(new Date().toISOString().slice(0, 10));
     setSesPeriods(3);
     setSesPasscode(randomPasscode4());
@@ -356,16 +446,35 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
 
   const handlePinInstructorGps = () => {
     if (!navigator.geolocation) {
-      onToast('Trình duyệt không hỗ trợ GPS.');
+      onToast(
+        tx({
+          vi: 'Trình duyệt không hỗ trợ GPS.',
+          en: 'Your browser does not support GPS.',
+          zh: '当前浏览器不支持 GPS 定位。',
+        }),
+      );
       return;
     }
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         setSesInstLat(pos.coords.latitude);
         setSesInstLng(pos.coords.longitude);
-        onToast('Đã khóa tọa độ GPS phòng học hiện tại.');
+        onToast(
+          tx({
+            vi: 'Đã khóa tọa độ GPS phòng học hiện tại.',
+            en: 'Locked current classroom GPS coordinates.',
+            zh: '已锁定当前教室 GPS 坐标。',
+          }),
+        );
       },
-      () => onToast('Không lấy được GPS máy tính — hệ thống sẽ dùng tâm Trung vị lớp tự động.'),
+      () =>
+        onToast(
+          tx({
+            vi: 'Không lấy được GPS máy tính — hệ thống sẽ dùng tâm Trung vị lớp tự động.',
+            en: 'Could not get computer GPS — the system will automatically use the class median location.',
+            zh: '无法获取电脑 GPS —— 系统将自动使用班级中位数位置中心。',
+          }),
+        ),
       { enableHighAccuracy: true, timeout: 8000 },
     );
   };
@@ -375,7 +484,13 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
     if (!selectedClass) return;
     const res = await createAttendanceSession({
       classId: selectedClass.id,
-      title: sesTitle.trim() || `Buổi ${sessions.length + 1}`,
+      title:
+        sesTitle.trim() ||
+        tx({
+          vi: `Buổi ${sessions.length + 1}`,
+          en: `Session ${sessions.length + 1}`,
+          zh: `第 ${sessions.length + 1} 次课`,
+        }),
       sessionDate: sesDate,
       periodsCount: sesPeriods,
       sessionPasscode: sesPasscode.trim(),
@@ -389,14 +504,27 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
       lateAfterMinutes: sesLateMin,
     });
     if (!res.ok || !res.session) {
-      onToast(res.error ?? 'Không thể tạo buổi điểm danh.');
+      onToast(
+        res.error ??
+          tx({
+            vi: 'Không thể tạo buổi điểm danh.',
+            en: 'Could not create attendance session.',
+            zh: '无法创建考勤场次。',
+          }),
+      );
       return;
     }
     setSessionModalOpen(false);
     await loadSessions(selectedClass.id);
     setSelectedSessionId(res.session.id);
     setProjectorOpen(true);
-    onToast(`Đã mở buổi điểm danh (PIN: ${res.session.checkinPin}).`);
+    onToast(
+      tx({
+        vi: `Đã mở buổi điểm danh (PIN: ${res.session.checkinPin}).`,
+        en: `Opened attendance session (PIN: ${res.session.checkinPin}).`,
+        zh: `已开启考勤场次（PIN：${res.session.checkinPin}）。`,
+      }),
+    );
   };
 
   const getEffectiveStatus = (r: AttendanceRecord): AttendanceStatus =>
@@ -430,7 +558,14 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
     const res = await saveAttendanceRecordsBulk(activeSession.id, updates);
     setSavingBulk(false);
     if (!res.ok) {
-      onToast(res.error ?? 'Lưu bảng điểm danh thất bại.');
+      onToast(
+        res.error ??
+          tx({
+            vi: 'Lưu bảng điểm danh thất bại.',
+            en: 'Failed to save attendance records.',
+            zh: '保存考勤表失败。',
+          }),
+      );
       return;
     }
     if (res.records) setRecords(res.records);
@@ -438,7 +573,13 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
       setActiveSession((prev) => (prev ? { ...prev, stats: res.stats } : prev));
     }
     setDraftEdits({});
-    onToast(`Đã lưu ${updates.length} thay đổi điểm danh.`);
+    onToast(
+      tx({
+        vi: `Đã lưu ${updates.length} thay đổi điểm danh.`,
+        en: `Saved ${updates.length} attendance changes.`,
+        zh: `已保存 ${updates.length} 条考勤修改。`,
+      }),
+    );
   };
 
   const handleMarkUnscannedUnexcused = () => {
@@ -451,18 +592,37 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
       }
     }
     setDraftEdits(next);
-    onToast(`Đã chuyển ${count} sinh viên chưa quét sang Vắng không phép (bấm Lưu để ghi nhận).`);
+    onToast(
+      tx({
+        vi: `Đã chuyển ${count} sinh viên chưa quét sang Vắng không phép (bấm Lưu để ghi nhận).`,
+        en: `Marked ${count} unscanned students as Unexcused Absent (click Save to apply).`,
+        zh: `已将 ${count} 名未扫码学生设为旷课（请点击保存以确认）。`,
+      }),
+    );
   };
 
   const handleExportMatrix = async () => {
     if (!selectedClass) return;
     const res = await fetchAttendanceMatrix(selectedClass.id);
     if (!res.ok || !res.matrix) {
-      onToast(res.error ?? 'Không lấy được dữ liệu tổng hợp.');
+      onToast(
+        res.error ??
+          tx({
+            vi: 'Không lấy được dữ liệu tổng hợp.',
+            en: 'Could not load attendance summary.',
+            zh: '无法获取汇总数据。',
+          }),
+      );
       return;
     }
     exportAttendanceMatrixXlsx(res.matrix);
-    onToast('Đã xuất file Excel tổng hợp chuyên cần toàn khóa.');
+    onToast(
+      tx({
+        vi: 'Đã xuất file Excel tổng hợp chuyên cần toàn khóa.',
+        en: 'Exported full-course attendance summary Excel file.',
+        zh: '已导出全课程考勤汇总 Excel 文件。',
+      }),
+    );
   };
 
   const filteredRecords = useMemo(() => {
@@ -515,16 +675,30 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
           <div>
             <h2 className="text-base font-extrabold text-ink-900 flex items-center gap-2">
               <QrCode className="w-5 h-5 text-emerald-600" />
-              Điểm danh Lớp học bằng QR Code (Thiết bị + GPS + Excel)
+              {tx({
+                vi: 'Điểm danh Lớp học bằng QR Code (Thiết bị + GPS + Excel)',
+                en: 'QR Code Class Attendance (Device + GPS + Excel)',
+                zh: '二维码课堂考勤（设备 + GPS + Excel）',
+              })}
               <InfoHint
-                title="Quy trình Điểm danh QR 3 bước"
-                text={
-                  '• Bước 1: Tạo Lớp & nhập danh sách sinh viên từ file Excel của trường (làm 1 lần đầu kỳ).\n• Bước 2: Mỗi buổi học bấm "+ Tạo Buổi Điểm Danh" để chiếu mã QR động + Passcode 4 số lên máy chiếu.\n• Bước 3: Hậu kiểm vắng có phép / không phép, lưu thay đổi và xuất file Excel chuẩn.'
-                }
+                title={tx({
+                  vi: 'Quy trình Điểm danh QR 3 bước',
+                  en: '3-Step QR Attendance Workflow',
+                  zh: '三步二维码考勤流程',
+                })}
+                text={tx({
+                  vi: '• Bước 1: Tạo Lớp & nhập danh sách sinh viên từ file Excel của trường (làm 1 lần đầu kỳ).\n• Bước 2: Mỗi buổi học bấm "+ Tạo Buổi Điểm Danh" để chiếu mã QR động + Passcode 4 số lên máy chiếu.\n• Bước 3: Hậu kiểm vắng có phép / không phép, lưu thay đổi và xuất file Excel chuẩn.',
+                  en: '• Step 1: Create a Class & import the student roster from your school Excel file (once at term start).\n• Step 2: For each session, click "+ Create Session" to project the dynamic QR code + 4-digit passcode.\n• Step 3: Post-check excused / unexcused absences, save changes, and export the standard Excel file.',
+                  zh: '• 第 1 步：创建班级并从学校 Excel 文件导入学生名单（学期初操作一次即可）。\n• 第 2 步：每次课点击“+ 创建考勤场次”，将动态二维码和 4 位口令投屏展示。\n• 第 3 步：核查请假/旷课状态、保存修改并导出标准 Excel 文件。',
+                })}
               />
             </h2>
             <p className="text-xs text-ink-500 mt-0.5">
-              Nhập danh sách sinh viên 1 lần từ Excel, tạo buổi điểm danh chiếu QR, hậu kiểm vắng có phép / không phép và xuất Excel chuẩn mẫu.
+              {tx({
+                vi: 'Nhập danh sách sinh viên 1 lần từ Excel, tạo buổi điểm danh chiếu QR, hậu kiểm vắng có phép / không phép và xuất Excel chuẩn mẫu.',
+                en: 'Import your student roster once from Excel, project QR attendance sessions, post-check excused/unexcused absences, and export formatted Excel sheets.',
+                zh: '从 Excel 一次导入学生名单，投屏二维码开展考勤，核查请假/旷课并导出标准 Excel 报表。',
+              })}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -535,18 +709,38 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
               className="px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold flex items-center gap-1.5"
             >
               <Plus className="w-4 h-4" />
-              Tạo Lớp / Nhập Excel SV
+              {tx({
+                vi: 'Tạo Lớp / Nhập Excel SV',
+                en: 'Create Class / Import Excel',
+                zh: '创建班级 / 导入学生 Excel',
+              })}
             </button>
           </div>
         </div>
 
         {loading && classes.length === 0 ? (
-          <p className="text-xs text-ink-500">Đang tải danh sách lớp điểm danh...</p>
+          <p className="text-xs text-ink-500">
+            {tx({
+              vi: 'Đang tải danh sách lớp điểm danh...',
+              en: 'Loading attendance classes...',
+              zh: '正在加载考勤班级列表...',
+            })}
+          </p>
         ) : classes.length === 0 ? (
           <div className="p-6 rounded-2xl bg-slate-50 border border-dashed border-slate-200 text-center space-y-2">
-            <p className="text-sm font-bold text-ink-700">Chưa có lớp điểm danh nào</p>
+            <p className="text-sm font-bold text-ink-700">
+              {tx({
+                vi: 'Chưa có lớp điểm danh nào',
+                en: 'No attendance classes yet',
+                zh: '暂无考勤班级',
+              })}
+            </p>
             <p className="text-xs text-ink-500">
-              Bấm "Tạo Lớp / Nhập Excel SV" và tải lên file danh sách điểm danh của lớp để bắt đầu.
+              {tx({
+                vi: 'Bấm "Tạo Lớp / Nhập Excel SV" và tải lên file danh sách điểm danh của lớp để bắt đầu.',
+                en: 'Click "Create Class / Import Excel" and upload your class roster file to get started.',
+                zh: '点击“创建班级 / 导入学生 Excel”并上传班级考勤名单即可开始。',
+              })}
             </p>
           </div>
         ) : (
@@ -559,7 +753,7 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
             >
               {classes.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.title} ({c.rosterEntries.length} SV • {c.semester || 'HK'})
+                  {c.title} ({c.rosterEntries.length} {tx({ vi: 'SV', en: 'students', zh: '名学生' })} • {c.semester || tx({ vi: 'HK', en: 'Term', zh: '学期' })})
                 </option>
               ))}
             </select>
@@ -572,7 +766,12 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
                   className="h-10 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-ink-700 flex items-center gap-1.5"
                 >
                   <Users className="w-3.5 h-3.5" />
-                  Sửa lớp / DS ({selectedClass.rosterEntries.length})
+                  {tx({
+                    vi: 'Sửa lớp / DS',
+                    en: 'Edit Class / Roster',
+                    zh: '编辑班级 / 名单',
+                  })}{' '}
+                  ({selectedClass.rosterEntries.length})
                 </button>
                 <button
                   type="button"
@@ -581,12 +780,22 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
                   className="h-10 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5"
                 >
                   <QrCode className="w-3.5 h-3.5" />
-                  + Tạo Buổi Điểm Danh
+                  {tx({
+                    vi: '+ Tạo Buổi Điểm Danh',
+                    en: '+ Create Session',
+                    zh: '+ 创建考勤场次',
+                  })}
                   <InfoHint
-                    title="Mở buổi điểm danh QR chống quét hộ"
-                    text={
-                      '• Hỗ trợ QR tự đổi mã theo giây, Passcode 4 số đọc trên lớp, khóa theo danh sách lớp và kiểm tra định vị GPS (sai số < 200m).\n• Chặn quét hộ nhiều MSSV trên cùng 1 điện thoại.'
-                    }
+                    title={tx({
+                      vi: 'Mở buổi điểm danh QR chống quét hộ',
+                      en: 'Anti-proxy QR attendance session',
+                      zh: '防代签二维码考勤场次',
+                    })}
+                    text={tx({
+                      vi: '• Hỗ trợ QR tự đổi mã theo giây, Passcode 4 số đọc trên lớp, khóa theo danh sách lớp và kiểm tra định vị GPS (sai số < 200m).\n• Chặn quét hộ nhiều MSSV trên cùng 1 điện thoại.',
+                      en: '• Supports rotating QR codes, a 4-digit classroom passcode, roster verification, and GPS distance checking (< 200m).\n• Blocks scanning multiple student IDs on the same phone.',
+                      zh: '• 支持按秒动态刷新二维码、课堂 4 位口令、班级名单校验以及 GPS 定位距离检测（误差 < 200m）。\n• 禁止同一部手机替多名学号代签。',
+                    })}
                   />
                 </button>
                 {sessions.length > 0 && (
@@ -597,12 +806,22 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
                     className="h-10 px-3 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold flex items-center gap-1.5"
                   >
                     <FileSpreadsheet className="w-3.5 h-3.5" />
-                    Xuất Tổng hợp ({sessions.length} buổi)
+                    {tx({
+                      vi: `Xuất Tổng hợp (${sessions.length} buổi)`,
+                      en: `Export Summary (${sessions.length} sessions)`,
+                      zh: `导出汇总（${sessions.length} 次）`,
+                    })}
                     <InfoHint
-                      title="Xuất bảng chuyên cần tổng hợp cả kỳ (.xlsx)"
-                      text={
-                        '• Tổng hợp toàn bộ các buổi điểm danh của lớp thành 1 bảng ma trận (Có mặt / Đi muộn / Vắng CP / Vắng KP) kèm tỷ lệ % chuyên cần.'
-                      }
+                      title={tx({
+                        vi: 'Xuất bảng chuyên cần tổng hợp cả kỳ (.xlsx)',
+                        en: 'Export term attendance matrix (.xlsx)',
+                        zh: '导出整学期考勤汇总表（.xlsx）',
+                      })}
+                      text={tx({
+                        vi: '• Tổng hợp toàn bộ các buổi điểm danh của lớp thành 1 bảng ma trận (Có mặt / Đi muộn / Vắng CP / Vắng KP) kèm tỷ lệ % chuyên cần.',
+                        en: '• Combines all class sessions into a single matrix (Present / Late / Excused / Unexcused) with attendance rate %.',
+                        zh: '• 将班级全部考勤场次汇总为一张矩阵表（出勤 / 迟到 / 请假 / 旷课）并附出勤率 %。',
+                      })}
                     />
                   </button>
                 )}
@@ -610,7 +829,11 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
                   type="button"
                   onClick={() => void handleDeleteClass()}
                   className="h-10 px-2.5 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50"
-                  title="Xóa lớp điểm danh"
+                  title={tx({
+                    vi: 'Xóa lớp điểm danh',
+                    en: 'Delete attendance class',
+                    zh: '删除考勤班级',
+                  })}
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
@@ -627,20 +850,29 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
           <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-card p-4 space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-extrabold text-ink-900">
-                Các buổi điểm danh ({sessions.length})
+                {tx({
+                  vi: 'Các buổi điểm danh',
+                  en: 'Attendance Sessions',
+                  zh: '考勤场次',
+                })}{' '}
+                ({sessions.length})
               </h3>
               <button
                 type="button"
                 onClick={() => void loadSessions(selectedClass.id)}
                 className="p-1.5 rounded-lg hover:bg-slate-100 text-ink-500"
-                title="Làm mới"
+                title={tx({ vi: 'Làm mới', en: 'Refresh', zh: '刷新' })}
               >
                 <RefreshCw className="w-3.5 h-3.5" />
               </button>
             </div>
             {sessions.length === 0 ? (
               <p className="text-xs text-ink-500 py-4 text-center">
-                Chưa có buổi điểm danh nào. Bấm "+ Tạo Buổi Điểm Danh" để mở QR.
+                {tx({
+                  vi: 'Chưa có buổi điểm danh nào. Bấm "+ Tạo Buổi Điểm Danh" để mở QR.',
+                  en: 'No attendance sessions yet. Click "+ Create Session" to open a QR code.',
+                  zh: '暂无考勤场次。点击“+ 创建考勤场次”以开启二维码。',
+                })}
               </p>
             ) : (
               <div className="space-y-2 max-h-[540px] overflow-y-auto pr-1">
@@ -676,15 +908,25 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
                               : 'bg-slate-200 text-slate-700'
                           }`}
                         >
-                          {s.status === 'OPEN' ? 'ĐANG MỞ' : 'ĐÃ ĐÓNG'}
+                          {s.status === 'OPEN'
+                            ? tx({ vi: 'ĐANG MỞ', en: 'OPEN', zh: '进行中' })
+                            : tx({ vi: 'ĐÃ ĐÓNG', en: 'CLOSED', zh: '已关闭' })}
                         </span>
                       </div>
                       {s.stats && (
                         <div className="flex flex-wrap gap-1.5 text-[10px] font-bold">
-                          <span className="text-emerald-700">Có mặt: {s.stats.present}</span>
-                          <span className="text-amber-700">Muộn: {s.stats.late}</span>
-                          <span className="text-sky-700">CP: {s.stats.excused}</span>
-                          <span className="text-rose-700">KP: {s.stats.unexcused}</span>
+                          <span className="text-emerald-700">
+                            {tx({ vi: 'Có mặt', en: 'Present', zh: '出勤' })}: {s.stats.present}
+                          </span>
+                          <span className="text-amber-700">
+                            {tx({ vi: 'Muộn', en: 'Late', zh: '迟到' })}: {s.stats.late}
+                          </span>
+                          <span className="text-sky-700">
+                            {tx({ vi: 'CP', en: 'Excused', zh: '请假' })}: {s.stats.excused}
+                          </span>
+                          <span className="text-rose-700">
+                            {tx({ vi: 'KP', en: 'Unexcused', zh: '旷课' })}: {s.stats.unexcused}
+                          </span>
                         </div>
                       )}
                     </div>
@@ -698,7 +940,11 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
           <div data-tour="attend-session-detail" className="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-card p-4 sm:p-5 space-y-4">
             {!activeSession ? (
               <div className="py-12 text-center text-xs text-ink-500">
-                Chọn một buổi điểm danh bên trái để xem chi tiết, chiếu QR và hậu kiểm vắng.
+                {tx({
+                  vi: 'Chọn một buổi điểm danh bên trái để xem chi tiết, chiếu QR và hậu kiểm vắng.',
+                  en: 'Select a session on the left to view details, project the QR code, and review absences.',
+                  zh: '请在左侧选择一个考勤场次，以查看详情、投屏二维码及核查缺勤。',
+                })}
               </div>
             ) : (
               <>
@@ -719,14 +965,34 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
                     </div>
                     <p className="text-[11px] text-ink-500 mt-1">
                       {activeSession.requireGps
-                        ? `GPS bật (bán kính ${activeSession.maxDistanceMeters}m)`
-                        : 'Không bắt buộc GPS'}{' '}
+                        ? tx({
+                            vi: `GPS bật (bán kính ${activeSession.maxDistanceMeters}m)`,
+                            en: `GPS on (${activeSession.maxDistanceMeters}m radius)`,
+                            zh: `GPS 已开启（半径 ${activeSession.maxDistanceMeters}m）`,
+                          })
+                        : tx({
+                            vi: 'Không bắt buộc GPS',
+                            en: 'GPS optional',
+                            zh: '不强制 GPS',
+                          })}{' '}
                       •{' '}
                       {activeSession.blockDuplicateDevice
-                        ? 'Chặn 1 máy quét nhiều SV'
-                        : 'Cảnh báo trùng máy'}
+                        ? tx({
+                            vi: 'Chặn 1 máy quét nhiều SV',
+                            en: 'Block multi-student on 1 device',
+                            zh: '禁止同设备代签多名学生',
+                          })
+                        : tx({
+                            vi: 'Cảnh báo trùng máy',
+                            en: 'Warn duplicate device',
+                            zh: '重复设备提醒',
+                          })}
                       {activeSession.rotateQrSeconds > 0
-                        ? ` • QR đổi mỗi ${activeSession.rotateQrSeconds}s`
+                        ? tx({
+                            vi: ` • QR đổi mỗi ${activeSession.rotateQrSeconds}s`,
+                            en: ` • QR rotates every ${activeSession.rotateQrSeconds}s`,
+                            zh: ` • 二维码每 ${activeSession.rotateQrSeconds} 秒刷新`,
+                          })
                         : ''}
                     </p>
                   </div>
@@ -737,7 +1003,7 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
                       className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5"
                     >
                       <QrCode className="w-3.5 h-3.5" />
-                      Chiếu QR
+                      {tx({ vi: 'Chiếu QR', en: 'Project QR', zh: '投屏二维码' })}
                     </button>
                     <button
                       type="button"
@@ -747,7 +1013,19 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
                         if (res.ok && res.session) {
                           setActiveSession(res.session);
                           await loadSessions(selectedClass.id);
-                          onToast(next === 'CLOSED' ? 'Đã đóng quét QR.' : 'Đã mở lại quét QR.');
+                          onToast(
+                            next === 'CLOSED'
+                              ? tx({
+                                  vi: 'Đã đóng quét QR.',
+                                  en: 'QR check-in closed.',
+                                  zh: '已关闭二维码签到。',
+                                })
+                              : tx({
+                                  vi: 'Đã mở lại quét QR.',
+                                  en: 'QR check-in reopened.',
+                                  zh: '已重新开启二维码签到。',
+                                }),
+                          );
                         }
                       }}
                       className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 border ${
@@ -758,11 +1036,13 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
                     >
                       {activeSession.status === 'OPEN' ? (
                         <>
-                          <Lock className="w-3.5 h-3.5" /> Đóng quét QR
+                          <Lock className="w-3.5 h-3.5" />{' '}
+                          {tx({ vi: 'Đóng quét QR', en: 'Close QR', zh: '关闭签到' })}
                         </>
                       ) : (
                         <>
-                          <Unlock className="w-3.5 h-3.5" /> Mở lại QR
+                          <Unlock className="w-3.5 h-3.5" />{' '}
+                          {tx({ vi: 'Mở lại QR', en: 'Reopen QR', zh: '重新开启' })}
                         </>
                       )}
                     </button>
@@ -774,21 +1054,36 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
                       className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5"
                     >
                       <Download className="w-3.5 h-3.5" />
-                      Xuất Excel
+                      {tx({ vi: 'Xuất Excel', en: 'Export Excel', zh: '导出 Excel' })}
                     </button>
                     <button
                       type="button"
                       onClick={async () => {
-                        if (!window.confirm(`Xóa buổi "${activeSession.title}"?`)) return;
+                        if (
+                          !window.confirm(
+                            tx({
+                              vi: `Xóa buổi "${activeSession.title}"?`,
+                              en: `Delete session "${activeSession.title}"?`,
+                              zh: `确认删除场次“${activeSession.title}”吗？`,
+                            }),
+                          )
+                        )
+                          return;
                         const res = await deleteAttendanceSession(activeSession.id);
                         if (res.ok) {
                           setSelectedSessionId('');
                           await loadSessions(selectedClass.id);
-                          onToast('Đã xóa buổi điểm danh.');
+                          onToast(
+                            tx({
+                              vi: 'Đã xóa buổi điểm danh.',
+                              en: 'Attendance session deleted.',
+                              zh: '已删除考勤场次。',
+                            }),
+                          );
                         }
                       }}
                       className="p-1.5 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50"
-                      title="Xóa buổi"
+                      title={tx({ vi: 'Xóa buổi', en: 'Delete session', zh: '删除场次' })}
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -799,12 +1094,54 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
                 <div className="flex flex-wrap gap-1.5 text-xs">
                   {(
                     [
-                      ['ALL', `Tất cả (${liveStats.total})`],
-                      ['PRESENT', `Có mặt (${liveStats.present})`],
-                      ['LATE', `Đi muộn (${liveStats.late})`],
-                      ['ABSENT_EXCUSED', `Vắng có phép (${liveStats.excused})`],
-                      ['ABSENT_UNEXCUSED', `Vắng không phép (${liveStats.unexcused})`],
-                      ['ALERTS', `⚠️ Cảnh báo (${liveStats.alerts})`],
+                      [
+                        'ALL',
+                        tx({
+                          vi: `Tất cả (${liveStats.total})`,
+                          en: `All (${liveStats.total})`,
+                          zh: `全部 (${liveStats.total})`,
+                        }),
+                      ],
+                      [
+                        'PRESENT',
+                        tx({
+                          vi: `Có mặt (${liveStats.present})`,
+                          en: `Present (${liveStats.present})`,
+                          zh: `出勤 (${liveStats.present})`,
+                        }),
+                      ],
+                      [
+                        'LATE',
+                        tx({
+                          vi: `Đi muộn (${liveStats.late})`,
+                          en: `Late (${liveStats.late})`,
+                          zh: `迟到 (${liveStats.late})`,
+                        }),
+                      ],
+                      [
+                        'ABSENT_EXCUSED',
+                        tx({
+                          vi: `Vắng có phép (${liveStats.excused})`,
+                          en: `Excused (${liveStats.excused})`,
+                          zh: `请假 (${liveStats.excused})`,
+                        }),
+                      ],
+                      [
+                        'ABSENT_UNEXCUSED',
+                        tx({
+                          vi: `Vắng không phép (${liveStats.unexcused})`,
+                          en: `Unexcused (${liveStats.unexcused})`,
+                          zh: `旷课 (${liveStats.unexcused})`,
+                        }),
+                      ],
+                      [
+                        'ALERTS',
+                        tx({
+                          vi: `⚠️ Cảnh báo (${liveStats.alerts})`,
+                          en: `⚠️ Alerts (${liveStats.alerts})`,
+                          zh: `⚠️ 异常提醒 (${liveStats.alerts})`,
+                        }),
+                      ],
                     ] as const
                   ).map(([key, label]) => (
                     <button
@@ -835,7 +1172,11 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
                         setSearch(e.target.value);
                         setPage(1);
                       }}
-                      placeholder="Tìm MSSV, Họ tên, Lớp..."
+                      placeholder={tx({
+                        vi: 'Tìm MSSV, Họ tên, Lớp...',
+                        en: 'Search ID, Name, Class...',
+                        zh: '搜索学号、姓名、班级...',
+                      })}
                       className="w-full h-9 pl-8 pr-3 rounded-xl border border-slate-200 text-xs"
                     />
                   </div>
@@ -845,7 +1186,11 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
                       onClick={handleMarkUnscannedUnexcused}
                       className="h-9 px-3 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-bold text-ink-700"
                     >
-                      Chưa quét → Vắng KP
+                      {tx({
+                        vi: 'Chưa quét → Vắng KP',
+                        en: 'Unscanned → Unexcused',
+                        zh: '未扫码 → 设为旷课',
+                      })}
                     </button>
                     <button
                       type="button"
@@ -854,7 +1199,13 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
                       className="h-9 px-3.5 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-40 text-white text-xs font-bold flex items-center gap-1.5"
                     >
                       <Save className="w-3.5 h-3.5" />
-                      {savingBulk ? 'Đang lưu...' : `Lưu thay đổi (${dirtyCount})`}
+                      {savingBulk
+                        ? tx({ vi: 'Đang lưu...', en: 'Saving...', zh: '保存中...' })
+                        : tx({
+                            vi: `Lưu thay đổi (${dirtyCount})`,
+                            en: `Save changes (${dirtyCount})`,
+                            zh: `保存修改 (${dirtyCount})`,
+                          })}
                     </button>
                   </div>
                 </div>
@@ -864,10 +1215,26 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
                   <table className="w-full text-left border-collapse text-xs">
                     <thead>
                       <tr className="bg-slate-50 text-ink-600 border-b border-slate-200">
-                        <th className="py-2.5 px-3 font-bold">Sinh viên</th>
-                        <th className="py-2.5 px-2 font-bold">Thiết bị & GPS</th>
-                        <th className="py-2.5 px-2 font-bold">Trạng thái (1 chạm)</th>
-                        <th className="py-2.5 px-3 font-bold">Ghi chú / Lý do phép</th>
+                        <th className="py-2.5 px-3 font-bold">
+                          {tx({ vi: 'Sinh viên', en: 'Student', zh: '学生' })}
+                        </th>
+                        <th className="py-2.5 px-2 font-bold">
+                          {tx({ vi: 'Thiết bị & GPS', en: 'Device & GPS', zh: '设备与 GPS' })}
+                        </th>
+                        <th className="py-2.5 px-2 font-bold">
+                          {tx({
+                            vi: 'Trạng thái (1 chạm)',
+                            en: 'Status (1-tap)',
+                            zh: '状态（一键切换）',
+                          })}
+                        </th>
+                        <th className="py-2.5 px-3 font-bold">
+                          {tx({
+                            vi: 'Ghi chú / Lý do phép',
+                            en: 'Note / Excuse reason',
+                            zh: '备注 / 请假事由',
+                          })}
+                        </th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -895,7 +1262,7 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
                                     <Clock className="w-3 h-3" />
                                     <span>
                                       {r.checkedInAt
-                                        ? new Date(r.checkedInAt).toLocaleTimeString('vi-VN', {
+                                        ? new Date(r.checkedInAt).toLocaleTimeString(intlLocale, {
                                             hour: '2-digit',
                                             minute: '2-digit',
                                           })
@@ -915,17 +1282,25 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
                                   )}
                                 </div>
                               ) : (
-                                <span className="text-ink-400 italic">Chưa quét QR</span>
+                                <span className="text-ink-400 italic">
+                                  {tx({ vi: 'Chưa quét QR', en: 'Not scanned', zh: '未扫码' })}
+                                </span>
                               )}
                             </td>
                             <td className="py-2 px-2 align-top">
                               <div className="flex flex-wrap gap-1">
                                 {(
                                   [
-                                    ['PRESENT', 'Có mặt'],
-                                    ['LATE', 'Muộn'],
-                                    ['ABSENT_EXCUSED', 'Vắng CP'],
-                                    ['ABSENT_UNEXCUSED', 'Vắng KP'],
+                                    ['PRESENT', tx({ vi: 'Có mặt', en: 'Present', zh: '出勤' })],
+                                    ['LATE', tx({ vi: 'Muộn', en: 'Late', zh: '迟到' })],
+                                    [
+                                      'ABSENT_EXCUSED',
+                                      tx({ vi: 'Vắng CP', en: 'Excused', zh: '请假' }),
+                                    ],
+                                    [
+                                      'ABSENT_UNEXCUSED',
+                                      tx({ vi: 'Vắng KP', en: 'Unexcused', zh: '旷课' }),
+                                    ],
                                   ] as const
                                 ).map(([stKey, stShort]) => {
                                   const active = effStatus === stKey;
@@ -953,7 +1328,11 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
                                 type="text"
                                 value={effNote}
                                 onChange={(e) => updateRowDraft(r, { note: e.target.value })}
-                                placeholder="VD: Xin nghỉ ốm..."
+                                placeholder={tx({
+                                  vi: 'VD: Xin nghỉ ốm...',
+                                  en: 'e.g., Medical leave...',
+                                  zh: '例如：病假...',
+                                })}
                                 className="w-full min-w-[140px] h-8 px-2.5 rounded-lg border border-slate-200 text-xs"
                               />
                             </td>
@@ -973,7 +1352,7 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
                     setPageSize(sz);
                     setPage(1);
                   }}
-                  itemLabel="sinh viên"
+                  itemLabel={tx({ vi: 'sinh viên', en: 'students', zh: '名学生' })}
                 />
               </>
             )}
@@ -987,7 +1366,17 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
           <div className="w-full max-w-lg bg-white rounded-2xl border border-slate-200 shadow-2xl p-5 space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-base font-extrabold text-ink-900">
-                {editingClassId ? 'Cập nhật Lớp điểm danh' : 'Tạo Lớp điểm danh mới'}
+                {editingClassId
+                  ? tx({
+                      vi: 'Cập nhật Lớp điểm danh',
+                      en: 'Update Attendance Class',
+                      zh: '更新考勤班级',
+                    })
+                  : tx({
+                      vi: 'Tạo Lớp điểm danh mới',
+                      en: 'Create New Attendance Class',
+                      zh: '创建新考勤班级',
+                    })}
               </h3>
               <div className="flex items-center gap-1.5 shrink-0">
                 <ModalTourButton
@@ -1006,7 +1395,11 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
 
             <div data-tour="attend-class-excel" className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 space-y-2 text-xs">
               <p className="font-bold text-emerald-900">
-                Bước 1: Nhập danh sách sinh viên từ Excel (tự động điền tên môn, học kỳ)
+                {tx({
+                  vi: 'Bước 1: Nhập danh sách sinh viên từ Excel (tự động điền tên môn, học kỳ)',
+                  en: 'Step 1: Import student roster from Excel (auto-fills course name & term)',
+                  zh: '第 1 步：从 Excel 导入学生名单（自动填充课程名与学期）',
+                })}
               </p>
               <div className="flex flex-wrap gap-2">
                 <input
@@ -1022,7 +1415,11 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
                   className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold flex items-center gap-1.5"
                 >
                   <Upload className="w-3.5 h-3.5" />
-                  Chọn file Excel lớp (.xlsx)
+                  {tx({
+                    vi: 'Chọn file Excel lớp (.xlsx)',
+                    en: 'Choose Class Excel (.xlsx)',
+                    zh: '选择班级 Excel 文件 (.xlsx)',
+                  })}
                 </button>
                 <button
                   type="button"
@@ -1030,7 +1427,11 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
                   className="px-3 py-1.5 rounded-lg border border-emerald-300 bg-white text-emerald-800 font-bold flex items-center gap-1.5"
                 >
                   <Download className="w-3.5 h-3.5" />
-                  Tải file mẫu
+                  {tx({
+                    vi: 'Tải file mẫu',
+                    en: 'Download template',
+                    zh: '下载模板',
+                  })}
                 </button>
               </div>
               {clsParseNotice && (
@@ -1040,29 +1441,47 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
 
             <form onSubmit={handleSaveClass} className="space-y-3 text-xs">
               <div data-tour="attend-class-info">
-                <label className="block font-bold text-ink-700 mb-1">Tên lớp học phần *</label>
+                <label className="block font-bold text-ink-700 mb-1">
+                  {tx({
+                    vi: 'Tên lớp học phần *',
+                    en: 'Course Class Name *',
+                    zh: '课程班级名称 *',
+                  })}
+                </label>
                 <input
                   type="text"
                   required
                   value={clsTitle}
                   onChange={(e) => setClsTitle(e.target.value)}
-                  placeholder="VD: 012307641802 - 23DLG1B - E-Marketing và TMĐT"
+                  placeholder={tx({
+                    vi: 'VD: 012307641802 - 23DLG1B - E-Marketing và TMĐT',
+                    en: 'e.g., 012307641802 - 23DLG1B - E-Marketing & E-Commerce',
+                    zh: '例如：012307641802 - 23DLG1B - 网络营销与电子商务',
+                  })}
                   className="w-full h-10 px-3 rounded-xl border border-slate-300"
                 />
               </div>
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block font-bold text-ink-700 mb-1">Mã lớp / HP</label>
+                  <label className="block font-bold text-ink-700 mb-1">
+                    {tx({
+                      vi: 'Mã lớp / HP',
+                      en: 'Class / Course Code',
+                      zh: '班级 / 课程代码',
+                    })}
+                  </label>
                   <input
                     type="text"
                     value={clsCode}
                     onChange={(e) => setClsCode(e.target.value)}
-                    placeholder="VD: 23DLG1B"
+                    placeholder={tx({ vi: 'VD: 23DLG1B', en: 'e.g., 23DLG1B', zh: '例如：23DLG1B' })}
                     className="w-full h-10 px-3 rounded-xl border border-slate-300"
                   />
                 </div>
                 <div>
-                  <label className="block font-bold text-ink-700 mb-1">Học kỳ</label>
+                  <label className="block font-bold text-ink-700 mb-1">
+                    {tx({ vi: 'Học kỳ', en: 'Semester', zh: '学期' })}
+                  </label>
                   <input
                     type="text"
                     value={clsSemester}
@@ -1073,7 +1492,9 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
               </div>
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block font-bold text-ink-700 mb-1">Giảng viên</label>
+                  <label className="block font-bold text-ink-700 mb-1">
+                    {tx({ vi: 'Giảng viên', en: 'Instructor', zh: '授课教师' })}
+                  </label>
                   <input
                     type="text"
                     value={clsInstructor}
@@ -1082,7 +1503,9 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block font-bold text-ink-700 mb-1">Số tín chỉ</label>
+                  <label className="block font-bold text-ink-700 mb-1">
+                    {tx({ vi: 'Số tín chỉ', en: 'Credits', zh: '学分' })}
+                  </label>
                   <input
                     type="number"
                     min={1}
@@ -1100,14 +1523,18 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
                   onClick={() => setClassModalOpen(false)}
                   className="px-4 py-2 rounded-xl border border-slate-200 font-bold text-ink-700"
                 >
-                  Hủy
+                  {tx({ vi: 'Hủy', en: 'Cancel', zh: '取消' })}
                 </button>
                 <button
                   type="submit"
                   data-tour="attend-class-save"
                   className="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold"
                 >
-                  Lưu Lớp ({clsRoster.length} SV)
+                  {tx({
+                    vi: `Lưu Lớp (${clsRoster.length} SV)`,
+                    en: `Save Class (${clsRoster.length} students)`,
+                    zh: `保存班级（${clsRoster.length} 名学生）`,
+                  })}
                 </button>
               </div>
             </form>
@@ -1121,7 +1548,11 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
           <div className="w-full max-w-lg bg-white rounded-2xl border border-slate-200 shadow-2xl p-5 space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-base font-extrabold text-ink-900">
-                Tạo Buổi Điểm Danh QR Mới
+                {tx({
+                  vi: 'Tạo Buổi Điểm Danh QR Mới',
+                  en: 'Create New QR Attendance Session',
+                  zh: '创建新二维码考勤场次',
+                })}
               </h3>
               <div className="flex items-center gap-1.5 shrink-0">
                 <ModalTourButton
@@ -1139,7 +1570,13 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
             </div>
             <form onSubmit={handleCreateSession} className="space-y-3 text-xs">
               <div data-tour="attend-session-info">
-                <label className="block font-bold text-ink-700 mb-1">Tên buổi điểm danh *</label>
+                <label className="block font-bold text-ink-700 mb-1">
+                  {tx({
+                    vi: 'Tên buổi điểm danh *',
+                    en: 'Session Title *',
+                    zh: '考勤场次名称 *',
+                  })}
+                </label>
                 <input
                   type="text"
                   required
@@ -1150,7 +1587,9 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
               </div>
               <div className="grid grid-cols-3 gap-2.5">
                 <div>
-                  <label className="block font-bold text-ink-700 mb-1">Ngày học</label>
+                  <label className="block font-bold text-ink-700 mb-1">
+                    {tx({ vi: 'Ngày học', en: 'Session Date', zh: '上课日期' })}
+                  </label>
                   <input
                     type="date"
                     value={sesDate}
@@ -1159,7 +1598,9 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block font-bold text-ink-700 mb-1">Số tiết</label>
+                  <label className="block font-bold text-ink-700 mb-1">
+                    {tx({ vi: 'Số tiết', en: 'Periods', zh: '节数' })}
+                  </label>
                   <input
                     type="number"
                     min={1}
@@ -1170,7 +1611,13 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block font-bold text-ink-700 mb-1">Đi muộn sau (phút)</label>
+                  <label className="block font-bold text-ink-700 mb-1">
+                    {tx({
+                      vi: 'Đi muộn sau (phút)',
+                      en: 'Late after (min)',
+                      zh: '迟到阈值（分钟）',
+                    })}
+                  </label>
                   <input
                     type="number"
                     min={0}
@@ -1186,36 +1633,72 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
                 <div>
                   <label className="block font-bold text-ink-700 mb-1 flex items-center gap-1">
                     <KeyRound className="w-3.5 h-3.5 text-brand-600" />
-                    Mật khẩu buổi học (Passcode)
+                    {tx({
+                      vi: 'Mật khẩu buổi học (Passcode)',
+                      en: 'Session Passcode',
+                      zh: '课堂口令（Passcode）',
+                    })}
                   </label>
                   <div className="flex gap-1.5">
                     <input
                       type="text"
                       value={sesPasscode}
                       onChange={(e) => setSesPasscode(e.target.value)}
-                      placeholder="Bỏ trống nếu tắt"
+                      placeholder={tx({
+                        vi: 'Bỏ trống nếu tắt',
+                        en: 'Leave blank to disable',
+                        zh: '留空则关闭',
+                      })}
                       className="flex-1 h-10 px-3 rounded-xl border border-slate-300 font-mono font-bold"
                     />
                     <button
                       type="button"
                       onClick={() => setSesPasscode(randomPasscode4())}
                       className="px-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 font-bold"
-                      title="Đổi mã khác"
+                      title={tx({
+                        vi: 'Đổi mã khác',
+                        en: 'Generate new passcode',
+                        zh: '更换新口令',
+                      })}
                     >
                       ↻
                     </button>
                   </div>
                 </div>
                 <div>
-                  <label className="block font-bold text-ink-700 mb-1">QR Động (chống gửi ảnh)</label>
+                  <label className="block font-bold text-ink-700 mb-1">
+                    {tx({
+                      vi: 'QR Động (chống gửi ảnh)',
+                      en: 'Dynamic QR (anti-screenshot)',
+                      zh: '动态二维码（防转发截图）',
+                    })}
+                  </label>
                   <select
                     value={sesRotateSec}
                     onChange={(e) => setSesRotateSec(Number(e.target.value))}
                     className="w-full h-10 px-2.5 rounded-xl border border-slate-300 font-bold"
                   >
-                    <option value={0}>QR Tĩnh (không đổi mã)</option>
-                    <option value={20}>Đổi mã mỗi 20 giây</option>
-                    <option value={30}>Đổi mã mỗi 30 giây (Khuyên dùng)</option>
+                    <option value={0}>
+                      {tx({
+                        vi: 'QR Tĩnh (không đổi mã)',
+                        en: 'Static QR (no rotation)',
+                        zh: '静态二维码（不刷新）',
+                      })}
+                    </option>
+                    <option value={20}>
+                      {tx({
+                        vi: 'Đổi mã mỗi 20 giây',
+                        en: 'Rotate every 20s',
+                        zh: '每 20 秒刷新',
+                      })}
+                    </option>
+                    <option value={30}>
+                      {tx({
+                        vi: 'Đổi mã mỗi 30 giây (Khuyên dùng)',
+                        en: 'Rotate every 30s (Recommended)',
+                        zh: '每 30 秒刷新（推荐）',
+                      })}
+                    </option>
                   </select>
                 </div>
               </div>
@@ -1227,7 +1710,11 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
                     checked={sesBlockDup}
                     onChange={(e) => setSesBlockDup(e.target.checked)}
                   />
-                  Chặn cứng 1 điện thoại điểm danh giùm nhiều MSSV
+                  {tx({
+                    vi: 'Chặn cứng 1 điện thoại điểm danh giùm nhiều MSSV',
+                    en: 'Strictly block 1 phone from checking in multiple student IDs',
+                    zh: '严格禁止同一部手机替多个学号代签',
+                  })}
                 </label>
                 <label className="flex items-center gap-2 font-semibold text-ink-800 cursor-pointer">
                   <input
@@ -1235,11 +1722,17 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
                     checked={sesRequireGps}
                     onChange={(e) => setSesRequireGps(e.target.checked)}
                   />
-                  Bắt buộc bật Vị trí GPS (bán kính {sesMaxDist}m)
+                  {tx({
+                    vi: `Bắt buộc bật Vị trí GPS (bán kính ${sesMaxDist}m)`,
+                    en: `Require GPS Location (${sesMaxDist}m radius)`,
+                    zh: `强制开启 GPS 定位（半径 ${sesMaxDist}m）`,
+                  })}
                 </label>
                 {sesRequireGps && (
                   <div className="flex flex-wrap items-center gap-2 pl-5">
-                    <span>Bán kính (m):</span>
+                    <span>
+                      {tx({ vi: 'Bán kính (m):', en: 'Radius (m):', zh: '半径（米）：' })}
+                    </span>
                     <input
                       type="number"
                       min={30}
@@ -1254,12 +1747,28 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
                       className="px-2.5 py-1 rounded-lg border border-emerald-300 bg-emerald-50 text-emerald-800 font-bold flex items-center gap-1"
                     >
                       <MapPin className="w-3 h-3" />
-                      {sesInstLat ? 'Đã khóa GPS phòng học ✓' : 'Lấy GPS phòng học hiện tại'}
+                      {sesInstLat
+                        ? tx({
+                            vi: 'Đã khóa GPS phòng học ✓',
+                            en: 'Classroom GPS locked ✓',
+                            zh: '已锁定教室 GPS ✓',
+                          })
+                        : tx({
+                            vi: 'Lấy GPS phòng học hiện tại',
+                            en: 'Use current classroom GPS',
+                            zh: '获取当前教室 GPS',
+                          })}
                     </button>
                   </div>
                 )}
                 <div className="space-y-1.5 pb-2 border-b border-slate-200">
-                  <p className="font-extrabold text-ink-800">Chế độ danh sách sinh viên:</p>
+                  <p className="font-extrabold text-ink-800">
+                    {tx({
+                      vi: 'Chế độ danh sách sinh viên:',
+                      en: 'Student roster mode:',
+                      zh: '学生名单模式：',
+                    })}
+                  </p>
                   <label
                     className={`flex items-start gap-2 p-2 rounded-lg border cursor-pointer ${
                       sesRequireRoster
@@ -1277,10 +1786,18 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
                     />
                     <div>
                       <span className="font-bold text-ink-900">
-                        Đối chiếu danh sách lớp đã nhập ({selectedClass.rosterEntries.length} SV)
+                        {tx({
+                          vi: `Đối chiếu danh sách lớp đã nhập (${selectedClass.rosterEntries.length} SV)`,
+                          en: `Match imported class roster (${selectedClass.rosterEntries.length} students)`,
+                          zh: `核对已导入的班级名单（${selectedClass.rosterEntries.length} 名学生）`,
+                        })}
                       </span>
                       <p className="text-[11px] text-ink-500">
-                        Chỉ SV có trong file Excel lớp mới quét được; người chưa quét tự thành Vắng.
+                        {tx({
+                          vi: 'Chỉ SV có trong file Excel lớp mới quét được; người chưa quét tự thành Vắng.',
+                          en: 'Only students in the imported Excel roster can scan; unscanned students are marked Absent.',
+                          zh: '仅已导入 Excel 名单中的学生可扫码签到；未扫码者自动记为缺勤。',
+                        })}
                       </p>
                     </div>
                   </label>
@@ -1300,10 +1817,18 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
                     />
                     <div>
                       <span className="font-bold text-emerald-900">
-                        Không cần danh sách lớp — Sinh viên tự nhập thông tin
+                        {tx({
+                          vi: 'Không cần danh sách lớp — Sinh viên tự nhập thông tin',
+                          en: 'No roster required — Students enter their own info',
+                          zh: '无需预设名单 —— 学生自行填写信息',
+                        })}
                       </span>
                       <p className="text-[11px] text-ink-500">
-                        SV quét QR tự nhập MSSV, Họ đệm, Tên, Lớp học theo mẫu Excel để GV tải về sau buổi học.
+                        {tx({
+                          vi: 'SV quét QR tự nhập MSSV, Họ đệm, Tên, Lớp học theo mẫu Excel để GV tải về sau buổi học.',
+                          en: 'Students scan the QR and enter their Student ID, Last/Middle Name, First Name, and Class for Excel export after class.',
+                          zh: '学生扫码后自行填写学号、姓氏、名字和班级，课后教师可直接下载 Excel 名单。',
+                        })}
                       </p>
                     </div>
                   </label>
@@ -1316,14 +1841,18 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
                   onClick={() => setSessionModalOpen(false)}
                   className="px-4 py-2 rounded-xl border border-slate-200 font-bold text-ink-700"
                 >
-                  Hủy
+                  {tx({ vi: 'Hủy', en: 'Cancel', zh: '取消' })}
                 </button>
                 <button
                   type="submit"
                   data-tour="attend-session-submit"
                   className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
                 >
-                  Mở Buổi & Chiếu QR Ngay
+                  {tx({
+                    vi: 'Mở Buổi & Chiếu QR Ngay',
+                    en: 'Open Session & Project QR',
+                    zh: '开启场次并立即投屏二维码',
+                  })}
                 </button>
               </div>
             </form>
@@ -1339,7 +1868,12 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
             onClick={() => setProjectorOpen(false)}
             className="fixed top-4 right-4 z-10 h-10 px-4 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold flex items-center gap-1.5"
           >
-            <X className="w-4 h-4" /> Đóng màn hình chiếu
+            <X className="w-4 h-4" />{' '}
+            {tx({
+              vi: 'Đóng màn hình chiếu',
+              en: 'Close projector view',
+              zh: '关闭投屏视图',
+            })}
           </button>
 
           <div className="max-w-4xl w-full bg-slate-900/90 border border-white/15 rounded-3xl p-6 sm:p-8 shadow-2xl flex flex-col md:flex-row items-center justify-between gap-6">
@@ -1353,7 +1887,11 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
               <div className="flex flex-wrap items-center justify-center md:justify-start gap-6">
                 <div>
                   <p className="text-[11px] font-bold uppercase tracking-widest text-slate-400">
-                    Mã PIN Điểm danh
+                    {tx({
+                      vi: 'Mã PIN Điểm danh',
+                      en: 'Attendance PIN',
+                      zh: '考勤 PIN 码',
+                    })}
                   </p>
                   <div className="text-5xl sm:text-6xl font-mono font-black tracking-[0.15em] text-amber-300 mt-1">
                     {activeSession.checkinPin}
@@ -1362,12 +1900,30 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
                 {activeSession.sessionPasscode && (
                   <div>
                     <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-slate-400">
-                      <span>Mật khẩu (Passcode)</span>
+                      <span>
+                        {tx({
+                          vi: 'Mật khẩu (Passcode)',
+                          en: 'Passcode',
+                          zh: '课堂口令 (Passcode)',
+                        })}
+                      </span>
                       <button
                         type="button"
                         onClick={() => setShowPassOnProjector((v) => !v)}
                         className="p-1 rounded bg-white/10 hover:bg-white/20 text-white"
-                        title={showPassOnProjector ? 'Ẩn để đọc miệng' : 'Hiện lên màn chiếu'}
+                        title={
+                          showPassOnProjector
+                            ? tx({
+                                vi: 'Ẩn để đọc miệng',
+                                en: 'Hide to read aloud',
+                                zh: '隐藏以便口头播报',
+                              })
+                            : tx({
+                                vi: 'Hiện lên màn chiếu',
+                                en: 'Show on projector',
+                                zh: '在投影屏幕上显示',
+                              })
+                        }
                       >
                         {showPassOnProjector ? (
                           <EyeOff className="w-3.5 h-3.5" />
@@ -1395,16 +1951,34 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
                   className="h-10 px-4 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-bold flex items-center gap-2"
                 >
                   <Copy className="w-4 h-4" />
-                  {copiedLink ? 'Đã sao chép link!' : 'Sao chép link điểm danh'}
+                  {copiedLink
+                    ? tx({
+                        vi: 'Đã sao chép link!',
+                        en: 'Link copied!',
+                        zh: '已复制链接！',
+                      })
+                    : tx({
+                        vi: 'Sao chép link điểm danh',
+                        en: 'Copy check-in link',
+                        zh: '复制签到链接',
+                      })}
                 </button>
                 <span className="px-3 py-2 rounded-xl bg-emerald-500/20 text-emerald-200 border border-emerald-400/30 text-xs font-bold flex items-center gap-1.5">
                   <CheckCircle2 className="w-4 h-4" />
-                  Đã điểm danh: {liveStats.present + liveStats.late} / {liveStats.total} SV
+                  {tx({
+                    vi: `Đã điểm danh: ${liveStats.present + liveStats.late} / ${liveStats.total} SV`,
+                    en: `Checked in: ${liveStats.present + liveStats.late} / ${liveStats.total} students`,
+                    zh: `已签到：${liveStats.present + liveStats.late} / ${liveStats.total} 名学生`,
+                  })}
                 </span>
               </div>
               {activeSession.rotateQrSeconds > 0 && (
                 <p className="text-xs text-amber-200">
-                  ● QR bảo mật động: tự động đổi mã mỗi {activeSession.rotateQrSeconds} giây (không gửi ảnh chụp ra ngoài).
+                  {tx({
+                    vi: `● QR bảo mật động: tự động đổi mã mỗi ${activeSession.rotateQrSeconds} giây (không gửi ảnh chụp ra ngoài).`,
+                    en: `● Dynamic secure QR: auto-rotates every ${activeSession.rotateQrSeconds} seconds (screenshots expire).`,
+                    zh: `● 动态安全二维码：每 ${activeSession.rotateQrSeconds} 秒自动刷新（截图外发无效）。`,
+                  })}
                 </p>
               )}
             </div>
@@ -1413,23 +1987,39 @@ export const AttendanceTabPanel: React.FC<AttendanceTabPanelProps> = ({
               {qrDataUrl ? (
                 <img
                   src={qrDataUrl}
-                  alt={`QR Điểm danh ${activeSession.checkinPin}`}
+                  alt={tx({
+                    vi: `QR Điểm danh ${activeSession.checkinPin}`,
+                    en: `Attendance QR ${activeSession.checkinPin}`,
+                    zh: `考勤二维码 ${activeSession.checkinPin}`,
+                  })}
                   className="w-56 h-56 sm:w-64 sm:h-64 rounded-xl"
                 />
               ) : (
                 <div className="w-56 h-56 flex items-center justify-center text-xs text-ink-500">
-                  Đang tạo mã QR...
+                  {tx({
+                    vi: 'Đang tạo mã QR...',
+                    en: 'Generating QR code...',
+                    zh: '正在生成二维码...',
+                  })}
                 </div>
               )}
               <p className="text-[11px] font-bold text-ink-700 mt-2">
-                Quét Camera điện thoại để điểm danh
+                {tx({
+                  vi: 'Quét Camera điện thoại để điểm danh',
+                  en: 'Scan with phone camera to check in',
+                  zh: '使用手机相机扫码签到',
+                })}
               </p>
             </div>
           </div>
 
           <div className="max-w-4xl w-full bg-slate-900/90 border border-white/15 rounded-3xl p-5 shadow-xl space-y-3">
             <h3 className="text-sm font-extrabold text-white">
-              Sinh viên vừa điểm danh thành công ({liveStats.present + liveStats.late})
+              {tx({
+                vi: `Sinh viên vừa điểm danh thành công (${liveStats.present + liveStats.late})`,
+                en: `Recently checked-in students (${liveStats.present + liveStats.late})`,
+                zh: `刚刚成功签到的学生（${liveStats.present + liveStats.late}）`,
+              })}
             </h3>
             <div className="flex flex-wrap gap-2 max-h-44 overflow-y-auto">
               {records

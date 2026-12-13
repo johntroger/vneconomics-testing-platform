@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Info } from 'lucide-react';
+import { useTranslation } from '../../i18n';
 
 interface InfoHintProps {
   title?: string;
@@ -9,6 +10,7 @@ interface InfoHintProps {
 }
 
 export const InfoHint: React.FC<InfoHintProps> = ({ title, text, className = '' }) => {
+  const { tx } = useTranslation();
   const btnRef = useRef<HTMLButtonElement | null>(null);
   const [open, setOpen] = useState(false);
   const [coords, setCoords] = useState<{ top: number; left: number; width: number; above: boolean }>({
@@ -67,7 +69,19 @@ export const InfoHint: React.FC<InfoHintProps> = ({ title, text, className = '' 
       <button
         ref={btnRef}
         type="button"
-        aria-label={title ? `Giải thích: ${title}` : 'Giải thích tính năng'}
+        aria-label={
+          title
+            ? tx({
+                vi: `Giải thích: ${title}`,
+                en: `Explanation: ${title}`,
+                zh: `说明：${title}`,
+              })
+            : tx({
+                vi: 'Giải thích tính năng',
+                en: 'Feature explanation',
+                zh: '功能说明',
+              })
+        }
         onMouseEnter={handleOpen}
         onMouseLeave={() => setOpen(false)}
         onFocus={handleOpen}

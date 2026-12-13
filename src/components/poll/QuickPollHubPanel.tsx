@@ -33,9 +33,11 @@ import {
 } from '../../types/poll';
 import {
   DEFAULT_POLL_THEME_ID,
+  getLocalizedPollThemeName,
   getPollTheme,
   POLL_THEME_LIST,
 } from '../../data/pollThemes';
+import { useTranslation } from '../../i18n';
 import {
   aggregatePollVotes,
   createQuickPoll,
@@ -50,137 +52,332 @@ interface QuickPollHubPanelProps {
   isAdminEmbedded?: boolean;
 }
 
+type TxFn = <T>(variants: { vi: T; en: T; zh?: T }) => T;
+
+interface LocalizedText {
+  vi: string;
+  en: string;
+  zh: string;
+}
+
 const QUESTION_TEMPLATES: Array<{
   type: PollQuestionType;
-  label: string;
-  shortLabel: string;
-  badge: string;
-  desc: string;
+  label: LocalizedText;
+  shortLabel: LocalizedText;
+  badge: LocalizedText;
+  desc: LocalizedText;
   icon: React.FC<{ className?: string }>;
   accent: string;
-  factory: () => PollQuestion;
+  factory: (tx: TxFn) => PollQuestion;
 }> = [
   {
     type: 'MULTIPLE_CHOICE',
-    label: 'Bình chọn (4 biểu đồ)',
-    shortLabel: 'Bình chọn',
-    badge: 'Bar • Ngang • Donut • Dots',
-    desc: 'Thu thập ý kiến nhanh, đổi 4 kiểu biểu đồ trực tiếp khi đang chiếu',
+    label: {
+      vi: 'Bình chọn (4 biểu đồ)',
+      en: 'Multiple Choice (4 charts)',
+      zh: '选择题（4 种图表）',
+    },
+    shortLabel: { vi: 'Bình chọn', en: 'Poll', zh: '投票选择' },
+    badge: {
+      vi: 'Bar • Ngang • Donut • Dots',
+      en: 'Bar • Horizontal • Donut • Dots',
+      zh: '柱状 • 横条 • 环形 • 点阵',
+    },
+    desc: {
+      vi: 'Thu thập ý kiến nhanh, đổi 4 kiểu biểu đồ trực tiếp khi đang chiếu',
+      en: 'Collect quick responses and switch among 4 chart types live on stage',
+      zh: '快速收集意见，并在投屏时实时切换 4 种图表样式',
+    },
     icon: BarChart3,
     accent: 'from-indigo-500 to-violet-600',
-    factory: () => ({
+    factory: (tx) => ({
       id: `pq_${Date.now().toString(36)}`,
       type: 'MULTIPLE_CHOICE',
-      title: 'Bạn đã sẵn sàng cho bài kiểm tra giữa kỳ chưa?',
-      description: 'Chọn một đáp án phản ánh đúng nhất trạng thái của bạn',
+      title: tx({
+        vi: 'Bạn đã sẵn sàng cho bài kiểm tra giữa kỳ chưa?',
+        en: 'Are you ready for the midterm exam?',
+        zh: '你准备好迎接期中考试了吗？',
+      }),
+      description: tx({
+        vi: 'Chọn một đáp án phản ánh đúng nhất trạng thái của bạn',
+        en: 'Choose the option that best reflects your readiness',
+        zh: '选择最符合你当前状态的选项',
+      }),
       chartType: 'BAR',
       allowMultipleSelections: false,
       options: [
-        { id: 'opt_1', text: 'Rất tự tin, đã ôn kỹ!', color: POLL_COLORS[1] },
-        { id: 'opt_2', text: 'Tàm tạm, cần ôn thêm chút', color: POLL_COLORS[0] },
-        { id: 'opt_3', text: 'Ủa hôm nay kiểm tra hả?!', color: POLL_COLORS[5] },
+        {
+          id: 'opt_1',
+          text: tx({
+            vi: 'Rất tự tin, đã ôn kỹ!',
+            en: 'Very confident, well prepared!',
+            zh: '非常自信，已经复习充分！',
+          }),
+          color: POLL_COLORS[1],
+        },
+        {
+          id: 'opt_2',
+          text: tx({
+            vi: 'Tàm tạm, cần ôn thêm chút',
+            en: 'Somewhat ready, need a bit more review',
+            zh: '还行，还需要再复习一下',
+          }),
+          color: POLL_COLORS[0],
+        },
+        {
+          id: 'opt_3',
+          text: tx({
+            vi: 'Ủa hôm nay kiểm tra hả?!',
+            en: 'Wait, the exam is today?!',
+            zh: '啊？今天要考试吗？！',
+          }),
+          color: POLL_COLORS[5],
+        },
       ],
     }),
   },
   {
     type: 'WORD_CLOUD',
-    label: 'Đám mây từ (Spiral)',
-    shortLabel: 'Word Cloud',
-    badge: 'Xoắn ốc chống đè',
-    desc: 'Sinh viên gửi 1–3 từ khóa; từ lặp nhiều phóng lớn ở trung tâm',
+    label: {
+      vi: 'Đám mây từ (Spiral)',
+      en: 'Word Cloud (Spiral)',
+      zh: '词云（螺旋布局）',
+    },
+    shortLabel: { vi: 'Word Cloud', en: 'Word Cloud', zh: '词云' },
+    badge: {
+      vi: 'Xoắn ốc chống đè',
+      en: 'Overlap-free spiral',
+      zh: '防重叠螺旋',
+    },
+    desc: {
+      vi: 'Sinh viên gửi 1–3 từ khóa; từ lặp nhiều phóng lớn ở trung tâm',
+      en: 'Students submit 1–3 keywords; frequent words grow larger at the center',
+      zh: '学生提交 1–3 个关键词；高频词将在中心放大显示',
+    },
     icon: Cloud,
     accent: 'from-cyan-500 to-teal-600',
-    factory: () => ({
+    factory: (tx) => ({
       id: `pq_${Date.now().toString(36)}`,
       type: 'WORD_CLOUD',
-      title: 'Một từ khóa bạn nhớ nhất từ buổi học hôm nay là gì?',
-      description: 'Nhập tối đa 3 từ khóa ngắn gọn',
+      title: tx({
+        vi: 'Một từ khóa bạn nhớ nhất từ buổi học hôm nay là gì?',
+        en: 'What is the one keyword you remember most from today’s class?',
+        zh: '今天这节课你印象最深的一个关键词是什么？',
+      }),
+      description: tx({
+        vi: 'Nhập tối đa 3 từ khóa ngắn gọn',
+        en: 'Enter up to 3 short keywords',
+        zh: '最多输入 3 个简短关键词',
+      }),
       maxWordsPerVoter: 3,
     }),
   },
   {
     type: 'OPEN_ENDED',
-    label: 'Ý kiến mở (Wall)',
-    shortLabel: 'Ý kiến mở',
-    badge: 'Thẻ ý kiến & Ghim',
-    desc: 'Hiển thị các thẻ suy nghĩ tự do; giảng viên có thể ghim hoặc ẩn thẻ',
+    label: {
+      vi: 'Ý kiến mở (Wall)',
+      en: 'Open Ended (Wall)',
+      zh: '开放问答（意见墙）',
+    },
+    shortLabel: { vi: 'Ý kiến mở', en: 'Open Ended', zh: '开放问答' },
+    badge: {
+      vi: 'Thẻ ý kiến & Ghim',
+      en: 'Response cards & Pin',
+      zh: '想法卡片与置顶',
+    },
+    desc: {
+      vi: 'Hiển thị các thẻ suy nghĩ tự do; giảng viên có thể ghim hoặc ẩn thẻ',
+      en: 'Display free-form response cards; instructors can pin or hide any card',
+      zh: '展示自由想法卡片；教师可置顶或隐藏任意卡片',
+    },
     icon: MessageSquareText,
     accent: 'from-emerald-500 to-green-600',
-    factory: () => ({
+    factory: (tx) => ({
       id: `pq_${Date.now().toString(36)}`,
       type: 'OPEN_ENDED',
-      title: 'Phần nào trong chương vừa rồi bạn thấy khó hiểu nhất?',
-      description: 'Viết ngắn gọn ý kiến hoặc câu hỏi của bạn',
+      title: tx({
+        vi: 'Phần nào trong chương vừa rồi bạn thấy khó hiểu nhất?',
+        en: 'Which part of the last chapter did you find hardest to understand?',
+        zh: '上一章中你觉得哪一部分最难理解？',
+      }),
+      description: tx({
+        vi: 'Viết ngắn gọn ý kiến hoặc câu hỏi của bạn',
+        en: 'Write your thoughts or questions briefly',
+        zh: '简短写下你的想法或问题',
+      }),
       openEndedLayout: 'GRID',
     }),
   },
   {
     type: 'SCALES',
-    label: 'Thang đo (Scales)',
-    shortLabel: 'Thang đo',
-    badge: 'Đường cong & TB',
-    desc: 'Đo mức độ đồng ý theo thang 1–5 hoặc 1–10 kèm đường cong phân bố',
+    label: {
+      vi: 'Thang đo (Scales)',
+      en: 'Rating Scales',
+      zh: '评分量表',
+    },
+    shortLabel: { vi: 'Thang đo', en: 'Scales', zh: '量表' },
+    badge: {
+      vi: 'Đường cong & TB',
+      en: 'Distribution & Avg',
+      zh: '分布曲线与均值',
+    },
+    desc: {
+      vi: 'Đo mức độ đồng ý theo thang 1–5 hoặc 1–10 kèm đường cong phân bố',
+      en: 'Measure agreement on a 1–5 or 1–10 scale with a distribution curve',
+      zh: '按 1–5 或 1–10 量表测量认同度并显示分布曲线',
+    },
     icon: SlidersHorizontal,
     accent: 'from-amber-500 to-orange-600',
-    factory: () => ({
+    factory: (tx) => ({
       id: `pq_${Date.now().toString(36)}`,
       type: 'SCALES',
-      title: 'Đánh giá mức độ nắm vững kiến thức của bạn',
+      title: tx({
+        vi: 'Đánh giá mức độ nắm vững kiến thức của bạn',
+        en: 'Rate how well you mastered these concepts',
+        zh: '评估你对以下知识点的掌握程度',
+      }),
       scaleMin: 1,
       scaleMax: 5,
-      scaleMinLabel: 'Chưa hiểu rõ',
-      scaleMaxLabel: 'Nắm rất chắc',
+      scaleMinLabel: tx({ vi: 'Chưa hiểu rõ', en: 'Not clear yet', zh: '尚未理解' }),
+      scaleMaxLabel: tx({ vi: 'Nắm rất chắc', en: 'Very confident', zh: '非常熟练' }),
       scaleStatements: [
-        { id: 'st_1', text: 'Phân biệt trượt dọc và dịch chuyển đường cầu' },
-        { id: 'st_2', text: 'Tính toán độ co giãn của cầu theo giá' },
+        {
+          id: 'st_1',
+          text: tx({
+            vi: 'Phân biệt trượt dọc và dịch chuyển đường cầu',
+            en: 'Distinguish movement along vs. shift of the demand curve',
+            zh: '区分沿着需求曲线的移动与需求曲线的平移',
+          }),
+        },
+        {
+          id: 'st_2',
+          text: tx({
+            vi: 'Tính toán độ co giãn của cầu theo giá',
+            en: 'Calculate price elasticity of demand',
+            zh: '计算需求的价格弹性',
+          }),
+        },
       ],
     }),
   },
   {
     type: 'RANKING',
-    label: 'Xếp hạng (Ranking)',
-    shortLabel: 'Xếp hạng',
-    badge: 'Borda Score',
-    desc: 'Sinh viên sắp thứ tự ưu tiên trên điện thoại, màn hình tự tính điểm',
+    label: {
+      vi: 'Xếp hạng (Ranking)',
+      en: 'Ranking',
+      zh: '排序题',
+    },
+    shortLabel: { vi: 'Xếp hạng', en: 'Ranking', zh: '排序' },
+    badge: {
+      vi: 'Borda Score',
+      en: 'Borda Score',
+      zh: '波达计分',
+    },
+    desc: {
+      vi: 'Sinh viên sắp thứ tự ưu tiên trên điện thoại, màn hình tự tính điểm',
+      en: 'Students reorder priorities on their phones while the stage auto-scores',
+      zh: '学生在手机上排列优先级，大屏自动计算排名得分',
+    },
     icon: ListOrdered,
     accent: 'from-rose-500 to-pink-600',
-    factory: () => ({
+    factory: (tx) => ({
       id: `pq_${Date.now().toString(36)}`,
       type: 'RANKING',
-      title: 'Sắp xếp các hình thức học tập hiệu quả nhất với bạn',
+      title: tx({
+        vi: 'Sắp xếp các hình thức học tập hiệu quả nhất với bạn',
+        en: 'Rank the learning formats most effective for you',
+        zh: '将对你最有效的学习方式按优先级排序',
+      }),
       options: [
-        { id: 'opt_1', text: 'Thảo luận tình huống thực tế (Case study)', color: POLL_COLORS[0] },
-        { id: 'opt_2', text: 'Chơi Kahoot / Quiz ôn tập nhanh', color: POLL_COLORS[1] },
-        { id: 'opt_3', text: 'Giải bài tập định lượng trên lớp', color: POLL_COLORS[2] },
-        { id: 'opt_4', text: 'Làm việc nhóm & thuyết trình', color: POLL_COLORS[3] },
+        {
+          id: 'opt_1',
+          text: tx({
+            vi: 'Thảo luận tình huống thực tế (Case study)',
+            en: 'Real-world case study discussion',
+            zh: '真实案例讨论（Case study）',
+          }),
+          color: POLL_COLORS[0],
+        },
+        {
+          id: 'opt_2',
+          text: tx({
+            vi: 'Chơi Kahoot / Quiz ôn tập nhanh',
+            en: 'Quick review via Kahoot / Quiz',
+            zh: 'Kahoot / 快速测验复习',
+          }),
+          color: POLL_COLORS[1],
+        },
+        {
+          id: 'opt_3',
+          text: tx({
+            vi: 'Giải bài tập định lượng trên lớp',
+            en: 'Solving quantitative exercises in class',
+            zh: '课堂定量练习讲解',
+          }),
+          color: POLL_COLORS[2],
+        },
+        {
+          id: 'opt_4',
+          text: tx({
+            vi: 'Làm việc nhóm & thuyết trình',
+            en: 'Group work & presentation',
+            zh: '小组合作与展示汇报',
+          }),
+          color: POLL_COLORS[3],
+        },
       ],
     }),
   },
   {
     type: 'MATRIX_2X2',
-    label: 'Ma trận 2 trục (2x2)',
-    shortLabel: 'Ma trận 2x2',
-    badge: 'Học thuật 2D',
-    desc: 'Sinh viên chấm điểm trên mặt phẳng 2 tiêu chí (Rủi ro vs. Lợi nhuận...)',
+    label: {
+      vi: 'Ma trận 2 trục (2x2)',
+      en: '2x2 Matrix',
+      zh: '二维矩阵（2x2）',
+    },
+    shortLabel: { vi: 'Ma trận 2x2', en: '2x2 Matrix', zh: '2x2 矩阵' },
+    badge: {
+      vi: 'Học thuật 2D',
+      en: '2D Academic Grid',
+      zh: '二维学术象限',
+    },
+    desc: {
+      vi: 'Sinh viên chấm điểm trên mặt phẳng 2 tiêu chí (Rủi ro vs. Lợi nhuận...)',
+      en: 'Students plot points across 2 criteria (e.g., Risk vs. Return)',
+      zh: '学生在二维平面上按两项指标打点定位（如风险与收益）',
+    },
     icon: Crosshair,
     accent: 'from-fuchsia-500 to-purple-600',
-    factory: () => ({
+    factory: (tx) => ({
       id: `pq_${Date.now().toString(36)}`,
       type: 'MATRIX_2X2',
-      title: 'Đánh giá dự án đầu tư A theo Tác động & Tính khả thi',
-      description: 'Chạm lên ô ma trận để định vị quan điểm của bạn',
-      xAxisLabel: 'Tính khả thi',
-      yAxisLabel: 'Tác động kinh tế',
-      xMinLabel: 'Khó khả thi',
-      xMaxLabel: 'Rất khả thi',
-      yMinLabel: 'Tác động thấp',
-      yMaxLabel: 'Tác động lớn',
-      quadrantLabels: ['Cần cân nhắc', 'Ưu tiên triển khai', 'Bỏ qua', 'Làm nhanh'],
+      title: tx({
+        vi: 'Đánh giá dự án đầu tư A theo Tác động & Tính khả thi',
+        en: 'Evaluate Project A by Impact & Feasibility',
+        zh: '按影响力与可行性评估投资项目 A',
+      }),
+      description: tx({
+        vi: 'Chạm lên ô ma trận để định vị quan điểm của bạn',
+        en: 'Tap anywhere on the matrix to position your view',
+        zh: '点击矩阵区域以标注你的观点位置',
+      }),
+      xAxisLabel: tx({ vi: 'Tính khả thi', en: 'Feasibility', zh: '可行性' }),
+      yAxisLabel: tx({ vi: 'Tác động kinh tế', en: 'Economic Impact', zh: '经济影响' }),
+      xMinLabel: tx({ vi: 'Khó khả thi', en: 'Low feasibility', zh: '难以实现' }),
+      xMaxLabel: tx({ vi: 'Rất khả thi', en: 'High feasibility', zh: '高度可行' }),
+      yMinLabel: tx({ vi: 'Tác động thấp', en: 'Low impact', zh: '影响较低' }),
+      yMaxLabel: tx({ vi: 'Tác động lớn', en: 'High impact', zh: '影响重大' }),
+      quadrantLabels: [
+        tx({ vi: 'Cần cân nhắc', en: 'Consider carefully', zh: '需慎重评估' }),
+        tx({ vi: 'Ưu tiên triển khai', en: 'Prioritize execution', zh: '优先推进实施' }),
+        tx({ vi: 'Bỏ qua', en: 'Deprioritize', zh: '暂不考虑' }),
+        tx({ vi: 'Làm nhanh', en: 'Quick win', zh: '快速试行' }),
+      ],
     }),
   },
 ];
 
-function buildSampleVotesForQuestion(q: PollQuestion): LocalPollVoteRecord[] {
+function buildSampleVotesForQuestion(q: PollQuestion, tx: TxFn): LocalPollVoteRecord[] {
   const now = new Date().toISOString();
   if (q.type === 'MULTIPLE_CHOICE') {
     const opts = q.options ?? [];
@@ -203,14 +400,32 @@ function buildSampleVotesForQuestion(q: PollQuestion): LocalPollVoteRecord[] {
     return votes;
   }
   if (q.type === 'WORD_CLOUD') {
-    const sampleWords = [
-      ['Cung cầu', 'Cân bằng', 'Giá cả'],
-      ['Cung cầu', 'Co giãn'],
-      ['Lạm phát', 'Cân bằng', 'Thị trường'],
-      ['Co giãn', 'Cung cầu', 'Chi phí biên'],
-      ['Thị trường', 'Cân bằng'],
-      ['Độc quyền', 'Co giãn'],
-    ];
+    const sampleWords = tx({
+      vi: [
+        ['Cung cầu', 'Cân bằng', 'Giá cả'],
+        ['Cung cầu', 'Co giãn'],
+        ['Lạm phát', 'Cân bằng', 'Thị trường'],
+        ['Co giãn', 'Cung cầu', 'Chi phí biên'],
+        ['Thị trường', 'Cân bằng'],
+        ['Độc quyền', 'Co giãn'],
+      ],
+      en: [
+        ['Supply & Demand', 'Equilibrium', 'Price'],
+        ['Supply & Demand', 'Elasticity'],
+        ['Inflation', 'Equilibrium', 'Market'],
+        ['Elasticity', 'Supply & Demand', 'Marginal Cost'],
+        ['Market', 'Equilibrium'],
+        ['Monopoly', 'Elasticity'],
+      ],
+      zh: [
+        ['供求关系', '市场均衡', '价格'],
+        ['供求关系', '弹性'],
+        ['通货膨胀', '市场均衡', '市场'],
+        ['弹性', '供求关系', '边际成本'],
+        ['市场', '市场均衡'],
+        ['垄断', '弹性'],
+      ],
+    });
     return sampleWords.map((words, i) => ({
       id: `sample_wc_${i}`,
       questionIndex: 0,
@@ -221,11 +436,23 @@ function buildSampleVotesForQuestion(q: PollQuestion): LocalPollVoteRecord[] {
     }));
   }
   if (q.type === 'OPEN_ENDED') {
-    const texts = [
-      'Cách phân biệt độ co giãn điểm và độ co giãn khoảng khi làm trắc nghiệm nhanh.',
-      'Phần thặng dư tiêu dùng và phần mất không (DWL) khi đánh thuế.',
-      'Ví dụ về doanh thu biên và chi phí biên của doanh nghiệp cạnh tranh hoàn hảo rất dễ hiểu ạ!',
-    ];
+    const texts = tx({
+      vi: [
+        'Cách phân biệt độ co giãn điểm và độ co giãn khoảng khi làm trắc nghiệm nhanh.',
+        'Phần thặng dư tiêu dùng và phần mất không (DWL) khi đánh thuế.',
+        'Ví dụ về doanh thu biên và chi phí biên của doanh nghiệp cạnh tranh hoàn hảo rất dễ hiểu ạ!',
+      ],
+      en: [
+        'How to quickly tell point elasticity apart from arc elasticity on quizzes.',
+        'Consumer surplus and deadweight loss (DWL) when a tax is imposed.',
+        'The examples of marginal revenue and marginal cost in perfect competition were super clear!',
+      ],
+      zh: [
+        '做快问快答时如何快速区分点弹性与弧弹性。',
+        '征税情况下的消费者剩余与无谓损失（DWL）。',
+        '完全竞争企业边际收益与边际成本的例子非常容易理解！',
+      ],
+    });
     return texts.map((text, i) => ({
       id: `sample_oe_${i}`,
       questionIndex: 0,
@@ -300,11 +527,18 @@ export const QuickPollHubPanel: React.FC<QuickPollHubPanelProps> = ({
   isAdminEmbedded = false,
 }) => {
   const navigate = useNavigate();
+  const { tx } = useTranslation();
 
-  const [sessionTitle, setSessionTitle] = useState('Khảo sát nhanh trên lớp');
+  const [sessionTitle, setSessionTitle] = useState(() =>
+    tx({
+      vi: 'Khảo sát nhanh trên lớp',
+      en: 'Quick Classroom Poll',
+      zh: '课堂快速投票',
+    }),
+  );
   const [themeId, setThemeId] = useState<PollThemeId>(DEFAULT_POLL_THEME_ID);
   const [questions, setQuestions] = useState<PollQuestion[]>(() => [
-    QUESTION_TEMPLATES[0].factory(),
+    QUESTION_TEMPLATES[0].factory(tx),
   ]);
   const [activeIdx, setActiveIdx] = useState(0);
   const [allowMultipleVotes, setAllowMultipleVotes] = useState(false);
@@ -349,7 +583,7 @@ export const QuickPollHubPanel: React.FC<QuickPollHubPanelProps> = ({
 
   const applyTemplateToCurrent = (type: PollQuestionType) => {
     const tpl = QUESTION_TEMPLATES.find((t) => t.type === type) ?? QUESTION_TEMPLATES[0];
-    const nextQ = tpl.factory();
+    const nextQ = tpl.factory(tx);
     setQuestions((prev) =>
       prev.map((q, idx) => (idx === activeIdx ? { ...nextQ, id: q.id } : q)),
     );
@@ -357,7 +591,7 @@ export const QuickPollHubPanel: React.FC<QuickPollHubPanelProps> = ({
 
   const addSlideWithTemplate = (type: PollQuestionType) => {
     const tpl = QUESTION_TEMPLATES.find((t) => t.type === type) ?? QUESTION_TEMPLATES[0];
-    const nextQ = tpl.factory();
+    const nextQ = tpl.factory(tx);
     setQuestions((prev) => {
       const next = [...prev, nextQ];
       setActiveIdx(next.length - 1);
@@ -371,7 +605,7 @@ export const QuickPollHubPanel: React.FC<QuickPollHubPanelProps> = ({
     const copy: PollQuestion = {
       ...source,
       id: `pq_${Date.now().toString(36)}`,
-      title: `${source.title} (bản sao)`,
+      title: `${source.title} (${tx({ vi: 'bản sao', en: 'copy', zh: '副本' })})`,
     };
     setQuestions((prev) => {
       const next = [...prev];
@@ -391,7 +625,13 @@ export const QuickPollHubPanel: React.FC<QuickPollHubPanelProps> = ({
     const file = e.target.files?.[0];
     if (!file) return;
     if (file.size > 180 * 1024) {
-      setError('Ảnh minh họa nên nhỏ hơn 180 KB để đồng bộ nhanh trên lớp.');
+      setError(
+        tx({
+          vi: 'Ảnh minh họa nên nhỏ hơn 180 KB để đồng bộ nhanh trên lớp.',
+          en: 'Illustration image should be under 180 KB for fast classroom sync.',
+          zh: '插图应小于 180 KB 以便在课堂上快速同步。',
+        }),
+      );
       return;
     }
     const reader = new FileReader();
@@ -407,8 +647,8 @@ export const QuickPollHubPanel: React.FC<QuickPollHubPanelProps> = ({
   const previewVoteList = useMemo(() => {
     const userVotes = previewVotes[currentQ.id] ?? [];
     if (!useSamplePreview) return userVotes;
-    return [...buildSampleVotesForQuestion(currentQ), ...userVotes];
-  }, [currentQ, previewVotes, useSamplePreview]);
+    return [...buildSampleVotesForQuestion(currentQ, tx), ...userVotes];
+  }, [currentQ, previewVotes, useSamplePreview, tx]);
 
   const previewAggregation = useMemo(
     () => aggregatePollVotes(currentQ, previewVoteList, [], [], false, activeIdx),
@@ -436,14 +676,26 @@ export const QuickPollHubPanel: React.FC<QuickPollHubPanelProps> = ({
     for (let i = 0; i < questions.length; i += 1) {
       const q = questions[i];
       if (!q.title.trim()) {
-        setError(`Câu hỏi #${i + 1} chưa có nội dung.`);
+        setError(
+          tx({
+            vi: `Câu hỏi #${i + 1} chưa có nội dung.`,
+            en: `Question #${i + 1} is missing a title.`,
+            zh: `第 ${i + 1} 题尚未填写内容。`,
+          }),
+        );
         setActiveIdx(i);
         return;
       }
       if (q.type === 'MULTIPLE_CHOICE' || q.type === 'RANKING') {
         const validOpts = (q.options ?? []).filter((o) => o.text.trim());
         if (validOpts.length < 2) {
-          setError(`Câu hỏi #${i + 1} cần ít nhất 2 lựa chọn không rỗng.`);
+          setError(
+            tx({
+              vi: `Câu hỏi #${i + 1} cần ít nhất 2 lựa chọn không rỗng.`,
+              en: `Question #${i + 1} requires at least 2 non-empty options.`,
+              zh: `第 ${i + 1} 题至少需要 2 个非空选项。`,
+            }),
+          );
           setActiveIdx(i);
           return;
         }
@@ -451,7 +703,13 @@ export const QuickPollHubPanel: React.FC<QuickPollHubPanelProps> = ({
       if (q.type === 'SCALES') {
         const validStmts = (q.scaleStatements ?? []).filter((s) => s.text.trim());
         if (validStmts.length < 1) {
-          setError(`Câu hỏi thang đo #${i + 1} cần ít nhất 1 phát biểu.`);
+          setError(
+            tx({
+              vi: `Câu hỏi thang đo #${i + 1} cần ít nhất 1 phát biểu.`,
+              en: `Scale question #${i + 1} requires at least 1 statement.`,
+              zh: `第 ${i + 1} 题量表至少需要 1 条陈述。`,
+            }),
+          );
           setActiveIdx(i);
           return;
         }
@@ -460,7 +718,10 @@ export const QuickPollHubPanel: React.FC<QuickPollHubPanelProps> = ({
 
     setCreating(true);
     const res = await createQuickPoll({
-      title: sessionTitle.trim() || questions[0]?.title || 'Khảo sát nhanh trên lớp',
+      title:
+        sessionTitle.trim() ||
+        questions[0]?.title ||
+        tx({ vi: 'Khảo sát nhanh trên lớp', en: 'Quick Classroom Poll', zh: '课堂快速投票' }),
       themeId,
       questions,
       allowMultipleVotes,
@@ -469,7 +730,14 @@ export const QuickPollHubPanel: React.FC<QuickPollHubPanelProps> = ({
     setCreating(false);
 
     if (!res.ok || !res.sessionId) {
-      setError(res.error ?? 'Không thể tạo phòng khảo sát.');
+      setError(
+        res.error ??
+          tx({
+            vi: 'Không thể tạo phòng khảo sát.',
+            en: 'Unable to create poll room.',
+            zh: '无法创建投票房间。',
+          }),
+      );
       return;
     }
 
@@ -496,20 +764,40 @@ export const QuickPollHubPanel: React.FC<QuickPollHubPanelProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.18em] text-cyan-700 bg-cyan-50 border border-cyan-200 px-2.5 py-0.5 rounded-full mb-1.5">
-            <Sparkles className="w-3 h-3" /> Studio 2.0 • 6 Chủ đề Sân khấu • 6 Loại Biểu đồ
+            <Sparkles className="w-3 h-3" />{' '}
+            {tx({
+              vi: 'Studio 2.0 • 6 Chủ đề Sân khấu • 6 Loại Biểu đồ',
+              en: 'Studio 2.0 • 6 Stage Themes • 6 Chart Types',
+              zh: 'Studio 2.0 • 6 套舞台主题 • 6 种图表类型',
+            })}
           </div>
           <h2 className="text-lg sm:text-xl font-black text-ink-900 flex items-center gap-2">
-            Quick Poll Studio (Kiểu Mentimeter Pro)
+            {tx({
+              vi: 'Quick Poll Studio (Kiểu Mentimeter Pro)',
+              en: 'Quick Poll Studio (Mentimeter Pro Style)',
+              zh: 'Quick Poll Studio（Mentimeter Pro 风格）',
+            })}
             <InfoHint
-              title="Khảo sát trực tiếp & Đám mây từ trên lớp"
-              text={
-                '• Tạo nhanh slide Trắc nghiệm, Đám mây từ (Word Cloud), Thang điểm, Xếp hạng hoặc Câu hỏi mở.\n• Bấm "Tạo phòng & Chiếu Live" để lấy mã PIN + QR cho sinh viên quét bằng điện thoại tại /vote và xem biểu đồ nhảy theo thời gian thực.'
-              }
+              title={tx({
+                vi: 'Khảo sát trực tiếp & Đám mây từ trên lớp',
+                en: 'Live Classroom Polls & Word Clouds',
+                zh: '课堂实时投票与词云互动',
+              })}
+              text={tx({
+                vi: '• Tạo nhanh slide Trắc nghiệm, Đám mây từ (Word Cloud), Thang điểm, Xếp hạng hoặc Câu hỏi mở.\n• Bấm "Tạo phòng & Chiếu Live" để lấy mã PIN + QR cho sinh viên quét bằng điện thoại tại /vote và xem biểu đồ nhảy theo thời gian thực.',
+                en: '• Quickly build Multiple Choice, Word Cloud, Scales, Ranking, or Open-Ended slides.\n• Click "Create Room & Go Live" to get a PIN + QR code for students to scan at /vote and watch charts animate in real time.',
+                zh: '• 快速创建选择题、词云、量表、排序或开放问答幻灯片。\n• 点击“创建房间并实时投屏”获取 PIN 码和二维码，学生可在 /vote 扫码参与并实时查看图表变化。',
+              })}
             />
           </h2>
           <p className="text-xs text-ink-500 mt-0.5">
-            Thiết kế slide khảo sát trên nền sân khấu 2K, trình chiếu cho sinh viên quét QR tại{' '}
-            <code className="px-1.5 py-0.5 rounded bg-slate-100 text-cyan-800 font-mono">/vote</code>.
+            {tx({
+              vi: 'Thiết kế slide khảo sát trên nền sân khấu 2K, trình chiếu cho sinh viên quét QR tại',
+              en: 'Design poll slides on 2K stage backdrops and present for students to scan QR at',
+              zh: '在 2K 舞台背景上设计投票幻灯片，现场展示供学生在',
+            })}{' '}
+            <code className="px-1.5 py-0.5 rounded bg-slate-100 text-cyan-800 font-mono">/vote</code>
+            {tx({ vi: '.', en: '.', zh: ' 扫码参与。' })}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -519,7 +807,12 @@ export const QuickPollHubPanel: React.FC<QuickPollHubPanelProps> = ({
             rel="noopener noreferrer"
             className="text-xs font-bold px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-ink-700 inline-flex items-center gap-1.5"
           >
-            Trang bình chọn SV (/vote) <ExternalLink className="w-3.5 h-3.5" />
+            {tx({
+              vi: 'Trang bình chọn SV (/vote)',
+              en: 'Student Vote Page (/vote)',
+              zh: '学生投票页 (/vote)',
+            })}{' '}
+            <ExternalLink className="w-3.5 h-3.5" />
           </a>
           {isAdminEmbedded && (
             <a
@@ -528,7 +821,12 @@ export const QuickPollHubPanel: React.FC<QuickPollHubPanelProps> = ({
               rel="noopener noreferrer"
               className="text-xs font-bold px-3.5 py-2 rounded-xl border border-cyan-200 bg-cyan-50 hover:bg-cyan-100 text-cyan-800 inline-flex items-center gap-1.5"
             >
-              Mở Studio độc lập (/poll) <ExternalLink className="w-3.5 h-3.5" />
+              {tx({
+                vi: 'Mở Studio độc lập (/poll)',
+                en: 'Open Standalone Studio (/poll)',
+                zh: '打开独立工作室 (/poll)',
+              })}{' '}
+              <ExternalLink className="w-3.5 h-3.5" />
             </a>
           )}
           <button
@@ -538,7 +836,13 @@ export const QuickPollHubPanel: React.FC<QuickPollHubPanelProps> = ({
             className="text-xs font-extrabold px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-600 to-indigo-600 hover:from-cyan-700 hover:to-indigo-700 disabled:opacity-60 text-white inline-flex items-center gap-1.5 shadow-sm transition active:scale-[0.98]"
           >
             <Presentation className="w-4 h-4" />
-            {creating ? 'Đang tạo...' : 'Tạo phòng & Chiếu Live'}
+            {creating
+              ? tx({ vi: 'Đang tạo...', en: 'Creating...', zh: '创建中...' })
+              : tx({
+                  vi: 'Tạo phòng & Chiếu Live',
+                  en: 'Create Room & Go Live',
+                  zh: '创建房间并实时投屏',
+                })}
           </button>
         </div>
       </div>
@@ -549,13 +853,17 @@ export const QuickPollHubPanel: React.FC<QuickPollHubPanelProps> = ({
         <div className="lg:col-span-3 rounded-2xl border border-slate-200 bg-slate-50/80 p-3.5 space-y-3">
           <div>
             <label className="block text-[11px] font-bold uppercase tracking-wider text-ink-500 mb-1">
-              Tên phiên khảo sát
+              {tx({ vi: 'Tên phiên khảo sát', en: 'Poll Session Title', zh: '投票会话名称' })}
             </label>
             <input
               type="text"
               value={sessionTitle}
               onChange={(e) => setSessionTitle(e.target.value)}
-              placeholder="Ví dụ: Kinh tế Vi mô - Buổi 4"
+              placeholder={tx({
+                vi: 'Ví dụ: Kinh tế Vi mô - Buổi 4',
+                en: 'e.g. Microeconomics - Lecture 4',
+                zh: '例如：微观经济学 - 第 4 讲',
+              })}
               className="w-full h-9 px-3 rounded-xl border border-slate-300 bg-white text-xs font-bold text-ink-900 focus:outline-none focus:ring-2 focus:ring-cyan-500"
             />
           </div>
@@ -563,14 +871,15 @@ export const QuickPollHubPanel: React.FC<QuickPollHubPanelProps> = ({
           <div className="flex items-center justify-between pt-1">
             <span className="text-xs font-extrabold text-ink-800 flex items-center gap-1.5">
               <Layers className="w-3.5 h-3.5 text-cyan-600" />
-              Slides ({questions.length})
+              {tx({ vi: 'Slides', en: 'Slides', zh: '幻灯片' })} ({questions.length})
             </span>
             <button
               type="button"
               onClick={() => addSlideWithTemplate(currentQ.type)}
               className="text-xs font-bold px-2.5 py-1 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white inline-flex items-center gap-1"
             >
-              <Plus className="w-3.5 h-3.5" /> Thêm slide
+              <Plus className="w-3.5 h-3.5" />{' '}
+              {tx({ vi: 'Thêm slide', en: 'Add Slide', zh: '添加幻灯片' })}
             </button>
           </div>
 
@@ -600,10 +909,12 @@ export const QuickPollHubPanel: React.FC<QuickPollHubPanelProps> = ({
                       </span>
                       <div className="min-w-0">
                         <div className="text-[10px] font-bold text-ink-400">
-                          Slide {idx + 1} • {tpl?.shortLabel}
+                          {tx({ vi: `Slide ${idx + 1}`, en: `Slide ${idx + 1}`, zh: `第 ${idx + 1} 页` })} •{' '}
+                          {tpl ? tx(tpl.shortLabel) : ''}
                         </div>
                         <div className="text-xs font-bold text-ink-900 truncate">
-                          {q.title || 'Chưa có tiêu đề'}
+                          {q.title ||
+                            tx({ vi: 'Chưa có tiêu đề', en: 'Untitled slide', zh: '未命名幻灯片' })}
                         </div>
                       </div>
                     </div>
@@ -615,7 +926,11 @@ export const QuickPollHubPanel: React.FC<QuickPollHubPanelProps> = ({
                           duplicateSlide(idx);
                         }}
                         className="p-1 rounded hover:bg-slate-100 text-ink-500"
-                        title="Nhân bản slide"
+                        title={tx({
+                          vi: 'Nhân bản slide',
+                          en: 'Duplicate slide',
+                          zh: '复制幻灯片',
+                        })}
                       >
                         <Copy className="w-3 h-3" />
                       </button>
@@ -627,7 +942,7 @@ export const QuickPollHubPanel: React.FC<QuickPollHubPanelProps> = ({
                             removeSlide(idx);
                           }}
                           className="p-1 rounded hover:bg-rose-50 text-rose-500"
-                          title="Xóa slide"
+                          title={tx({ vi: 'Xóa slide', en: 'Delete slide', zh: '删除幻灯片' })}
                         >
                           <Trash2 className="w-3 h-3" />
                         </button>
@@ -642,7 +957,11 @@ export const QuickPollHubPanel: React.FC<QuickPollHubPanelProps> = ({
           {/* 6 Question Types Quick Switcher */}
           <div className="pt-2 border-t border-slate-200 space-y-2">
             <span className="block text-[11px] font-bold uppercase tracking-wider text-ink-500">
-              Đổi loại câu hỏi cho Slide #{activeIdx + 1}
+              {tx({
+                vi: `Đổi loại câu hỏi cho Slide #${activeIdx + 1}`,
+                en: `Change question type for Slide #${activeIdx + 1}`,
+                zh: `更改第 ${activeIdx + 1} 页题型`,
+              })}
             </span>
             <div className="grid grid-cols-2 gap-1.5">
               {QUESTION_TEMPLATES.map((tpl) => {
@@ -664,7 +983,9 @@ export const QuickPollHubPanel: React.FC<QuickPollHubPanelProps> = ({
                     >
                       <Icon className="w-3.5 h-3.5" />
                     </span>
-                    <span className="text-[11px] leading-tight truncate">{tpl.shortLabel}</span>
+                    <span className="text-[11px] leading-tight truncate">
+                      {tx(tpl.shortLabel)}
+                    </span>
                   </button>
                 );
               })}
@@ -683,7 +1004,8 @@ export const QuickPollHubPanel: React.FC<QuickPollHubPanelProps> = ({
                   previewMode === 'SPLIT' ? 'bg-slate-900 text-white' : 'text-ink-600'
                 }`}
               >
-                <Smartphone className="w-3 h-3" /> Chia đôi
+                <Smartphone className="w-3 h-3" />{' '}
+                {tx({ vi: 'Chia đôi', en: 'Split View', zh: '分屏预览' })}
               </button>
               <button
                 type="button"
@@ -692,7 +1014,8 @@ export const QuickPollHubPanel: React.FC<QuickPollHubPanelProps> = ({
                   previewMode === 'STAGE' ? 'bg-slate-900 text-white' : 'text-ink-600'
                 }`}
               >
-                <Monitor className="w-3 h-3" /> Sân khấu 16:9
+                <Monitor className="w-3 h-3" />{' '}
+                {tx({ vi: 'Sân khấu 16:9', en: '16:9 Stage', zh: '16:9 舞台' })}
               </button>
             </div>
             <div className="flex items-center gap-1.5">
@@ -705,14 +1028,16 @@ export const QuickPollHubPanel: React.FC<QuickPollHubPanelProps> = ({
                     : 'bg-white text-ink-700 border-slate-200'
                 }`}
               >
-                {useSamplePreview ? 'Số liệu mẫu' : 'Vote thử'}
+                {useSamplePreview
+                  ? tx({ vi: 'Số liệu mẫu', en: 'Sample Data', zh: '示例数据' })
+                  : tx({ vi: 'Vote thử', en: 'Test Vote', zh: '试投模式' })}
               </button>
               <button
                 type="button"
                 onClick={() => setPreviewVotes({})}
                 className="px-2 py-1 rounded-lg text-[11px] font-bold border border-slate-200 bg-white text-ink-600 hover:bg-slate-50"
               >
-                Reset
+                {tx({ vi: 'Reset', en: 'Reset', zh: '重置' })}
               </button>
             </div>
           </div>
@@ -735,14 +1060,15 @@ export const QuickPollHubPanel: React.FC<QuickPollHubPanelProps> = ({
                       className="text-[10px] font-extrabold uppercase tracking-wider"
                       style={{ color: activeTheme.accentHex }}
                     >
-                      {activeTheme.name} • PIN 888888
+                      {getLocalizedPollThemeName(activeTheme)} • PIN 888888
                     </div>
                     <h4 className={`text-sm font-black leading-snug mt-0.5 ${activeTheme.textPrimaryClass}`}>
-                      {currentQ.title || 'Tiêu đề câu hỏi'}
+                      {currentQ.title ||
+                        tx({ vi: 'Tiêu đề câu hỏi', en: 'Question title', zh: '问题标题' })}
                     </h4>
                   </div>
                   <span className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold border shrink-0 ${activeTheme.pillClass}`}>
-                    {previewVoteList.length} phiếu
+                    {previewVoteList.length} {tx({ vi: 'phiếu', en: 'votes', zh: '票' })}
                   </span>
                 </div>
 
@@ -761,7 +1087,11 @@ export const QuickPollHubPanel: React.FC<QuickPollHubPanelProps> = ({
               {previewMode === 'SPLIT' && (
                 <div className="mx-auto max-w-[300px]">
                   <div className="text-[10px] font-bold text-center mb-1 opacity-80 text-white drop-shadow">
-                    Bấm thử trên điện thoại Sinh viên để thấy biểu đồ nhảy
+                    {tx({
+                      vi: 'Bấm thử trên điện thoại Sinh viên để thấy biểu đồ nhảy',
+                      en: 'Try voting on the student phone to see the chart update live',
+                      zh: '在下方学生手机端试投，实时查看图表变化',
+                    })}
                   </div>
                   <div className="rounded-[24px] border-[4px] border-slate-900 bg-white p-3 shadow-xl">
                     <div className="w-10 h-1 rounded-full bg-slate-200 mx-auto mb-2" />
@@ -786,9 +1116,15 @@ export const QuickPollHubPanel: React.FC<QuickPollHubPanelProps> = ({
             <div className="flex items-center justify-between">
               <span className="text-xs font-extrabold text-ink-800 flex items-center gap-1.5">
                 <Palette className="w-3.5 h-3.5 text-cyan-600" />
-                Chủ đề Sân khấu (Gemini 2K)
+                {tx({
+                  vi: 'Chủ đề Sân khấu (Gemini 2K)',
+                  en: 'Stage Themes (Gemini 2K)',
+                  zh: '舞台主题（Gemini 2K）',
+                })}
               </span>
-              <span className="text-[11px] font-semibold text-ink-500">{activeTheme.name}</span>
+              <span className="text-[11px] font-semibold text-ink-500">
+                {getLocalizedPollThemeName(activeTheme)}
+              </span>
             </div>
             <div className="grid grid-cols-3 gap-2">
               {POLL_THEME_LIST.map((t) => {
@@ -811,7 +1147,9 @@ export const QuickPollHubPanel: React.FC<QuickPollHubPanelProps> = ({
                         backgroundColor: t.swatchColor,
                       }}
                     />
-                    <div className="text-[10px] font-bold text-ink-800 truncate">{t.name}</div>
+                    <div className="text-[10px] font-bold text-ink-800 truncate">
+                      {getLocalizedPollThemeName(t)}
+                    </div>
                   </button>
                 );
               })}
@@ -821,13 +1159,21 @@ export const QuickPollHubPanel: React.FC<QuickPollHubPanelProps> = ({
           <div className="border-t border-slate-100 pt-3 space-y-3">
             <div>
               <label className="block text-xs font-bold text-ink-700 mb-1">
-                Nội dung câu hỏi #{activeIdx + 1}
+                {tx({
+                  vi: `Nội dung câu hỏi #${activeIdx + 1}`,
+                  en: `Question #${activeIdx + 1} text`,
+                  zh: `第 ${activeIdx + 1} 题内容`,
+                })}
               </label>
               <input
                 type="text"
                 value={currentQ.title}
                 onChange={(e) => updateCurrentQuestion({ title: e.target.value })}
-                placeholder="Nhập câu hỏi..."
+                placeholder={tx({
+                  vi: 'Nhập câu hỏi...',
+                  en: 'Enter your question...',
+                  zh: '输入问题...',
+                })}
                 className="w-full h-10 px-3 rounded-xl border border-slate-300 text-xs font-bold text-ink-900 focus:outline-none focus:ring-2 focus:ring-cyan-500"
               />
             </div>
@@ -835,24 +1181,34 @@ export const QuickPollHubPanel: React.FC<QuickPollHubPanelProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <div>
                 <label className="block text-[11px] font-semibold text-ink-600 mb-1">
-                  Ghi chú phụ
+                  {tx({ vi: 'Ghi chú phụ', en: 'Subtitle / Note', zh: '副标题 / 备注' })}
                 </label>
                 <input
                   type="text"
                   value={currentQ.description ?? ''}
                   onChange={(e) => updateCurrentQuestion({ description: e.target.value })}
-                  placeholder="Hướng dẫn ngắn..."
+                  placeholder={tx({
+                    vi: 'Hướng dẫn ngắn...',
+                    en: 'Short instruction...',
+                    zh: '简短说明...',
+                  })}
                   className="w-full h-9 px-2.5 rounded-xl border border-slate-200 text-xs text-ink-800"
                 />
               </div>
               <div>
                 <label className="block text-[11px] font-semibold text-ink-600 mb-1">
-                  Ảnh minh họa (tùy chọn)
+                  {tx({
+                    vi: 'Ảnh minh họa (tùy chọn)',
+                    en: 'Illustration (optional)',
+                    zh: '插图（可选）',
+                  })}
                 </label>
                 <div className="flex items-center gap-1.5">
                   <label className="flex-1 h-9 px-2.5 rounded-xl border border-dashed border-slate-300 hover:border-cyan-500 bg-slate-50 text-[11px] font-bold text-ink-700 flex items-center justify-center gap-1 cursor-pointer truncate">
                     <ImagePlus className="w-3.5 h-3.5 text-cyan-600 shrink-0" />
-                    {currentQ.imageUrl ? 'Đổi ảnh' : 'Tải ảnh'}
+                    {currentQ.imageUrl
+                      ? tx({ vi: 'Đổi ảnh', en: 'Change image', zh: '更换图片' })
+                      : tx({ vi: 'Tải ảnh', en: 'Upload image', zh: '上传图片' })}
                     <input
                       type="file"
                       accept="image/*"
@@ -866,7 +1222,7 @@ export const QuickPollHubPanel: React.FC<QuickPollHubPanelProps> = ({
                       onClick={() => updateCurrentQuestion({ imageUrl: '' })}
                       className="h-9 px-2 rounded-xl border border-rose-200 text-rose-600 text-xs font-bold"
                     >
-                      Xóa
+                      {tx({ vi: 'Xóa', en: 'Remove', zh: '删除' })}
                     </button>
                   )}
                 </div>
@@ -878,7 +1234,7 @@ export const QuickPollHubPanel: React.FC<QuickPollHubPanelProps> = ({
               <div className="space-y-2 pt-1">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-ink-700">
-                    Lựa chọn ({(currentQ.options ?? []).length}/12)
+                    {tx({ vi: 'Lựa chọn', en: 'Options', zh: '选项' })} ({(currentQ.options ?? []).length}/12)
                   </span>
                   {(currentQ.options ?? []).length < 12 && (
                     <button
@@ -891,7 +1247,11 @@ export const QuickPollHubPanel: React.FC<QuickPollHubPanelProps> = ({
                             ...opts,
                             {
                               id: `opt_${Date.now().toString(36)}_${nextIdx}`,
-                              text: `Phương án ${nextIdx + 1}`,
+                              text: tx({
+                                vi: `Phương án ${nextIdx + 1}`,
+                                en: `Option ${nextIdx + 1}`,
+                                zh: `选项 ${nextIdx + 1}`,
+                              }),
                               color: POLL_COLORS[nextIdx % POLL_COLORS.length],
                             },
                           ],
@@ -899,7 +1259,7 @@ export const QuickPollHubPanel: React.FC<QuickPollHubPanelProps> = ({
                       }}
                       className="text-xs font-bold text-cyan-700 hover:underline inline-flex items-center gap-1"
                     >
-                      <Plus className="w-3.5 h-3.5" /> Thêm
+                      <Plus className="w-3.5 h-3.5" /> {tx({ vi: 'Thêm', en: 'Add', zh: '添加' })}
                     </button>
                   )}
                 </div>
@@ -942,10 +1302,10 @@ export const QuickPollHubPanel: React.FC<QuickPollHubPanelProps> = ({
                     <div className="flex flex-wrap gap-1">
                       {(
                         [
-                          ['BAR', 'Cột đứng'],
-                          ['HORIZONTAL_BAR', 'Thanh ngang'],
-                          ['DONUT', 'Donut %'],
-                          ['DOTS', 'Chấm tròn'],
+                          ['BAR', tx({ vi: 'Cột đứng', en: 'Vertical Bar', zh: '柱状图' })],
+                          ['HORIZONTAL_BAR', tx({ vi: 'Thanh ngang', en: 'Horizontal Bar', zh: '条形图' })],
+                          ['DONUT', tx({ vi: 'Donut %', en: 'Donut %', zh: '环形图 %' })],
+                          ['DOTS', tx({ vi: 'Chấm tròn', en: 'Dots', zh: '点阵图' })],
                         ] as Array<[PollChartType, string]>
                       ).map(([ct, lbl]) => (
                         <button
@@ -971,7 +1331,11 @@ export const QuickPollHubPanel: React.FC<QuickPollHubPanelProps> = ({
                         }
                         className="rounded border-slate-300 text-indigo-600"
                       />
-                      Cho phép chọn nhiều đáp án
+                      {tx({
+                        vi: 'Cho phép chọn nhiều đáp án',
+                        en: 'Allow selecting multiple options',
+                        zh: '允许选择多个答案',
+                      })}
                     </label>
                   </div>
                 )}
@@ -981,7 +1345,11 @@ export const QuickPollHubPanel: React.FC<QuickPollHubPanelProps> = ({
             {currentQ.type === 'WORD_CLOUD' && (
               <div>
                 <label className="block text-xs font-bold text-ink-700 mb-1">
-                  Số từ khóa tối đa mỗi sinh viên
+                  {tx({
+                    vi: 'Số từ khóa tối đa mỗi sinh viên',
+                    en: 'Max keywords per student',
+                    zh: '每位学生最多提交关键词数',
+                  })}
                 </label>
                 <select
                   value={currentQ.maxWordsPerVoter ?? 3}
@@ -992,7 +1360,12 @@ export const QuickPollHubPanel: React.FC<QuickPollHubPanelProps> = ({
                 >
                   {[1, 2, 3, 4, 5].map((n) => (
                     <option key={n} value={n}>
-                      {n} từ khóa / người
+                      {n}{' '}
+                      {tx({
+                        vi: 'từ khóa / người',
+                        en: 'keywords / student',
+                        zh: '个关键词 / 人',
+                      })}
                     </option>
                   ))}
                 </select>
@@ -1001,7 +1374,9 @@ export const QuickPollHubPanel: React.FC<QuickPollHubPanelProps> = ({
 
             {currentQ.type === 'OPEN_ENDED' && (
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-bold text-ink-700">Bố cục thẻ:</span>
+                <span className="text-xs font-bold text-ink-700">
+                  {tx({ vi: 'Bố cục thẻ:', en: 'Card layout:', zh: '卡片布局：' })}
+                </span>
                 <div className="flex gap-1.5">
                   <button
                     type="button"
@@ -1012,7 +1387,7 @@ export const QuickPollHubPanel: React.FC<QuickPollHubPanelProps> = ({
                         : 'bg-slate-50 text-ink-700 border-slate-200'
                     }`}
                   >
-                    Lưới thẻ
+                    {tx({ vi: 'Lưới thẻ', en: 'Card Grid', zh: '网格布局' })}
                   </button>
                   <button
                     type="button"
@@ -1023,7 +1398,7 @@ export const QuickPollHubPanel: React.FC<QuickPollHubPanelProps> = ({
                         : 'bg-slate-50 text-ink-700 border-slate-200'
                     }`}
                   >
-                    Dòng chảy
+                    {tx({ vi: 'Dòng chảy', en: 'Flow Stream', zh: '流式列表' })}
                   </button>
                 </div>
               </div>
@@ -1047,19 +1422,21 @@ export const QuickPollHubPanel: React.FC<QuickPollHubPanelProps> = ({
                     type="text"
                     value={currentQ.scaleMinLabel ?? ''}
                     onChange={(e) => updateCurrentQuestion({ scaleMinLabel: e.target.value })}
-                    placeholder="Nhãn thấp"
+                    placeholder={tx({ vi: 'Nhãn thấp', en: 'Low label', zh: '低分标签' })}
                     className="h-8 px-2 rounded-lg border border-slate-300 text-[11px]"
                   />
                   <input
                     type="text"
                     value={currentQ.scaleMaxLabel ?? ''}
                     onChange={(e) => updateCurrentQuestion({ scaleMaxLabel: e.target.value })}
-                    placeholder="Nhãn cao"
+                    placeholder={tx({ vi: 'Nhãn cao', en: 'High label', zh: '高分标签' })}
                     className="h-8 px-2 rounded-lg border border-slate-300 text-[11px]"
                   />
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-ink-700">Phát biểu</span>
+                  <span className="text-xs font-bold text-ink-700">
+                    {tx({ vi: 'Phát biểu', en: 'Statements', zh: '陈述条目' })}
+                  </span>
                   {(currentQ.scaleStatements ?? []).length < 8 && (
                     <button
                       type="button"
@@ -1070,14 +1447,18 @@ export const QuickPollHubPanel: React.FC<QuickPollHubPanelProps> = ({
                             ...list,
                             {
                               id: `st_${Date.now().toString(36)}_${list.length}`,
-                              text: `Phát biểu #${list.length + 1}`,
+                              text: tx({
+                                vi: `Phát biểu #${list.length + 1}`,
+                                en: `Statement #${list.length + 1}`,
+                                zh: `陈述 #${list.length + 1}`,
+                              }),
                             },
                           ],
                         });
                       }}
                       className="text-xs font-bold text-cyan-700 hover:underline inline-flex items-center gap-1"
                     >
-                      <Plus className="w-3.5 h-3.5" /> Thêm
+                      <Plus className="w-3.5 h-3.5" /> {tx({ vi: 'Thêm', en: 'Add', zh: '添加' })}
                     </button>
                   )}
                 </div>
@@ -1118,7 +1499,11 @@ export const QuickPollHubPanel: React.FC<QuickPollHubPanelProps> = ({
                 <div className="grid grid-cols-2 gap-2">
                   <div>
                     <label className="block text-[10px] font-bold text-ink-500 mb-0.5">
-                      Tên trục ngang (X)
+                      {tx({
+                        vi: 'Tên trục ngang (X)',
+                        en: 'Horizontal Axis (X)',
+                        zh: '横轴名称 (X)',
+                      })}
                     </label>
                     <input
                       type="text"
@@ -1129,7 +1514,11 @@ export const QuickPollHubPanel: React.FC<QuickPollHubPanelProps> = ({
                   </div>
                   <div>
                     <label className="block text-[10px] font-bold text-ink-500 mb-0.5">
-                      Tên trục dọc (Y)
+                      {tx({
+                        vi: 'Tên trục dọc (Y)',
+                        en: 'Vertical Axis (Y)',
+                        zh: '纵轴名称 (Y)',
+                      })}
                     </label>
                     <input
                       type="text"
@@ -1144,38 +1533,54 @@ export const QuickPollHubPanel: React.FC<QuickPollHubPanelProps> = ({
                     type="text"
                     value={currentQ.xMinLabel ?? ''}
                     onChange={(e) => updateCurrentQuestion({ xMinLabel: e.target.value })}
-                    placeholder="X Thấp (Trái)"
+                    placeholder={tx({
+                      vi: 'X Thấp (Trái)',
+                      en: 'X Low (Left)',
+                      zh: 'X 低（左）',
+                    })}
                     className="h-8 px-2 rounded-lg border border-slate-200 text-[11px]"
                   />
                   <input
                     type="text"
                     value={currentQ.xMaxLabel ?? ''}
                     onChange={(e) => updateCurrentQuestion({ xMaxLabel: e.target.value })}
-                    placeholder="X Cao (Phải)"
+                    placeholder={tx({
+                      vi: 'X Cao (Phải)',
+                      en: 'X High (Right)',
+                      zh: 'X 高（右）',
+                    })}
                     className="h-8 px-2 rounded-lg border border-slate-200 text-[11px]"
                   />
                   <input
                     type="text"
                     value={currentQ.yMinLabel ?? ''}
                     onChange={(e) => updateCurrentQuestion({ yMinLabel: e.target.value })}
-                    placeholder="Y Thấp (Dưới)"
+                    placeholder={tx({
+                      vi: 'Y Thấp (Dưới)',
+                      en: 'Y Low (Bottom)',
+                      zh: 'Y 低（下）',
+                    })}
                     className="h-8 px-2 rounded-lg border border-slate-200 text-[11px]"
                   />
                   <input
                     type="text"
                     value={currentQ.yMaxLabel ?? ''}
                     onChange={(e) => updateCurrentQuestion({ yMaxLabel: e.target.value })}
-                    placeholder="Y Cao (Trên)"
+                    placeholder={tx({
+                      vi: 'Y Cao (Trên)',
+                      en: 'Y High (Top)',
+                      zh: 'Y 高（上）',
+                    })}
                     className="h-8 px-2 rounded-lg border border-slate-200 text-[11px]"
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-1.5 pt-1">
                   {[0, 1, 2, 3].map((qi) => {
                     const labels = currentQ.quadrantLabels ?? [
-                      'Góc trên trái',
-                      'Góc trên phải',
-                      'Góc dưới trái',
-                      'Góc dưới phải',
+                      tx({ vi: 'Góc trên trái', en: 'Top-left', zh: '左上象限' }),
+                      tx({ vi: 'Góc trên phải', en: 'Top-right', zh: '右上象限' }),
+                      tx({ vi: 'Góc dưới trái', en: 'Bottom-left', zh: '左下象限' }),
+                      tx({ vi: 'Góc dưới phải', en: 'Bottom-right', zh: '右下象限' }),
                     ];
                     return (
                       <input
@@ -1192,7 +1597,11 @@ export const QuickPollHubPanel: React.FC<QuickPollHubPanelProps> = ({
                           next[qi] = e.target.value;
                           updateCurrentQuestion({ quadrantLabels: next });
                         }}
-                        placeholder={`Ô #${qi + 1}`}
+                        placeholder={tx({
+                          vi: `Ô #${qi + 1}`,
+                          en: `Quadrant #${qi + 1}`,
+                          zh: `象限 #${qi + 1}`,
+                        })}
                         className="h-8 px-2 rounded-lg border border-slate-200 text-[11px]"
                       />
                     );
@@ -1210,7 +1619,11 @@ export const QuickPollHubPanel: React.FC<QuickPollHubPanelProps> = ({
                 onChange={(e) => setAllowMultipleVotes(e.target.checked)}
                 className="rounded border-slate-300 text-cyan-600"
               />
-              Cho phép 1 thiết bị gửi nhiều lần
+              {tx({
+                vi: 'Cho phép 1 thiết bị gửi nhiều lần',
+                en: 'Allow multiple submissions per device',
+                zh: '允许同一设备多次提交',
+              })}
             </label>
             <label className="flex items-center gap-2 font-semibold text-ink-700 cursor-pointer">
               <input
@@ -1219,7 +1632,11 @@ export const QuickPollHubPanel: React.FC<QuickPollHubPanelProps> = ({
                 onChange={(e) => setHideResults(e.target.checked)}
                 className="rounded border-slate-300 text-cyan-600"
               />
-              Ẩn kết quả cho tới khi bấm Công bố
+              {tx({
+                vi: 'Ẩn kết quả cho tới khi bấm Công bố',
+                en: 'Hide results until revealed',
+                zh: '隐藏结果直到点击公布',
+              })}
             </label>
           </div>
 
@@ -1236,7 +1653,13 @@ export const QuickPollHubPanel: React.FC<QuickPollHubPanelProps> = ({
             className="w-full h-11 rounded-xl bg-gradient-to-r from-cyan-600 to-indigo-600 hover:from-cyan-700 hover:to-indigo-700 disabled:opacity-60 text-white font-extrabold text-xs sm:text-sm shadow-sm flex items-center justify-center gap-2 transition active:scale-[0.98]"
           >
             <Presentation className="w-4 h-4" />
-            {creating ? 'Đang khởi tạo...' : 'Tạo phòng & Chiếu Live ngay'}
+            {creating
+              ? tx({ vi: 'Đang khởi tạo...', en: 'Creating...', zh: '正在初始化...' })
+              : tx({
+                  vi: 'Tạo phòng & Chiếu Live ngay',
+                  en: 'Create Room & Present Live Now',
+                  zh: '立即创建房间并实时投屏',
+                })}
           </button>
         </div>
       </div>
@@ -1245,7 +1668,12 @@ export const QuickPollHubPanel: React.FC<QuickPollHubPanelProps> = ({
       <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-sm font-extrabold text-ink-900">
-            Danh sách phòng Quick Poll của bạn ({myPolls.length})
+            {tx({
+              vi: 'Danh sách phòng Quick Poll của bạn',
+              en: 'Your Quick Poll Rooms',
+              zh: '你的 Quick Poll 房间列表',
+            })}{' '}
+            ({myPolls.length})
           </h3>
           <button
             type="button"
@@ -1254,13 +1682,17 @@ export const QuickPollHubPanel: React.FC<QuickPollHubPanelProps> = ({
             className="text-xs font-bold px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-ink-700 inline-flex items-center gap-1.5"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loadingList ? 'animate-spin' : ''}`} />
-            Làm mới
+            {tx({ vi: 'Làm mới', en: 'Refresh', zh: '刷新' })}
           </button>
         </div>
 
         {myPolls.length === 0 ? (
           <p className="text-xs text-ink-500 py-4 text-center">
-            Chưa có phòng khảo sát nào trên thiết bị/tài khoản này. Hãy bấm &ldquo;Tạo phòng &amp; Chiếu Live ngay&rdquo; ở trên!
+            {tx({
+              vi: 'Chưa có phòng khảo sát nào trên thiết bị/tài khoản này. Hãy bấm “Tạo phòng & Chiếu Live ngay” ở trên!',
+              en: 'No poll rooms found on this device/account yet. Click “Create Room & Present Live Now” above!',
+              zh: '此设备/账号下暂无投票房间。请点击上方的“立即创建房间并实时投屏”！',
+            })}
           </p>
         ) : (
           <div className="divide-y divide-slate-100">
@@ -1282,12 +1714,21 @@ export const QuickPollHubPanel: React.FC<QuickPollHubPanelProps> = ({
                           : 'bg-slate-100 text-slate-600'
                       }`}
                     >
-                      {p.status === 'ACTIVE' ? 'Đang mở' : 'Đã kết thúc'}
+                      {p.status === 'ACTIVE'
+                        ? tx({ vi: 'Đang mở', en: 'Active', zh: '进行中' })
+                        : tx({ vi: 'Đã kết thúc', en: 'Ended', zh: '已结束' })}
                     </span>
                   </div>
                   <p className="text-[11px] text-ink-500">
-                    {p.totalQuestions} câu hỏi • {p.voterCount} người đã tham gia
-                    {p.isAnonymous && ' • Phòng công khai (tự dọn sau 7 ngày)'}
+                    {p.totalQuestions} {tx({ vi: 'câu hỏi', en: 'questions', zh: '道题' })} •{' '}
+                    {p.voterCount}{' '}
+                    {tx({ vi: 'người đã tham gia', en: 'participants', zh: '人参与' })}
+                    {p.isAnonymous &&
+                      tx({
+                        vi: ' • Phòng công khai (tự dọn sau 7 ngày)',
+                        en: ' • Public room (auto-cleaned after 7 days)',
+                        zh: ' • 公开房间（7 天后自动清理）',
+                      })}
                   </p>
                 </div>
 
@@ -1299,11 +1740,17 @@ export const QuickPollHubPanel: React.FC<QuickPollHubPanelProps> = ({
                   >
                     {copiedPin === p.pollPin ? (
                       <>
-                        <Check className="w-3.5 h-3.5 text-emerald-600" /> Đã chép link SV
+                        <Check className="w-3.5 h-3.5 text-emerald-600" />{' '}
+                        {tx({
+                          vi: 'Đã chép link SV',
+                          en: 'Student link copied',
+                          zh: '已复制学生链接',
+                        })}
                       </>
                     ) : (
                       <>
-                        <Copy className="w-3.5 h-3.5" /> Link SV
+                        <Copy className="w-3.5 h-3.5" />{' '}
+                        {tx({ vi: 'Link SV', en: 'Student Link', zh: '学生链接' })}
                       </>
                     )}
                   </button>
@@ -1312,13 +1759,18 @@ export const QuickPollHubPanel: React.FC<QuickPollHubPanelProps> = ({
                     onClick={() => navigate(`/poll/host/${p.id}`)}
                     className="text-xs font-bold px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white inline-flex items-center gap-1.5 shadow-2xs"
                   >
-                    <Presentation className="w-3.5 h-3.5" /> Mở màn hình Chiếu
+                    <Presentation className="w-3.5 h-3.5" />{' '}
+                    {tx({
+                      vi: 'Mở màn hình Chiếu',
+                      en: 'Open Stage Screen',
+                      zh: '打开投屏画面',
+                    })}
                   </button>
                   <button
                     type="button"
                     onClick={() => void handleDeletePoll(p.id)}
                     className="p-1.5 rounded-xl border border-slate-200 text-ink-400 hover:text-rose-600 hover:border-rose-200"
-                    title="Xóa phòng"
+                    title={tx({ vi: 'Xóa phòng', en: 'Delete room', zh: '删除房间' })}
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>

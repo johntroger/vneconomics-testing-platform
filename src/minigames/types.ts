@@ -1,4 +1,5 @@
 import type React from 'react';
+import { tx } from '../i18n/i18nService.ts';
 
 export type MinigameCategory =
   | 'WHEEL_AIM'
@@ -91,12 +92,60 @@ export const MINIGAME_CATEGORIES: Array<{
   label: string;
   icon: string;
 }> = [
-  { id: 'ALL', label: 'Tất cả', icon: '✨' },
-  { id: 'WHEEL_AIM', label: 'Vòng quay & Nhắm bắn', icon: '🎯' },
-  { id: 'RACE', label: 'Đường đua Tốc độ', icon: '🏎️' },
-  { id: 'MYSTERY', label: 'Bí ẩn & Đập phá', icon: '🎁' },
-  { id: 'PHYSICS', label: 'Vật lý & Sinh tồn', icon: '⚡' },
-  { id: 'TEAM_ORDER', label: 'Chia nhóm & Thứ tự', icon: '👥' },
-  { id: 'VIETNAM', label: 'Game Việt', icon: '🇻🇳' },
-  { id: 'CAMERA_AI', label: 'Camera AI', icon: '📷' },
+  {
+    id: 'ALL',
+    get label() {
+      return tx({ vi: 'Tất cả', en: 'All', zh: '全部' });
+    },
+    icon: '✨',
+  },
+  {
+    id: 'WHEEL_AIM',
+    get label() {
+      return tx({ vi: 'Vòng quay & Nhắm bắn', en: 'Wheels & Aiming', zh: '转盘与瞄准' });
+    },
+    icon: '🎯',
+  },
+  {
+    id: 'RACE',
+    get label() {
+      return tx({ vi: 'Đường đua Tốc độ', en: 'Speed Races', zh: '极速竞速' });
+    },
+    icon: '🏎️',
+  },
+  {
+    id: 'MYSTERY',
+    get label() {
+      return tx({ vi: 'Bí ẩn & Đập phá', en: 'Mystery & Reveal', zh: '神秘盲盒与敲击' });
+    },
+    icon: '🎁',
+  },
+  {
+    id: 'PHYSICS',
+    get label() {
+      return tx({ vi: 'Vật lý & Sinh tồn', en: 'Physics & Survival', zh: '物理概率与淘汰' });
+    },
+    icon: '⚡',
+  },
+  {
+    id: 'TEAM_ORDER',
+    get label() {
+      return tx({ vi: 'Chia nhóm & Thứ tự', en: 'Teams & Order', zh: '分组与排序' });
+    },
+    icon: '👥',
+  },
+  {
+    id: 'VIETNAM',
+    get label() {
+      return tx({ vi: 'Game Việt', en: 'VN Campus & Folk', zh: '越南校园与民俗游戏' });
+    },
+    icon: '🇻🇳',
+  },
+  {
+    id: 'CAMERA_AI',
+    get label() {
+      return tx({ vi: 'Camera AI', en: 'AI Camera', zh: 'AI 摄像头互动' });
+    },
+    icon: '📷',
+  },
 ];

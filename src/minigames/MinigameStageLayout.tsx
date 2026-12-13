@@ -130,7 +130,7 @@ function speakStudentNames(name: string, lang: VoiceLangMode): void {
 }
 
 export const MinigameStageLayout: React.FC = () => {
-  const { tx } = useTranslation();
+  const { tx, isVi } = useTranslation();
   const { gameId } = useParams<{ gameId: string }>();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -869,9 +869,17 @@ export const MinigameStageLayout: React.FC = () => {
               onClick={() => {
                 void unlockGameAudio();
                 playWheelTick();
+                const testVoiceLang: 'VI' | 'EN' =
+                  voiceMode === 'OFF' ? (isVi ? 'VI' : 'EN') : voiceMode;
                 speakStudentNames(
-                  voiceMode === 'EN' ? 'Hello class' : 'Thử âm thanh thành công',
-                  voiceMode === 'OFF' ? 'VI' : voiceMode,
+                  testVoiceLang === 'EN'
+                    ? 'Hello class'
+                    : tx({
+                        vi: 'Thử âm thanh thành công',
+                        en: 'Audio test successful',
+                        zh: '音频测试成功',
+                      }),
+                  testVoiceLang,
                 );
               }}
               className="px-2 py-1.5 text-[11px] font-bold hover:bg-white/20 border-l border-white/15"
@@ -1052,7 +1060,7 @@ export const MinigameStageLayout: React.FC = () => {
                   </div>
                   {winners[0].studentCode && (
                     <div className="text-base font-mono font-bold text-indigo-300 mt-1">
-                      MSSV: {winners[0].studentCode}
+                      {tx({ vi: 'MSSV:', en: 'Student ID:', zh: '学号：' })} {winners[0].studentCode}
                     </div>
                   )}
                 </div>

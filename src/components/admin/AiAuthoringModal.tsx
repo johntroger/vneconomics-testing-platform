@@ -9,7 +9,7 @@ import {
   Wand2,
   X,
 } from 'lucide-react';
-import { useTranslation } from '../../i18n';
+import { tx as translateInline, useTranslation } from '../../i18n';
 import type { Question, RubricSlot } from '../../types/exam';
 import {
   extractJsonFromAiText,
@@ -52,7 +52,14 @@ async function callGeminiFlash(apiKey: string, prompt: string): Promise<string> 
     error?: { message?: string };
   };
   if (!res.ok) {
-    throw new Error(data.error?.message || `Gemini API lỗi HTTP ${res.status}`);
+    throw new Error(
+      data.error?.message ||
+        translateInline({
+          vi: `Gemini API lỗi HTTP ${res.status}`,
+          en: `Gemini API HTTP error ${res.status}`,
+          zh: `Gemini API HTTP 错误 ${res.status}`,
+        }),
+    );
   }
   const text = data.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
   if (!text) {

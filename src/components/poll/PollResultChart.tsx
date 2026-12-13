@@ -9,6 +9,7 @@ import {
   getPollTheme,
   type PollThemeConfig,
 } from '../../data/pollThemes';
+import { useTranslation } from '../../i18n';
 
 interface PollResultChartProps {
   question: PollQuestion;
@@ -156,6 +157,7 @@ export const PollResultChart: React.FC<PollResultChartProps> = ({
   onToggleHideItem,
   onTogglePinItem,
 }) => {
+  const { tx } = useTranslation();
   const activeTheme = theme ?? getPollTheme('nordic-daylight');
   const isDark = activeTheme.isDark;
   const palette = activeTheme.chartPalette.length ? activeTheme.chartPalette : POLL_COLORS;
@@ -197,14 +199,22 @@ export const PollResultChart: React.FC<PollResultChartProps> = ({
           <EyeOff className="w-6 h-6" />
         </div>
         <p className={`${compact ? 'text-sm' : 'text-lg'} font-extrabold ${textMain}`}>
-          Kết quả đang được tạm ẩn
+          {tx({
+            vi: 'Kết quả đang được tạm ẩn',
+            en: 'Results are currently hidden',
+            zh: '结果已暂时隐藏',
+          })}
         </p>
         <p className={`${compact ? 'text-[11px]' : 'text-sm'} ${textSub} mt-1`}>
-          Đã ghi nhận{' '}
+          {tx({ vi: 'Đã ghi nhận', en: 'Recorded', zh: '已收到' })}{' '}
           <span className="font-mono font-bold" style={{ color: activeTheme.accentHex }}>
             <AnimatedInt value={totalVotes} />
           </span>{' '}
-          lượt phản hồi — bấm Hiện kết quả để công bố.
+          {tx({
+            vi: 'lượt phản hồi — bấm Hiện kết quả để công bố.',
+            en: 'responses — click Show Results to reveal.',
+            zh: '条反馈 — 点击“显示结果”即可公布。',
+          })}
         </p>
       </div>
     );
@@ -399,7 +409,7 @@ export const PollResultChart: React.FC<PollResultChartProps> = ({
                   <AnimatedInt value={totalVotes} />
                 </span>
                 <span className={`text-[11px] font-semibold uppercase tracking-wider ${textSub}`}>
-                  Lượt chọn
+                  {tx({ vi: 'Lượt chọn', en: 'Votes', zh: '票数' })}
                 </span>
               </div>
             </div>
@@ -510,7 +520,11 @@ export const PollResultChart: React.FC<PollResultChartProps> = ({
         <div className={`py-12 text-center text-sm ${textSub}`}>
           {questionMedia}
           <Sparkles className="w-8 h-8 mx-auto mb-2 opacity-60" />
-          Chờ sinh viên gửi từ khóa để tạo Đám mây từ...
+          {tx({
+            vi: 'Chờ sinh viên gửi từ khóa để tạo Đám mây từ...',
+            en: 'Waiting for students to submit keywords for the Word Cloud...',
+            zh: '等待学生提交关键词以生成词云……',
+          })}
         </div>
       );
     }
@@ -539,7 +553,11 @@ export const PollResultChart: React.FC<PollResultChartProps> = ({
                   color: item.color,
                   textShadow: isDark ? `0 4px 18px ${item.color}44` : 'none',
                 }}
-                title={`${item.word}: ${item.count} lượt`}
+                title={tx({
+                  vi: `${item.word}: ${item.count} lượt`,
+                  en: `${item.word}: ${item.count} votes`,
+                  zh: `${item.word}: ${item.count} 次`,
+                })}
               >
                 <span>{item.word}</span>
                 {item.count > 1 && (
@@ -552,7 +570,19 @@ export const PollResultChart: React.FC<PollResultChartProps> = ({
                     type="button"
                     onClick={() => onToggleHideItem(hideKey)}
                     className="opacity-0 group-hover:opacity-100 transition ml-0.5 p-1 rounded-full bg-white text-ink-700 hover:text-rose-600 shadow-sm"
-                    title={item.hidden ? 'Hiện lại từ này' : 'Ẩn từ này'}
+                    title={
+                      item.hidden
+                        ? tx({
+                            vi: 'Hiện lại từ này',
+                            en: 'Show this word again',
+                            zh: '重新显示此词',
+                          })
+                        : tx({
+                            vi: 'Ẩn từ này',
+                            en: 'Hide this word',
+                            zh: '隐藏此词',
+                          })
+                    }
                   >
                     {item.hidden ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
                   </button>
@@ -572,7 +602,11 @@ export const PollResultChart: React.FC<PollResultChartProps> = ({
       return (
         <div className={`py-12 text-center text-sm ${textSub}`}>
           {questionMedia}
-          Chờ sinh viên gửi ý kiến phản hồi...
+          {tx({
+            vi: 'Chờ sinh viên gửi ý kiến phản hồi...',
+            en: 'Waiting for students to submit responses...',
+            zh: '等待学生提交反馈意见……',
+          })}
         </div>
       );
     }
@@ -622,7 +656,11 @@ export const PollResultChart: React.FC<PollResultChartProps> = ({
                               ? 'bg-amber-500 text-white border-amber-500'
                               : 'bg-white/80 text-ink-600 border-slate-200 hover:text-amber-600'
                           }`}
-                          title={resp.pinned ? 'Bỏ ghim' : 'Ghim nổi bật'}
+                          title={
+                            resp.pinned
+                              ? tx({ vi: 'Bỏ ghim', en: 'Unpin', zh: '取消置顶' })
+                              : tx({ vi: 'Ghim nổi bật', en: 'Pin highlight', zh: '置顶高亮' })
+                          }
                         >
                           <Pin className="w-3.5 h-3.5" />
                         </button>
@@ -632,7 +670,15 @@ export const PollResultChart: React.FC<PollResultChartProps> = ({
                           type="button"
                           onClick={() => onToggleHideItem(`resp:${resp.id}`)}
                           className="p-1.5 rounded-lg border bg-white/80 text-ink-600 border-slate-200 hover:text-rose-600 transition"
-                          title={resp.hidden ? 'Hiện lại' : 'Ẩn khỏi màn hình chiếu'}
+                          title={
+                            resp.hidden
+                              ? tx({ vi: 'Hiện lại', en: 'Show again', zh: '重新显示' })
+                              : tx({
+                                  vi: 'Ẩn khỏi màn hình chiếu',
+                                  en: 'Hide from stage',
+                                  zh: '从投屏中隐藏',
+                                })
+                          }
                         >
                           {resp.hidden ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
                         </button>
@@ -661,10 +707,10 @@ export const PollResultChart: React.FC<PollResultChartProps> = ({
         {questionMedia}
         <div className={`flex items-center justify-between text-[11px] font-bold px-1 ${textSub}`}>
           <span>
-            {min}: {question.scaleMinLabel || 'Thấp nhất'}
+            {min}: {question.scaleMinLabel || tx({ vi: 'Thấp nhất', en: 'Lowest', zh: '最低' })}
           </span>
           <span>
-            {max}: {question.scaleMaxLabel || 'Cao nhất'}
+            {max}: {question.scaleMaxLabel || tx({ vi: 'Cao nhất', en: 'Highest', zh: '最高' })}
           </span>
         </div>
         {statements.map((st, idx) => {
@@ -719,7 +765,7 @@ export const PollResultChart: React.FC<PollResultChartProps> = ({
                   className="font-mono font-black px-2.5 py-1 rounded-xl text-white text-xs sm:text-sm shrink-0 shadow-xs"
                   style={{ backgroundColor: color }}
                 >
-                  TB: {stat.count > 0 ? stat.avg.toFixed(1) : '—'} / {max}
+                  {tx({ vi: 'TB', en: 'Avg', zh: '均分' })}: {stat.count > 0 ? stat.avg.toFixed(1) : '—'} / {max}
                 </span>
               </div>
 
@@ -812,9 +858,12 @@ export const PollResultChart: React.FC<PollResultChartProps> = ({
                   </span>
                 </div>
                 <span className={`font-mono text-xs font-bold ${textSub} shrink-0`}>
-                  <AnimatedInt value={row.score} /> điểm
+                  <AnimatedInt value={row.score} /> {tx({ vi: 'điểm', en: 'pts', zh: '分' })}
                   {row.avgRank > 0 && (
-                    <span className="opacity-75 font-normal"> • TB #{row.avgRank}</span>
+                    <span className="opacity-75 font-normal">
+                      {' '}
+                      • {tx({ vi: 'TB', en: 'Avg', zh: '平均' })} #{row.avgRank}
+                    </span>
                   )}
                 </span>
               </div>
@@ -838,10 +887,10 @@ export const PollResultChart: React.FC<PollResultChartProps> = ({
     quadrants: { tl: 0, tr: 0, bl: 0, br: 0 },
   };
   const qLabels = question.quadrantLabels ?? [
-    'Góc trên trái',
-    'Góc trên phải',
-    'Góc dưới trái',
-    'Góc dưới phải',
+    tx({ vi: 'Góc trên trái', en: 'Top-left', zh: '左上象限' }),
+    tx({ vi: 'Góc trên phải', en: 'Top-right', zh: '右上象限' }),
+    tx({ vi: 'Góc dưới trái', en: 'Bottom-left', zh: '左下象限' }),
+    tx({ vi: 'Góc dưới phải', en: 'Bottom-right', zh: '右下象限' }),
   ];
   const totalPts = Math.max(1, matrixStats.points.length);
   const quadPct = (n: number) =>
@@ -852,14 +901,15 @@ export const PollResultChart: React.FC<PollResultChartProps> = ({
       {questionMedia}
       <div className="flex flex-col items-center">
         <div className={`text-[11px] font-extrabold mb-1.5 ${textMain}`}>
-          ▲ {question.yMaxLabel || 'Cao'} ({question.yAxisLabel || 'Trục Y'})
+          ▲ {question.yMaxLabel || tx({ vi: 'Cao', en: 'High', zh: '高' })} (
+          {question.yAxisLabel || tx({ vi: 'Trục Y', en: 'Y Axis', zh: 'Y 轴' })})
         </div>
 
         <div className="w-full max-w-2xl flex items-center gap-2">
           <div
             className={`hidden sm:block text-[10px] font-bold text-right w-20 shrink-0 ${textSub}`}
           >
-            {question.xMinLabel || 'Thấp'}
+            {question.xMinLabel || tx({ vi: 'Thấp', en: 'Low', zh: '低' })}
           </div>
 
           <div
@@ -944,7 +994,7 @@ export const PollResultChart: React.FC<PollResultChartProps> = ({
                   <Crosshair className="w-4 h-4 text-white" />
                 </div>
                 <span className="mt-1 px-2 py-0.5 rounded-full bg-slate-900/90 text-white font-mono text-[10px] font-bold whitespace-nowrap">
-                  TB ({matrixStats.centroid.x}, {matrixStats.centroid.y})
+                  {tx({ vi: 'TB', en: 'Avg', zh: '均值' })} ({matrixStats.centroid.x}, {matrixStats.centroid.y})
                 </span>
               </div>
             )}
@@ -953,14 +1003,16 @@ export const PollResultChart: React.FC<PollResultChartProps> = ({
           <div
             className={`hidden sm:block text-[10px] font-bold w-20 shrink-0 ${textSub}`}
           >
-            {question.xMaxLabel || 'Cao'}
+            {question.xMaxLabel || tx({ vi: 'Cao', en: 'High', zh: '高' })}
           </div>
         </div>
 
         <div className={`text-[11px] font-extrabold mt-1.5 ${textSub}`}>
-          ▼ {question.yMinLabel || 'Thấp'} • {question.xAxisLabel || 'Trục X'}:{' '}
+          ▼ {question.yMinLabel || tx({ vi: 'Thấp', en: 'Low', zh: '低' })} •{' '}
+          {question.xAxisLabel || tx({ vi: 'Trục X', en: 'X Axis', zh: 'X 轴' })}:{' '}
           <span className="sm:hidden">
-            {question.xMinLabel || 'Thấp'} → {question.xMaxLabel || 'Cao'}
+            {question.xMinLabel || tx({ vi: 'Thấp', en: 'Low', zh: '低' })} →{' '}
+            {question.xMaxLabel || tx({ vi: 'Cao', en: 'High', zh: '高' })}
           </span>
         </div>
       </div>

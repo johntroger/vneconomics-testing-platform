@@ -1,9 +1,12 @@
+import { tx } from '../i18n';
 import type { PollThemeId } from '../types/poll';
 
 export interface PollThemeConfig {
   id: PollThemeId;
   name: string;
+  nameI18n: { vi: string; en: string; zh: string };
   subtitle: string;
+  subtitleI18n: { vi: string; en: string; zh: string };
   isDark: boolean;
   backdropUrl: string;
   fallbackGradient: string;
@@ -26,7 +29,13 @@ export const POLL_THEMES: Record<PollThemeId, PollThemeConfig> = {
   'aurora-midnight': {
     id: 'aurora-midnight',
     name: 'Aurora Midnight',
+    nameI18n: { vi: 'Cực Quang Đêm', en: 'Aurora Midnight', zh: '极光午夜' },
     subtitle: 'Tối cực quang • Chuẩn máy chiếu',
+    subtitleI18n: {
+      vi: 'Tối cực quang • Chuẩn máy chiếu',
+      en: 'Dark aurora • Projector-ready',
+      zh: '暗夜极光 • 投影仪适配',
+    },
     isDark: true,
     backdropUrl: '/assets/poll/theme-aurora-midnight.webp',
     fallbackGradient: 'from-slate-950 via-indigo-950 to-slate-900',
@@ -45,7 +54,13 @@ export const POLL_THEMES: Record<PollThemeId, PollThemeConfig> = {
   'nordic-daylight': {
     id: 'nordic-daylight',
     name: 'Nordic Daylight',
+    nameI18n: { vi: 'Sáng Tối Giản', en: 'Nordic Daylight', zh: '北欧日光' },
     subtitle: 'Sáng tối giản • Mentimeter Style',
+    subtitleI18n: {
+      vi: 'Sáng tối giản • Mentimeter Style',
+      en: 'Minimalist light • Mentimeter style',
+      zh: '极简浅色 • Mentimeter 风格',
+    },
     isDark: false,
     backdropUrl: '/assets/poll/theme-nordic-daylight.webp',
     fallbackGradient: 'from-slate-50 via-white to-indigo-50',
@@ -64,7 +79,13 @@ export const POLL_THEMES: Record<PollThemeId, PollThemeConfig> = {
   'vne-sapphire': {
     id: 'vne-sapphire',
     name: 'VNE Sapphire',
+    nameI18n: { vi: 'VNE Sapphire', en: 'VNE Sapphire', zh: 'VNE 蓝宝石' },
     subtitle: 'Xanh học thuật • Giảng đường',
+    subtitleI18n: {
+      vi: 'Xanh học thuật • Giảng đường',
+      en: 'Academic blue • Lecture hall',
+      zh: '学术蓝调 • 阶梯教室',
+    },
     isDark: true,
     backdropUrl: '/assets/poll/theme-vne-sapphire.webp',
     fallbackGradient: 'from-blue-950 via-indigo-950 to-slate-950',
@@ -83,7 +104,13 @@ export const POLL_THEMES: Record<PollThemeId, PollThemeConfig> = {
   'warm-editorial': {
     id: 'warm-editorial',
     name: 'Warm Editorial',
+    nameI18n: { vi: 'Giấy Kem Ấm', en: 'Warm Editorial', zh: '暖调报刊' },
     subtitle: 'Kem ấm áp • Thảo luận mở',
+    subtitleI18n: {
+      vi: 'Kem ấm áp • Thảo luận mở',
+      en: 'Warm cream • Open discussion',
+      zh: '暖米色调 • 开放讨论',
+    },
     isDark: false,
     backdropUrl: '/assets/poll/theme-warm-editorial.webp',
     fallbackGradient: 'from-amber-50 via-stone-50 to-orange-50',
@@ -102,7 +129,13 @@ export const POLL_THEMES: Record<PollThemeId, PollThemeConfig> = {
   'emerald-glass': {
     id: 'emerald-glass',
     name: 'Emerald Glass',
+    nameI18n: { vi: 'Ngọc Lục Bảo', en: 'Emerald Glass', zh: '翡翠玻璃' },
     subtitle: 'Ngọc lục bảo • Fintech & Data',
+    subtitleI18n: {
+      vi: 'Ngọc lục bảo • Fintech & Data',
+      en: 'Emerald glass • Fintech & Data',
+      zh: '祖母绿 • 金融科技与数据',
+    },
     isDark: true,
     backdropUrl: '/assets/poll/theme-emerald-glass.webp',
     fallbackGradient: 'from-emerald-950 via-teal-950 to-slate-950',
@@ -121,7 +154,13 @@ export const POLL_THEMES: Record<PollThemeId, PollThemeConfig> = {
   'vibrant-pulse': {
     id: 'vibrant-pulse',
     name: 'Vibrant Pulse',
+    nameI18n: { vi: 'Sóng Sắc Màu', en: 'Vibrant Pulse', zh: '活力脉冲' },
     subtitle: 'Năng lượng cao • Phá băng',
+    subtitleI18n: {
+      vi: 'Năng lượng cao • Phá băng',
+      en: 'High energy • Icebreaker',
+      zh: '高能活力 • 课堂破冰',
+    },
     isDark: true,
     backdropUrl: '/assets/poll/theme-vibrant-pulse.webp',
     fallbackGradient: 'from-fuchsia-950 via-violet-950 to-slate-950',
@@ -146,4 +185,12 @@ export function getPollTheme(themeId?: string | null): PollThemeConfig {
     return POLL_THEMES[themeId as PollThemeId];
   }
   return POLL_THEMES[DEFAULT_POLL_THEME_ID];
+}
+
+export function getLocalizedPollThemeName(theme: PollThemeConfig): string {
+  return tx(theme.nameI18n);
+}
+
+export function getLocalizedPollThemeSubtitle(theme: PollThemeConfig): string {
+  return tx(theme.subtitleI18n);
 }

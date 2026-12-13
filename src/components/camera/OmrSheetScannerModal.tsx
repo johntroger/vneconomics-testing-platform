@@ -24,6 +24,7 @@ import {
   type OmrScanResult,
 } from '../../utils/omrVisionEngine';
 import { apiRequestDetailed } from '../../services/apiClient';
+import { useTranslation } from '../../i18n';
 
 interface OmrSheetScannerModalProps {
   open: boolean;
@@ -40,6 +41,7 @@ export const OmrSheetScannerModal: React.FC<OmrSheetScannerModalProps> = ({
   questions,
   onSavedSuccess,
 }) => {
+  const { tx } = useTranslation();
   const [variants, setVariants] = useState<PaperExamVariant[]>([]);
   const [selectedCode, setSelectedCode] = useState<string>('101');
   const [paperSize, setPaperSize] = useState<'A4' | 'A5'>('A4');
@@ -107,7 +109,11 @@ export const OmrSheetScannerModal: React.FC<OmrSheetScannerModalProps> = ({
       const corners = findFourCornerFiducials(gray, w, h);
       if (!corners) {
         setErrorMsg(
-          'Chưa nhận đủ 4 ô vuông đen ở 4 góc phiếu OMR. Vui lòng chụp thẳng góc, đủ sáng và thấy rõ cả 4 góc phiếu.',
+          tx({
+            vi: 'Chưa nhận đủ 4 ô vuông đen ở 4 góc phiếu OMR. Vui lòng chụp thẳng góc, đủ sáng và thấy rõ cả 4 góc phiếu.',
+            en: 'Could not detect all 4 black corner squares on the OMR sheet. Please hold the camera straight, use good lighting, and keep all 4 corners visible.',
+            zh: '未完整识别答题卡四角的黑色定位方块。请正对拍摄、保持充足光线并确保四角完整入镜。',
+          }),
         );
         return;
       }
@@ -124,7 +130,13 @@ export const OmrSheetScannerModal: React.FC<OmrSheetScannerModalProps> = ({
         preferredExamCode: selectedCode,
       });
       if (!graded) {
-        setErrorMsg('Không thể tính ma trận phối cảnh 4 góc. Vui lòng chụp lại rõ nét hơn.');
+        setErrorMsg(
+          tx({
+            vi: 'Không thể tính ma trận phối cảnh 4 góc. Vui lòng chụp lại rõ nét hơn.',
+            en: 'Could not compute the 4-corner perspective matrix. Please take a sharper photo.',
+            zh: '无法计算四角透视变换矩阵，请重新拍摄更清晰的照片。',
+          }),
+        );
         return;
       }
 
@@ -177,10 +189,14 @@ export const OmrSheetScannerModal: React.FC<OmrSheetScannerModalProps> = ({
       setScanResult(graded);
       setStudentCodeInput(graded.studentCode);
       setStatusMsg(
-        `Đã chấm xong phiếu SBD ${graded.studentCode} (Mã đề ${graded.examCode}): ${graded.correctCount}/${graded.totalQuestions} câu đúng (${graded.score10}/10 điểm).`,
+        tx({
+          vi: `Đã chấm xong phiếu SBD ${graded.studentCode} (Mã đề ${graded.examCode}): ${graded.correctCount}/${graded.totalQuestions} câu đúng (${graded.score10}/10 điểm).`,
+          en: `Graded sheet for ID ${graded.studentCode} (Code ${graded.examCode}): ${graded.correctCount}/${graded.totalQuestions} correct (${graded.score10}/10 pts).`,
+          zh: `已完成考号 ${graded.studentCode}（试卷代码 ${graded.examCode}）的阅卷：答对 ${graded.correctCount}/${graded.totalQuestions} 题（${graded.score10}/10 分）。`,
+        }),
       );
     },
-    [activeVariant?.part1Count, paperSize, selectedCode, variants],
+    [activeVariant?.part1Count, paperSize, selectedCode, tx, variants],
   );
 
   const startCamera = async () => {
@@ -202,8 +218,16 @@ export const OmrSheetScannerModal: React.FC<OmrSheetScannerModalProps> = ({
     } catch (err) {
       setErrorMsg(
         err instanceof Error
-          ? `Không mở được camera: ${err.message}. Hãy dùng nút "Chụp / Tải Ảnh Phiếu OMR".`
-          : 'Không có quyền camera.',
+          ? tx({
+              vi: `Không mở được camera: ${err.message}. Hãy dùng nút "Chụp / Tải Ảnh Phiếu OMR".`,
+              en: `Could not open camera: ${err.message}. Please use the "Capture / Upload Sheet" button.`,
+              zh: `无法打开摄像头：${err.message}。请使用“拍照 / 上传答题卡”按钮。`,
+            })
+          : tx({
+              vi: 'Không có quyền camera.',
+              en: 'Camera permission denied.',
+              zh: '未获得摄像头权限。',
+            }),
       );
     }
   };
@@ -252,7 +276,13 @@ export const OmrSheetScannerModal: React.FC<OmrSheetScannerModalProps> = ({
     if (!scanResult || saving) return;
     const sbd = studentCodeInput.trim() || scanResult.studentCode;
     if (!sbd) {
-      setErrorMsg('Vui lòng nhập Số báo danh / MSSV trước khi lưu.');
+      setErrorMsg(
+        tx({
+          vi: 'Vui lòng nhập Số báo danh / MSSV trước khi lưu.',
+          en: 'Please enter a Student ID / Candidate Number before saving.',
+          zh: '保存前请先输入考号 / 学号。',
+        }),
+      );
       return;
     }
     setSaving(true);
@@ -289,10 +319,21 @@ export const OmrSheetScannerModal: React.FC<OmrSheetScannerModalProps> = ({
     setSaving(false);
 
     if (!res.ok) {
-      setErrorMsg(res.error || 'Không lưu được bài OMR vào cơ sở dữ liệu.');
+      setErrorMsg(
+        res.error ||
+          tx({
+            vi: 'Không lưu được bài OMR vào cơ sở dữ liệu.',
+            en: 'Failed to save OMR attempt to the database.',
+            zh: '无法将 OMR 答题记录保存到数据库。',
+          }),
+      );
       return;
     }
-    const msg = `Đã lưu bài OMR của ${sbd} (${scanResult.score10}/10đ) vào Bảng điểm & Phân tích câu hỏi!`;
+    const msg = tx({
+      vi: `Đã lưu bài OMR của ${sbd} (${scanResult.score10}/10đ) vào Bảng điểm & Phân tích câu hỏi!`,
+      en: `Saved OMR attempt for ${sbd} (${scanResult.score10}/10 pts) to Gradebook & Item Analysis!`,
+      zh: `已将 ${sbd} 的 OMR 成绩（${scanResult.score10}/10 分）保存至成绩册与试题分析！`,
+    });
     setStatusMsg(msg);
     onSavedSuccess?.(msg);
   };
@@ -306,14 +347,28 @@ export const OmrSheetScannerModal: React.FC<OmrSheetScannerModalProps> = ({
           <div>
             <div className="flex items-center gap-2">
               <span className="px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-[11px] font-extrabold uppercase">
-                Web OMR Camera Grading
+                {tx({
+                  vi: 'Web OMR Camera Grading',
+                  en: 'Web OMR Camera Grading',
+                  zh: 'Web OMR 拍照阅卷',
+                })}
               </span>
               <h2 className="text-base sm:text-lg font-black">
-                Chấm Phiếu Tô Trắc Nghiệm Giấy (AR)
+                {tx({
+                  vi: 'Chấm Phiếu Tô Trắc Nghiệm Giấy (AR)',
+                  en: 'Paper Bubble Sheet AR Grader (OMR)',
+                  zh: '纸质选择题答题卡 AR 阅卷 (OMR)',
+                })}
               </h2>
             </div>
             <p className="text-xs text-slate-500 mt-0.5">
-              Đề thi: <strong className="text-slate-800">{exam.title}</strong> — Khớp 4 ô định vị góc từ phiếu Đợt 2.
+              {tx({ vi: 'Đề thi:', en: 'Exam:', zh: '试卷：' })}{' '}
+              <strong className="text-slate-800">{exam.title}</strong>{' '}
+              {tx({
+                vi: '— Khớp 4 ô định vị góc từ phiếu Đợt 2.',
+                en: '— Matches the 4 corner fiducial squares on the printed OMR sheet.',
+                zh: '— 匹配答题卡四角黑色定位方块。',
+              })}
             </p>
           </div>
           <button
@@ -336,7 +391,11 @@ export const OmrSheetScannerModal: React.FC<OmrSheetScannerModalProps> = ({
               >
                 {variants.map((v) => (
                   <option key={v.code} value={v.code}>
-                    Mã đề {v.code} ({v.part1Count} câu)
+                    {tx({
+                      vi: `Mã đề ${v.code} (${v.part1Count} câu)`,
+                      en: `Code ${v.code} (${v.part1Count} Qs)`,
+                      zh: `试卷代码 ${v.code}（${v.part1Count} 题）`,
+                    })}
                   </option>
                 ))}
               </select>
@@ -345,18 +404,24 @@ export const OmrSheetScannerModal: React.FC<OmrSheetScannerModalProps> = ({
                 onChange={(e) => setPaperSize(e.target.value as 'A4' | 'A5')}
                 className="h-9 px-3 rounded-xl border border-slate-300 text-xs font-bold"
               >
-                <option value="A4">Khổ A4</option>
-                <option value="A5">Khổ A5</option>
+                <option value="A4">{tx({ vi: 'Khổ A4', en: 'A4 Size', zh: 'A4 纸张' })}</option>
+                <option value="A5">{tx({ vi: 'Khổ A5', en: 'A5 Size', zh: 'A5 纸张' })}</option>
               </select>
               <button
                 type="button"
                 onClick={() => void startCamera()}
                 className="h-9 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5"
               >
-                <Camera className="w-3.5 h-3.5" /> Mở Camera
+                <Camera className="w-3.5 h-3.5" />{' '}
+                {tx({ vi: 'Mở Camera', en: 'Open Camera', zh: '开启摄像头' })}
               </button>
               <label className="h-9 px-3 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center gap-1.5 cursor-pointer">
-                <Upload className="w-3.5 h-3.5" /> Chụp / Tải Ảnh Phiếu
+                <Upload className="w-3.5 h-3.5" />{' '}
+                {tx({
+                  vi: 'Chụp / Tải Ảnh Phiếu',
+                  en: 'Capture / Upload Sheet',
+                  zh: '拍照 / 上传答题卡',
+                })}
                 <input
                   type="file"
                   accept="image/*"
@@ -382,10 +447,18 @@ export const OmrSheetScannerModal: React.FC<OmrSheetScannerModalProps> = ({
                 <div className="text-center p-8 text-slate-300 space-y-2">
                   <Sparkles className="w-9 h-9 text-indigo-400 mx-auto" />
                   <p className="text-sm font-bold">
-                    Chụp hoặc tải ảnh Phiếu OMR có 4 ô vuông đen ở 4 góc để hệ thống tự căn chỉnh & chấm điểm AR.
+                    {tx({
+                      vi: 'Chụp hoặc tải ảnh Phiếu OMR có 4 ô vuông đen ở 4 góc để hệ thống tự căn chỉnh & chấm điểm AR.',
+                      en: 'Capture or upload an OMR sheet photo with the 4 black corner squares for automatic alignment & AR grading.',
+                      zh: '拍摄或上传带有四角黑色定位块的 OMR 答题卡照片，系统将自动校正并进行 AR 阅卷。',
+                    })}
                   </p>
                   <p className="text-xs text-slate-400">
-                    Xanh lá = Tô đúng • Đỏ = Tô sai • Vòng vàng = Đáp án đúng của mã đề
+                    {tx({
+                      vi: 'Xanh lá = Tô đúng • Đỏ = Tô sai • Vòng vàng = Đáp án đúng của mã đề',
+                      en: 'Green = Correct • Red = Wrong • Yellow ring = Correct answer key',
+                      zh: '绿圈 = 填涂正确 • 红圈 = 填涂错误 • 黄圈 = 本卷正确答案',
+                    })}
                   </p>
                 </div>
               )}
@@ -398,14 +471,20 @@ export const OmrSheetScannerModal: React.FC<OmrSheetScannerModalProps> = ({
                   onClick={captureFromVideo}
                   className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center gap-1.5"
                 >
-                  <FileCheck2 className="w-4 h-4" /> Chụp & Chấm Ngay
+                  <FileCheck2 className="w-4 h-4" />{' '}
+                  {tx({
+                    vi: 'Chụp & Chấm Ngay',
+                    en: 'Capture & Grade Now',
+                    zh: '立即拍照阅卷',
+                  })}
                 </button>
                 <button
                   type="button"
                   onClick={stopCamera}
                   className="px-3 py-2 rounded-xl bg-rose-100 text-rose-700 text-xs font-bold flex items-center gap-1.5"
                 >
-                  <StopCircle className="w-4 h-4" /> Đóng Camera
+                  <StopCircle className="w-4 h-4" />{' '}
+                  {tx({ vi: 'Đóng Camera', en: 'Close Camera', zh: '关闭摄像头' })}
                 </button>
               </div>
             )}
@@ -430,26 +509,40 @@ export const OmrSheetScannerModal: React.FC<OmrSheetScannerModalProps> = ({
                 <div className="p-4 rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-700 text-white flex items-center justify-between">
                   <div>
                     <div className="text-xs uppercase font-bold text-indigo-100">
-                      Điểm OMR quy đổi hệ 10
+                      {tx({
+                        vi: 'Điểm OMR quy đổi hệ 10',
+                        en: 'OMR Score (10-pt Scale)',
+                        zh: 'OMR 换算成绩（10 分制）',
+                      })}
                     </div>
                     <div className="text-3xl font-black mt-0.5">
                       {scanResult.score10}{' '}
                       <span className="text-base font-bold text-indigo-200">/ 10</span>
                     </div>
                     <div className="text-xs text-indigo-100 mt-1">
-                      Đúng {scanResult.correctCount}/{scanResult.totalQuestions} câu • Mã đề {scanResult.examCode}
+                      {tx({
+                        vi: `Đúng ${scanResult.correctCount}/${scanResult.totalQuestions} câu • Mã đề ${scanResult.examCode}`,
+                        en: `${scanResult.correctCount}/${scanResult.totalQuestions} correct • Code ${scanResult.examCode}`,
+                        zh: `答对 ${scanResult.correctCount}/${scanResult.totalQuestions} 题 • 试卷代码 ${scanResult.examCode}`,
+                      })}
                     </div>
                   </div>
                   {scanResult.ambiguousQuestions.length > 0 && (
                     <span className="px-2.5 py-1 rounded-xl bg-amber-400 text-slate-950 text-[11px] font-black">
-                      {scanResult.ambiguousQuestions.length} câu tô đúp
+                      {tx({
+                        vi: `${scanResult.ambiguousQuestions.length} câu tô đúp`,
+                        en: `${scanResult.ambiguousQuestions.length} double-marked`,
+                        zh: `${scanResult.ambiguousQuestions.length} 题多涂`,
+                      })}
                     </span>
                   )}
                 </div>
 
                 <div className="grid grid-cols-2 gap-2.5">
                   <label className="block space-y-1">
-                    <span className="text-[11px] font-bold text-slate-600">SBD / MSSV</span>
+                    <span className="text-[11px] font-bold text-slate-600">
+                      {tx({ vi: 'SBD / MSSV', en: 'Student ID', zh: '考号 / 学号' })}
+                    </span>
                     <input
                       value={studentCodeInput}
                       onChange={(e) => setStudentCodeInput(e.target.value)}
@@ -457,20 +550,32 @@ export const OmrSheetScannerModal: React.FC<OmrSheetScannerModalProps> = ({
                     />
                   </label>
                   <label className="block space-y-1">
-                    <span className="text-[11px] font-bold text-slate-600">Lớp</span>
+                    <span className="text-[11px] font-bold text-slate-600">
+                      {tx({ vi: 'Lớp', en: 'Class', zh: '班级' })}
+                    </span>
                     <input
                       value={classNameInput}
                       onChange={(e) => setClassNameInput(e.target.value)}
-                      placeholder="VD: K65-KT"
+                      placeholder={tx({ vi: 'VD: K65-KT', en: 'e.g. K65-KT', zh: '例如：K65-KT' })}
                       className="w-full h-9 px-3 rounded-xl border border-slate-300 text-xs font-bold"
                     />
                   </label>
                   <label className="col-span-2 block space-y-1">
-                    <span className="text-[11px] font-bold text-slate-600">Họ tên thí sinh (tùy chọn)</span>
+                    <span className="text-[11px] font-bold text-slate-600">
+                      {tx({
+                        vi: 'Họ tên thí sinh (tùy chọn)',
+                        en: 'Candidate Name (optional)',
+                        zh: '考生姓名（可选）',
+                      })}
+                    </span>
                     <input
                       value={studentNameInput}
                       onChange={(e) => setStudentNameInput(e.target.value)}
-                      placeholder="Để trống sẽ tự lưu theo SBD"
+                      placeholder={tx({
+                        vi: 'Để trống sẽ tự lưu theo SBD',
+                        en: 'Leave blank to save by Student ID',
+                        zh: '留空则自动按学号保存',
+                      })}
                       className="w-full h-9 px-3 rounded-xl border border-slate-300 text-xs font-semibold"
                     />
                   </label>
@@ -483,10 +588,18 @@ export const OmrSheetScannerModal: React.FC<OmrSheetScannerModalProps> = ({
                       className="px-3 py-1.5 flex items-center justify-between"
                     >
                       <span className="font-bold text-slate-700">
-                        Câu {String(it.questionNumber).padStart(2, '0')}
+                        {tx({
+                          vi: `Câu ${String(it.questionNumber).padStart(2, '0')}`,
+                          en: `Q${String(it.questionNumber).padStart(2, '0')}`,
+                          zh: `第 ${String(it.questionNumber).padStart(2, '0')} 题`,
+                        })}
                       </span>
                       <span className="font-mono">
-                        Tô: <strong>{it.selectedLetter ?? 'Trống'}</strong> • Đáp án:{' '}
+                        {tx({ vi: 'Tô:', en: 'Mark:', zh: '填涂：' })}{' '}
+                        <strong>
+                          {it.selectedLetter ?? tx({ vi: 'Trống', en: 'Blank', zh: '未涂' })}
+                        </strong>{' '}
+                        • {tx({ vi: 'Đáp án:', en: 'Key:', zh: '答案：' })}{' '}
                         <strong>{it.correctLetter ?? '—'}</strong>
                       </span>
                       <span
@@ -496,7 +609,11 @@ export const OmrSheetScannerModal: React.FC<OmrSheetScannerModalProps> = ({
                             : 'bg-rose-100 text-rose-700'
                         }`}
                       >
-                        {it.isCorrect ? 'Đúng' : it.isAmbiguous ? 'Tô đúp' : 'Sai'}
+                        {it.isCorrect
+                          ? tx({ vi: 'Đúng', en: 'Correct', zh: '正确' })
+                          : it.isAmbiguous
+                            ? tx({ vi: 'Tô đúp', en: 'Double', zh: '多涂' })
+                            : tx({ vi: 'Sai', en: 'Wrong', zh: '错误' })}
                       </span>
                     </div>
                   ))}
@@ -509,14 +626,34 @@ export const OmrSheetScannerModal: React.FC<OmrSheetScannerModalProps> = ({
                   className="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg"
                 >
                   <Save className="w-4 h-4" />
-                  {saving ? 'Đang lưu vào hệ thống...' : 'Lưu vào Bảng Điểm & Phân Tích (p, D)'}
+                  {saving
+                    ? tx({
+                        vi: 'Đang lưu vào hệ thống...',
+                        en: 'Saving to database...',
+                        zh: '正在保存到系统...',
+                      })
+                    : tx({
+                        vi: 'Lưu vào Bảng Điểm & Phân Tích (p, D)',
+                        en: 'Save to Gradebook & Item Analysis (p, D)',
+                        zh: '保存至成绩册与试题分析 (p, D)',
+                      })}
                 </button>
               </>
             ) : (
               <div className="p-6 rounded-2xl bg-slate-50 border border-dashed border-slate-300 text-center text-xs text-slate-500 space-y-2">
-                <p className="font-bold text-slate-700">Chưa có dữ liệu phiếu nào được chấm</p>
+                <p className="font-bold text-slate-700">
+                  {tx({
+                    vi: 'Chưa có dữ liệu phiếu nào được chấm',
+                    en: 'No sheet graded yet',
+                    zh: '尚无已阅卷的答题卡数据',
+                  })}
+                </p>
                 <p>
-                  Bấm <strong>Mở Camera</strong> hoặc <strong>Chụp / Tải Ảnh Phiếu</strong> ở khung bên trái để bắt đầu chấm OMR.
+                  {tx({
+                    vi: 'Bấm Mở Camera hoặc Chụp / Tải Ảnh Phiếu ở khung bên trái để bắt đầu chấm OMR.',
+                    en: 'Click Open Camera or Capture / Upload Sheet on the left to start OMR grading.',
+                    zh: '点击左侧“开启摄像头”或“拍照 / 上传答题卡”即可开始 OMR 阅卷。',
+                  })}
                 </p>
               </div>
             )}

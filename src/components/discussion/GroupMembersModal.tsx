@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Check, Plus, Search, Trash2, Users, X } from 'lucide-react';
+import { useTranslation } from '../../i18n';
 import type { AttendanceClass } from '../../types/attendance';
 import type {
   DiscussionColumn,
@@ -25,6 +26,7 @@ export const GroupMembersModal: React.FC<GroupMembersModalProps> = ({
   onSave,
   onClose,
 }) => {
+  const { tx } = useTranslation();
   const [members, setMembers] = useState<DiscussionGroupMember[]>(() =>
     collectColumnMembers(column, posts),
   );
@@ -87,7 +89,11 @@ export const GroupMembersModal: React.FC<GroupMembersModalProps> = ({
           <div className="flex items-center gap-2 min-w-0">
             <Users className="w-5 h-5 text-brand-600 shrink-0" />
             <h3 className="text-sm sm:text-base font-extrabold text-ink-900 truncate">
-              Thành viên {column.title} ({members.length})
+              {tx({
+                vi: `Thành viên ${column.title} (${members.length})`,
+                en: `${column.title} Members (${members.length})`,
+                zh: `${column.title} 成员 (${members.length})`,
+              })}
             </h3>
           </div>
           <button
@@ -100,14 +106,22 @@ export const GroupMembersModal: React.FC<GroupMembersModalProps> = ({
         </div>
 
         <p className="text-xs text-ink-600 leading-relaxed">
-          Chỉ cần 1 bạn đại diện đăng bài lên bảng, cả nhóm vẫn được ghi nhận đầy đủ MSSV tại đây để nhận điểm thuyết trình &amp; đánh giá % đóng góp nội bộ.
+          {tx({
+            vi: 'Chỉ cần 1 bạn đại diện đăng bài lên bảng, cả nhóm vẫn được ghi nhận đầy đủ MSSV tại đây để nhận điểm thuyết trình & đánh giá % đóng góp nội bộ.',
+            en: 'Only one member needs to post on the board; all teammates listed with their Student IDs here will receive presentation grades and internal contribution ratings.',
+            zh: '只需 1 位代表在看板发帖，此处登记学号的所有组员均可获得展示成绩及组内贡献度评分。',
+          })}
         </p>
 
         {/* Current Members */}
         <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3 space-y-2 max-h-48 overflow-y-auto">
           {members.length === 0 ? (
             <p className="text-xs text-ink-400 text-center py-3">
-              Chưa có thành viên nào có MSSV trong nhóm này.
+              {tx({
+                vi: 'Chưa có thành viên nào có MSSV trong nhóm này.',
+                en: 'No members with a Student ID have been added to this group yet.',
+                zh: '该小组尚未添加带有学号的成员。',
+              })}
             </p>
           ) : (
             members.map((m, idx) => (
@@ -117,7 +131,7 @@ export const GroupMembersModal: React.FC<GroupMembersModalProps> = ({
               >
                 <div className="flex items-center gap-2 min-w-0">
                   <span className="font-mono font-bold text-brand-700 shrink-0">
-                    {m.studentCode || 'Chưa MSSV'}
+                    {m.studentCode || tx({ vi: 'Chưa MSSV', en: 'No ID', zh: '无学号' })}
                   </span>
                   <span className="font-bold text-ink-900 truncate">{m.studentName}</span>
                 </div>
@@ -142,21 +156,29 @@ export const GroupMembersModal: React.FC<GroupMembersModalProps> = ({
               type="text"
               value={newCode}
               onChange={(e) => setNewCode(e.target.value)}
-              placeholder="MSSV (VD: 22000105)"
+              placeholder={tx({
+                vi: 'MSSV (VD: 22000105)',
+                en: 'Student ID (e.g. 22000105)',
+                zh: '学号（如：22000105）',
+              })}
               className="w-36 h-9 px-3 rounded-xl border border-slate-200 text-xs font-mono font-bold"
             />
             <input
               type="text"
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
-              placeholder="Họ và tên thành viên"
+              placeholder={tx({
+                vi: 'Họ và tên thành viên',
+                en: 'Member full name',
+                zh: '成员姓名',
+              })}
               className="flex-1 min-w-[140px] h-9 px-3 rounded-xl border border-slate-200 text-xs font-semibold"
             />
             <button
               type="submit"
               className="h-9 px-3.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-extrabold inline-flex items-center gap-1 shrink-0"
             >
-              <Plus className="w-3.5 h-3.5" /> Thêm
+              <Plus className="w-3.5 h-3.5" /> {tx({ vi: 'Thêm', en: 'Add', zh: '添加' })}
             </button>
           </form>
         )}
@@ -166,7 +188,11 @@ export const GroupMembersModal: React.FC<GroupMembersModalProps> = ({
           <div className="space-y-2 pt-1 border-t border-slate-100">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-extrabold text-ink-800">
-                Chọn nhanh từ Lớp {linkedClass.classCode}
+                {tx({
+                  vi: `Chọn nhanh từ Lớp ${linkedClass.classCode}`,
+                  en: `Quick pick from Class ${linkedClass.classCode}`,
+                  zh: `从班级 ${linkedClass.classCode} 快速选择`,
+                })}
               </span>
               <div className="relative">
                 <Search className="w-3 h-3 text-ink-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
@@ -174,7 +200,11 @@ export const GroupMembersModal: React.FC<GroupMembersModalProps> = ({
                   type="text"
                   value={rosterSearch}
                   onChange={(e) => setRosterSearch(e.target.value)}
-                  placeholder="Tìm tên / MSSV..."
+                  placeholder={tx({
+                    vi: 'Tìm tên / MSSV...',
+                    en: 'Search name / ID...',
+                    zh: '搜索姓名 / 学号...',
+                  })}
                   className="h-7 pl-7 pr-2.5 w-40 rounded-lg border border-slate-200 text-[11px]"
                 />
               </div>
@@ -211,7 +241,7 @@ export const GroupMembersModal: React.FC<GroupMembersModalProps> = ({
             onClick={onClose}
             className="h-9 px-4 rounded-xl border border-slate-200 text-xs font-bold text-ink-700"
           >
-            Đóng
+            {tx({ vi: 'Đóng', en: 'Close', zh: '关闭' })}
           </button>
           {canEdit && (
             <button
@@ -220,7 +250,9 @@ export const GroupMembersModal: React.FC<GroupMembersModalProps> = ({
               onClick={() => void handleSave()}
               className="h-9 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-extrabold"
             >
-              {saving ? 'Đang lưu...' : 'Lưu thành viên nhóm'}
+              {saving
+                ? tx({ vi: 'Đang lưu...', en: 'Saving...', zh: '保存中...' })
+                : tx({ vi: 'Lưu thành viên nhóm', en: 'Save Group Members', zh: '保存小组成员' })}
             </button>
           )}
         </div>

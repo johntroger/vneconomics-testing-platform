@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ConfettiBurst } from '../../components/game/ConfettiBurst';
+import { useTranslation } from '../../i18n';
 import {
   playCatchSound,
   playWheelTick,
@@ -38,6 +39,7 @@ type AssetKey = keyof typeof ASSET_PATHS;
 type LoadedAssets = Record<AssetKey, HTMLImageElement>;
 
 type GamePhase = 'IDLE' | 'DANCING' | 'GRAB' | 'REVEAL';
+type LocalizedText = { vi: string; en: string; zh: string };
 
 interface ChairPos {
   x: number;
@@ -222,18 +224,26 @@ export const MusicalChairsGame: React.FC<MinigameProps> = ({
   onPickStudents,
   muted,
 }) => {
+  const { tx } = useTranslation();
+  const txRef = useRef(tx);
+  txRef.current = tx;
+
   const { paceMode, pickCount } = useMinigameStageSettings();
   const effectivePick = Math.max(1, Math.min(pickCount, Math.max(1, students.length)));
 
   const [assets, setAssets] = useState<LoadedAssets | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<LocalizedText | null>(null);
   const [phase, setPhase] = useState<GamePhase>('IDLE');
-  const [mcSpeech, setMcSpeech] = useState<string>('Sẵn sàng giành ghế chưa cả lớp!');
   const [losers, setLosers] = useState<RosterStudent[]>([]);
   const [showCard, setShowCard] = useState(false);
   const [showConfetti, setShowConfetti] = useState(false);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const mcSpeechRef = useRef<LocalizedText>({
+    vi: 'Sẵn sàng giành ghế chưa cả lớp!',
+    en: 'Ready for Musical Chairs, class!',
+    zh: '同学们，准备好抢椅子了吗！',
+  });
   const mutedRef = useRef(muted);
   mutedRef.current = muted;
   const paceRef = useRef(paceMode);
@@ -276,7 +286,7 @@ export const MusicalChairsGame: React.FC<MinigameProps> = ({
           new Promise<[AssetKey, HTMLImageElement]>((resolve, reject) => {
             const img = new Image();
             img.onload = () => resolve([key, img]);
-            img.onerror = () => reject(new Error(`Không tải được ảnh: ${src}`));
+            img.onerror = () => reject(new Error(src));
             img.src = src;
           }),
       ),
@@ -288,7 +298,22 @@ export const MusicalChairsGame: React.FC<MinigameProps> = ({
         setAssets(map);
       })
       .catch((err) => {
-        if (!cancelled) setLoadError(err instanceof Error ? err.message : 'Lỗi tải đồ họa');
+        if (!cancelled) {
+          const src = err instanceof Error ? err.message : '';
+          setLoadError(
+            src
+              ? {
+                  vi: `Không tải được ảnh: ${src}`,
+                  en: `Failed to load image: ${src}`,
+                  zh: `无法加载图片：${src}`,
+                }
+              : {
+                  vi: 'Lỗi tải đồ họa',
+                  en: 'Failed to load graphics',
+                  zh: '图形加载失败',
+                },
+          );
+        }
       });
     return () => {
       cancelled = true;
@@ -369,7 +394,11 @@ export const MusicalChairsGame: React.FC<MinigameProps> = ({
     sim.cardShown = false;
 
     setPhase('GRAB');
-    setMcSpeech('NHẠC TẮT! GIÀNH GHẾ MAU! ⚡');
+    mcSpeechRef.current = {
+      vi: 'NHẠC TẮT! GIÀNH GHẾ MAU! ⚡',
+      en: 'MUSIC STOPPED! GRAB A CHAIR! ⚡',
+      zh: '音乐停了！快抢椅子！⚡',
+    };
   }, []);
 
   const startMusicRound = useCallback(() => {
@@ -394,7 +423,11 @@ export const MusicalChairsGame: React.FC<MinigameProps> = ({
     setShowCard(false);
     setShowConfetti(false);
     setPhase('DANCING');
-    setMcSpeech('Cả lớp lên sân nhảy nào! 🎶');
+    mcSpeechRef.current = {
+      vi: 'Cả lớp lên sân nhảy nào! 🎶',
+      en: 'Hit the dance floor, class! 🎶',
+      zh: '全班一起来跳舞吧！🎶',
+    };
   }, [students, effectivePick]);
 
   const resetToIdle = useCallback(() => {
@@ -409,7 +442,11 @@ export const MusicalChairsGame: React.FC<MinigameProps> = ({
     setLosers([]);
     setShowCard(false);
     setShowConfetti(false);
-    setMcSpeech('Sẵn sàng giành ghế chưa cả lớp!');
+    mcSpeechRef.current = {
+      vi: 'Sẵn sàng giành ghế chưa cả lớp!',
+      en: 'Ready for Musical Chairs, class!',
+      zh: '同学们，准备好抢椅子了吗！',
+    };
   }, [students, effectivePick]);
 
   // Main 60fps Canvas Render Loop
@@ -445,7 +482,11 @@ export const MusicalChairsGame: React.FC<MinigameProps> = ({
         }
 
         if (progress > 0.65) {
-          setMcSpeech('Chuẩn bị chưa nè... sắp tắt nhạc đó! 👀');
+          mcSpeechRef.current = {
+            vi: 'Chuẩn bị chưa nè... sắp tắt nhạc đó! 👀',
+            en: 'Get ready... the music is about to stop! 👀',
+            zh: '准备好了吗……音乐马上要停了！👀',
+          };
         }
 
         // Spawn colorful musical notes floating from teacher's speaker
@@ -488,7 +529,11 @@ export const MusicalChairsGame: React.FC<MinigameProps> = ({
           sim.phase = 'REVEAL';
           sim.phaseStartMs = now;
           setPhase('REVEAL');
-          setMcSpeech('Những chiếc ghế cuối cùng đã có chủ!');
+          mcSpeechRef.current = {
+            vi: 'Những chiếc ghế cuối cùng đã có chủ!',
+            en: 'All the chairs have been claimed!',
+            zh: '最后几把椅子都各有归属啦！',
+          };
           if (sim.losers.length > 0) {
             setLosers(sim.losers);
             if (!mutedRef.current) playWheelTick();
@@ -501,10 +546,15 @@ export const MusicalChairsGame: React.FC<MinigameProps> = ({
           setShowCard(true);
           setShowConfetti(true);
           if (!mutedRef.current) playWinnerFanfare();
+          const reason = txRef.current({
+            vi: 'Chậm chân mất một nhịp trong Giành Ghế Âm Nhạc',
+            en: 'A beat too slow in Musical Chairs',
+            zh: '在抢椅子游戏中慢了一拍',
+          });
           if (onPickStudents) {
-            onPickStudents(sim.losers, 'Chậm chân mất một nhịp trong Giành Ghế Âm Nhạc');
+            onPickStudents(sim.losers, reason);
           } else {
-            onPickStudent(sim.losers[0], 'Chậm chân mất một nhịp trong Giành Ghế Âm Nhạc');
+            onPickStudent(sim.losers[0], reason);
           }
         }
       }
@@ -562,9 +612,10 @@ export const MusicalChairsGame: React.FC<MinigameProps> = ({
           ctx.drawImage(assets.teacherMc, tx - tw / 2, ty - th + bob, tw, th);
 
           // Speech bubble above teacher
+          const mcSpeechText = txRef.current(mcSpeechRef.current);
           ctx.save();
           ctx.font = '800 13px system-ui, -apple-system, sans-serif';
-          const textW = ctx.measureText(mcSpeech).width;
+          const textW = ctx.measureText(mcSpeechText).width;
           const bw = Math.min(250, textW + 22);
           const bh = 32;
           const bx = Math.min(LOGICAL_W - bw - 14, tx - bw / 2);
@@ -579,7 +630,7 @@ export const MusicalChairsGame: React.FC<MinigameProps> = ({
           ctx.fillStyle = '#451a03';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
-          ctx.fillText(mcSpeech, bx + bw / 2, by + bh / 2 + 0.5, bw - 14);
+          ctx.fillText(mcSpeechText, bx + bw / 2, by + bh / 2 + 0.5, bw - 14);
           ctx.restore();
         },
       });
@@ -753,8 +804,16 @@ export const MusicalChairsGame: React.FC<MinigameProps> = ({
           ctx.save();
           const cryText =
             loserDancers.length > 1
-              ? `Huhu... ${loserDancers.length} đứa mình chậm mất một nhịp! 😭`
-              : 'Huhu... chậm mất một nhịp! 😭';
+              ? txRef.current({
+                  vi: `Huhu... ${loserDancers.length} đứa mình chậm mất một nhịp! 😭`,
+                  en: `Waaah... ${loserDancers.length} of us were a beat too slow! 😭`,
+                  zh: `呜呜……我们${loserDancers.length}个人慢了一拍！😭`,
+                })
+              : txRef.current({
+                  vi: 'Huhu... chậm mất một nhịp! 😭',
+                  en: 'Waaah... a beat too slow! 😭',
+                  zh: '呜呜……慢了一拍！😭',
+                });
           ctx.font = '900 15px system-ui, sans-serif';
           const cw = ctx.measureText(cryText).width + 28;
           drawRoundedRect(ctx, centerX - cw / 2, topY, cw, 34, 14);
@@ -777,7 +836,7 @@ export const MusicalChairsGame: React.FC<MinigameProps> = ({
 
     rafId = requestAnimationFrame(render);
     return () => cancelAnimationFrame(rafId);
-  }, [assets, mcSpeech, onPickStudent, onPickStudents, triggerMusicStopAndGrab]);
+  }, [assets, onPickStudent, onPickStudents, triggerMusicStopAndGrab]);
 
   const isRunning = phase === 'DANCING' || phase === 'GRAB';
 
@@ -791,27 +850,47 @@ export const MusicalChairsGame: React.FC<MinigameProps> = ({
         <div className="absolute top-3 left-3 right-3 z-10 flex items-center justify-between gap-2 pointer-events-none">
           <div className="flex items-center gap-2">
             <span className="px-3.5 py-1.5 rounded-full bg-white/95 border-2 border-amber-600/40 text-amber-950 font-black text-xs sm:text-sm shadow">
-              👥 {students.length}/{totalCount} bạn
+              👥{' '}
+              {tx({
+                vi: `${students.length}/${totalCount} bạn`,
+                en: `${students.length}/${totalCount} students`,
+                zh: `${students.length}/${totalCount} 名学生`,
+              })}
             </span>
             <span className="px-3.5 py-1.5 rounded-full bg-rose-600 text-white font-black text-xs sm:text-sm shadow">
-              🪑 {chairCount} ghế đỏ
+              🪑{' '}
+              {tx({
+                vi: `${chairCount} ghế đỏ`,
+                en: `${chairCount} red chairs`,
+                zh: `${chairCount} 把红椅子`,
+              })}
             </span>
           </div>
 
           <span className="hidden sm:inline-block px-4 py-1.5 rounded-full bg-amber-950/80 border border-amber-200/40 text-amber-50 font-extrabold text-xs sm:text-sm shadow-lg backdrop-blur-sm">
-            {students.length} bạn • {chairCount} ghế — Ai chậm chân sẽ lên bảng!
+            {tx({
+              vi: `${students.length} bạn • ${chairCount} ghế — Ai chậm chân sẽ lên bảng!`,
+              en: `${students.length} students • ${chairCount} chairs — Slowest goes to the board!`,
+              zh: `${students.length} 名学生 • ${chairCount} 把椅子 — 慢的人上台答题！`,
+            })}
           </span>
         </div>
 
         {/* Canvas or Loader */}
         {loadError ? (
           <div className="w-full aspect-[1280/620] flex items-center justify-center bg-amber-50 text-rose-700 font-bold p-6">
-            ⚠️ {loadError}
+            ⚠️ {tx(loadError)}
           </div>
         ) : !assets ? (
           <div className="w-full aspect-[1280/620] flex flex-col items-center justify-center gap-3 bg-gradient-to-b from-amber-100 to-rose-50 text-amber-950">
             <div className="w-10 h-10 rounded-full border-4 border-rose-500/30 border-t-rose-500 animate-spin" />
-            <p className="font-bold text-sm">Đang xếp ghế nhựa đỏ ngoài sân trường...</p>
+            <p className="font-bold text-sm">
+              {tx({
+                vi: 'Đang xếp ghế nhựa đỏ ngoài sân trường...',
+                en: 'Setting up the red plastic chairs in the schoolyard...',
+                zh: '正在操场上摆放红塑料椅...',
+              })}
+            </p>
           </div>
         ) : (
           <canvas ref={canvasRef} className="w-full h-auto block aspect-[1280/620]" />
@@ -821,7 +900,11 @@ export const MusicalChairsGame: React.FC<MinigameProps> = ({
         {phase === 'REVEAL' && showCard && losers.length > 0 && (
           <div className="absolute top-12 left-1/2 -translate-x-1/2 z-20 w-[92%] max-w-xl rounded-3xl bg-slate-900/95 border-4 border-amber-400 shadow-[0_20px_55px_rgba(0,0,0,0.65)] p-5 text-center backdrop-blur-md text-white">
             <div className="inline-block px-3.5 py-1 rounded-full bg-rose-500 text-white font-black text-xs uppercase tracking-wider mb-2">
-              🪑 Hết ghế rồi!
+              {tx({
+                vi: '🪑 Hết ghế rồi!',
+                en: '🪑 Out of chairs!',
+                zh: '🪑 没椅子啦！',
+              })}
             </div>
             <div className="flex flex-wrap items-center justify-center gap-2 max-h-48 overflow-y-auto my-2">
               {losers.map((w) => (
@@ -840,15 +923,27 @@ export const MusicalChairsGame: React.FC<MinigameProps> = ({
             </div>
             <p className="text-sm font-bold text-amber-100/90 mb-4">
               {losers.length > 1
-                ? `Mời ${losers.length} em lên bảng nhé! (${students.length} bạn, ${chairCount} ghế)`
-                : `Mời em lên bảng nhé! (${students.length} bạn, ${chairCount} ghế — chậm mất một nhịp!)`}
+                ? tx({
+                    vi: `Mời ${losers.length} em lên bảng nhé! (${students.length} bạn, ${chairCount} ghế)`,
+                    en: `Come up to the board, ${losers.length} students! (${students.length} students, ${chairCount} chairs)`,
+                    zh: `请这 ${losers.length} 位同学上台吧！（${students.length} 名学生，${chairCount} 把椅子）`,
+                  })
+                : tx({
+                    vi: `Mời em lên bảng nhé! (${students.length} bạn, ${chairCount} ghế — chậm mất một nhịp!)`,
+                    en: `Come up to the board! (${students.length} students, ${chairCount} chairs — a beat too slow!)`,
+                    zh: `请你上台吧！（${students.length} 名学生，${chairCount} 把椅子 — 慢了一拍！）`,
+                  })}
             </p>
             <button
               type="button"
               onClick={resetToIdle}
               className="px-6 py-2.5 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 hover:brightness-110 text-slate-950 font-black text-sm shadow-lg shadow-amber-500/30 transition active:scale-95"
             >
-              🪑 Chơi lượt tiếp theo
+              {tx({
+                vi: '🪑 Chơi lượt tiếp theo',
+                en: '🪑 Play next round',
+                zh: '🪑 玩下一轮',
+              })}
             </button>
           </div>
         )}
@@ -862,7 +957,11 @@ export const MusicalChairsGame: React.FC<MinigameProps> = ({
           onClick={startMusicRound}
           className="px-7 py-2.5 rounded-full bg-gradient-to-r from-rose-500 via-red-500 to-amber-500 hover:brightness-110 disabled:opacity-45 text-white font-black text-sm shadow-lg shadow-rose-500/30 transition active:scale-95"
         >
-          🎵 Bắt đầu bật nhạc!
+          {tx({
+            vi: '🎵 Bắt đầu bật nhạc!',
+            en: '🎵 Start the music!',
+            zh: '🎵 开始播放音乐！',
+          })}
         </button>
 
         {phase === 'DANCING' && (
@@ -871,7 +970,11 @@ export const MusicalChairsGame: React.FC<MinigameProps> = ({
             onClick={triggerMusicStopAndGrab}
             className="px-6 py-2.5 rounded-full bg-gradient-to-r from-amber-400 to-yellow-300 hover:brightness-110 text-slate-950 font-black text-sm shadow-lg transition active:scale-95"
           >
-            ⏹️ Tắt nhạc ngay! (Giành ghế)
+            {tx({
+              vi: '⏹️ Tắt nhạc ngay! (Giành ghế)',
+              en: '⏹️ Stop music now! (Grab chairs)',
+              zh: '⏹️ 立即停音乐！（抢椅子）',
+            })}
           </button>
         )}
       </div>

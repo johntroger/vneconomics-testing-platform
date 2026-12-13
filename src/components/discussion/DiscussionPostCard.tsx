@@ -17,6 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import { MathText } from '../common/MathText';
+import { useTranslation } from '../../i18n';
 import {
   DISCUSSION_CARD_COLORS,
   type DiscussionBoard,
@@ -46,13 +47,23 @@ interface DiscussionPostCardProps {
   dragHandleProps?: React.HTMLAttributes<HTMLDivElement>;
 }
 
-function formatRelativeTimeVi(iso: string): string {
+function formatRelativeTime(
+  iso: string,
+  intlLocale: string,
+  tx: <T>(variants: { vi: T; en: T; zh?: T }) => T,
+): string {
   if (!iso) return '';
   const diffSec = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
-  if (diffSec < 45) return 'Vừa xong';
-  if (diffSec < 3600) return `${Math.floor(diffSec / 60)} phút trước`;
-  if (diffSec < 86400) return `${Math.floor(diffSec / 3600)} giờ trước`;
-  return new Date(iso).toLocaleDateString('vi-VN');
+  if (diffSec < 45) return tx({ vi: 'Vừa xong', en: 'Just now', zh: '刚刚' });
+  if (diffSec < 3600) {
+    const mins = Math.floor(diffSec / 60);
+    return tx({ vi: `${mins} phút trước`, en: `${mins}m ago`, zh: `${mins} 分钟前` });
+  }
+  if (diffSec < 86400) {
+    const hrs = Math.floor(diffSec / 3600);
+    return tx({ vi: `${hrs} giờ trước`, en: `${hrs}h ago`, zh: `${hrs} 小时前` });
+  }
+  return new Date(iso).toLocaleDateString(intlLocale);
 }
 
 export const DiscussionPostCard: React.FC<DiscussionPostCardProps> = ({
@@ -71,6 +82,7 @@ export const DiscussionPostCard: React.FC<DiscussionPostCardProps> = ({
   onOpenLightbox,
   dragHandleProps,
 }) => {
+  const { tx, intlLocale } = useTranslation();
   const [commentsOpen, setCommentsOpen] = useState(post.comments.length > 0 && post.comments.length <= 2);
   const [commentDraft, setCommentDraft] = useState('');
   const [sendingComment, setSendingComment] = useState(false);
@@ -144,7 +156,11 @@ export const DiscussionPostCard: React.FC<DiscussionPostCardProps> = ({
       {post.approvalStatus === 'PENDING' && (
         <div className="bg-amber-100 border-b border-amber-200 px-3.5 py-2 flex items-center justify-between gap-2">
           <span className="text-[11px] font-extrabold text-amber-900">
-            ⏳ Đang chờ Giảng viên duyệt hiển thị
+            {tx({
+              vi: '⏳ Đang chờ Giảng viên duyệt hiển thị',
+              en: '⏳ Pending instructor approval',
+              zh: '⏳ 等待教师审核显示',
+            })}
           </span>
           {isHostView && (
             <div className="flex items-center gap-1.5">
@@ -156,7 +172,7 @@ export const DiscussionPostCard: React.FC<DiscussionPostCardProps> = ({
                 }}
                 className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold flex items-center gap-1"
               >
-                <Check className="w-3 h-3" /> Duyệt
+                <Check className="w-3 h-3" /> {tx({ vi: 'Duyệt', en: 'Approve', zh: '通过' })}
               </button>
               <button
                 type="button"
@@ -166,7 +182,7 @@ export const DiscussionPostCard: React.FC<DiscussionPostCardProps> = ({
                 }}
                 className="px-2 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold"
               >
-                Từ chối
+                {tx({ vi: 'Từ chối', en: 'Reject', zh: '拒绝' })}
               </button>
             </div>
           )}
@@ -180,7 +196,8 @@ export const DiscussionPostCard: React.FC<DiscussionPostCardProps> = ({
           className="px-3 py-1.5 bg-slate-900/5 border-b border-slate-200/60 flex items-center justify-between cursor-grab active:cursor-grabbing select-none touch-none"
         >
           <span className="text-[10px] font-bold text-ink-500 flex items-center gap-1">
-            <GripHorizontal className="w-3.5 h-3.5" /> Kéo di chuyển thẻ 2D
+            <GripHorizontal className="w-3.5 h-3.5" />{' '}
+            {tx({ vi: 'Kéo di chuyển thẻ 2D', en: 'Drag to move 2D card', zh: '拖拽移动 2D 卡片' })}
           </span>
           {onSelectForConnect && (
             <button
@@ -196,7 +213,11 @@ export const DiscussionPostCard: React.FC<DiscussionPostCardProps> = ({
               }`}
             >
               <GitBranch className="w-3 h-3" />
-              {isConnectSource ? 'Đang chọn gốc...' : isConnectTargetCandidate ? 'Nối tới đây' : 'Nối mũi tên'}
+              {isConnectSource
+                ? tx({ vi: 'Đang chọn gốc...', en: 'Source selected...', zh: '已选起点...' })
+                : isConnectTargetCandidate
+                  ? tx({ vi: 'Nối tới đây', en: 'Connect here', zh: '连线到此' })
+                  : tx({ vi: 'Nối mũi tên', en: 'Connect', zh: '连线' })}
             </button>
           )}
         </div>
@@ -222,17 +243,23 @@ export const DiscussionPostCard: React.FC<DiscussionPostCardProps> = ({
               )}
               {isMine && (
                 <span className="px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-[10px] font-bold text-emerald-700">
-                  Của bạn
+                  {tx({ vi: 'Của bạn', en: 'Yours', zh: '我的' })}
                 </span>
               )}
             </div>
-            <p className="text-[10px] text-ink-400 mt-0.5">{formatRelativeTimeVi(post.createdAt)}</p>
+            <p className="text-[10px] text-ink-400 mt-0.5">
+              {formatRelativeTime(post.createdAt, intlLocale, tx)}
+            </p>
           </div>
 
           <div className="flex items-center gap-1 shrink-0">
             {post.isPinned && (
               <span
-                title="Thẻ được Giảng viên ghim nổi bật"
+                title={tx({
+                  vi: 'Thẻ được Giảng viên ghim nổi bật',
+                  en: 'Pinned by instructor',
+                  zh: '教师已置顶',
+                })}
                 className="p-1 rounded-lg bg-amber-100 text-amber-700"
               >
                 <Pin className="w-3.5 h-3.5 fill-amber-500" />
@@ -246,7 +273,11 @@ export const DiscussionPostCard: React.FC<DiscussionPostCardProps> = ({
                     e.stopPropagation();
                     void onUpdatePost({ postId: post.id, isPinned: !post.isPinned });
                   }}
-                  title={post.isPinned ? 'Bỏ ghim thẻ' : 'Ghim nổi bật đầu bảng'}
+                  title={
+                    post.isPinned
+                      ? tx({ vi: 'Bỏ ghim thẻ', en: 'Unpin card', zh: '取消置顶' })
+                      : tx({ vi: 'Ghim nổi bật đầu bảng', en: 'Pin to top', zh: '置顶卡片' })
+                  }
                   className="p-1 rounded-lg hover:bg-black/5 text-ink-500 hover:text-amber-700"
                 >
                   <Pin className="w-3.5 h-3.5" />
@@ -260,7 +291,11 @@ export const DiscussionPostCard: React.FC<DiscussionPostCardProps> = ({
                     setFeedbackDraft(post.teacherFeedback || '');
                     setGradePopoverOpen((v) => !v);
                   }}
-                  title="Chấm điểm / gắn sao nhận xét thẻ này"
+                  title={tx({
+                    vi: 'Chấm điểm / gắn sao nhận xét thẻ này',
+                    en: 'Grade / rate this card',
+                    zh: '为此卡片评分/点评',
+                  })}
                   className={`p-1 rounded-lg transition ${
                     post.teacherScore !== null || post.teacherStars > 0
                       ? 'bg-amber-100 text-amber-800'
@@ -278,7 +313,7 @@ export const DiscussionPostCard: React.FC<DiscussionPostCardProps> = ({
                   e.stopPropagation();
                   onEditPostModal(post);
                 }}
-                title="Chỉnh sửa nội dung thẻ"
+                title={tx({ vi: 'Chỉnh sửa nội dung thẻ', en: 'Edit card', zh: '编辑卡片' })}
                 className="p-1 rounded-lg hover:bg-black/5 text-ink-500 hover:text-brand-700"
               >
                 <Edit3 className="w-3.5 h-3.5" />
@@ -291,7 +326,7 @@ export const DiscussionPostCard: React.FC<DiscussionPostCardProps> = ({
                   e.stopPropagation();
                   onDeletePost(post.id);
                 }}
-                title="Xóa thẻ"
+                title={tx({ vi: 'Xóa thẻ', en: 'Delete card', zh: '删除卡片' })}
                 className="p-1 rounded-lg hover:bg-rose-50 text-ink-400 hover:text-rose-600"
               >
                 <Trash2 className="w-3.5 h-3.5" />
@@ -325,12 +360,15 @@ export const DiscussionPostCard: React.FC<DiscussionPostCardProps> = ({
             >
               <img
                 src={post.mediaImage}
-                alt={post.title || 'Đính kèm thảo luận'}
+                alt={
+                  post.title ||
+                  tx({ vi: 'Đính kèm thảo luận', en: 'Discussion attachment', zh: '讨论附件' })
+                }
                 loading="lazy"
                 className="w-full max-h-64 object-contain bg-slate-50 group-hover:brightness-95 transition"
               />
               <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded-md bg-black/60 text-white text-[10px] font-semibold opacity-0 group-hover:opacity-100 transition">
-                Phóng to
+                {tx({ vi: 'Phóng to', en: 'Zoom', zh: '放大' })}
               </span>
             </button>
           </div>
@@ -398,7 +436,8 @@ export const DiscussionPostCard: React.FC<DiscussionPostCardProps> = ({
           <div className="rounded-xl bg-amber-50/90 border border-amber-200 px-3 py-2 space-y-1">
             <div className="flex flex-wrap items-center justify-between gap-1.5">
               <span className="text-[11px] font-extrabold text-amber-900 flex items-center gap-1">
-                <ShieldCheck className="w-3.5 h-3.5 text-amber-700" /> Đánh giá Giảng viên
+                <ShieldCheck className="w-3.5 h-3.5 text-amber-700" />{' '}
+                {tx({ vi: 'Đánh giá Giảng viên', en: 'Instructor Evaluation', zh: '教师评价' })}
               </span>
               <div className="flex items-center gap-2">
                 {post.teacherStars > 0 && (
@@ -410,7 +449,11 @@ export const DiscussionPostCard: React.FC<DiscussionPostCardProps> = ({
                 )}
                 {post.teacherScore !== null && (
                   <span className="px-2 py-0.5 rounded-full bg-amber-600 text-white text-[11px] font-extrabold">
-                    {post.teacherScore} điểm
+                    {tx({
+                      vi: `${post.teacherScore} điểm`,
+                      en: `${post.teacherScore} pts`,
+                      zh: `${post.teacherScore} 分`,
+                    })}
                   </span>
                 )}
               </div>
@@ -429,7 +472,7 @@ export const DiscussionPostCard: React.FC<DiscussionPostCardProps> = ({
           >
             <div className="flex items-center justify-between">
               <span className="text-xs font-extrabold text-indigo-900">
-                Chấm điểm & Nhận xét thẻ
+                {tx({ vi: 'Chấm điểm & Nhận xét thẻ', en: 'Grade & Review Card', zh: '卡片评分与点评' })}
               </span>
               <button
                 type="button"
@@ -457,7 +500,9 @@ export const DiscussionPostCard: React.FC<DiscussionPostCardProps> = ({
                 ))}
               </div>
               <div className="flex items-center gap-1.5">
-                <label className="text-[11px] font-bold text-ink-600">Điểm:</label>
+                <label className="text-[11px] font-bold text-ink-600">
+                  {tx({ vi: 'Điểm:', en: 'Score:', zh: '分数：' })}
+                </label>
                 <input
                   type="number"
                   step="0.25"
@@ -465,7 +510,7 @@ export const DiscussionPostCard: React.FC<DiscussionPostCardProps> = ({
                   max="100"
                   value={scoreDraft}
                   onChange={(e) => setScoreDraft(e.target.value)}
-                  placeholder="VD: 9.5"
+                  placeholder={tx({ vi: 'VD: 9.5', en: 'e.g. 9.5', zh: '如：9.5' })}
                   className="w-20 h-7 px-2 rounded-lg border border-slate-200 text-xs font-bold text-ink-900"
                 />
               </div>
@@ -474,7 +519,11 @@ export const DiscussionPostCard: React.FC<DiscussionPostCardProps> = ({
               type="text"
               value={feedbackDraft}
               onChange={(e) => setFeedbackDraft(e.target.value)}
-              placeholder="Nhận xét ngắn của Giảng viên..."
+              placeholder={tx({
+                vi: 'Nhận xét ngắn của Giảng viên...',
+                en: 'Short instructor feedback...',
+                zh: '教师简短评语...',
+              })}
               className="w-full h-8 px-2.5 rounded-lg border border-slate-200 text-xs"
             />
             <div className="flex justify-end gap-1.5">
@@ -484,7 +533,9 @@ export const DiscussionPostCard: React.FC<DiscussionPostCardProps> = ({
                 onClick={() => void handleSaveGrade()}
                 className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold"
               >
-                {savingGrade ? 'Đang lưu...' : 'Lưu đánh giá'}
+                {savingGrade
+                  ? tx({ vi: 'Đang lưu...', en: 'Saving...', zh: '保存中...' })
+                  : tx({ vi: 'Lưu đánh giá', en: 'Save Evaluation', zh: '保存评价' })}
               </button>
             </div>
           </div>
@@ -538,7 +589,11 @@ export const DiscussionPostCard: React.FC<DiscussionPostCardProps> = ({
               onChange={(e) => {
                 void onUpdatePost({ postId: post.id, columnId: e.target.value });
               }}
-              aria-label="Chuyển cột thảo luận"
+              aria-label={tx({
+                vi: 'Chuyển cột thảo luận',
+                en: 'Move to column',
+                zh: '移动至分栏',
+              })}
               className="h-7 max-w-[130px] px-2 rounded-lg border border-slate-200 bg-white/80 text-[11px] font-semibold text-ink-600 truncate"
             >
               {board.columns.map((col) => (
@@ -577,7 +632,7 @@ export const DiscussionPostCard: React.FC<DiscussionPostCardProps> = ({
                           </span>
                           {cmt.isHost && (
                             <span className="px-1.5 py-0.2 rounded bg-emerald-600 text-white text-[9px] font-extrabold">
-                              GV
+                              {tx({ vi: 'GV', en: 'Host', zh: '教师' })}
                             </span>
                           )}
                           {cmt.groupName && !cmt.isHost && (
@@ -591,7 +646,11 @@ export const DiscussionPostCard: React.FC<DiscussionPostCardProps> = ({
                             type="button"
                             onClick={() => onDeleteComment(cmt.id)}
                             className="text-ink-400 hover:text-rose-600 p-0.5"
-                            title="Xóa bình luận"
+                            title={tx({
+                              vi: 'Xóa bình luận',
+                              en: 'Delete comment',
+                              zh: '删除评论',
+                            })}
                           >
                             <X className="w-3 h-3" />
                           </button>
@@ -612,14 +671,18 @@ export const DiscussionPostCard: React.FC<DiscussionPostCardProps> = ({
                   type="text"
                   value={commentDraft}
                   onChange={(e) => setCommentDraft(e.target.value)}
-                  placeholder="Viết câu hỏi / phản biện..."
+                  placeholder={tx({
+                    vi: 'Viết câu hỏi / phản biện...',
+                    en: 'Write a question / comment...',
+                    zh: '输入问题或评论...',
+                  })}
                   className="flex-1 h-8 px-2.5 rounded-xl border border-slate-200 bg-white text-xs text-ink-900 focus:outline-none focus:border-brand-500"
                 />
                 <button
                   type="submit"
                   disabled={!commentDraft.trim() || sendingComment}
                   className="h-8 w-8 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-40 text-white flex items-center justify-center shrink-0"
-                  aria-label="Gửi bình luận"
+                  aria-label={tx({ vi: 'Gửi bình luận', en: 'Send comment', zh: '发送评论' })}
                 >
                   <Send className="w-3.5 h-3.5" />
                 </button>

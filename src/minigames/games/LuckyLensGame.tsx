@@ -27,6 +27,7 @@ import {
   playWinnerFanfare,
   unlockGameAudio,
 } from '../../utils/gameAudio';
+import { useTranslation } from '../../i18n';
 import { cryptoRandomInt } from '../rosterStorage';
 import { useMinigameStageSettings, type PaceMode } from '../stageContext';
 import type { MinigameProps } from '../types';
@@ -55,6 +56,9 @@ const DEFAULT_SEC_BY_PACE: Record<PaceMode, number> = {
 };
 
 export const LuckyLensGame: React.FC<MinigameProps> = ({ muted }) => {
+  const { tx } = useTranslation();
+  const txRef = useRef(tx);
+  txRef.current = tx;
   const { paceMode } = useMinigameStageSettings();
   const { courses, questions } = useExamPlatform();
   const isInstructor = Boolean(getStoredAdminToken());
@@ -260,7 +264,13 @@ export const LuckyLensGame: React.FC<MinigameProps> = ({ muted }) => {
       if (faces.length === 0) {
         setScanning(false);
         scanStateRef.current.active = false;
-        setWarningTip('Không phát hiện khuôn mặt nào lúc chốt — hãy thử quét lại!');
+        setWarningTip(
+          txRef.current({
+            vi: 'Không phát hiện khuôn mặt nào lúc chốt — hãy thử quét lại!',
+            en: 'No face detected at lock-in — please try scanning again!',
+            zh: '锁定时未检测到人脸 — 请重新扫描！',
+          }),
+        );
         return;
       }
 
@@ -275,7 +285,18 @@ export const LuckyLensGame: React.FC<MinigameProps> = ({ muted }) => {
         .slice(0, needed)
         .map((idx, pos) => ({
           portraitDataUrl: cropPortraitFromVideo(faces[idx]),
-          label: needed === 2 ? `Bạn số ${pos + 1}` : 'Bạn được chọn',
+          label:
+            needed === 2
+              ? txRef.current({
+                  vi: `Bạn số ${pos + 1}`,
+                  en: `Student #${pos + 1}`,
+                  zh: `第 ${pos + 1} 位同学`,
+                })
+              : txRef.current({
+                  vi: 'Bạn được chọn',
+                  en: 'Selected Student',
+                  zh: '被选中的同学',
+                }),
         }));
 
       scanStateRef.current.active = false;
@@ -649,18 +670,18 @@ export const LuckyLensGame: React.FC<MinigameProps> = ({ muted }) => {
           if (scan.active && faces.length > 0) {
             const f1 = faces[scan.highlightIndices[0] % faces.length];
             if (f1) {
-              const tx = f1.x * vw;
-              const ty = f1.y * vh;
-              const tw = f1.w * vw;
-              const th = f1.h * vh;
+              const targetX = f1.x * vw;
+              const targetY = f1.y * vh;
+              const targetW = f1.w * vw;
+              const targetH = f1.h * vh;
               if (!scan.glide1) {
-                scan.glide1 = { x: tx, y: ty, w: tw, h: th };
+                scan.glide1 = { x: targetX, y: targetY, w: targetW, h: targetH };
               } else {
                 const gAlpha = 0.32;
-                scan.glide1.x += (tx - scan.glide1.x) * gAlpha;
-                scan.glide1.y += (ty - scan.glide1.y) * gAlpha;
-                scan.glide1.w += (tw - scan.glide1.w) * gAlpha;
-                scan.glide1.h += (th - scan.glide1.h) * gAlpha;
+                scan.glide1.x += (targetX - scan.glide1.x) * gAlpha;
+                scan.glide1.y += (targetY - scan.glide1.y) * gAlpha;
+                scan.glide1.w += (targetW - scan.glide1.w) * gAlpha;
+                scan.glide1.h += (targetH - scan.glide1.h) * gAlpha;
               }
             }
 
@@ -669,18 +690,18 @@ export const LuckyLensGame: React.FC<MinigameProps> = ({ muted }) => {
                 ? faces[(scan.highlightIndices[1] ?? 1) % faces.length]
                 : null;
             if (f2) {
-              const tx = f2.x * vw;
-              const ty = f2.y * vh;
-              const tw = f2.w * vw;
-              const th = f2.h * vh;
+              const targetX = f2.x * vw;
+              const targetY = f2.y * vh;
+              const targetW = f2.w * vw;
+              const targetH = f2.h * vh;
               if (!scan.glide2) {
-                scan.glide2 = { x: tx, y: ty, w: tw, h: th };
+                scan.glide2 = { x: targetX, y: targetY, w: targetW, h: targetH };
               } else {
                 const gAlpha = 0.32;
-                scan.glide2.x += (tx - scan.glide2.x) * gAlpha;
-                scan.glide2.y += (ty - scan.glide2.y) * gAlpha;
-                scan.glide2.w += (tw - scan.glide2.w) * gAlpha;
-                scan.glide2.h += (th - scan.glide2.h) * gAlpha;
+                scan.glide2.x += (targetX - scan.glide2.x) * gAlpha;
+                scan.glide2.y += (targetY - scan.glide2.y) * gAlpha;
+                scan.glide2.w += (targetW - scan.glide2.w) * gAlpha;
+                scan.glide2.h += (targetH - scan.glide2.h) * gAlpha;
               }
             } else {
               scan.glide2 = null;
@@ -714,7 +735,9 @@ export const LuckyLensGame: React.FC<MinigameProps> = ({ muted }) => {
                 '#4ade80',
                 5,
                 true,
-                modeRef.current === 'PAIR' ? 'BẠN 1 ✨' : 'ĐANG QUÉT 🎯',
+                modeRef.current === 'PAIR'
+                  ? txRef.current({ vi: 'BẠN 1 ✨', en: 'STUDENT 1 ✨', zh: '同学 1 ✨' })
+                  : txRef.current({ vi: 'ĐANG QUÉT 🎯', en: 'SCANNING 🎯', zh: '正在扫描 🎯' }),
               );
             }
             if (scan.glide2) {
@@ -727,7 +750,7 @@ export const LuckyLensGame: React.FC<MinigameProps> = ({ muted }) => {
                 '#fbbf24',
                 5,
                 true,
-                'BẠN 2 🤝',
+                txRef.current({ vi: 'BẠN 2 🤝', en: 'STUDENT 2 🤝', zh: '同学 2 🤝' }),
               );
             }
 
@@ -770,7 +793,13 @@ export const LuckyLensGame: React.FC<MinigameProps> = ({ muted }) => {
 
       try {
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          throw new Error('Trình duyệt không hỗ trợ Camera hoặc trang chưa chạy trên HTTPS.');
+          throw new Error(
+            txRef.current({
+              vi: 'Trình duyệt không hỗ trợ Camera hoặc trang chưa chạy trên HTTPS.',
+              en: 'Browser does not support Camera or page is not running on HTTPS.',
+              zh: '浏览器不支持摄像头或页面未在 HTTPS 下运行。',
+            }),
+          );
         }
 
         const primaryConstraints: MediaStreamConstraints = {
@@ -849,11 +878,23 @@ export const LuckyLensGame: React.FC<MinigameProps> = ({ muted }) => {
         const msg =
           err instanceof Error
             ? err.name === 'NotAllowedError'
-              ? 'Bạn chưa cấp quyền Camera. Hãy bấm biểu tượng ổ khóa trên thanh địa chỉ trình duyệt và chọn "Cho phép" Camera.'
+              ? txRef.current({
+                  vi: 'Bạn chưa cấp quyền Camera. Hãy bấm biểu tượng ổ khóa trên thanh địa chỉ trình duyệt và chọn "Cho phép" Camera.',
+                  en: 'Camera permission denied. Click the lock icon in your browser address bar and select "Allow" for Camera.',
+                  zh: '尚未授予摄像头权限。请点击浏览器地址栏的锁形图标并选择"允许"访问摄像头。',
+                })
               : err.name === 'NotFoundError'
-                ? 'Không tìm thấy thiết bị Camera trên máy tính này.'
+                ? txRef.current({
+                    vi: 'Không tìm thấy thiết bị Camera trên máy tính này.',
+                    en: 'No Camera device found on this computer.',
+                    zh: '未在此设备上找到摄像头。',
+                  })
                 : err.message
-            : 'Không thể khởi động Camera.';
+            : txRef.current({
+                vi: 'Không thể khởi động Camera.',
+                en: 'Unable to start Camera.',
+                zh: '无法启动摄像头。',
+              });
         setErrorMsg(msg);
       }
     },
@@ -872,11 +913,23 @@ export const LuckyLensGame: React.FC<MinigameProps> = ({ muted }) => {
     setWarningTip('');
     const currentCount = trackedFacesRef.current.length;
     if (currentCount === 0) {
-      setWarningTip('Chưa thấy khuôn mặt nào trong khung hình — hãy hướng camera về phía lớp!');
+      setWarningTip(
+        tx({
+          vi: 'Chưa thấy khuôn mặt nào trong khung hình — hãy hướng camera về phía lớp!',
+          en: 'No face detected in frame — please point the camera toward the class!',
+          zh: '画面中未检测到人脸 — 请将摄像头对准教室！',
+        }),
+      );
       return;
     }
     if (mode === 'PAIR' && currentCount < 2) {
-      setWarningTip('Chế độ Ghép cặp cần tối thiểu 2 khuôn mặt trong khung hình!');
+      setWarningTip(
+        tx({
+          vi: 'Chế độ Ghép cặp cần tối thiểu 2 khuôn mặt trong khung hình!',
+          en: 'Pair Mode requires at least 2 faces in the frame!',
+          zh: '配对模式需要画面中至少有 2 张人脸！',
+        }),
+      );
       return;
     }
 
@@ -921,7 +974,14 @@ export const LuckyLensGame: React.FC<MinigameProps> = ({ muted }) => {
       renderedExpected = `${val} ${q.numericalUnit ?? ''}`.trim();
     } else if (q.type === 'TRUE_FALSE' && q.trueFalseItems) {
       renderedExpected = q.trueFalseItems
-        .map((it, idx) => `${idx + 1}. ${interpolateText(it.statement, vars)} → ${it.answer ? 'ĐÚNG' : 'SAI'}`)
+        .map(
+          (it, idx) =>
+            `${idx + 1}. ${interpolateText(it.statement, vars)} → ${
+              it.answer
+                ? tx({ vi: 'ĐÚNG', en: 'TRUE', zh: '正确' })
+                : tx({ vi: 'SAI', en: 'FALSE', zh: '错误' })
+            }`,
+        )
         .join(' | ');
     } else if (q.sampleAnswer) {
       renderedExpected = interpolateText(q.sampleAnswer, vars);
@@ -939,12 +999,26 @@ export const LuckyLensGame: React.FC<MinigameProps> = ({ muted }) => {
         <div className="w-full max-w-3xl bg-slate-900/75 border border-white/15 backdrop-blur-xl rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6 text-white">
           <div className="text-center space-y-2">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/20 border border-cyan-400/35 text-cyan-200 text-xs font-black uppercase tracking-wider">
-              <ScanFace className="w-4 h-4" /> AI Camera nội bộ — Bảo mật 100%
+              <ScanFace className="w-4 h-4" />{' '}
+              {tx({
+                vi: 'AI Camera nội bộ — Bảo mật 100%',
+                en: 'Local AI Camera — 100% Private',
+                zh: '本地 AI 摄像头 — 100% 隐私保护',
+              })}
             </div>
-            <h2 className="text-2xl sm:text-3xl font-black">📷 Ống Kính May Mắn</h2>
+            <h2 className="text-2xl sm:text-3xl font-black">
+              {tx({
+                vi: '📷 Ống Kính May Mắn',
+                en: '📷 Lucky Lens',
+                zh: '📷 幸运镜头',
+              })}
+            </h2>
             <p className="text-sm text-slate-300">
-              Hướng camera về phía lớp học — AI tự động nhận diện khuôn mặt và chọn ngẫu nhiên mà
-              không cần nhập danh sách trước.
+              {tx({
+                vi: 'Hướng camera về phía lớp học — AI tự động nhận diện khuôn mặt và chọn ngẫu nhiên mà không cần nhập danh sách trước.',
+                en: 'Point the camera at the classroom — AI automatically detects faces and picks randomly without needing a preloaded roster.',
+                zh: '将摄像头对准教室 — AI 自动识别人脸并随机抽取，无需提前导入名单。',
+              })}
             </p>
           </div>
 
@@ -962,9 +1036,15 @@ export const LuckyLensGame: React.FC<MinigameProps> = ({ muted }) => {
               <div className="w-11 h-11 rounded-2xl bg-cyan-400/20 text-cyan-300 flex items-center justify-center text-2xl">
                 🎯
               </div>
-              <div className="font-black text-lg">Chọn 1 bạn</div>
+              <div className="font-black text-lg">
+                {tx({ vi: 'Chọn 1 bạn', en: 'Pick 1 Student', zh: '随机抽 1 人' })}
+              </div>
               <p className="text-xs text-slate-300">
-                AI tìm tất cả khuôn mặt trong lớp và chọn ngẫu nhiên 1 bạn may mắn để trả lời.
+                {tx({
+                  vi: 'AI tìm tất cả khuôn mặt trong lớp và chọn ngẫu nhiên 1 bạn may mắn để trả lời.',
+                  en: 'AI detects all faces in the class and randomly picks 1 lucky student to answer.',
+                  zh: 'AI 识别教室内所有人脸，并随机抽取 1 位幸运同学回答问题。',
+                })}
               </p>
             </button>
 
@@ -980,9 +1060,15 @@ export const LuckyLensGame: React.FC<MinigameProps> = ({ muted }) => {
               <div className="w-11 h-11 rounded-2xl bg-amber-400/20 text-amber-300 flex items-center justify-center text-2xl">
                 🤝
               </div>
-              <div className="font-black text-lg">Ghép cặp ngẫu nhiên</div>
+              <div className="font-black text-lg">
+                {tx({ vi: 'Ghép cặp ngẫu nhiên', en: 'Random Pair Match', zh: '随机配对' })}
+              </div>
               <p className="text-xs text-slate-300">
-                AI tự động chọn ngẫu nhiên 2 bạn khác nhau trong khung hình để ghép cặp thảo luận.
+                {tx({
+                  vi: 'AI tự động chọn ngẫu nhiên 2 bạn khác nhau trong khung hình để ghép cặp thảo luận.',
+                  en: 'AI automatically picks 2 distinct students in frame to pair up for discussion.',
+                  zh: 'AI 自动在画面中随机抽取 2 位不同同学配对讨论。',
+                })}
               </p>
             </button>
           </div>
@@ -990,8 +1076,16 @@ export const LuckyLensGame: React.FC<MinigameProps> = ({ muted }) => {
           {/* Scan Duration Slider */}
           <div className="bg-black/25 border border-white/10 rounded-2xl p-4 space-y-2">
             <div className="flex items-center justify-between text-xs font-bold">
-              <span className="text-slate-300">⏱️ Thời gian quét hồi hộp</span>
-              <span className="text-amber-300 font-black text-sm">{scanSeconds} giây</span>
+              <span className="text-slate-300">
+                {tx({
+                  vi: '⏱️ Thời gian quét hồi hộp',
+                  en: '⏱️ Suspense Scan Duration',
+                  zh: '⏱️ 悬念扫描时长',
+                })}
+              </span>
+              <span className="text-amber-300 font-black text-sm">
+                {scanSeconds} {tx({ vi: 'giây', en: 'sec', zh: '秒' })}
+              </span>
             </div>
             <input
               type="range"
@@ -1003,9 +1097,9 @@ export const LuckyLensGame: React.FC<MinigameProps> = ({ muted }) => {
               className="w-full accent-amber-400 cursor-pointer"
             />
             <div className="flex justify-between text-[11px] text-slate-400 font-semibold">
-              <span>Nhanh (3s)</span>
-              <span>Vừa (10s)</span>
-              <span>Hồi hộp (20s)</span>
+              <span>{tx({ vi: 'Nhanh (3s)', en: 'Fast (3s)', zh: '快速 (3秒)' })}</span>
+              <span>{tx({ vi: 'Vừa (10s)', en: 'Medium (10s)', zh: '适中 (10秒)' })}</span>
+              <span>{tx({ vi: 'Hồi hộp (20s)', en: 'Suspense (20s)', zh: '悬念 (20秒)' })}</span>
             </div>
           </div>
 
@@ -1024,8 +1118,22 @@ export const LuckyLensGame: React.FC<MinigameProps> = ({ muted }) => {
           >
             <Camera className="w-5 h-5" />
             {cameraLoading
-              ? 'Đang mở Camera & nạp mô hình AI...'
-              : `Bật Camera & Vào chế độ ${mode === 'PAIR' ? 'Ghép cặp' : 'Chọn 1 bạn'}`}
+              ? tx({
+                  vi: 'Đang mở Camera & nạp mô hình AI...',
+                  en: 'Opening Camera & loading AI model...',
+                  zh: '正在打开摄像头并加载 AI 模型...',
+                })
+              : mode === 'PAIR'
+                ? tx({
+                    vi: 'Bật Camera & Vào chế độ Ghép cặp',
+                    en: 'Enable Camera & Enter Pair Mode',
+                    zh: '开启摄像头并进入配对模式',
+                  })
+                : tx({
+                    vi: 'Bật Camera & Vào chế độ Chọn 1 bạn',
+                    en: 'Enable Camera & Enter Pick 1 Mode',
+                    zh: '开启摄像头并进入单人抽取模式',
+                  })}
           </button>
         </div>
       ) : (
@@ -1051,18 +1159,36 @@ export const LuckyLensGame: React.FC<MinigameProps> = ({ muted }) => {
               <div className="flex items-center gap-2">
                 <span className="px-3.5 py-1.5 rounded-full bg-slate-950/75 border border-emerald-400/40 text-emerald-300 text-xs sm:text-sm font-black backdrop-blur-md flex items-center gap-1.5">
                   <Users className="w-4 h-4" />
-                  Đang thấy: {faceCount} khuôn mặt
+                  {tx({
+                    vi: `Đang thấy: ${faceCount} khuôn mặt`,
+                    en: `Detected: ${faceCount} ${faceCount === 1 ? 'face' : 'faces'}`,
+                    zh: `当前识别：${faceCount} 张人脸`,
+                  })}
                 </span>
                 {aiReady && (
                   <span className="hidden sm:inline-flex px-3 py-1.5 rounded-full bg-slate-950/70 border border-cyan-400/30 text-cyan-200 text-xs font-bold backdrop-blur-md">
-                    {mode === 'PAIR' ? '🤝 Chế độ Ghép cặp (2 bạn)' : '🎯 Chế độ Chọn 1 bạn'}
+                    {mode === 'PAIR'
+                      ? tx({
+                          vi: '🤝 Chế độ Ghép cặp (2 bạn)',
+                          en: '🤝 Pair Mode (2 students)',
+                          zh: '🤝 配对模式（2 人）',
+                        })
+                      : tx({
+                          vi: '🎯 Chế độ Chọn 1 bạn',
+                          en: '🎯 Pick 1 Mode',
+                          zh: '🎯 单人抽取模式',
+                        })}
                   </span>
                 )}
               </div>
 
               {scanning && (
                 <div className="px-4 py-1.5 rounded-full bg-amber-400 text-slate-950 font-black text-sm sm:text-base shadow-lg animate-pulse">
-                  ⏱️ Đang quét... {countdownSec.toFixed(1)}s
+                  {tx({
+                    vi: `⏱️ Đang quét... ${countdownSec.toFixed(1)}s`,
+                    en: `⏱️ Scanning... ${countdownSec.toFixed(1)}s`,
+                    zh: `⏱️ 正在扫描... ${countdownSec.toFixed(1)}秒`,
+                  })}
                 </div>
               )}
             </div>
@@ -1075,7 +1201,11 @@ export const LuckyLensGame: React.FC<MinigameProps> = ({ muted }) => {
 
             {!warningTip && scanning && faceCount === 1 && (
               <div className="absolute bottom-4 left-1/2 -translate-x-1/2 px-4 py-2 rounded-2xl bg-slate-950/80 border border-cyan-400/40 text-cyan-200 text-xs font-bold backdrop-blur-md">
-                💡 Hiện chỉ thấy 1 khuôn mặt — lia camera rộng hơn để quét vòng quanh nhiều bạn!
+                {tx({
+                  vi: '💡 Hiện chỉ thấy 1 khuôn mặt — lia camera rộng hơn để quét vòng quanh nhiều bạn!',
+                  en: '💡 Only 1 face visible — pan the camera wider to scan more students!',
+                  zh: '💡 当前仅检测到 1 张人脸 — 请扩大镜头范围以扫描更多同学！',
+                })}
               </div>
             )}
           </div>
@@ -1094,7 +1224,7 @@ export const LuckyLensGame: React.FC<MinigameProps> = ({ muted }) => {
                       : 'text-slate-300 hover:text-white'
                   }`}
                 >
-                  🎯 Chọn 1
+                  {tx({ vi: '🎯 Chọn 1', en: '🎯 Pick 1', zh: '🎯 选 1 人' })}
                 </button>
                 <button
                   type="button"
@@ -1106,7 +1236,7 @@ export const LuckyLensGame: React.FC<MinigameProps> = ({ muted }) => {
                       : 'text-slate-300 hover:text-white'
                   }`}
                 >
-                  🤝 Ghép cặp
+                  {tx({ vi: '🤝 Ghép cặp', en: '🤝 Pair Up', zh: '🤝 配对' })}
                 </button>
               </div>
 
@@ -1121,7 +1251,11 @@ export const LuckyLensGame: React.FC<MinigameProps> = ({ muted }) => {
                   value={scanSeconds}
                   onChange={(e) => setScanSeconds(Number(e.target.value))}
                   className="w-20 sm:w-28 accent-amber-400 cursor-pointer"
-                  title="Chỉnh thời gian quét (giây)"
+                  title={tx({
+                    vi: 'Chỉnh thời gian quét (giây)',
+                    en: 'Adjust scan duration (seconds)',
+                    zh: '调整扫描时长（秒）',
+                  })}
                 />
               </div>
 
@@ -1130,10 +1264,16 @@ export const LuckyLensGame: React.FC<MinigameProps> = ({ muted }) => {
                 disabled={scanning}
                 onClick={handleToggleFacing}
                 className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-bold flex items-center gap-1"
-                title="Đổi nhanh giữa Camera trước và Camera sau (điện thoại)"
+                title={tx({
+                  vi: 'Đổi nhanh giữa Camera trước và Camera sau (điện thoại)',
+                  en: 'Quickly switch between Front and Back camera (mobile)',
+                  zh: '快速切换前后摄像头（手机）',
+                })}
               >
                 <SwitchCamera className="w-3.5 h-3.5" />
-                {facingMode === 'user' ? 'Cam sau' : 'Cam trước'}
+                {facingMode === 'user'
+                  ? tx({ vi: 'Cam sau', en: 'Back Cam', zh: '后置' })
+                  : tx({ vi: 'Cam trước', en: 'Front Cam', zh: '前置' })}
               </button>
 
               {devices.length > 1 && (
@@ -1142,11 +1282,15 @@ export const LuckyLensGame: React.FC<MinigameProps> = ({ muted }) => {
                   disabled={scanning}
                   onChange={(e) => void startCamera({ deviceId: e.target.value })}
                   className="px-2.5 py-1.5 rounded-xl bg-white/10 border border-white/15 text-xs font-bold text-white max-w-[170px]"
-                  title="Đổi thiết bị Camera (Webcam USB / Camera ngoài)"
+                  title={tx({
+                    vi: 'Đổi thiết bị Camera (Webcam USB / Camera ngoài)',
+                    en: 'Switch Camera device (USB Webcam / External Camera)',
+                    zh: '切换摄像头设备（USB 摄像头 / 外接摄像头）',
+                  })}
                 >
                   {devices.map((d, idx) => (
                     <option key={d.deviceId} value={d.deviceId} className="text-slate-900">
-                      {d.label || `Camera ${idx + 1}`}
+                      {d.label || tx({ vi: `Camera ${idx + 1}`, en: `Camera ${idx + 1}`, zh: `摄像头 ${idx + 1}` })}
                     </option>
                   ))}
                 </select>
@@ -1160,9 +1304,9 @@ export const LuckyLensGame: React.FC<MinigameProps> = ({ muted }) => {
                     ? 'bg-white/15 border-cyan-400/40 text-cyan-200'
                     : 'bg-white/5 border-white/15 text-slate-300'
                 }`}
-                title="Lật gương trái/phải"
+                title={tx({ vi: 'Lật gương trái/phải', en: 'Flip mirror left/right', zh: '左右镜像翻转' })}
               >
-                <FlipHorizontal2 className="w-3.5 h-3.5" /> Lật gương
+                <FlipHorizontal2 className="w-3.5 h-3.5" /> {tx({ vi: 'Lật gương', en: 'Mirror', zh: '镜像' })}
               </button>
 
               <button
@@ -1171,7 +1315,7 @@ export const LuckyLensGame: React.FC<MinigameProps> = ({ muted }) => {
                 onClick={stopCameraTracks}
                 className="px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/30 text-rose-200 text-xs font-bold flex items-center gap-1"
               >
-                <VideoOff className="w-3.5 h-3.5" /> Tắt Cam
+                <VideoOff className="w-3.5 h-3.5" /> {tx({ vi: 'Tắt Cam', en: 'Stop Cam', zh: '关闭摄像头' })}
               </button>
             </div>
 
@@ -1182,7 +1326,17 @@ export const LuckyLensGame: React.FC<MinigameProps> = ({ muted }) => {
               className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-emerald-400 via-cyan-400 to-blue-500 hover:brightness-110 disabled:opacity-50 text-slate-950 font-black text-sm sm:text-base shadow-lg shadow-cyan-500/30 flex items-center gap-2 transition active:scale-95"
             >
               <Sparkles className="w-4 h-4" />
-              {scanning ? `Đang quét (${countdownSec.toFixed(1)}s)...` : `BẮT ĐẦU QUÉT (${scanSeconds}s)`}
+              {scanning
+                ? tx({
+                    vi: `Đang quét (${countdownSec.toFixed(1)}s)...`,
+                    en: `Scanning (${countdownSec.toFixed(1)}s)...`,
+                    zh: `扫描中 (${countdownSec.toFixed(1)}秒)...`,
+                  })
+                : tx({
+                    vi: `BẮT ĐẦU QUÉT (${scanSeconds}s)`,
+                    en: `START SCAN (${scanSeconds}s)`,
+                    zh: `开始扫描 (${scanSeconds}秒)`,
+                  })}
             </button>
           </div>
         </div>
@@ -1194,8 +1348,16 @@ export const LuckyLensGame: React.FC<MinigameProps> = ({ muted }) => {
           <div className="relative z-10 bg-gradient-to-b from-slate-900 to-indigo-950 border-2 border-amber-400/75 text-white rounded-3xl max-w-2xl w-full max-h-[90dvh] overflow-y-auto p-6 sm:p-8 text-center shadow-[0_0_60px_rgba(251,191,36,0.3)] space-y-5">
             <div className="text-xs font-black uppercase tracking-[0.2em] text-amber-300">
               {capturedWinners.length === 2
-                ? '🤝 CẶP ĐÔI MAY MẮN ĐƯỢC CHỌN!'
-                : '🎉 XIN CHÚC MỪNG BẠN ĐƯỢC CHỌN!'}
+                ? tx({
+                    vi: '🤝 CẶP ĐÔI MAY MẮN ĐƯỢC CHỌN!',
+                    en: '🤝 LUCKY PAIR SELECTED!',
+                    zh: '🤝 幸运搭档已选出！',
+                  })
+                : tx({
+                    vi: '🎉 XIN CHÚC MỪNG BẠN ĐƯỢC CHỌN!',
+                    en: '🎉 CONGRATULATIONS TO THE SELECTED STUDENT!',
+                    zh: '🎉 恭喜幸运同学被选中！',
+                  })}
             </div>
 
             <div className="flex flex-wrap items-center justify-center gap-5">
@@ -1240,7 +1402,7 @@ export const LuckyLensGame: React.FC<MinigameProps> = ({ muted }) => {
                         className="px-3 py-2 rounded-xl bg-white/10 border border-white/20 text-xs font-bold text-white"
                       >
                         <option value="" className="text-slate-900">
-                          Tất cả học phần
+                          {tx({ vi: 'Tất cả học phần', en: 'All courses', zh: '全部课程' })}
                         </option>
                         {courses.map((c) => (
                           <option key={c.id} value={c.id} className="text-slate-900">
@@ -1254,14 +1416,23 @@ export const LuckyLensGame: React.FC<MinigameProps> = ({ muted }) => {
                       onClick={handleOpenBankQuestion}
                       className="px-4 py-2 rounded-xl bg-indigo-500/30 hover:bg-indigo-500/50 border border-indigo-400/50 text-indigo-100 font-bold text-xs flex items-center gap-1.5"
                     >
-                      <BookOpen className="w-4 h-4" /> Mở câu hỏi Ngân hàng đề
+                      <BookOpen className="w-4 h-4" />{' '}
+                      {tx({
+                        vi: 'Mở câu hỏi Ngân hàng đề',
+                        en: 'Open Question Bank Prompt',
+                        zh: '打开题库提问',
+                      })}
                     </button>
                   </div>
                 ) : (
                   <div className="bg-white/10 border border-white/20 rounded-2xl p-4 space-y-3">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[11px] font-black uppercase tracking-wider text-amber-300">
-                        Câu hỏi phỏng vấn nhanh
+                        {tx({
+                          vi: 'Câu hỏi phỏng vấn nhanh',
+                          en: 'Quick Interview Question',
+                          zh: '快速提问',
+                        })}
                       </span>
                       <div className="flex items-center gap-2">
                         <button
@@ -1269,7 +1440,7 @@ export const LuckyLensGame: React.FC<MinigameProps> = ({ muted }) => {
                           onClick={handleOpenBankQuestion}
                           className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25"
                         >
-                          Đổi câu khác
+                          {tx({ vi: 'Đổi câu khác', en: 'Another Question', zh: '换一题' })}
                         </button>
                         <button
                           type="button"
@@ -1277,7 +1448,9 @@ export const LuckyLensGame: React.FC<MinigameProps> = ({ muted }) => {
                           className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-amber-400 text-slate-950 flex items-center gap-1"
                         >
                           <Eye className="w-3.5 h-3.5" />
-                          {revealAnswer ? 'Ẩn đáp án' : 'Hiện đáp án'}
+                          {revealAnswer
+                            ? tx({ vi: 'Ẩn đáp án', en: 'Hide Answer', zh: '隐藏答案' })
+                            : tx({ vi: 'Hiện đáp án', en: 'Show Answer', zh: '显示答案' })}
                         </button>
                       </div>
                     </div>
@@ -1308,7 +1481,7 @@ export const LuckyLensGame: React.FC<MinigameProps> = ({ muted }) => {
 
                     {revealAnswer && pickedQuestion.renderedExpected && (
                       <div className="p-2.5 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-xs font-bold">
-                        Đáp án: {pickedQuestion.renderedExpected}
+                        {tx({ vi: 'Đáp án:', en: 'Answer:', zh: '答案：' })} {pickedQuestion.renderedExpected}
                       </div>
                     )}
                   </div>
@@ -1322,7 +1495,8 @@ export const LuckyLensGame: React.FC<MinigameProps> = ({ muted }) => {
                 onClick={() => setCapturedWinners(null)}
                 className="px-6 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm flex items-center gap-2 shadow-lg"
               >
-                <RefreshCw className="w-4 h-4" /> Quét lượt tiếp theo
+                <RefreshCw className="w-4 h-4" />{' '}
+                {tx({ vi: 'Quét lượt tiếp theo', en: 'Scan Next Round', zh: '扫描下一轮' })}
               </button>
             </div>
           </div>

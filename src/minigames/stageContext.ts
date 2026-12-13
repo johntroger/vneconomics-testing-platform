@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react';
+import { tx } from '../i18n/i18nService.ts';
 import type { StageTheme } from './types';
 
 export type PaceMode = 'TURBO' | 'FAST' | 'NORMAL' | 'EPIC';
@@ -26,36 +27,52 @@ export const PACE_META: Record<
   }
 > = {
   TURBO: {
-    label: 'Siêu tốc (~3s)',
+    get label() {
+      return tx({ vi: 'Siêu tốc (~3s)', en: 'Turbo (~3s)', zh: '极速 (~3秒)' });
+    },
     shortLabel: '🚀 3s',
     wheelMs: 3000,
     raceSpeedMult: 1.15,
     durationScale: 0.18,
-    badge: 'Siêu tốc',
+    get badge() {
+      return tx({ vi: 'Siêu tốc', en: 'Turbo', zh: '极速' });
+    },
   },
   FAST: {
-    label: 'Nhanh (~9s)',
+    get label() {
+      return tx({ vi: 'Nhanh (~9s)', en: 'Fast (~9s)', zh: '快速 (~9秒)' });
+    },
     shortLabel: '⚡ 9s',
     wheelMs: 9000,
     raceSpeedMult: 0.39,
     durationScale: 0.53,
-    badge: 'Nhanh',
+    get badge() {
+      return tx({ vi: 'Nhanh', en: 'Fast', zh: '快速' });
+    },
   },
   NORMAL: {
-    label: 'Chuẩn (~17s)',
+    get label() {
+      return tx({ vi: 'Chuẩn (~17s)', en: 'Normal (~17s)', zh: '标准 (~17秒)' });
+    },
     shortLabel: '⏱️ 17s',
     wheelMs: 17000,
     raceSpeedMult: 0.22,
     durationScale: 1.0,
-    badge: 'Chuẩn',
+    get badge() {
+      return tx({ vi: 'Chuẩn', en: 'Normal', zh: '标准' });
+    },
   },
   EPIC: {
-    label: 'Hồi hộp (~26s)',
+    get label() {
+      return tx({ vi: 'Hồi hộp (~26s)', en: 'Epic (~26s)', zh: '悬念 (~26秒)' });
+    },
     shortLabel: '🔥 26s',
     wheelMs: 26000,
     raceSpeedMult: 0.14,
     durationScale: 1.53,
-    badge: 'Hồi hộp',
+    get badge() {
+      return tx({ vi: 'Hồi hộp', en: 'Epic', zh: '悬念' });
+    },
   },
 };
 

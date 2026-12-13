@@ -19,7 +19,9 @@ import {
   X,
 } from 'lucide-react';
 import { MathText } from '../common/MathText';
+import { useTranslation } from '../../i18n';
 import {
+  getLocalizedDiscussionCriterionLabel,
   RUBRIC_DISCUSSION_PITCH,
   type DiscussionBoard,
   type DiscussionPitchContribRecord,
@@ -82,6 +84,7 @@ export const DiscussionPitchStageModal: React.FC<DiscussionPitchStageModalProps>
   onSubmitContrib,
   onClose,
 }) => {
+  const { tx } = useTranslation();
   const activeCol = useMemo(
     () =>
       board.columns.find((c) => c.id === pitchState.activeColumnId) ??
@@ -295,7 +298,13 @@ export const DiscussionPitchStageModal: React.FC<DiscussionPitchStageModalProps>
     const cleaned = draftRubric
       .map((c, idx) => ({
         id: c.id || `crit_${Date.now().toString(36)}_${idx}`,
-        label: c.label.trim() || `Tiêu chí ${idx + 1}`,
+        label:
+          c.label.trim() ||
+          tx({
+            vi: `Tiêu chí ${idx + 1}`,
+            en: `Criterion ${idx + 1}`,
+            zh: `标准 ${idx + 1}`,
+          }),
         maxPoints: Math.max(0.5, Math.min(10, Number(c.maxPoints) || 1)),
       }))
       .slice(0, 12);
@@ -355,7 +364,13 @@ export const DiscussionPitchStageModal: React.FC<DiscussionPitchStageModalProps>
     if (!activeCol) return;
     const code = studentCode.trim().toUpperCase();
     if (!code) {
-      setStudentFeedback('Vui lòng nhập MSSV của bạn để gửi phiếu chấm.');
+      setStudentFeedback(
+        tx({
+          vi: 'Vui lòng nhập MSSV của bạn để gửi phiếu chấm.',
+          en: 'Please enter your Student ID to submit your rating.',
+          zh: '请输入您的学号以提交评分。',
+        }),
+      );
       return;
     }
     saveDiscussionStudentProfile({
@@ -374,10 +389,20 @@ export const DiscussionPitchStageModal: React.FC<DiscussionPitchStageModalProps>
     });
     setSubmittingVote(false);
     if (ok) {
+      const hasQuestion = Boolean(questionText.trim());
       setQuestionText('');
       setStudentFeedback(
-        '✓ Đã ghi nhận điểm chấm Rubric của bạn' +
-          (questionText.trim() ? ' kèm câu hỏi phản biện (+0.25đ gợi ý thưởng)!' : '!'),
+        tx({
+          vi:
+            '✓ Đã ghi nhận điểm chấm Rubric của bạn' +
+            (hasQuestion ? ' kèm câu hỏi phản biện (+0.25đ gợi ý thưởng)!' : '!'),
+          en:
+            '✓ Your Rubric rating has been recorded' +
+            (hasQuestion ? ' along with your critique question (+0.25 pts suggested bonus)!' : '!'),
+          zh:
+            '✓ 已记录您的量规评分' +
+            (hasQuestion ? ' 及思辨提问（建议加分 +0.25 分）！' : '！'),
+        }),
       );
     }
   };
@@ -387,11 +412,23 @@ export const DiscussionPitchStageModal: React.FC<DiscussionPitchStageModalProps>
     if (!activeCol) return;
     const code = studentCode.trim().toUpperCase();
     if (!code) {
-      setStudentFeedback('Vui lòng nhập MSSV của bạn.');
+      setStudentFeedback(
+        tx({
+          vi: 'Vui lòng nhập MSSV của bạn.',
+          en: 'Please enter your Student ID.',
+          zh: '请输入您的学号。',
+        }),
+      );
       return;
     }
     if (Math.abs(contribSum - 100) > 0.5) {
-      setStudentFeedback('Tổng tỷ lệ % đóng góp phải đúng bằng 100%.');
+      setStudentFeedback(
+        tx({
+          vi: 'Tổng tỷ lệ % đóng góp phải đúng bằng 100%.',
+          en: 'Total contribution percentage must equal 100%.',
+          zh: '总贡献比例必须正好等于 100%。',
+        }),
+      );
       return;
     }
     setSubmittingContrib(true);
@@ -404,7 +441,13 @@ export const DiscussionPitchStageModal: React.FC<DiscussionPitchStageModalProps>
     });
     setSubmittingContrib(false);
     if (ok) {
-      setStudentFeedback('✓ Đã ghi nhận đánh giá % đóng góp nội bộ nhóm!');
+      setStudentFeedback(
+        tx({
+          vi: '✓ Đã ghi nhận đánh giá % đóng góp nội bộ nhóm!',
+          en: '✓ Internal group contribution percentages recorded!',
+          zh: '✓ 已记录组内贡献度百分比评分！',
+        }),
+      );
     }
   };
 
@@ -426,22 +469,41 @@ export const DiscussionPitchStageModal: React.FC<DiscussionPitchStageModalProps>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <h3 className="text-sm sm:text-base font-black truncate">
-                  Sân Khấu Trình Bày &amp; Chấm Rubric Live
+                  {tx({
+                    vi: 'Sân Khấu Trình Bày & Chấm Rubric Live',
+                    en: 'Live Presentation Stage & Rubric Grading',
+                    zh: '实时路演舞台与量规评分',
+                  })}
                 </h3>
                 {pitchState.phase === 'PITCHING' && (
                   <span className="px-2 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-extrabold animate-pulse">
-                    ĐANG BÁO CÁO
+                    {tx({ vi: 'ĐANG BÁO CÁO', en: 'LIVE PITCH', zh: '正在汇报' })}
                   </span>
                 )}
                 {pitchState.phase === 'REVEALED' && (
                   <span className="px-2 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-extrabold">
-                    ĐÃ CÔNG BỐ ĐIỂM
+                    {tx({ vi: 'ĐÃ CÔNG BỐ ĐIỂM', en: 'SCORES REVEALED', zh: '成绩已公布' })}
                   </span>
                 )}
               </div>
               <p className="text-[11px] text-indigo-200 truncate">
-                {activeCol ? `Nhóm đang chọn: ${activeCol.title}` : 'Chọn nhóm lên trình bày'} •{' '}
-                {voteCount} phiếu chấm từ lớp
+                {activeCol
+                  ? tx({
+                      vi: `Nhóm đang chọn: ${activeCol.title}`,
+                      en: `Selected group: ${activeCol.title}`,
+                      zh: `当前小组：${activeCol.title}`,
+                    })
+                  : tx({
+                      vi: 'Chọn nhóm lên trình bày',
+                      en: 'Select a group to present',
+                      zh: '选择上台汇报的小组',
+                    })}{' '}
+                •{' '}
+                {tx({
+                  vi: `${voteCount} phiếu chấm từ lớp`,
+                  en: `${voteCount} class ratings`,
+                  zh: `${voteCount} 份班级评分`,
+                })}
               </p>
             </div>
           </div>
@@ -465,7 +527,9 @@ export const DiscussionPitchStageModal: React.FC<DiscussionPitchStageModalProps>
                 className="h-9 px-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 text-xs font-black inline-flex items-center gap-1.5"
               >
                 <Dices className="w-4 h-4" />
-                <span className="hidden sm:inline">Quay ngẫu nhiên</span>
+                <span className="hidden sm:inline">
+                  {tx({ vi: 'Quay ngẫu nhiên', en: 'Random Pick', zh: '随机抽取' })}
+                </span>
               </button>
             )}
 
@@ -473,7 +537,7 @@ export const DiscussionPitchStageModal: React.FC<DiscussionPitchStageModalProps>
               type="button"
               onClick={onClose}
               className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white"
-              aria-label="Đóng sân khấu"
+              aria-label={tx({ vi: 'Đóng sân khấu', en: 'Close stage', zh: '关闭舞台' })}
             >
               <X className="w-4 h-4" />
             </button>
@@ -514,17 +578,51 @@ export const DiscussionPitchStageModal: React.FC<DiscussionPitchStageModalProps>
               <select
                 value={pitchState.rubricPreset}
                 onChange={(e) => void handleSwitchPreset(e.target.value)}
-                aria-label="Chọn bộ Rubric"
+                aria-label={tx({
+                  vi: 'Chọn bộ Rubric',
+                  en: 'Select Rubric preset',
+                  zh: '选择量规模板',
+                })}
                 className="h-8 px-2.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-ink-800 max-w-[230px]"
               >
-                <option value="DISCUSSION_PITCH">Rubric Thảo luận nhanh (40/15/25/20)</option>
-                <option value="RUBRIC_4">Rubric 4 Thuyết trình Đồ án</option>
-                <option value="CUSTOM">Rubric Tùy chỉnh hiện tại</option>
+                <option value="DISCUSSION_PITCH">
+                  {tx({
+                    vi: 'Rubric Thảo luận nhanh (40/15/25/20)',
+                    en: 'Quick Discussion Rubric (40/15/25/20)',
+                    zh: '快速讨论量规 (40/15/25/20)',
+                  })}
+                </option>
+                <option value="RUBRIC_4">
+                  {tx({
+                    vi: 'Rubric 4 Thuyết trình Đồ án',
+                    en: 'Rubric 4 Project Presentation',
+                    zh: '量规 4 项目演讲',
+                  })}
+                </option>
+                <option value="CUSTOM">
+                  {tx({
+                    vi: 'Rubric Tùy chỉnh hiện tại',
+                    en: 'Current Custom Rubric',
+                    zh: '当前自定义量规',
+                  })}
+                </option>
                 {savedRubrics.length > 0 && (
-                  <optgroup label="Rubric đã lưu của tôi">
+                  <optgroup
+                    label={tx({
+                      vi: 'Rubric đã lưu của tôi',
+                      en: 'My Saved Rubrics',
+                      zh: '我保存的量规',
+                    })}
+                  >
                     {savedRubrics.map((r) => (
                       <option key={r.id} value={`SAVED:${r.id}`}>
-                        ★ {r.title} ({r.rubric.length} tiêu chí)
+                        ★ {r.title} (
+                        {tx({
+                          vi: `${r.rubric.length} tiêu chí`,
+                          en: `${r.rubric.length} criteria`,
+                          zh: `${r.rubric.length} 项标准`,
+                        })}
+                        )
                       </option>
                     ))}
                   </optgroup>
@@ -546,7 +644,13 @@ export const DiscussionPitchStageModal: React.FC<DiscussionPitchStageModalProps>
                 }`}
               >
                 <Edit3 className="w-3 h-3" />
-                <span>Sửa / Tạo Rubric</span>
+                <span>
+                  {tx({
+                    vi: 'Sửa / Tạo Rubric',
+                    en: 'Edit / Create Rubric',
+                    zh: '编辑 / 新建量规',
+                  })}
+                </span>
               </button>
 
               <select
@@ -557,13 +661,17 @@ export const DiscussionPitchStageModal: React.FC<DiscussionPitchStageModalProps>
                     timerStartedAt: new Date().toISOString(),
                   })
                 }
-                aria-label="Thời gian trình bày"
+                aria-label={tx({
+                  vi: 'Thời gian trình bày',
+                  en: 'Presentation duration',
+                  zh: '汇报时长',
+                })}
                 className="h-8 px-2 rounded-xl border border-slate-200 bg-white text-xs font-bold text-ink-800"
               >
-                <option value={120}>2 phút</option>
-                <option value={180}>3 phút</option>
-                <option value={300}>5 phút</option>
-                <option value={600}>10 phút</option>
+                <option value={120}>{tx({ vi: '2 phút', en: '2 min', zh: '2 分钟' })}</option>
+                <option value={180}>{tx({ vi: '3 phút', en: '3 min', zh: '3 分钟' })}</option>
+                <option value={300}>{tx({ vi: '5 phút', en: '5 min', zh: '5 分钟' })}</option>
+                <option value={600}>{tx({ vi: '10 phút', en: '10 min', zh: '10 分钟' })}</option>
               </select>
 
               <button
@@ -577,11 +685,13 @@ export const DiscussionPitchStageModal: React.FC<DiscussionPitchStageModalProps>
               >
                 {pitchState.timerStartedAt ? (
                   <>
-                    <Square className="w-3 h-3 text-rose-600" /> Dừng giờ
+                    <Square className="w-3 h-3 text-rose-600" />{' '}
+                    {tx({ vi: 'Dừng giờ', en: 'Pause Timer', zh: '暂停计时' })}
                   </>
                 ) : (
                   <>
-                    <Play className="w-3 h-3 text-emerald-600" /> Bắt đầu
+                    <Play className="w-3 h-3 text-emerald-600" />{' '}
+                    {tx({ vi: 'Bắt đầu', en: 'Start Timer', zh: '开始计时' })}
                   </>
                 )}
               </button>
@@ -594,7 +704,7 @@ export const DiscussionPitchStageModal: React.FC<DiscussionPitchStageModalProps>
                   }
                   className="h-8 px-2.5 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold"
                 >
-                  Đóng sân khấu
+                  {tx({ vi: 'Đóng sân khấu', en: 'End Stage', zh: '结束舞台' })}
                 </button>
               )}
             </div>
@@ -607,17 +717,37 @@ export const DiscussionPitchStageModal: React.FC<DiscussionPitchStageModalProps>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h4 className="text-xs sm:text-sm font-extrabold text-indigo-950">
-                  Tạo / Chỉnh sửa Tiêu chí Rubric {isInstructorLoggedIn ? '(Tự động lưu theo tài khoản của bạn)' : ''}
+                  {tx({
+                    vi: 'Tạo / Chỉnh sửa Tiêu chí Rubric',
+                    en: 'Create / Edit Rubric Criteria',
+                    zh: '创建 / 编辑量规评分标准',
+                  })}{' '}
+                  {isInstructorLoggedIn
+                    ? tx({
+                        vi: '(Tự động lưu theo tài khoản của bạn)',
+                        en: '(Auto-saved to your account)',
+                        zh: '（自动保存至您的账号）',
+                      })
+                    : ''}
                 </h4>
                 <p className="text-[11px] text-indigo-700">
-                  Tổng điểm hiện tại:{' '}
+                  {tx({ vi: 'Tổng điểm hiện tại:', en: 'Current total:', zh: '当前总分：' })}{' '}
                   <strong>
-                    {draftRubric.reduce((s, c) => s + (Number(c.maxPoints) || 0), 0).toFixed(2)}đ
+                    {draftRubric.reduce((s, c) => s + (Number(c.maxPoints) || 0), 0).toFixed(2)}
+                    {tx({ vi: 'đ', en: ' pts', zh: ' 分' })}
                   </strong>{' '}
-                  (hệ thống tự quy đổi về thang 10 khi tính điểm thưởng).
+                  {tx({
+                    vi: '(hệ thống tự quy đổi về thang 10 khi tính điểm thưởng).',
+                    en: '(automatically normalized to a 10-point scale when computing bonus grades).',
+                    zh: '（计算奖励分时系统自动折算为 10 分制）。',
+                  })}
                   {!isInstructorLoggedIn && (
                     <span className="ml-1 text-amber-700 font-semibold">
-                      • Đăng nhập Giảng viên (/admin) để lưu Rubric dùng lại cho các buổi sau.
+                      {tx({
+                        vi: '• Đăng nhập Giảng viên (/admin) để lưu Rubric dùng lại cho các buổi sau.',
+                        en: '• Sign in as Instructor (/admin) to save Rubrics for future sessions.',
+                        zh: '• 登录教师端 (/admin) 即可保存量规供后续课程复用。',
+                      })}
                     </span>
                   )}
                 </p>
@@ -630,14 +760,19 @@ export const DiscussionPitchStageModal: React.FC<DiscussionPitchStageModalProps>
                       ...prev,
                       {
                         id: `crit_${Date.now().toString(36)}`,
-                        label: `Tiêu chí ${prev.length + 1}`,
+                        label: tx({
+                          vi: `Tiêu chí ${prev.length + 1}`,
+                          en: `Criterion ${prev.length + 1}`,
+                          zh: `标准 ${prev.length + 1}`,
+                        }),
                         maxPoints: 2.0,
                       },
                     ])
                   }
                   className="h-8 px-3 rounded-xl bg-white border border-indigo-300 hover:bg-indigo-100 text-indigo-800 text-xs font-extrabold inline-flex items-center gap-1"
                 >
-                  <Plus className="w-3.5 h-3.5" /> Thêm tiêu chí
+                  <Plus className="w-3.5 h-3.5" />{' '}
+                  {tx({ vi: 'Thêm tiêu chí', en: 'Add Criterion', zh: '添加标准' })}
                 </button>
                 <button
                   type="button"
@@ -646,7 +781,19 @@ export const DiscussionPitchStageModal: React.FC<DiscussionPitchStageModalProps>
                   className="h-8 px-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-extrabold inline-flex items-center gap-1.5"
                 >
                   <Save className="w-3.5 h-3.5" />
-                  {savingRubric ? 'Đang lưu...' : isInstructorLoggedIn ? 'Lưu & Dùng Rubric' : 'Áp dụng cho bảng'}
+                  {savingRubric
+                    ? tx({ vi: 'Đang lưu...', en: 'Saving...', zh: '保存中...' })
+                    : isInstructorLoggedIn
+                      ? tx({
+                          vi: 'Lưu & Dùng Rubric',
+                          en: 'Save & Apply Rubric',
+                          zh: '保存并应用量规',
+                        })
+                      : tx({
+                          vi: 'Áp dụng cho bảng',
+                          en: 'Apply to Board',
+                          zh: '应用到看板',
+                        })}
                 </button>
               </div>
             </div>
@@ -657,7 +804,11 @@ export const DiscussionPitchStageModal: React.FC<DiscussionPitchStageModalProps>
                   type="text"
                   value={rubricTitleDraft}
                   onChange={(e) => setRubricTitleDraft(e.target.value)}
-                  placeholder="Tên bộ Rubric cá nhân (VD: Rubric Phản biện Kinh tế Vi mô)..."
+                  placeholder={tx({
+                    vi: 'Tên bộ Rubric cá nhân (VD: Rubric Phản biện Kinh tế Vi mô)...',
+                    en: 'Personal Rubric title (e.g. Microeconomics Debate Rubric)...',
+                    zh: '个人量规名称（如：微观经济学辩论量规）...',
+                  })}
                   className="flex-1 min-w-[220px] h-8 px-3 rounded-xl border border-indigo-200 bg-white text-xs font-bold text-ink-900"
                 />
                 {savedRubrics.length > 0 && (
@@ -675,14 +826,22 @@ export const DiscussionPitchStageModal: React.FC<DiscussionPitchStageModalProps>
                             setDraftRubric(sr.rubric.map((c) => ({ ...c })));
                           }}
                           className="hover:underline"
-                          title="Nạp bộ Rubric này để chỉnh sửa"
+                          title={tx({
+                            vi: 'Nạp bộ Rubric này để chỉnh sửa',
+                            en: 'Load this Rubric for editing',
+                            zh: '加载此量规进行编辑',
+                          })}
                         >
                           {sr.title}
                         </button>
                         <button
                           type="button"
                           onClick={() => void handleDeleteSavedRubric(sr.id)}
-                          title="Xóa bộ Rubric đã lưu"
+                          title={tx({
+                            vi: 'Xóa bộ Rubric đã lưu',
+                            en: 'Delete saved Rubric',
+                            zh: '删除已保存的量规',
+                          })}
                           className="p-0.5 text-rose-500 hover:bg-rose-50 rounded"
                         >
                           <X className="w-3 h-3" />
@@ -709,7 +868,11 @@ export const DiscussionPitchStageModal: React.FC<DiscussionPitchStageModalProps>
                         prev.map((c, i) => (i === idx ? { ...c, label: val } : c)),
                       );
                     }}
-                    placeholder="Tên tiêu chí..."
+                    placeholder={tx({
+                      vi: 'Tên tiêu chí...',
+                      en: 'Criterion name...',
+                      zh: '评分标准名称...',
+                    })}
                     className="flex-1 h-8 px-2.5 rounded-lg border border-slate-200 text-xs font-bold text-ink-900"
                   />
                   <input
@@ -724,7 +887,7 @@ export const DiscussionPitchStageModal: React.FC<DiscussionPitchStageModalProps>
                         prev.map((c, i) => (i === idx ? { ...c, maxPoints: val } : c)),
                       );
                     }}
-                    title="Điểm tối đa"
+                    title={tx({ vi: 'Điểm tối đa', en: 'Max points', zh: '最高分' })}
                     className="w-16 h-8 px-2 rounded-lg border border-slate-200 text-right text-xs font-black text-indigo-700"
                   />
                   {draftRubric.length > 1 && (
@@ -733,7 +896,7 @@ export const DiscussionPitchStageModal: React.FC<DiscussionPitchStageModalProps>
                       onClick={() =>
                         setDraftRubric((prev) => prev.filter((_, i) => i !== idx))
                       }
-                      title="Xóa tiêu chí"
+                      title={tx({ vi: 'Xóa tiêu chí', en: 'Remove criterion', zh: '删除标准' })}
                       className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -752,18 +915,31 @@ export const DiscussionPitchStageModal: React.FC<DiscussionPitchStageModalProps>
             <div className="flex items-center justify-between">
               <h4 className="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-brand-700 flex items-center gap-1.5">
                 <Sparkles className="w-4 h-4" />
-                Sản phẩm thảo luận của {activeCol?.title} ({activeColPosts.length} thẻ)
+                {tx({
+                  vi: `Sản phẩm thảo luận của ${activeCol?.title ?? ''} (${activeColPosts.length} thẻ)`,
+                  en: `${activeCol?.title ?? ''} Discussion Cards (${activeColPosts.length})`,
+                  zh: `${activeCol?.title ?? ''} 讨论成果 (${activeColPosts.length} 张卡片)`,
+                })}
               </h4>
               {activeMembers.length > 0 && (
                 <span className="text-[11px] font-bold text-ink-500 flex items-center gap-1">
-                  <Users className="w-3.5 h-3.5" /> {activeMembers.length} thành viên
+                  <Users className="w-3.5 h-3.5" />{' '}
+                  {tx({
+                    vi: `${activeMembers.length} thành viên`,
+                    en: `${activeMembers.length} members`,
+                    zh: `${activeMembers.length} 名成员`,
+                  })}
                 </span>
               )}
             </div>
 
             {activeColPosts.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-slate-300 p-6 text-center text-xs text-ink-500">
-                Nhóm này chưa đăng thẻ nào lên bảng (hoặc đang trình bày trực tiếp).
+                {tx({
+                  vi: 'Nhóm này chưa đăng thẻ nào lên bảng (hoặc đang trình bày trực tiếp).',
+                  en: 'This group has not posted any cards on the board yet (or is presenting live).',
+                  zh: '该小组尚未在看板发布卡片（或正在现场汇报）。',
+                })}
               </div>
             ) : (
               <div className="space-y-3">
@@ -789,7 +965,10 @@ export const DiscussionPitchStageModal: React.FC<DiscussionPitchStageModalProps>
                     {p.mediaImage && (
                       <img
                         src={p.mediaImage}
-                        alt={p.title || 'Minh họa'}
+                        alt={
+                          p.title ||
+                          tx({ vi: 'Minh họa', en: 'Illustration', zh: '配图' })
+                        }
                         className="rounded-xl max-h-56 w-full object-contain bg-white border border-slate-200"
                       />
                     )}
@@ -803,7 +982,11 @@ export const DiscussionPitchStageModal: React.FC<DiscussionPitchStageModalProps>
               <div className="rounded-2xl border border-indigo-200 bg-indigo-50/50 p-3.5 space-y-2">
                 <h5 className="text-xs font-extrabold text-indigo-900 flex items-center gap-1.5">
                   <MessageSquare className="w-3.5 h-3.5" />
-                  Câu hỏi phản biện từ lớp ({colQuestions.length})
+                  {tx({
+                    vi: `Câu hỏi phản biện từ lớp (${colQuestions.length})`,
+                    en: `Audience Questions (${colQuestions.length})`,
+                    zh: `班级思辨提问 (${colQuestions.length})`,
+                  })}
                 </h5>
                 <div className="space-y-1.5 max-h-48 overflow-y-auto">
                   {colQuestions.map((q) => (
@@ -827,7 +1010,11 @@ export const DiscussionPitchStageModal: React.FC<DiscussionPitchStageModalProps>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h4 className="text-sm font-extrabold text-ink-900 flex items-center gap-1.5">
                     <Award className="w-4 h-4 text-amber-600" />
-                    Bảng Chấm Giảng Viên (70% GV + 30% Lớp)
+                    {tx({
+                      vi: 'Bảng Chấm Giảng Viên (70% GV + 30% Lớp)',
+                      en: 'Instructor Grading Panel (70% Host + 30% Class)',
+                      zh: '教师评分面板（70% 教师 + 30% 班级）',
+                    })}
                   </h4>
                   <label className="flex items-center gap-1.5 text-[11px] font-bold text-ink-700">
                     <input
@@ -837,7 +1024,11 @@ export const DiscussionPitchStageModal: React.FC<DiscussionPitchStageModalProps>
                         void onUpdatePitchState({ enableInternalContrib: e.target.checked })
                       }
                     />
-                    Mở đánh giá % đóng góp nội bộ
+                    {tx({
+                      vi: 'Mở đánh giá % đóng góp nội bộ',
+                      en: 'Enable internal % contribution rating',
+                      zh: '开启组内贡献度 % 互评',
+                    })}
                   </label>
                 </div>
 
@@ -846,10 +1037,16 @@ export const DiscussionPitchStageModal: React.FC<DiscussionPitchStageModalProps>
                   {pitchState.rubric.map((crit) => {
                     const val = teacherDraft[crit.id] ?? 0;
                     const quickSteps = [
-                      { label: 'Kém (0%)', pct: 0 },
-                      { label: 'TB (50%)', pct: 0.5 },
-                      { label: 'Khá (75%)', pct: 0.75 },
-                      { label: 'Tốt (100%)', pct: 1 },
+                      { label: tx({ vi: 'Kém (0%)', en: 'Poor (0%)', zh: '较差 (0%)' }), pct: 0 },
+                      { label: tx({ vi: 'TB (50%)', en: 'Avg (50%)', zh: '一般 (50%)' }), pct: 0.5 },
+                      {
+                        label: tx({ vi: 'Khá (75%)', en: 'Good (75%)', zh: '良好 (75%)' }),
+                        pct: 0.75,
+                      },
+                      {
+                        label: tx({ vi: 'Tốt (100%)', en: 'Great (100%)', zh: '优秀 (100%)' }),
+                        pct: 1,
+                      },
                     ];
                     return (
                       <div
@@ -858,9 +1055,13 @@ export const DiscussionPitchStageModal: React.FC<DiscussionPitchStageModalProps>
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-xs font-extrabold text-ink-900">
-                            {crit.label}{' '}
+                            {getLocalizedDiscussionCriterionLabel(crit)}{' '}
                             <span className="text-ink-400 font-semibold">
-                              (tối đa {crit.maxPoints}đ)
+                              {tx({
+                                vi: `(tối đa ${crit.maxPoints}đ)`,
+                                en: `(max ${crit.maxPoints} pts)`,
+                                zh: `(满分 ${crit.maxPoints} 分)`,
+                              })}
                             </span>
                           </span>
                           <input
@@ -887,7 +1088,7 @@ export const DiscussionPitchStageModal: React.FC<DiscussionPitchStageModalProps>
                             const active = Math.abs(val - targetVal) < 0.05;
                             return (
                               <button
-                                key={st.label}
+                                key={st.pct}
                                 type="button"
                                 onClick={() =>
                                   setTeacherDraft((prev) => ({ ...prev, [crit.id]: targetVal }))
@@ -913,27 +1114,38 @@ export const DiscussionPitchStageModal: React.FC<DiscussionPitchStageModalProps>
                   <div className="rounded-2xl bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-200 p-3.5 space-y-2">
                     <div className="grid grid-cols-3 gap-2 text-center">
                       <div className="bg-white rounded-xl p-2 border border-emerald-100">
-                        <p className="text-[10px] font-bold text-ink-500">Điểm GV</p>
+                        <p className="text-[10px] font-bold text-ink-500">
+                          {tx({ vi: 'Điểm GV', en: 'Host Score', zh: '教师评分' })}
+                        </p>
                         <p className="text-base font-black text-brand-700">
                           {pitchResult.summary.teacherTotal}/{pitchResult.summary.maxTotal}
                         </p>
                       </div>
                       <div className="bg-white rounded-xl p-2 border border-emerald-100">
                         <p className="text-[10px] font-bold text-ink-500">
-                          Trung vị lớp ({pitchResult.summary.voteCount})
+                          {tx({
+                            vi: `Trung vị lớp (${pitchResult.summary.voteCount})`,
+                            en: `Class Median (${pitchResult.summary.voteCount})`,
+                            zh: `班级中位数 (${pitchResult.summary.voteCount})`,
+                          })}
                         </p>
                         <p className="text-base font-black text-indigo-700">
                           {pitchResult.summary.voteCount > 0
                             ? `${pitchResult.summary.classMedianTotal}/${pitchResult.summary.maxTotal}`
-                            : 'Chưa có'}
+                            : tx({ vi: 'Chưa có', en: 'None yet', zh: '暂无' })}
                         </p>
                       </div>
                       <div className="bg-white rounded-xl p-2 border border-emerald-200">
                         <p className="text-[10px] font-bold text-emerald-700">
-                          Quy đổi Điểm cộng
+                          {tx({
+                            vi: 'Quy đổi Điểm cộng',
+                            en: 'Converted Bonus',
+                            zh: '折算奖励分',
+                          })}
                         </p>
                         <p className="text-base font-black text-emerald-700">
-                          +{pitchResult.groupBaseBonus}đ
+                          +{pitchResult.groupBaseBonus}
+                          {tx({ vi: 'đ', en: ' pts', zh: ' 分' })}
                         </p>
                       </div>
                     </div>
@@ -941,7 +1153,11 @@ export const DiscussionPitchStageModal: React.FC<DiscussionPitchStageModalProps>
                     {pitchResult.memberResults.length > 0 && (
                       <div className="pt-1 space-y-1">
                         <p className="text-[11px] font-extrabold text-emerald-950">
-                          Điểm từng thành viên sau quy đổi % đóng góp:
+                          {tx({
+                            vi: 'Điểm từng thành viên sau quy đổi % đóng góp:',
+                            en: 'Individual member grades after % contribution adjustment:',
+                            zh: '按贡献度 % 折算后的成员个人加分：',
+                          })}
                         </p>
                         <div className="max-h-32 overflow-y-auto space-y-1">
                           {pitchResult.memberResults.map((m) => (
@@ -953,7 +1169,8 @@ export const DiscussionPitchStageModal: React.FC<DiscussionPitchStageModalProps>
                                 {m.studentCode} • {m.studentName}
                               </span>
                               <span className="font-mono font-extrabold text-emerald-700 shrink-0">
-                                {m.avgContributionPct}% → +{m.bonusPoints}đ
+                                {m.avgContributionPct}% → +{m.bonusPoints}
+                                {tx({ vi: 'đ', en: ' pts', zh: ' 分' })}
                               </span>
                             </div>
                           ))}
@@ -970,7 +1187,11 @@ export const DiscussionPitchStageModal: React.FC<DiscussionPitchStageModalProps>
                     onClick={() => void handleSaveTeacherAndReveal(false)}
                     className="h-9 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-extrabold text-ink-800"
                   >
-                    Lưu nháp (Ẩn điểm)
+                    {tx({
+                      vi: 'Lưu nháp (Ẩn điểm)',
+                      en: 'Save Draft (Hidden)',
+                      zh: '保存草稿（隐藏分数）',
+                    })}
                   </button>
                   <button
                     type="button"
@@ -979,7 +1200,13 @@ export const DiscussionPitchStageModal: React.FC<DiscussionPitchStageModalProps>
                     className="h-9 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-xs"
                   >
                     <Eye className="w-3.5 h-3.5" />
-                    {savingTeacher ? 'Đang lưu...' : 'Lưu & Công bố điểm'}
+                    {savingTeacher
+                      ? tx({ vi: 'Đang lưu...', en: 'Saving...', zh: '保存中...' })
+                      : tx({
+                          vi: 'Lưu & Công bố điểm',
+                          en: 'Save & Reveal Scores',
+                          zh: '保存并公布成绩',
+                        })}
                   </button>
                 </div>
               </div>
@@ -989,14 +1216,26 @@ export const DiscussionPitchStageModal: React.FC<DiscussionPitchStageModalProps>
                 {pitchState.phase === 'REVEALED' && pitchResult && (
                   <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 space-y-2">
                     <h4 className="text-xs font-extrabold uppercase tracking-wider text-emerald-800">
-                      🎉 Kết quả công bố cho {activeCol?.title}
+                      {tx({
+                        vi: `🎉 Kết quả công bố cho ${activeCol?.title ?? ''}`,
+                        en: `🎉 Revealed Results for ${activeCol?.title ?? ''}`,
+                        zh: `🎉 ${activeCol?.title ?? ''} 公布结果`,
+                      })}
                     </h4>
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold text-ink-700">
-                        Điểm tổng hợp Rubric (70% GV + 30% Lớp):
+                        {tx({
+                          vi: 'Điểm tổng hợp Rubric (70% GV + 30% Lớp):',
+                          en: 'Combined Rubric Score (70% Host + 30% Class):',
+                          zh: '量规综合得分（70% 教师 + 30% 班级）：',
+                        })}
                       </span>
                       <span className="text-lg font-black text-emerald-700">
-                        {pitchResult.summary.scale10Score}/10 → +{pitchResult.groupBaseBonus}đ quá trình
+                        {tx({
+                          vi: `${pitchResult.summary.scale10Score}/10 → +${pitchResult.groupBaseBonus}đ quá trình`,
+                          en: `${pitchResult.summary.scale10Score}/10 → +${pitchResult.groupBaseBonus} process pts`,
+                          zh: `${pitchResult.summary.scale10Score}/10 → +${pitchResult.groupBaseBonus} 平时分`,
+                        })}
                       </span>
                     </div>
                   </div>
@@ -1006,25 +1245,33 @@ export const DiscussionPitchStageModal: React.FC<DiscussionPitchStageModalProps>
                 <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3.5 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <div>
                     <label className="block text-[11px] font-bold text-ink-700 mb-1">
-                      MSSV của bạn *
+                      {tx({ vi: 'MSSV của bạn *', en: 'Your Student ID *', zh: '您的学号 *' })}
                     </label>
                     <input
                       type="text"
                       value={studentCode}
                       onChange={(e) => setStudentCode(e.target.value)}
-                      placeholder="VD: 22000105"
+                      placeholder={tx({
+                        vi: 'VD: 22000105',
+                        en: 'e.g. 22000105',
+                        zh: '如：22000105',
+                      })}
                       className="w-full h-9 px-3 rounded-xl border border-slate-200 bg-white text-xs font-mono font-bold"
                     />
                   </div>
                   <div>
                     <label className="block text-[11px] font-bold text-ink-700 mb-1">
-                      Họ và tên
+                      {tx({ vi: 'Họ và tên', en: 'Full Name', zh: '姓名' })}
                     </label>
                     <input
                       type="text"
                       value={studentName}
                       onChange={(e) => setStudentName(e.target.value)}
-                      placeholder="VD: Nguyễn Văn A"
+                      placeholder={tx({
+                        vi: 'VD: Nguyễn Văn A',
+                        en: 'e.g. Alex Nguyen',
+                        zh: '如：张伟',
+                      })}
                       className="w-full h-9 px-3 rounded-xl border border-slate-200 bg-white text-xs font-semibold"
                     />
                   </div>
@@ -1039,7 +1286,11 @@ export const DiscussionPitchStageModal: React.FC<DiscussionPitchStageModalProps>
                     >
                       <div className="flex items-center justify-between gap-2">
                         <h4 className="text-xs sm:text-sm font-extrabold text-indigo-950">
-                          Đánh giá % Đóng góp Nội bộ ({activeCol?.title})
+                          {tx({
+                            vi: `Đánh giá % Đóng góp Nội bộ (${activeCol?.title ?? ''})`,
+                            en: `Internal % Contribution Rating (${activeCol?.title ?? ''})`,
+                            zh: `组内贡献度 % 互评（${activeCol?.title ?? ''}）`,
+                          })}
                         </h4>
                         <span
                           className={`text-xs font-black ${
@@ -1048,11 +1299,19 @@ export const DiscussionPitchStageModal: React.FC<DiscussionPitchStageModalProps>
                               : 'text-rose-600'
                           }`}
                         >
-                          Tổng: {contribSum.toFixed(0)}% / 100%
+                          {tx({
+                            vi: `Tổng: ${contribSum.toFixed(0)}% / 100%`,
+                            en: `Total: ${contribSum.toFixed(0)}% / 100%`,
+                            zh: `总计：${contribSum.toFixed(0)}% / 100%`,
+                          })}
                         </span>
                       </div>
                       <p className="text-[11px] text-indigo-800">
-                        Bạn là thành viên của nhóm đang trình bày nên không tự chấm chéo. Hãy chia 100% mức độ đóng góp công bằng cho các thành viên trong nhóm mình:
+                        {tx({
+                          vi: 'Bạn là thành viên của nhóm đang trình bày nên không tự chấm chéo. Hãy chia 100% mức độ đóng góp công bằng cho các thành viên trong nhóm mình:',
+                          en: 'You belong to the presenting group and cannot peer-rate your own team. Distribute 100% contribution fairly among your teammates:',
+                          zh: '您属于正在汇报的小组，无法参与组间互评。请公平分配本组内 100% 的成员贡献度：',
+                        })}
                       </p>
                       <div className="space-y-2">
                         {activeMembers.map((m) => {
@@ -1092,7 +1351,11 @@ export const DiscussionPitchStageModal: React.FC<DiscussionPitchStageModalProps>
                         type="text"
                         value={contribNote}
                         onChange={(e) => setContribNote(e.target.value)}
-                        placeholder="Ghi chú phân công (tùy chọn)..."
+                        placeholder={tx({
+                          vi: 'Ghi chú phân công (tùy chọn)...',
+                          en: 'Role / task notes (optional)...',
+                          zh: '分工备注（可选）...',
+                        })}
                         className="w-full h-9 px-3 rounded-xl border border-slate-200 bg-white text-xs"
                       />
                       <button
@@ -1100,12 +1363,22 @@ export const DiscussionPitchStageModal: React.FC<DiscussionPitchStageModalProps>
                         disabled={submittingContrib}
                         className="w-full h-10 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold"
                       >
-                        {submittingContrib ? 'Đang gửi...' : 'Gửi Đánh giá % Đóng góp Nội bộ'}
+                        {submittingContrib
+                          ? tx({ vi: 'Đang gửi...', en: 'Submitting...', zh: '提交中...' })
+                          : tx({
+                              vi: 'Gửi Đánh giá % Đóng góp Nội bộ',
+                              en: 'Submit Internal Contribution Rating',
+                              zh: '提交组内贡献度评分',
+                            })}
                       </button>
                     </form>
                   ) : (
                     <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5 text-center text-xs text-ink-600">
-                      Bạn thuộc nhóm đang trình bày. Hãy lắng nghe nhận xét từ lớp &amp; Giảng viên!
+                      {tx({
+                        vi: 'Bạn thuộc nhóm đang trình bày. Hãy lắng nghe nhận xét từ lớp & Giảng viên!',
+                        en: 'You are in the presenting group. Listen to feedback from your peers & instructor!',
+                        zh: '您属于正在汇报的小组，请认真听取同学与教师的点评！',
+                      })}
                     </div>
                   )
                 ) : (
@@ -1116,10 +1389,18 @@ export const DiscussionPitchStageModal: React.FC<DiscussionPitchStageModalProps>
                   >
                     <div className="flex items-center justify-between gap-2">
                       <h4 className="text-xs sm:text-sm font-extrabold text-ink-900">
-                        Chấm điểm Rubric cho {activeCol?.title}
+                        {tx({
+                          vi: `Chấm điểm Rubric cho ${activeCol?.title ?? ''}`,
+                          en: `Rubric Rating for ${activeCol?.title ?? ''}`,
+                          zh: `为 ${activeCol?.title ?? ''} 进行量规评分`,
+                        })}
                       </h4>
                       <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">
-                        +{pitchState.audienceBonusPoints}đ gợi ý thưởng
+                        {tx({
+                          vi: `+${pitchState.audienceBonusPoints}đ gợi ý thưởng`,
+                          en: `+${pitchState.audienceBonusPoints} pts bonus`,
+                          zh: `+${pitchState.audienceBonusPoints} 建议奖励分`,
+                        })}
                       </span>
                     </div>
 
@@ -1127,10 +1408,10 @@ export const DiscussionPitchStageModal: React.FC<DiscussionPitchStageModalProps>
                       {pitchState.rubric.map((crit) => {
                         const val = studentScores[crit.id] ?? 0;
                         const levels = [
-                          { label: 'Kém', pct: 0 },
-                          { label: 'TB', pct: 0.5 },
-                          { label: 'Khá', pct: 0.75 },
-                          { label: 'Tốt', pct: 1 },
+                          { label: tx({ vi: 'Kém', en: 'Poor', zh: '较差' }), pct: 0 },
+                          { label: tx({ vi: 'TB', en: 'Avg', zh: '一般' }), pct: 0.5 },
+                          { label: tx({ vi: 'Khá', en: 'Good', zh: '良好' }), pct: 0.75 },
+                          { label: tx({ vi: 'Tốt', en: 'Great', zh: '优秀' }), pct: 1 },
                         ];
                         return (
                           <div
@@ -1138,9 +1419,12 @@ export const DiscussionPitchStageModal: React.FC<DiscussionPitchStageModalProps>
                             className="rounded-xl border border-slate-200 p-2.5 space-y-1.5 bg-slate-50/40"
                           >
                             <div className="flex items-center justify-between text-xs">
-                              <span className="font-bold text-ink-900">{crit.label}</span>
+                              <span className="font-bold text-ink-900">
+                                {getLocalizedDiscussionCriterionLabel(crit)}
+                              </span>
                               <span className="font-mono font-extrabold text-brand-700">
-                                {val}/{crit.maxPoints}đ
+                                {val}/{crit.maxPoints}
+                                {tx({ vi: 'đ', en: ' pts', zh: ' 分' })}
                               </span>
                             </div>
                             <div className="grid grid-cols-4 gap-1.5">
@@ -1149,7 +1433,7 @@ export const DiscussionPitchStageModal: React.FC<DiscussionPitchStageModalProps>
                                 const active = Math.abs(val - target) < 0.05;
                                 return (
                                   <button
-                                    key={lv.label}
+                                    key={lv.pct}
                                     type="button"
                                     onClick={() =>
                                       setStudentScores((prev) => ({
@@ -1175,13 +1459,21 @@ export const DiscussionPitchStageModal: React.FC<DiscussionPitchStageModalProps>
 
                     <div>
                       <label className="block text-[11px] font-bold text-ink-700 mb-1">
-                        Câu hỏi phản biện / Góp ý cho nhóm (tùy chọn)
+                        {tx({
+                          vi: 'Câu hỏi phản biện / Góp ý cho nhóm (tùy chọn)',
+                          en: 'Critique Question / Feedback for Group (optional)',
+                          zh: '思辨提问 / 小组建议（可选）',
+                        })}
                       </label>
                       <textarea
                         rows={2}
                         value={questionText}
                         onChange={(e) => setQuestionText(e.target.value)}
-                        placeholder="Đặt câu hỏi phản biện trực tiếp lên màn chiếu..."
+                        placeholder={tx({
+                          vi: 'Đặt câu hỏi phản biện trực tiếp lên màn chiếu...',
+                          en: 'Ask a live critique question to appear on stage...',
+                          zh: '提出将实时显示在大屏幕上的思辨问题...',
+                        })}
                         className="w-full p-2.5 rounded-xl border border-slate-200 text-xs"
                       />
                     </div>
@@ -1192,7 +1484,13 @@ export const DiscussionPitchStageModal: React.FC<DiscussionPitchStageModalProps>
                       className="w-full h-10 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5 shadow-sm"
                     >
                       <Send className="w-3.5 h-3.5" />
-                      {submittingVote ? 'Đang gửi phiếu...' : 'Gửi điểm chấm & Phản biện'}
+                      {submittingVote
+                        ? tx({ vi: 'Đang gửi phiếu...', en: 'Submitting...', zh: '提交中...' })
+                        : tx({
+                            vi: 'Gửi điểm chấm & Phản biện',
+                            en: 'Submit Rating & Question',
+                            zh: '提交评分与提问',
+                          })}
                     </button>
                   </form>
                 )}

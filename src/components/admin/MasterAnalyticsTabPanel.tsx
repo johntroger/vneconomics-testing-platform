@@ -58,10 +58,26 @@ interface MasterStatsResponse {
   funnel: FunnelStep[];
 }
 
-const PROVIDER_LABELS: Record<string, string> = {
-  LOCAL: 'Email / Mật khẩu',
-  GOOGLE: 'Google OAuth',
-  'LOCAL+GOOGLE': 'Email + Google',
+const PROVIDER_LABELS: Record<string, { vi: string; en: string; zh: string }> = {
+  LOCAL: { vi: 'Email / Mật khẩu', en: 'Email / Password', zh: '邮箱 / 密码' },
+  GOOGLE: { vi: 'Google OAuth', en: 'Google OAuth', zh: 'Google OAuth' },
+  'LOCAL+GOOGLE': { vi: 'Email + Google', en: 'Email + Google', zh: '邮箱 + Google' },
+};
+
+const FEATURE_LABELS_BY_KEY: Record<string, { vi: string; en: string; zh: string }> = {
+  courses: { vi: '1. Học phần', en: '1. Courses', zh: '1. 课程管理' },
+  questions: { vi: '2. Ngân hàng câu hỏi', en: '2. Question Bank', zh: '2. 题库管理' },
+  exams: { vi: '3. Tạo Đề thi', en: '3. Exam Authoring', zh: '3. 试卷创建' },
+  exam_shifts: { vi: '4. Ca thi / Giám sát Live', en: '4. Exam Shifts / Live Proctor', zh: '4. 考场 / 实时监考' },
+  attendance_classes: { vi: '5. Lớp Điểm danh QR+GPS', en: '5. QR+GPS Attendance Classes', zh: '5. QR+GPS 考勤班级' },
+  attendance_sessions: { vi: '6. Phiên Điểm danh QR', en: '6. QR Check-in Sessions', zh: '6. 扫码签到场次' },
+  class_point_ledger: { vi: '7. Sổ điểm cộng / Lớp', en: '7. Class Bonus Ledger', zh: '7. 课堂加分记录' },
+  gradebook_configs: { vi: '8. Sổ điểm Tổng hợp', en: '8. Master Gradebook', zh: '8. 综合成绩册' },
+  kahoot_quizzes: { vi: '9. Kahoot Quiz Studio', en: '9. Kahoot Quiz Studio', zh: '9. Kahoot 竞答工作室' },
+  game_sessions: { vi: '10. Tổ chức Live Game', en: '10. Live Game Sessions', zh: '10. 实时互动游戏' },
+  poll_sessions: { vi: '11. Quick Poll Khảo sát', en: '11. Quick Poll Surveys', zh: '11. 快速课堂投票' },
+  discussion_boards: { vi: '12. Thảo luận nhóm (Padlet)', en: '12. Discussion Boards (Padlet)', zh: '12. 小组讨论墙 (Padlet)' },
+  peer_sessions: { vi: '13. Chấm Thuyết trình & Peer Review', en: '13. Presentation & Peer Review', zh: '13. 演讲评分与互评' },
 };
 
 const CATEGORY_BADGE: Record<FeatureAdoptionItem['category'], string> = {
@@ -131,6 +147,22 @@ export const MasterAnalyticsTabPanel: React.FC = () => {
     if (cat === 'Khảo thí') return tx({ vi: 'Khảo thí', en: 'Testing', zh: '考试测评' });
     if (cat === 'Lớp học') return tx({ vi: 'Lớp học', en: 'Classroom', zh: '课堂管理' });
     return tx({ vi: 'Tương tác', en: 'Interactive', zh: '实时互动' });
+  };
+
+  const getFunnelStepLabel = (rawStep: string): string => {
+    const map: Record<string, { vi: string; en: string; zh: string }> = {
+      'Đăng ký tài khoản': { vi: 'Đăng ký tài khoản', en: 'Registered Accounts', zh: '注册教师账号' },
+      'Tạo ít nhất 1 hoạt động': {
+        vi: 'Tạo ít nhất 1 hoạt động',
+        en: 'Created ≥ 1 Activity',
+        zh: '创建至少 1 项教学活动',
+      },
+      'Tạo Học phần': { vi: 'Tạo Học phần', en: 'Created Course', zh: '创建课程' },
+      'Nạp Ngân hàng câu hỏi': { vi: 'Nạp Ngân hàng câu hỏi', en: 'Populated Question Bank', zh: '导入题库' },
+      'Tạo Đề thi': { vi: 'Tạo Đề thi', en: 'Authored Exam', zh: '创建试卷' },
+      'Có Sinh viên thi thật': { vi: 'Có Sinh viên thi thật', en: 'Hosted Live Students', zh: '已有真实考生参测' },
+    };
+    return map[rawStep] ? tx(map[rawStep]) : rawStep;
   };
 
   if (loading && !data) {
@@ -296,11 +328,9 @@ export const MasterAnalyticsTabPanel: React.FC = () => {
                 key={p.auth_provider}
                 className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-ink-600"
               >
-                {p.auth_provider === 'LOCAL'
-                  ? tx({ vi: 'Email / Mật khẩu', en: 'Email / Password', zh: '邮箱 / 密码' })
-                  : p.auth_provider === 'LOCAL+GOOGLE'
-                    ? tx({ vi: 'Email + Google', en: 'Email + Google', zh: '邮箱 + Google' })
-                    : PROVIDER_LABELS[p.auth_provider] ?? p.auth_provider}
+                {PROVIDER_LABELS[p.auth_provider]
+                  ? tx(PROVIDER_LABELS[p.auth_provider])
+                  : p.auth_provider}
                 : {p.n}
               </span>
             ))}
@@ -401,7 +431,7 @@ export const MasterAnalyticsTabPanel: React.FC = () => {
                 <div key={step.step} className="space-y-1">
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-semibold text-ink-700">
-                      {idx + 1}. {step.step}
+                      {idx + 1}. {getFunnelStepLabel(step.step)}
                     </span>
                     <span className="font-extrabold text-ink-900">
                       {step.count} {tx({ vi: 'GV', en: 'instr.', zh: '人' })} ({pct}%)
@@ -478,7 +508,9 @@ export const MasterAnalyticsTabPanel: React.FC = () => {
             <tbody className="divide-y divide-slate-100 text-xs">
               {sortedFeatures.map((f) => (
                 <tr key={f.key} className="hover:bg-slate-50/70">
-                  <td className="py-2.5 pr-3 font-bold text-ink-900">{f.label}</td>
+                  <td className="py-2.5 pr-3 font-bold text-ink-900">
+                    {FEATURE_LABELS_BY_KEY[f.key] ? tx(FEATURE_LABELS_BY_KEY[f.key]) : f.label}
+                  </td>
                   <td className="py-2.5 px-3">
                     <span
                       className={`inline-block px-2 py-0.5 rounded-full border text-[11px] font-bold ${CATEGORY_BADGE[f.category]}`}

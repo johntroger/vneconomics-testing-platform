@@ -48,6 +48,7 @@ import type {
   StatsPeriodMode,
   StudentPointSummary,
 } from '../../types/classPoints';
+import { useTranslation } from '../../i18n';
 
 interface ClassPointsTabPanelProps {
   isOfficial: boolean;
@@ -56,28 +57,23 @@ interface ClassPointsTabPanelProps {
   onPlayMinigameWithClass?: (classItem: FixedClassSummary) => void;
 }
 
-const PERIOD_TABS: Array<{ id: StatsPeriodMode; label: string }> = [
-  { id: 'ALL', label: 'Tất cả' },
-  { id: 'DAY', label: 'Ngày' },
-  { id: 'WEEK', label: 'Tuần' },
-  { id: 'MONTH', label: 'Tháng' },
-  { id: 'SEMESTER', label: 'Học kỳ' },
-  { id: 'ACADEMIC_YEAR', label: 'Năm học' },
-  { id: 'YEAR', label: 'Năm' },
-  { id: 'CUSTOM', label: 'Tùy chọn' },
+const PERIOD_TABS: Array<{
+  id: StatsPeriodMode;
+  label: { vi: string; en: string; zh: string };
+}> = [
+  { id: 'ALL', label: { vi: 'Tất cả', en: 'All', zh: '全部' } },
+  { id: 'DAY', label: { vi: 'Ngày', en: 'Day', zh: '日' } },
+  { id: 'WEEK', label: { vi: 'Tuần', en: 'Week', zh: '周' } },
+  { id: 'MONTH', label: { vi: 'Tháng', en: 'Month', zh: '月' } },
+  { id: 'SEMESTER', label: { vi: 'Học kỳ', en: 'Semester', zh: '学期' } },
+  { id: 'ACADEMIC_YEAR', label: { vi: 'Năm học', en: 'Academic Year', zh: '学年' } },
+  { id: 'YEAR', label: { vi: 'Năm', en: 'Year', zh: '年' } },
+  { id: 'CUSTOM', label: { vi: 'Tùy chọn', en: 'Custom', zh: '自定义' } },
 ];
 
 function formatPts(n: number): string {
   const rounded = Math.round(n * 100) / 100;
   return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1).replace(/\.0$/, '');
-}
-
-function formatDateVi(isoDate: string): string {
-  if (!isoDate) return '';
-  const parts = isoDate.split('-');
-  if (parts.length === 3) return `${parts[2]}/${parts[1]}/${parts[0]}`;
-  if (parts.length === 2) return `T${parts[1]}/${parts[0]}`;
-  return isoDate;
 }
 
 export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
@@ -86,6 +82,25 @@ export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
   onRequireOfficialLogin,
   onPlayMinigameWithClass,
 }) => {
+  const { tx } = useTranslation();
+
+  const formatDateLabel = useCallback(
+    (isoDate: string): string => {
+      if (!isoDate) return '';
+      const parts = isoDate.split('-');
+      if (parts.length === 3) return `${parts[2]}/${parts[1]}/${parts[0]}`;
+      if (parts.length === 2) {
+        return tx({
+          vi: `T${parts[1]}/${parts[0]}`,
+          en: `${parts[1]}/${parts[0]}`,
+          zh: `${parts[0]}年${parts[1]}月`,
+        });
+      }
+      return isoDate;
+    },
+    [tx],
+  );
+
   const todayVn = useMemo(() => getTodayVnDateKey(), []);
   const currentYear = Number(todayVn.slice(0, 4)) || new Date().getFullYear();
 
@@ -115,7 +130,13 @@ export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
   const [editingClassId, setEditingClassId] = useState<string>('');
   const [formTitle, setFormTitle] = useState('');
   const [formClassCode, setFormClassCode] = useState('');
-  const [formSemester, setFormSemester] = useState(`HK1 ${getDefaultAcademicStartYear()}-${getDefaultAcademicStartYear() + 1}`);
+  const [formSemester, setFormSemester] = useState(() =>
+    tx({
+      vi: `HK1 ${getDefaultAcademicStartYear()}-${getDefaultAcademicStartYear() + 1}`,
+      en: `Sem 1 ${getDefaultAcademicStartYear()}-${getDefaultAcademicStartYear() + 1}`,
+      zh: `${getDefaultAcademicStartYear()}-${getDefaultAcademicStartYear() + 1}学年 第1学期`,
+    }),
+  );
   const [formRosterText, setFormRosterText] = useState('');
   const [savingClass, setSavingClass] = useState(false);
   const excelInputRef = useRef<HTMLInputElement | null>(null);
@@ -124,7 +145,13 @@ export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
   const [quickTarget, setQuickTarget] = useState<StudentPointSummary | null>(null);
   const [quickType, setQuickType] = useState<PointLedgerType>('REWARD');
   const [quickPoints, setQuickPoints] = useState<string>('1');
-  const [quickReason, setQuickReason] = useState<string>('Phát biểu tích cực');
+  const [quickReason, setQuickReason] = useState<string>(() =>
+    tx({
+      vi: 'Phát biểu tích cực',
+      en: 'Active participation',
+      zh: '积极发言',
+    }),
+  );
   const [quickDate, setQuickDate] = useState<string>(todayVn);
   const [savingQuickPoint, setSavingQuickPoint] = useState(false);
 
@@ -161,6 +188,90 @@ export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
     ],
   );
 
+  const localizedPeriodLabel = useMemo(() => {
+    if (periodMode === 'ALL') {
+      return tx({ vi: 'Toàn bộ thời gian', en: 'All time', zh: '全部时间' });
+    }
+    if (periodMode === 'DAY') {
+      const dateStr = formatDateLabel(periodRange.startDate);
+      return tx({ vi: `Ngày ${dateStr}`, en: `Day ${dateStr}`, zh: `日期 ${dateStr}` });
+    }
+    if (periodMode === 'WEEK') {
+      const startStr = formatDateLabel(periodRange.startDate);
+      const endStr = formatDateLabel(periodRange.endDate);
+      return tx({
+        vi: `Tuần ${startStr} – ${endStr}`,
+        en: `Week ${startStr} – ${endStr}`,
+        zh: `周 ${startStr} – ${endStr}`,
+      });
+    }
+    if (periodMode === 'MONTH') {
+      const [yStr, mStr] = (monthValue || todayVn.slice(0, 7)).split('-');
+      return tx({
+        vi: `Tháng ${mStr}/${yStr}`,
+        en: `Month ${mStr}/${yStr}`,
+        zh: `${yStr}年${mStr}月`,
+      });
+    }
+    if (periodMode === 'YEAR') {
+      return tx({
+        vi: `Năm ${yearValue}`,
+        en: `Year ${yearValue}`,
+        zh: `${yearValue}年`,
+      });
+    }
+    if (periodMode === 'ACADEMIC_YEAR') {
+      const endY = academicStartYear + 1;
+      return tx({
+        vi: `Năm học ${academicStartYear}–${endY}`,
+        en: `Academic Year ${academicStartYear}–${endY}`,
+        zh: `${academicStartYear}–${endY}学年`,
+      });
+    }
+    if (periodMode === 'SEMESTER') {
+      const endY = academicStartYear + 1;
+      if (semesterCode === 'HK1') {
+        return tx({
+          vi: `Học kỳ 1 (${academicStartYear}–${endY})`,
+          en: `Semester 1 (${academicStartYear}–${endY})`,
+          zh: `第1学期（${academicStartYear}–${endY}）`,
+        });
+      }
+      if (semesterCode === 'HK2') {
+        return tx({
+          vi: `Học kỳ 2 (${academicStartYear}–${endY})`,
+          en: `Semester 2 (${academicStartYear}–${endY})`,
+          zh: `第2学期（${academicStartYear}–${endY}）`,
+        });
+      }
+      return tx({
+        vi: `Học kỳ Hè (${academicStartYear}–${endY})`,
+        en: `Summer Term (${academicStartYear}–${endY})`,
+        zh: `暑期学期（${academicStartYear}–${endY}）`,
+      });
+    }
+    return customStart || customEnd
+      ? tx({
+          vi: `Từ ${customStart || '...'} đến ${customEnd || '...'}`,
+          en: `From ${customStart || '...'} to ${customEnd || '...'}`,
+          zh: `从 ${customStart || '...'} 至 ${customEnd || '...'}`,
+        })
+      : tx({ vi: 'Khoảng tùy chọn', en: 'Custom range', zh: '自定义范围' });
+  }, [
+    periodMode,
+    periodRange.startDate,
+    periodRange.endDate,
+    monthValue,
+    todayVn,
+    yearValue,
+    academicStartYear,
+    semesterCode,
+    customStart,
+    customEnd,
+    formatDateLabel,
+    tx,
+  ]);
+
   const loadClasses = useCallback(
     async (preferClassId?: string) => {
       if (!isOfficial) return;
@@ -168,7 +279,15 @@ export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
       const res = await listFixedClasses();
       setLoadingClasses(false);
       if (!res.ok || !res.data) {
-        showToast('err', res.error ?? 'Không thể tải danh sách lớp.');
+        showToast(
+          'err',
+          res.error ??
+            tx({
+              vi: 'Không thể tải danh sách lớp.',
+              en: 'Could not load class list.',
+              zh: '无法加载班级列表。',
+            }),
+        );
         return;
       }
       setClasses(res.data);
@@ -177,7 +296,7 @@ export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
         (res.data.some((c) => c.id === selectedClassId) ? selectedClassId : res.data[0]?.id ?? '');
       setSelectedClassId(nextId);
     },
-    [isOfficial, selectedClassId, showToast],
+    [isOfficial, selectedClassId, showToast, tx],
   );
 
   const loadSummary = useCallback(async () => {
@@ -193,11 +312,19 @@ export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
     );
     setLoadingSummary(false);
     if (!res.ok || !res.data) {
-      showToast('err', res.error ?? 'Không thể tải sổ điểm của lớp.');
+      showToast(
+        'err',
+        res.error ??
+          tx({
+            vi: 'Không thể tải sổ điểm của lớp.',
+            en: 'Could not load class point ledger.',
+            zh: '无法加载班级积分册。',
+          }),
+      );
       return;
     }
     setSummary(res.data);
-  }, [isOfficial, selectedClassId, periodRange.startDate, periodRange.endDate, showToast]);
+  }, [isOfficial, selectedClassId, periodRange.startDate, periodRange.endDate, showToast, tx]);
 
   useEffect(() => {
     if (isOfficial) {
@@ -219,7 +346,13 @@ export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
     setEditingClassId('');
     setFormTitle('');
     setFormClassCode('');
-    setFormSemester(`HK1 ${getDefaultAcademicStartYear()}-${getDefaultAcademicStartYear() + 1}`);
+    setFormSemester(
+      tx({
+        vi: `HK1 ${getDefaultAcademicStartYear()}-${getDefaultAcademicStartYear() + 1}`,
+        en: `Sem 1 ${getDefaultAcademicStartYear()}-${getDefaultAcademicStartYear() + 1}`,
+        zh: `${getDefaultAcademicStartYear()}-${getDefaultAcademicStartYear() + 1}学年 第1学期`,
+      }),
+    );
     setFormRosterText('');
     setClassModalOpen(true);
   };
@@ -243,7 +376,14 @@ export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
     try {
       const parsed = await parseRosterFromExcelFile(file);
       if (parsed.length === 0) {
-        showToast('err', 'Không đọc được danh sách học sinh từ file Excel này.');
+        showToast(
+          'err',
+          tx({
+            vi: 'Không đọc được danh sách học sinh từ file Excel này.',
+            en: 'Could not read the student roster from this Excel file.',
+            zh: '无法从此 Excel 文件中读取学生名单。',
+          }),
+        );
         return;
       }
       const lines = parsed.map((s, idx) => {
@@ -254,9 +394,23 @@ export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
       if (!formTitle.trim()) {
         setFormTitle(file.name.replace(/\.[^.]+$/, ''));
       }
-      showToast('ok', `Đã đọc ${parsed.length} học sinh từ file Excel.`);
+      showToast(
+        'ok',
+        tx({
+          vi: `Đã đọc ${parsed.length} học sinh từ file Excel.`,
+          en: `Loaded ${parsed.length} students from the Excel file.`,
+          zh: `已从 Excel 文件读取 ${parsed.length} 名学生。`,
+        }),
+      );
     } catch {
-      showToast('err', 'Lỗi đọc file Excel/CSV.');
+      showToast(
+        'err',
+        tx({
+          vi: 'Lỗi đọc file Excel/CSV.',
+          en: 'Failed to read Excel/CSV file.',
+          zh: '读取 Excel/CSV 文件出错。',
+        }),
+      );
     } finally {
       e.target.value = '';
     }
@@ -270,11 +424,25 @@ export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
   const handleSaveClass = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formTitle.trim()) {
-      showToast('err', 'Vui lòng nhập tên lớp cố định.');
+      showToast(
+        'err',
+        tx({
+          vi: 'Vui lòng nhập tên lớp cố định.',
+          en: 'Please enter the fixed class name.',
+          zh: '请输入固定班级名称。',
+        }),
+      );
       return;
     }
     if (parsedFormRoster.length === 0) {
-      showToast('err', 'Vui lòng nhập ít nhất 1 học sinh vào danh sách lớp.');
+      showToast(
+        'err',
+        tx({
+          vi: 'Vui lòng nhập ít nhất 1 học sinh vào danh sách lớp.',
+          en: 'Please enter at least 1 student in the class roster.',
+          zh: '请在班级名单中至少输入 1 名学生。',
+        }),
+      );
       return;
     }
     setSavingClass(true);
@@ -288,15 +456,31 @@ export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
     });
     setSavingClass(false);
     if (!res.ok || !res.data) {
-      showToast('err', res.error ?? 'Không thể lưu lớp cố định.');
+      showToast(
+        'err',
+        res.error ??
+          tx({
+            vi: 'Không thể lưu lớp cố định.',
+            en: 'Could not save fixed class.',
+            zh: '无法保存固定班级。',
+          }),
+      );
       return;
     }
     setClassModalOpen(false);
     showToast(
       'ok',
       editingClassId
-        ? `Đã cập nhật lớp "${res.data.title}" (${res.data.studentCount} học sinh).`
-        : `Đã tạo lớp cố định "${res.data.title}" (${res.data.studentCount} học sinh).`,
+        ? tx({
+            vi: `Đã cập nhật lớp "${res.data.title}" (${res.data.studentCount} học sinh).`,
+            en: `Updated class "${res.data.title}" (${res.data.studentCount} students).`,
+            zh: `已更新班级“${res.data.title}”（${res.data.studentCount} 名学生）。`,
+          })
+        : tx({
+            vi: `Đã tạo lớp cố định "${res.data.title}" (${res.data.studentCount} học sinh).`,
+            en: `Created fixed class "${res.data.title}" (${res.data.studentCount} students).`,
+            zh: `已创建固定班级“${res.data.title}”（${res.data.studentCount} 名学生）。`,
+          }),
     );
     await loadClasses(res.data.id);
     if (res.data.id === selectedClassId) {
@@ -308,17 +492,36 @@ export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
     if (!activeClass) return;
     if (
       !window.confirm(
-        `Bạn có chắc muốn xóa lớp "${activeClass.title}" cùng toàn bộ lịch sử điểm tích lũy của lớp này?`,
+        tx({
+          vi: `Bạn có chắc muốn xóa lớp "${activeClass.title}" cùng toàn bộ lịch sử điểm tích lũy của lớp này?`,
+          en: `Are you sure you want to delete class "${activeClass.title}" and all its cumulative point history?`,
+          zh: `确定要删除班级“${activeClass.title}”及其所有累计积分记录吗？`,
+        }),
       )
     ) {
       return;
     }
     const res = await deleteFixedClass(activeClass.id);
     if (!res.ok) {
-      showToast('err', res.error ?? 'Không thể xóa lớp.');
+      showToast(
+        'err',
+        res.error ??
+          tx({
+            vi: 'Không thể xóa lớp.',
+            en: 'Could not delete class.',
+            zh: '无法删除班级。',
+          }),
+      );
       return;
     }
-    showToast('ok', `Đã xóa lớp "${activeClass.title}".`);
+    showToast(
+      'ok',
+      tx({
+        vi: `Đã xóa lớp "${activeClass.title}".`,
+        en: `Deleted class "${activeClass.title}".`,
+        zh: `已删除班级“${activeClass.title}”。`,
+      }),
+    );
     setSelectedStudentCode('');
     await loadClasses();
   };
@@ -329,7 +532,10 @@ export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
     const defaultCrit = criteriaList.find((c) => c.type === type);
     setQuickPoints(String(defaultCrit?.points ?? 1));
     setQuickReason(
-      defaultCrit?.label ?? (type === 'REWARD' ? 'Phát biểu tích cực' : 'Cần tập trung hơn'),
+      defaultCrit?.label ??
+        (type === 'REWARD'
+          ? tx({ vi: 'Phát biểu tích cực', en: 'Active participation', zh: '积极发言' })
+          : tx({ vi: 'Cần tập trung hơn', en: 'Needs better focus', zh: '需要更专注' })),
     );
     setQuickDate(todayVn);
   };
@@ -339,7 +545,14 @@ export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
     if (!quickTarget || !selectedClassId) return;
     const pts = Math.round((Number(quickPoints) || 0) * 100) / 100;
     if (pts <= 0 || pts > 1000) {
-      showToast('err', 'Số điểm phải lớn hơn 0.');
+      showToast(
+        'err',
+        tx({
+          vi: 'Số điểm phải lớn hơn 0.',
+          en: 'Points must be greater than 0.',
+          zh: '分值必须大于 0。',
+        }),
+      );
       return;
     }
     setSavingQuickPoint(true);
@@ -349,34 +562,80 @@ export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
         studentName: quickTarget.studentName,
         pointType: quickType,
         points: pts,
-        reason: quickReason.trim() || (quickType === 'REWARD' ? 'Cộng điểm trực tiếp' : 'Trừ điểm trực tiếp'),
+        reason:
+          quickReason.trim() ||
+          (quickType === 'REWARD'
+            ? tx({ vi: 'Cộng điểm trực tiếp', en: 'Direct bonus points', zh: '直接加分' })
+            : tx({ vi: 'Trừ điểm trực tiếp', en: 'Direct point deduction', zh: '直接扣分' })),
         sourceType: 'MANUAL',
-        sourceTitle: 'Sổ Điểm Lớp',
+        sourceTitle: tx({ vi: 'Sổ Điểm Lớp', en: 'Class Point Ledger', zh: '班级积分册' }),
         occurredDate: quickDate || todayVn,
       },
     ]);
     setSavingQuickPoint(false);
     if (!res.ok) {
-      showToast('err', res.error ?? 'Không thể lưu điểm.');
+      showToast(
+        'err',
+        res.error ??
+          tx({
+            vi: 'Không thể lưu điểm.',
+            en: 'Could not save points.',
+            zh: '无法保存积分。',
+          }),
+      );
       return;
     }
     setQuickTarget(null);
     showToast(
       'ok',
-      `Đã ${quickType === 'REWARD' ? 'cộng +' : 'trừ -'}${formatPts(pts)} điểm cho ${quickTarget.studentName}.`,
+      quickType === 'REWARD'
+        ? tx({
+            vi: `Đã cộng +${formatPts(pts)} điểm cho ${quickTarget.studentName}.`,
+            en: `Added +${formatPts(pts)} points for ${quickTarget.studentName}.`,
+            zh: `已为 ${quickTarget.studentName} 加 +${formatPts(pts)} 分。`,
+          })
+        : tx({
+            vi: `Đã trừ -${formatPts(pts)} điểm cho ${quickTarget.studentName}.`,
+            en: `Deducted -${formatPts(pts)} points for ${quickTarget.studentName}.`,
+            zh: `已为 ${quickTarget.studentName} 扣 -${formatPts(pts)} 分。`,
+          }),
     );
     await loadSummary();
     await loadClasses(selectedClassId);
   };
 
   const handleDeleteLedgerEntry = async (entryId: string) => {
-    if (!window.confirm('Hoàn tác (xóa) dòng cộng/trừ điểm này khỏi sổ lớp?')) return;
+    if (
+      !window.confirm(
+        tx({
+          vi: 'Hoàn tác (xóa) dòng cộng/trừ điểm này khỏi sổ lớp?',
+          en: 'Undo (delete) this point entry from the class ledger?',
+          zh: '确认从班级积分册撤销（删除）这条加/扣分记录吗？',
+        }),
+      )
+    )
+      return;
     const res = await deleteClassPointEntry(entryId);
     if (!res.ok) {
-      showToast('err', res.error ?? 'Không thể hoàn tác.');
+      showToast(
+        'err',
+        res.error ??
+          tx({
+            vi: 'Không thể hoàn tác.',
+            en: 'Could not undo entry.',
+            zh: '无法撤销该记录。',
+          }),
+      );
       return;
     }
-    showToast('ok', 'Đã hoàn tác dòng điểm.');
+    showToast(
+      'ok',
+      tx({
+        vi: 'Đã hoàn tác dòng điểm.',
+        en: 'Point entry undone.',
+        zh: '已撤销该积分记录。',
+      }),
+    );
     await loadSummary();
     await loadClasses(selectedClassId);
   };
@@ -416,12 +675,26 @@ export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
           <Lock className="w-8 h-8" />
         </div>
         <h3 className="text-xl font-black text-ink-900">
-          Sổ Điểm Lớp Cố Định — Dành riêng cho Tài khoản Giáo viên chính thức
+          {tx({
+            vi: 'Sổ Điểm Lớp Cố Định — Dành riêng cho Tài khoản Giáo viên chính thức',
+            en: 'Fixed Class Point Ledger — Official Teacher Accounts Only',
+            zh: '固定班级积分册 — 仅限正式教师账号',
+          })}
         </h3>
         <p className="text-sm text-ink-600 leading-relaxed">
-          Tạo danh sách lớp cố định lưu trên máy chủ (liên thông cùng tab Điểm danh &amp; 40+ Minigame),
-          tự động tích lũy điểm cộng/trừ của học sinh xuyên suốt năm học và thống kê theo{' '}
-          <strong>Ngày · Tuần · Tháng · Học kỳ · Năm học</strong>.
+          {tx({
+            vi: 'Tạo danh sách lớp cố định lưu trên máy chủ (liên thông cùng tab Điểm danh & 40+ Minigame), tự động tích lũy điểm cộng/trừ của học sinh xuyên suốt năm học và thống kê theo ',
+            en: 'Create server-saved fixed class rosters (synced with Attendance & 40+ Minigames), automatically accumulate student bonus/penalty points across the school year, and view analytics by ',
+            zh: '创建保存在服务器上的固定班级名单（与考勤及 40+ 小游戏联动），自动累计全学年学生加/扣分，并按以下维度统计：',
+          })}
+          <strong>
+            {tx({
+              vi: 'Ngày · Tuần · Tháng · Học kỳ · Năm học',
+              en: 'Day · Week · Month · Semester · Academic Year',
+              zh: '日 · 周 · 月 · 学期 · 学年',
+            })}
+          </strong>
+          {tx({ vi: '.', en: '.', zh: '。' })}
         </p>
         <div className="pt-2">
           <button
@@ -429,7 +702,12 @@ export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
             onClick={onRequireOfficialLogin}
             className="px-6 py-3 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white text-sm font-extrabold shadow-md inline-flex items-center gap-2"
           >
-            <Sparkles className="w-4 h-4" /> Đăng nhập Tài khoản Chính để mở khóa
+            <Sparkles className="w-4 h-4" />{' '}
+            {tx({
+              vi: 'Đăng nhập Tài khoản Chính để mở khóa',
+              en: 'Sign in with Official Account to unlock',
+              zh: '登录正式账号以解锁',
+            })}
           </button>
         </div>
       </div>
@@ -459,16 +737,30 @@ export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
           <div>
             <h3 className="text-sm font-extrabold text-ink-900 flex items-center gap-2">
               <Trophy className="w-4 h-4 text-amber-500" />
-              Kho Lớp Cố Định &amp; Sổ Điểm Tích Lũy
+              {tx({
+                vi: 'Kho Lớp Cố Định & Sổ Điểm Tích Lũy',
+                en: 'Fixed Classes & Cumulative Point Ledger',
+                zh: '固定班级库与累计积分册',
+              })}
               <InfoHint
-                title="Sổ Điểm Lớp Cố Định dùng để làm gì?"
-                text={
-                  '• Lưu danh sách lớp xuyên suốt cả học kỳ để cộng/trừ điểm phát biểu, thưởng Top Kahoot hoặc thưởng thắng Minigame.\n• Dữ liệu điểm cộng tại đây tự động liên kết sang Tab 9 (Sổ điểm tổng hợp) và trang tra cứu /tra-cuu.'
-                }
+                title={tx({
+                  vi: 'Sổ Điểm Lớp Cố Định dùng để làm gì?',
+                  en: 'What is the Fixed Class Point Ledger for?',
+                  zh: '固定班级积分册有什么用途？',
+                })}
+                text={tx({
+                  vi: '• Lưu danh sách lớp xuyên suốt cả học kỳ để cộng/trừ điểm phát biểu, thưởng Top Kahoot hoặc thưởng thắng Minigame.\n• Dữ liệu điểm cộng tại đây tự động liên kết sang Tab 9 (Sổ điểm tổng hợp) và trang tra cứu /tra-cuu.',
+                  en: '• Keep a persistent class roster all semester to award/deduct participation points, Kahoot Top rewards, or Minigame prizes.\n• Point records here automatically sync to Tab 9 (Gradebook) and the /tra-cuu lookup page.',
+                  zh: '• 在整个学期内保存固定班级名单，用于加/扣课堂发言分、Kahoot 排名奖励或小游戏获胜奖励。\n• 此处积分数据会自动同步至第 9 标签页（综合成绩册）及 /tra-cuu 查询页面。',
+                })}
               />
             </h3>
             <p className="text-xs text-ink-500 mt-0.5">
-              Dùng chung danh sách lớp với Điểm danh QR và 40+ Minigame. Điểm được lưu vĩnh viễn trên máy chủ.
+              {tx({
+                vi: 'Dùng chung danh sách lớp với Điểm danh QR và 40+ Minigame. Điểm được lưu vĩnh viễn trên máy chủ.',
+                en: 'Shares rosters with QR Attendance and 40+ Minigames. Points are permanently saved on the server.',
+                zh: '与二维码考勤及 40+ 小游戏共用班级名单，积分永久保存在服务器。',
+              })}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -477,7 +769,12 @@ export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
               onClick={openCreateClassModal}
               className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm"
             >
-              <Plus className="w-3.5 h-3.5" /> Tạo lớp cố định mới
+              <Plus className="w-3.5 h-3.5" />{' '}
+              {tx({
+                vi: 'Tạo lớp cố định mới',
+                en: 'Create fixed class',
+                zh: '新建固定班级',
+              })}
             </button>
             {activeClass && (
               <>
@@ -486,7 +783,8 @@ export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
                   onClick={() => openEditClassModal(activeClass)}
                   className="px-3 py-2 rounded-xl bg-white border border-slate-200 hover:border-indigo-300 text-ink-700 text-xs font-bold flex items-center gap-1.5"
                 >
-                  <Edit3 className="w-3.5 h-3.5" /> Sửa danh sách
+                  <Edit3 className="w-3.5 h-3.5" />{' '}
+                  {tx({ vi: 'Sửa danh sách', en: 'Edit roster', zh: '编辑名单' })}
                 </button>
                 {onPlayMinigameWithClass && (
                   <button
@@ -494,14 +792,23 @@ export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
                     onClick={() => onPlayMinigameWithClass(activeClass)}
                     className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm"
                   >
-                    <Gamepad2 className="w-3.5 h-3.5" /> Chơi Minigame tích điểm lớp này
+                    <Gamepad2 className="w-3.5 h-3.5" />{' '}
+                    {tx({
+                      vi: 'Chơi Minigame tích điểm lớp này',
+                      en: 'Play Minigame for this class',
+                      zh: '为此班级玩小游戏赚积分',
+                    })}
                   </button>
                 )}
                 <button
                   type="button"
                   onClick={() => void handleDeleteClass()}
                   className="p-2 rounded-xl bg-white border border-rose-200 hover:bg-rose-50 text-rose-600 text-xs font-bold"
-                  title="Xóa lớp cố định này"
+                  title={tx({
+                    vi: 'Xóa lớp cố định này',
+                    en: 'Delete this fixed class',
+                    zh: '删除此固定班级',
+                  })}
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
@@ -512,13 +819,37 @@ export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
 
         {/* Class Pill List */}
         {loadingClasses ? (
-          <div className="text-xs text-ink-500 py-2">Đang tải danh sách lớp cố định...</div>
+          <div className="text-xs text-ink-500 py-2">
+            {tx({
+              vi: 'Đang tải danh sách lớp cố định...',
+              en: 'Loading fixed classes...',
+              zh: '正在加载固定班级列表...',
+            })}
+          </div>
         ) : classes.length === 0 ? (
           <div className="bg-white border border-dashed border-indigo-300 rounded-xl p-6 text-center space-y-2">
             <Users className="w-8 h-8 text-indigo-400 mx-auto" />
-            <div className="text-sm font-bold text-ink-800">Chưa có lớp cố định nào</div>
+            <div className="text-sm font-bold text-ink-800">
+              {tx({
+                vi: 'Chưa có lớp cố định nào',
+                en: 'No fixed classes yet',
+                zh: '暂无固定班级',
+              })}
+            </div>
             <p className="text-xs text-ink-500">
-              Bấm <strong>"Tạo lớp cố định mới"</strong> để dán tên học sinh (hoặc tải file Excel) — dùng xuyên suốt cả năm học.
+              {tx({ vi: 'Bấm ', en: 'Click ', zh: '点击' })}
+              <strong>
+                {tx({
+                  vi: '"Tạo lớp cố định mới"',
+                  en: '"Create fixed class"',
+                  zh: '“新建固定班级”',
+                })}
+              </strong>
+              {tx({
+                vi: ' để dán tên học sinh (hoặc tải file Excel) — dùng xuyên suốt cả năm học.',
+                en: ' to paste student names (or upload an Excel file) — reusable all school year.',
+                zh: '粘贴学生姓名（或上传 Excel 文件）—— 全学年通用。',
+              })}
             </p>
           </div>
         ) : (
@@ -546,7 +877,8 @@ export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
                         active ? 'text-indigo-100' : 'text-ink-500'
                       }`}
                     >
-                      {c.studentCount} học sinh · {c.entryCount} lượt điểm
+                      {c.studentCount} {tx({ vi: 'học sinh', en: 'students', zh: '名学生' })} ·{' '}
+                      {c.entryCount} {tx({ vi: 'lượt điểm', en: 'entries', zh: '条记录' })}
                     </div>
                   </div>
                   <span
@@ -557,7 +889,8 @@ export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
                     }`}
                   >
                     {c.netPoints >= 0 ? '+' : ''}
-                    {formatPts(c.netPoints)}đ
+                    {formatPts(c.netPoints)}
+                    {tx({ vi: 'đ', en: ' pts', zh: '分' })}
                   </span>
                 </button>
               );
@@ -574,20 +907,21 @@ export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="text-xs font-extrabold text-ink-700 flex items-center gap-1 mr-1">
-                  <Calendar className="w-3.5 h-3.5 text-indigo-600" /> Thống kê theo:
+                  <Calendar className="w-3.5 h-3.5 text-indigo-600" />{' '}
+                  {tx({ vi: 'Thống kê theo:', en: 'Filter by:', zh: '统计周期：' })}
                 </span>
-                {PERIOD_TABS.map((t) => (
+                {PERIOD_TABS.map((tab) => (
                   <button
-                    key={t.id}
+                    key={tab.id}
                     type="button"
-                    onClick={() => setPeriodMode(t.id)}
+                    onClick={() => setPeriodMode(tab.id)}
                     className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
-                      periodMode === t.id
+                      periodMode === tab.id
                         ? 'bg-indigo-600 text-white shadow-xs'
                         : 'bg-slate-100 text-ink-700 hover:bg-slate-200'
                     }`}
                   >
-                    {t.label}
+                    {tx(tab.label)}
                   </button>
                 ))}
               </div>
@@ -600,7 +934,7 @@ export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
                   className="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-ink-700 text-xs font-bold flex items-center gap-1"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${loadingSummary ? 'animate-spin' : ''}`} />
-                  Làm mới
+                  {tx({ vi: 'Làm mới', en: 'Refresh', zh: '刷新' })}
                 </button>
                 <button
                   type="button"
@@ -611,13 +945,14 @@ export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
                       summary.classItem,
                       summary.students,
                       summary.entries,
-                      periodRange.label,
+                      localizedPeriodLabel,
                       periodRange.fileSlug,
                     )
                   }
                   className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white text-xs font-extrabold flex items-center gap-1.5"
                 >
-                  <Download className="w-3.5 h-3.5" /> Xuất Excel ({periodRange.label})
+                  <Download className="w-3.5 h-3.5" />{' '}
+                  {tx({ vi: 'Xuất Excel', en: 'Export Excel', zh: '导出 Excel' })} ({localizedPeriodLabel})
                 </button>
               </div>
             </div>
@@ -626,7 +961,7 @@ export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
             <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-slate-100 text-xs">
               {periodMode === 'DAY' && (
                 <label className="flex items-center gap-2 font-bold text-ink-700">
-                  <span>Chọn ngày:</span>
+                  <span>{tx({ vi: 'Chọn ngày:', en: 'Select date:', zh: '选择日期：' })}</span>
                   <input
                     type="date"
                     value={dayDate}
@@ -638,7 +973,13 @@ export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
 
               {periodMode === 'WEEK' && (
                 <label className="flex items-center gap-2 font-bold text-ink-700">
-                  <span>Chọn 1 ngày trong tuần (T2–CN):</span>
+                  <span>
+                    {tx({
+                      vi: 'Chọn 1 ngày trong tuần (T2–CN):',
+                      en: 'Pick a day in week (Mon–Sun):',
+                      zh: '选择周内任一天（周一至周日）：',
+                    })}
+                  </span>
                   <input
                     type="date"
                     value={weekAnchorDate}
@@ -650,7 +991,7 @@ export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
 
               {periodMode === 'MONTH' && (
                 <label className="flex items-center gap-2 font-bold text-ink-700">
-                  <span>Chọn tháng:</span>
+                  <span>{tx({ vi: 'Chọn tháng:', en: 'Select month:', zh: '选择月份：' })}</span>
                   <input
                     type="month"
                     value={monthValue}
@@ -662,7 +1003,13 @@ export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
 
               {periodMode === 'YEAR' && (
                 <label className="flex items-center gap-2 font-bold text-ink-700">
-                  <span>Năm dương lịch:</span>
+                  <span>
+                    {tx({
+                      vi: 'Năm dương lịch:',
+                      en: 'Calendar year:',
+                      zh: '公历年份：',
+                    })}
+                  </span>
                   <select
                     value={yearValue}
                     onChange={(e) => setYearValue(Number(e.target.value))}
@@ -670,7 +1017,7 @@ export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
                   >
                     {[currentYear - 2, currentYear - 1, currentYear, currentYear + 1].map((y) => (
                       <option key={y} value={y}>
-                        Năm {y}
+                        {tx({ vi: `Năm ${y}`, en: `Year ${y}`, zh: `${y}年` })}
                       </option>
                     ))}
                   </select>
@@ -680,7 +1027,7 @@ export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
               {(periodMode === 'SEMESTER' || periodMode === 'ACADEMIC_YEAR') && (
                 <>
                   <label className="flex items-center gap-2 font-bold text-ink-700">
-                    <span>Năm học:</span>
+                    <span>{tx({ vi: 'Năm học:', en: 'Academic year:', zh: '学年：' })}</span>
                     <select
                       value={academicStartYear}
                       onChange={(e) => setAcademicStartYear(Number(e.target.value))}
@@ -697,9 +1044,18 @@ export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
                     <div className="flex items-center gap-1.5">
                       {(
                         [
-                          { id: 'HK1', label: 'HK1 (T9–T1)' },
-                          { id: 'HK2', label: 'HK2 (T2–T5)' },
-                          { id: 'SUMMER', label: 'Hè (T6–T8)' },
+                          {
+                            id: 'HK1',
+                            label: { vi: 'HK1 (T9–T1)', en: 'Sem 1 (Sep–Jan)', zh: '第1学期 (9–1月)' },
+                          },
+                          {
+                            id: 'HK2',
+                            label: { vi: 'HK2 (T2–T5)', en: 'Sem 2 (Feb–May)', zh: '第2学期 (2–5月)' },
+                          },
+                          {
+                            id: 'SUMMER',
+                            label: { vi: 'Hè (T6–T8)', en: 'Summer (Jun–Aug)', zh: '暑期 (6–8月)' },
+                          },
                         ] as const
                       ).map((sem) => (
                         <button
@@ -712,7 +1068,7 @@ export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
                               : 'bg-white text-ink-700 border-slate-200 hover:bg-slate-50'
                           }`}
                         >
-                          {sem.label}
+                          {tx(sem.label)}
                         </button>
                       ))}
                     </div>
@@ -722,14 +1078,14 @@ export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
 
               {periodMode === 'CUSTOM' && (
                 <div className="flex flex-wrap items-center gap-2 font-bold text-ink-700">
-                  <span>Từ ngày:</span>
+                  <span>{tx({ vi: 'Từ ngày:', en: 'From:', zh: '从：' })}</span>
                   <input
                     type="date"
                     value={customStart}
                     onChange={(e) => setCustomStart(e.target.value)}
                     className="px-2.5 py-1 rounded-lg border border-slate-200 font-semibold"
                   />
-                  <span>đến:</span>
+                  <span>{tx({ vi: 'đến:', en: 'to:', zh: '至：' })}</span>
                   <input
                     type="date"
                     value={customEnd}
@@ -740,9 +1096,10 @@ export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
               )}
 
               <span className="ml-auto text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg">
-                Kỳ đang xem: {periodRange.label}
+                {tx({ vi: 'Kỳ đang xem:', en: 'Viewing period:', zh: '当前统计周期：' })}{' '}
+                {localizedPeriodLabel}
                 {periodRange.startDate && periodRange.endDate
-                  ? ` (${formatDateVi(periodRange.startDate)} → ${formatDateVi(periodRange.endDate)})`
+                  ? ` (${formatDateLabel(periodRange.startDate)} → ${formatDateLabel(periodRange.endDate)})`
                   : ''}
               </span>
             </div>
@@ -751,44 +1108,92 @@ export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
           {/* 4 KPI Summary Cards */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <div className="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-4">
-              <div className="text-[11px] font-bold uppercase text-emerald-700">Tổng điểm thưởng</div>
+              <div className="text-[11px] font-bold uppercase text-emerald-700">
+                {tx({
+                  vi: 'Tổng điểm thưởng',
+                  en: 'Total Bonus Points',
+                  zh: '累计奖励分',
+                })}
+              </div>
               <div className="text-2xl font-black text-emerald-700 mt-1">
                 +{formatPts(summary?.totals.totalReward ?? 0)}
               </div>
               <div className="text-[11px] text-emerald-600 mt-0.5">
-                {summary?.totals.activeStudents ?? 0}/{summary?.totals.rosterCount ?? activeClass.studentCount} em đã có điểm
+                {summary?.totals.activeStudents ?? 0}/
+                {summary?.totals.rosterCount ?? activeClass.studentCount}{' '}
+                {tx({
+                  vi: 'em đã có điểm',
+                  en: 'students scored',
+                  zh: '名学生已有积分',
+                })}
               </div>
             </div>
             <div className="bg-rose-50/70 border border-rose-200 rounded-2xl p-4">
-              <div className="text-[11px] font-bold uppercase text-rose-700">Tổng điểm trừ</div>
+              <div className="text-[11px] font-bold uppercase text-rose-700">
+                {tx({
+                  vi: 'Tổng điểm trừ',
+                  en: 'Total Deductions',
+                  zh: '累计扣除分',
+                })}
+              </div>
               <div className="text-2xl font-black text-rose-700 mt-1">
                 -{formatPts(summary?.totals.totalPenalty ?? 0)}
               </div>
               <div className="text-[11px] text-rose-600 mt-0.5">
-                {summary?.totals.totalEvents ?? 0} lượt chấm điểm trong kỳ
+                {summary?.totals.totalEvents ?? 0}{' '}
+                {tx({
+                  vi: 'lượt chấm điểm trong kỳ',
+                  en: 'point entries in period',
+                  zh: '条本期评分记录',
+                })}
               </div>
             </div>
             <div className="bg-indigo-50/70 border border-indigo-200 rounded-2xl p-4">
-              <div className="text-[11px] font-bold uppercase text-indigo-700">Tổng điểm ròng lớp</div>
+              <div className="text-[11px] font-bold uppercase text-indigo-700">
+                {tx({
+                  vi: 'Tổng điểm ròng lớp',
+                  en: 'Class Net Points',
+                  zh: '班级净积分',
+                })}
+              </div>
               <div className="text-2xl font-black text-indigo-700 mt-1">
                 {(summary?.totals.netTotal ?? 0) >= 0 ? '+' : ''}
                 {formatPts(summary?.totals.netTotal ?? 0)}
               </div>
               <div className="text-[11px] text-indigo-600 mt-0.5">
-                Điểm thưởng − Điểm trừ
+                {tx({
+                  vi: 'Điểm thưởng − Điểm trừ',
+                  en: 'Bonus − Deductions',
+                  zh: '奖励分 − 扣除分',
+                })}
               </div>
             </div>
             <div className="bg-amber-50/70 border border-amber-200 rounded-2xl p-4">
               <div className="text-[11px] font-bold uppercase text-amber-700 flex items-center gap-1">
-                <Award className="w-3.5 h-3.5" /> Dẫn đầu kỳ này
+                <Award className="w-3.5 h-3.5" />{' '}
+                {tx({
+                  vi: 'Dẫn đầu kỳ này',
+                  en: 'Period Leader',
+                  zh: '本期榜首',
+                })}
               </div>
               <div className="text-base font-black text-amber-900 mt-1 truncate">
-                {topStudent ? topStudent.studentName : 'Chưa có dữ liệu'}
+                {topStudent
+                  ? topStudent.studentName
+                  : tx({
+                      vi: 'Chưa có dữ liệu',
+                      en: 'No data yet',
+                      zh: '暂无数据',
+                    })}
               </div>
               <div className="text-[11px] text-amber-700 font-bold mt-0.5">
                 {topStudent
-                  ? `${topStudent.netPoints >= 0 ? '+' : ''}${formatPts(topStudent.netPoints)} điểm (${topStudent.totalEvents} lượt)`
-                  : 'Chơi Minigame hoặc cộng điểm để bắt đầu'}
+                  ? `${topStudent.netPoints >= 0 ? '+' : ''}${formatPts(topStudent.netPoints)} ${tx({ vi: 'điểm', en: 'pts', zh: '分' })} (${topStudent.totalEvents} ${tx({ vi: 'lượt', en: 'entries', zh: '次' })})`
+                  : tx({
+                      vi: 'Chơi Minigame hoặc cộng điểm để bắt đầu',
+                      en: 'Play a Minigame or award points to begin',
+                      zh: '玩小游戏或加分即可开始统计',
+                    })}
               </div>
             </div>
           </div>
@@ -799,14 +1204,25 @@ export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
               <div className="flex items-center justify-between">
                 <h4 className="text-xs font-extrabold text-ink-900 flex items-center gap-1.5">
                   <BarChart3 className="w-4 h-4 text-indigo-600" />
-                  Biểu đồ xu hướng tích điểm ({summary.granularity === 'MONTH' ? 'theo Tháng' : 'theo Ngày'})
+                  {tx({
+                    vi: 'Biểu đồ xu hướng tích điểm',
+                    en: 'Point Trend Chart',
+                    zh: '积分趋势图',
+                  })}{' '}
+                  (
+                  {summary.granularity === 'MONTH'
+                    ? tx({ vi: 'theo Tháng', en: 'by Month', zh: '按月' })
+                    : tx({ vi: 'theo Ngày', en: 'by Day', zh: '按日' })}
+                  )
                 </h4>
                 <div className="flex items-center gap-3 text-[11px] font-bold">
                   <span className="flex items-center gap-1 text-emerald-700">
-                    <span className="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block" /> Điểm thưởng
+                    <span className="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block" />{' '}
+                    {tx({ vi: 'Điểm thưởng', en: 'Bonus', zh: '奖励分' })}
                   </span>
                   <span className="flex items-center gap-1 text-rose-700">
-                    <span className="w-2.5 h-2.5 rounded-sm bg-rose-400 inline-block" /> Điểm trừ
+                    <span className="w-2.5 h-2.5 rounded-sm bg-rose-400 inline-block" />{' '}
+                    {tx({ vi: 'Điểm trừ', en: 'Deductions', zh: '扣除分' })}
                   </span>
                 </div>
               </div>
@@ -818,7 +1234,7 @@ export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
                     <div
                       key={b.bucket}
                       className="flex flex-col items-center min-w-[44px] flex-1 max-w-[72px] h-full justify-end group"
-                      title={`${formatDateVi(b.bucket)}: +${formatPts(b.reward)} / -${formatPts(b.penalty)} (${b.count} lượt)`}
+                      title={`${formatDateLabel(b.bucket)}: +${formatPts(b.reward)} / -${formatPts(b.penalty)} (${b.count} ${tx({ vi: 'lượt', en: 'entries', zh: '次' })})`}
                     >
                       <div className="w-full flex items-end justify-center gap-1 h-24">
                         <div
@@ -833,7 +1249,9 @@ export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
                         )}
                       </div>
                       <div className="text-[10px] font-bold text-ink-500 mt-1.5 truncate max-w-full">
-                        {b.bucket.length === 10 ? b.bucket.slice(5).split('-').reverse().join('/') : formatDateVi(b.bucket)}
+                        {b.bucket.length === 10
+                          ? b.bucket.slice(5).split('-').reverse().join('/')
+                          : formatDateLabel(b.bucket)}
                       </div>
                     </div>
                   );
@@ -849,7 +1267,13 @@ export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h4 className="text-sm font-extrabold text-ink-900 flex items-center gap-1.5">
                   <Trophy className="w-4 h-4 text-amber-500" />
-                  Bảng xếp hạng tích lũy ({filteredStudents.length} học sinh)
+                  {tx({
+                    vi: 'Bảng xếp hạng tích lũy',
+                    en: 'Cumulative Leaderboard',
+                    zh: '累计积分排行榜',
+                  })}{' '}
+                  ({filteredStudents.length}{' '}
+                  {tx({ vi: 'học sinh', en: 'students', zh: '名学生' })})
                 </h4>
                 <div className="relative w-full sm:w-56">
                   <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -857,7 +1281,11 @@ export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
                     type="text"
                     value={studentSearch}
                     onChange={(e) => setStudentSearch(e.target.value)}
-                    placeholder="Tìm tên hoặc mã HS..."
+                    placeholder={tx({
+                      vi: 'Tìm tên hoặc mã HS...',
+                      en: 'Search name or student ID...',
+                      zh: '搜索姓名或学号...',
+                    })}
                     className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500"
                   />
                 </div>
@@ -867,12 +1295,24 @@ export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
                 <table className="w-full text-xs">
                   <thead className="bg-slate-50 text-ink-600 sticky top-0 z-10">
                     <tr>
-                      <th className="py-2 px-2 text-center font-extrabold w-12">Hạng</th>
-                      <th className="py-2 px-2 text-left font-extrabold">Học sinh</th>
-                      <th className="py-2 px-2 text-right font-extrabold text-emerald-700">Thưởng</th>
-                      <th className="py-2 px-2 text-right font-extrabold text-rose-700">Trừ</th>
-                      <th className="py-2 px-2 text-right font-extrabold text-indigo-700">Tổng</th>
-                      <th className="py-2 px-2 text-right font-extrabold">Thao tác</th>
+                      <th className="py-2 px-2 text-center font-extrabold w-12">
+                        {tx({ vi: 'Hạng', en: 'Rank', zh: '排名' })}
+                      </th>
+                      <th className="py-2 px-2 text-left font-extrabold">
+                        {tx({ vi: 'Học sinh', en: 'Student', zh: '学生' })}
+                      </th>
+                      <th className="py-2 px-2 text-right font-extrabold text-emerald-700">
+                        {tx({ vi: 'Thưởng', en: 'Bonus', zh: '奖励' })}
+                      </th>
+                      <th className="py-2 px-2 text-right font-extrabold text-rose-700">
+                        {tx({ vi: 'Trừ', en: 'Penalty', zh: '扣分' })}
+                      </th>
+                      <th className="py-2 px-2 text-right font-extrabold text-indigo-700">
+                        {tx({ vi: 'Tổng', en: 'Total', zh: '总分' })}
+                      </th>
+                      <th className="py-2 px-2 text-right font-extrabold">
+                        {tx({ vi: 'Thao tác', en: 'Actions', zh: '操作' })}
+                      </th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -900,7 +1340,8 @@ export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
                           <td className="py-2 px-2">
                             <div className="font-bold text-ink-900">{s.studentName}</div>
                             <div className="text-[10px] text-ink-500">
-                              {s.studentCode} · {s.totalEvents} lượt
+                              {s.studentCode} · {s.totalEvents}{' '}
+                              {tx({ vi: 'lượt', en: 'entries', zh: '次' })}
                             </div>
                           </td>
                           <td className="py-2 px-2 text-right font-bold text-emerald-700">
@@ -922,7 +1363,11 @@ export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
                                 type="button"
                                 onClick={() => openQuickAward(s, 'REWARD')}
                                 className="p-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700"
-                                title="Cộng điểm trực tiếp"
+                                title={tx({
+                                  vi: 'Cộng điểm trực tiếp',
+                                  en: 'Award points directly',
+                                  zh: '直接加分',
+                                })}
                               >
                                 <PlusCircle className="w-4 h-4" />
                               </button>
@@ -930,7 +1375,11 @@ export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
                                 type="button"
                                 onClick={() => openQuickAward(s, 'PENALTY')}
                                 className="p-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600"
-                                title="Trừ điểm trực tiếp"
+                                title={tx({
+                                  vi: 'Trừ điểm trực tiếp',
+                                  en: 'Deduct points directly',
+                                  zh: '直接扣分',
+                                })}
                               >
                                 <MinusCircle className="w-4 h-4" />
                               </button>
@@ -949,7 +1398,12 @@ export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
               <div className="flex items-center justify-between gap-2">
                 <h4 className="text-sm font-extrabold text-ink-900 flex items-center gap-1.5">
                   <History className="w-4 h-4 text-indigo-600" />
-                  Lịch sử cộng/trừ ({filteredEntries.length})
+                  {tx({
+                    vi: 'Lịch sử cộng/trừ',
+                    en: 'Point History',
+                    zh: '加/扣分记录',
+                  })}{' '}
+                  ({filteredEntries.length})
                 </h4>
                 {selectedStudentCode && (
                   <button
@@ -957,14 +1411,19 @@ export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
                     onClick={() => setSelectedStudentCode('')}
                     className="text-[11px] font-bold px-2 py-1 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100"
                   >
-                    Đang lọc: {selectedStudentCode} ×
+                    {tx({ vi: 'Đang lọc:', en: 'Filtering:', zh: '筛选：' })} {selectedStudentCode} ×
                   </button>
                 )}
               </div>
 
               {filteredEntries.length === 0 ? (
                 <div className="py-12 text-center text-xs text-ink-500">
-                  Chưa có lượt cộng/trừ điểm nào trong kỳ <strong>{periodRange.label}</strong>.
+                  {tx({
+                    vi: 'Chưa có lượt cộng/trừ điểm nào trong kỳ',
+                    en: 'No point entries recorded in',
+                    zh: '该周期暂无加/扣分记录：',
+                  })}{' '}
+                  <strong>{localizedPeriodLabel}</strong>.
                 </div>
               ) : (
                 <div className="space-y-2 max-h-[460px] overflow-y-auto pr-1">
@@ -983,7 +1442,8 @@ export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
                             }`}
                           >
                             {entry.pointType === 'REWARD' ? '+' : '-'}
-                            {formatPts(entry.deltaPoints)}đ
+                            {formatPts(entry.deltaPoints)}
+                            {tx({ vi: 'đ', en: ' pts', zh: '分' })}
                           </span>
                           <span className="text-xs font-extrabold text-ink-900 truncate">
                             {entry.studentName}
@@ -993,18 +1453,30 @@ export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
                           </span>
                         </div>
                         <div className="text-[11px] text-ink-700 font-medium mt-1">
-                          {entry.reason || 'Chấm điểm'}
+                          {entry.reason ||
+                            tx({ vi: 'Chấm điểm', en: 'Point entry', zh: '评分记录' })}
                         </div>
                         <div className="text-[10px] text-ink-500 mt-0.5">
-                          📅 {formatDateVi(entry.occurredDate)} ·{' '}
-                          {entry.sourceTitle || (entry.sourceType === 'MANUAL' ? 'Sổ Điểm Lớp' : 'Minigame')}
+                          📅 {formatDateLabel(entry.occurredDate)} ·{' '}
+                          {entry.sourceTitle ||
+                            (entry.sourceType === 'MANUAL'
+                              ? tx({
+                                  vi: 'Sổ Điểm Lớp',
+                                  en: 'Class Point Ledger',
+                                  zh: '班级积分册',
+                                })
+                              : 'Minigame')}
                         </div>
                       </div>
                       <button
                         type="button"
                         onClick={() => void handleDeleteLedgerEntry(entry.id)}
                         className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 shrink-0"
-                        title="Hoàn tác / Xóa dòng điểm này"
+                        title={tx({
+                          vi: 'Hoàn tác / Xóa dòng điểm này',
+                          en: 'Undo / Delete this point entry',
+                          zh: '撤销 / 删除此条记录',
+                        })}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -1026,7 +1498,17 @@ export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
           >
             <div className="flex items-center justify-between">
               <h3 className="text-base font-black text-ink-900">
-                {editingClassId ? '✏️ Chỉnh sửa Lớp cố định' : '➕ Tạo Lớp cố định mới'}
+                {editingClassId
+                  ? tx({
+                      vi: '✏️ Chỉnh sửa Lớp cố định',
+                      en: '✏️ Edit Fixed Class',
+                      zh: '✏️ 编辑固定班级',
+                    })
+                  : tx({
+                      vi: '➕ Tạo Lớp cố định mới',
+                      en: '➕ Create New Fixed Class',
+                      zh: '➕ 新建固定班级',
+                    })}
               </h3>
               <button
                 type="button"
@@ -1040,34 +1522,58 @@ export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="sm:col-span-2">
                 <label className="block text-xs font-bold text-ink-700 mb-1">
-                  Tên lớp cố định *
+                  {tx({
+                    vi: 'Tên lớp cố định *',
+                    en: 'Fixed Class Name *',
+                    zh: '固定班级名称 *',
+                  })}
                 </label>
                 <input
                   type="text"
                   required
                   value={formTitle}
                   onChange={(e) => setFormTitle(e.target.value)}
-                  placeholder="VD: Lớp 3A1 - Cô Lan hoặc Kinh tế Vi mô - Nhóm 02"
+                  placeholder={tx({
+                    vi: 'VD: Lớp 3A1 - Cô Lan hoặc Kinh tế Vi mô - Nhóm 02',
+                    en: 'e.g., Class 3A1 - Ms. Lan or Microeconomics - Group 02',
+                    zh: '例如：3A1班 - 兰老师 或 微观经济学 - 第02组',
+                  })}
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-ink-700 mb-1">Mã lớp (ngắn)</label>
+                <label className="block text-xs font-bold text-ink-700 mb-1">
+                  {tx({
+                    vi: 'Mã lớp (ngắn)',
+                    en: 'Class Code (short)',
+                    zh: '班级代码（简称）',
+                  })}
+                </label>
                 <input
                   type="text"
                   value={formClassCode}
                   onChange={(e) => setFormClassCode(e.target.value)}
-                  placeholder="VD: 3A1"
+                  placeholder={tx({ vi: 'VD: 3A1', en: 'e.g., 3A1', zh: '例如：3A1' })}
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-ink-700 mb-1">Học kỳ / Năm học</label>
+                <label className="block text-xs font-bold text-ink-700 mb-1">
+                  {tx({
+                    vi: 'Học kỳ / Năm học',
+                    en: 'Semester / Academic Year',
+                    zh: '学期 / 学年',
+                  })}
+                </label>
                 <input
                   type="text"
                   value={formSemester}
                   onChange={(e) => setFormSemester(e.target.value)}
-                  placeholder="VD: Năm học 2026-2027"
+                  placeholder={tx({
+                    vi: 'VD: Năm học 2026-2027',
+                    en: 'e.g., Academic Year 2026-2027',
+                    zh: '例如：2026-2027学年',
+                  })}
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
               </div>
@@ -1076,7 +1582,11 @@ export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <label className="text-xs font-bold text-ink-700">
-                  Danh sách học sinh ({parsedFormRoster.length} em) *
+                  {tx({
+                    vi: `Danh sách học sinh (${parsedFormRoster.length} em) *`,
+                    en: `Student Roster (${parsedFormRoster.length} students) *`,
+                    zh: `学生名单（${parsedFormRoster.length} 名）*`,
+                  })}
                 </label>
                 <div>
                   <input
@@ -1091,7 +1601,12 @@ export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
                     onClick={() => excelInputRef.current?.click()}
                     className="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-bold inline-flex items-center gap-1"
                   >
-                    <Upload className="w-3 h-3" /> Tải từ Excel / CSV
+                    <Upload className="w-3 h-3" />{' '}
+                    {tx({
+                      vi: 'Tải từ Excel / CSV',
+                      en: 'Import Excel / CSV',
+                      zh: '从 Excel / CSV 导入',
+                    })}
                   </button>
                 </div>
               </div>
@@ -1099,13 +1614,25 @@ export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
                 rows={8}
                 value={formRosterText}
                 onChange={(e) => setFormRosterText(e.target.value)}
-                placeholder={
-                  'Dán mỗi dòng 1 học sinh (không cần MSSV cũng được — hệ thống tự cấp mã HS01, HS02... để phân biệt em trùng tên):\nNguyễn Minh Anh\nTrần Hoàng Bảo\nLê Thảo Chi'
-                }
+                placeholder={tx({
+                  vi: 'Dán mỗi dòng 1 học sinh (không cần MSSV cũng được — hệ thống tự cấp mã HS01, HS02... để phân biệt em trùng tên):\nNguyễn Minh Anh\nTrần Hoàng Bảo\nLê Thảo Chi',
+                  en: 'Paste 1 student per line (student ID optional — the system auto-assigns HS01, HS02... to distinguish same names):\nAlice Nguyen\nBrian Tran\nChloe Le',
+                  zh: '每行粘贴 1 名学生（无需学号——系统会自动分配 HS01、HS02... 以区分重名）：\n张明英\n陈黄宝\n黎草芝',
+                })}
                 className="w-full p-3 rounded-xl border border-slate-200 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500"
               />
               <p className="text-[11px] text-ink-500">
-                Mẹo: Khi sửa danh sách giữa năm học, giữ nguyên mã (VD <code>HS01 - ...</code>) để bảo toàn toàn bộ điểm đã tích lũy.
+                {tx({
+                  vi: 'Mẹo: Khi sửa danh sách giữa năm học, giữ nguyên mã (VD ',
+                  en: 'Tip: When editing the roster mid-year, keep existing codes (e.g., ',
+                  zh: '提示：学年中修改名单时，请保留原有编号（如 ',
+                })}
+                <code>HS01 - ...</code>
+                {tx({
+                  vi: ') để bảo toàn toàn bộ điểm đã tích lũy.',
+                  en: ') to preserve all accumulated points.',
+                  zh: '）以保留所有累计积分。',
+                })}
               </p>
             </div>
 
@@ -1115,14 +1642,18 @@ export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
                 onClick={() => setClassModalOpen(false)}
                 className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-ink-700 text-xs font-bold"
               >
-                Hủy
+                {tx({ vi: 'Hủy', en: 'Cancel', zh: '取消' })}
               </button>
               <button
                 type="submit"
                 disabled={savingClass}
                 className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-extrabold"
               >
-                {savingClass ? 'Đang lưu...' : editingClassId ? 'Lưu thay đổi' : 'Tạo lớp cố định'}
+                {savingClass
+                  ? tx({ vi: 'Đang lưu...', en: 'Saving...', zh: '保存中...' })
+                  : editingClassId
+                    ? tx({ vi: 'Lưu thay đổi', en: 'Save changes', zh: '保存修改' })
+                    : tx({ vi: 'Tạo lớp cố định', en: 'Create fixed class', zh: '创建固定班级' })}
               </button>
             </div>
           </form>
@@ -1139,7 +1670,17 @@ export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-base font-black text-ink-900">
-                  {quickType === 'REWARD' ? '🌸 Cộng điểm trực tiếp' : '⚡ Trừ điểm trực tiếp'}
+                  {quickType === 'REWARD'
+                    ? tx({
+                        vi: '🌸 Cộng điểm trực tiếp',
+                        en: '🌸 Award Points Directly',
+                        zh: '🌸 直接加分',
+                      })
+                    : tx({
+                        vi: '⚡ Trừ điểm trực tiếp',
+                        en: '⚡ Deduct Points Directly',
+                        zh: '⚡ 直接扣分',
+                      })}
                 </h3>
                 <p className="text-xs text-ink-500 font-semibold mt-0.5">
                   {quickTarget.studentName} ({quickTarget.studentCode})
@@ -1162,7 +1703,11 @@ export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
                   quickType === 'REWARD' ? 'bg-emerald-600 text-white' : 'text-ink-600'
                 }`}
               >
-                🌸 Điểm thưởng (+)
+                {tx({
+                  vi: '🌸 Điểm thưởng (+)',
+                  en: '🌸 Bonus (+)',
+                  zh: '🌸 奖励分 (+)',
+                })}
               </button>
               <button
                 type="button"
@@ -1171,7 +1716,11 @@ export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
                   quickType === 'PENALTY' ? 'bg-rose-600 text-white' : 'text-ink-600'
                 }`}
               >
-                ⚡ Điểm trừ (-)
+                {tx({
+                  vi: '⚡ Điểm trừ (-)',
+                  en: '⚡ Penalty (-)',
+                  zh: '⚡ 扣分 (-)',
+                })}
               </button>
             </div>
 
@@ -1198,7 +1747,9 @@ export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-bold text-ink-700 mb-1">Số điểm *</label>
+                <label className="block text-xs font-bold text-ink-700 mb-1">
+                  {tx({ vi: 'Số điểm *', en: 'Points *', zh: '分值 *' })}
+                </label>
                 <input
                   type="number"
                   step="0.5"
@@ -1211,7 +1762,9 @@ export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-ink-700 mb-1">Ngày ghi nhận</label>
+                <label className="block text-xs font-bold text-ink-700 mb-1">
+                  {tx({ vi: 'Ngày ghi nhận', en: 'Date', zh: '记录日期' })}
+                </label>
                 <input
                   type="date"
                   value={quickDate}
@@ -1222,12 +1775,18 @@ export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-ink-700 mb-1">Lý do / Ghi chú</label>
+              <label className="block text-xs font-bold text-ink-700 mb-1">
+                {tx({ vi: 'Lý do / Ghi chú', en: 'Reason / Note', zh: '原因 / 备注' })}
+              </label>
               <input
                 type="text"
                 value={quickReason}
                 onChange={(e) => setQuickReason(e.target.value)}
-                placeholder="VD: Phát biểu xây dựng bài..."
+                placeholder={tx({
+                  vi: 'VD: Phát biểu xây dựng bài...',
+                  en: 'e.g., Constructive class participation...',
+                  zh: '例如：积极回答问题...',
+                })}
                 className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold"
               />
             </div>
@@ -1238,7 +1797,7 @@ export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
                 onClick={() => setQuickTarget(null)}
                 className="px-4 py-2 rounded-xl bg-slate-100 text-ink-700 text-xs font-bold"
               >
-                Hủy
+                {tx({ vi: 'Hủy', en: 'Cancel', zh: '取消' })}
               </button>
               <button
                 type="submit"
@@ -1249,7 +1808,9 @@ export const ClassPointsTabPanel: React.FC<ClassPointsTabPanelProps> = ({
                     : 'bg-rose-600 hover:bg-rose-700'
                 }`}
               >
-                {savingQuickPoint ? 'Đang lưu...' : 'Xác nhận lưu'}
+                {savingQuickPoint
+                  ? tx({ vi: 'Đang lưu...', en: 'Saving...', zh: '保存中...' })
+                  : tx({ vi: 'Xác nhận lưu', en: 'Confirm & Save', zh: '确认保存' })}
               </button>
             </div>
           </form>

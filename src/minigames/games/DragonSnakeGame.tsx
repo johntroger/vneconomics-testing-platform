@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useTranslation } from '../../i18n';
 import type { MinigameProps, RosterStudent } from '../types';
 import { cryptoRandomInt } from '../rosterStorage';
 import { useMinigameStageSettings, type PaceMode } from '../stageContext';
@@ -35,6 +36,7 @@ const SPRITE_MANIFEST = {
 
 type SpriteKey = keyof typeof SPRITE_MANIFEST;
 type LoadedSprites = Record<SpriteKey, HTMLImageElement>;
+type LocalizedText = { vi: string; en: string; zh: string };
 
 interface DragonSegment {
   student: RosterStudent;
@@ -168,6 +170,10 @@ export const DragonSnakeGame: React.FC<MinigameProps> = ({
   onPickStudent,
   onPickStudents,
 }) => {
+  const { tx } = useTranslation();
+  const txRef = useRef(tx);
+  txRef.current = tx;
+
   const { paceMode, pickCount } = useMinigameStageSettings();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const rafRef = useRef<number | null>(null);
@@ -176,9 +182,11 @@ export const DragonSnakeGame: React.FC<MinigameProps> = ({
 
   const [assetsReady, setAssetsReady] = useState(false);
   const [running, setRunning] = useState(false);
-  const [statusText, setStatusText] = useState(
-    '🐉 Đoàn Rồng Rắn đã nối đuôi trước sân đình — Bấm để bắt đầu!',
-  );
+  const [statusText, setStatusText] = useState<LocalizedText>({
+    vi: '🐉 Đoàn Rồng Rắn đã nối đuôi trước sân đình — Bấm để bắt đầu!',
+    en: '🐉 The Dragon-Snake line is ready in the village courtyard — Press Start!',
+    zh: '🐉 龙蛇长队已在庭院排好——点击开始！',
+  });
 
   const mutedRef = useRef(muted);
   mutedRef.current = muted;
@@ -244,7 +252,11 @@ export const DragonSnakeGame: React.FC<MinigameProps> = ({
       })
       .catch(() => {
         if (!cancelled) {
-          setStatusText('⏳ Đang chờ bộ hình nền & nhân vật sân đình được nạp...');
+          setStatusText({
+            vi: '⏳ Đang chờ bộ hình nền & nhân vật sân đình được nạp...',
+            en: '⏳ Waiting for courtyard backdrop & characters to load...',
+            zh: '⏳ 正在等待庭院背景和角色加载...',
+          });
         }
       });
 
@@ -491,7 +503,15 @@ export const DragonSnakeGame: React.FC<MinigameProps> = ({
         ctx.fillStyle = '#fef08a';
         ctx.font = '800 20px system-ui, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('🎨 Đang nạp sân đình & đoàn Rồng Rắn...', LOGICAL_W / 2, LOGICAL_H / 2);
+        ctx.fillText(
+          txRef.current({
+            vi: '🎨 Đang nạp sân đình & đoàn Rồng Rắn...',
+            en: '🎨 Loading village courtyard & Dragon-Snake...',
+            zh: '🎨 正在加载庭院与龙蛇队...',
+          }),
+          LOGICAL_W / 2,
+          LOGICAL_H / 2,
+        );
         rafRef.current = requestAnimationFrame(render);
         return;
       }
@@ -518,13 +538,44 @@ export const DragonSnakeGame: React.FC<MinigameProps> = ({
           sim.docY = 455;
 
           if (sub < 0.48) {
-            headBubble = { text: 'Rồng rắn lên mây, có cái cây lúc lắc...', bg: '#fef08a' };
+            headBubble = {
+              text: txRef.current({
+                vi: 'Rồng rắn lên mây, có cái cây lúc lắc...',
+                en: 'Dragon-snake up to the clouds, swaying tree...',
+                zh: '龙蛇上云端，小树摇啊摇……',
+              }),
+              bg: '#fef08a',
+            };
           } else if (paceMode === 'EPIC' && sub < 0.72) {
-            headBubble = { text: 'Hỏi thăm Thầy Thuốc có nhà hay không?' };
-            docBubble = { text: 'Thầy đi hái thuốc vắng rồi!' };
+            headBubble = {
+              text: txRef.current({
+                vi: 'Hỏi thăm Thầy Thuốc có nhà hay không?',
+                en: 'Excuse me, is the Doctor home?',
+                zh: '请问大夫在家吗？',
+              }),
+            };
+            docBubble = {
+              text: txRef.current({
+                vi: 'Thầy đi hái thuốc vắng rồi!',
+                en: 'Out picking herbs, not home!',
+                zh: '大夫上山采药去啦！',
+              }),
+            };
           } else {
-            headBubble = { text: 'Hỏi thăm Thầy Thuốc có nhà hay không?' };
-            docBubble = { text: 'Thầy có nhà đây!' };
+            headBubble = {
+              text: txRef.current({
+                vi: 'Hỏi thăm Thầy Thuốc có nhà hay không?',
+                en: 'Excuse me, is the Doctor home?',
+                zh: '请问大夫在家吗？',
+              }),
+            };
+            docBubble = {
+              text: txRef.current({
+                vi: 'Thầy có nhà đây!',
+                en: 'The Doctor is home!',
+                zh: '大夫在家呢！',
+              }),
+            };
           }
         } else if (!fastSkip && p < 0.46) {
           // ACT 2: Bargaining the 3 parts ("Khúc đầu / giữa / đuôi")
@@ -536,19 +587,61 @@ export const DragonSnakeGame: React.FC<MinigameProps> = ({
           sim.docY = 465;
 
           if (sub < 0.3) {
-            docBubble = { text: 'Cho thầy xin khúc đầu?' };
-            headBubble = { text: 'Cùng xương cùng xẩu!' };
+            docBubble = {
+              text: txRef.current({
+                vi: 'Cho thầy xin khúc đầu?',
+                en: 'May I take the head?',
+                zh: '能把龙头给我吗？',
+              }),
+            };
+            headBubble = {
+              text: txRef.current({
+                vi: 'Cùng xương cùng xẩu!',
+                en: 'All skin and bones!',
+                zh: '全是骨头不好吃！',
+              }),
+            };
           } else if (sub < 0.62) {
-            docBubble = { text: 'Cho thầy xin khúc giữa?' };
-            headBubble = { text: 'Chả có gì ngon!' };
+            docBubble = {
+              text: txRef.current({
+                vi: 'Cho thầy xin khúc giữa?',
+                en: 'May I take the middle?',
+                zh: '能把龙身给我吗？',
+              }),
+            };
+            headBubble = {
+              text: txRef.current({
+                vi: 'Chả có gì ngon!',
+                en: 'Nothing tasty there!',
+                zh: '一点也不好吃！',
+              }),
+            };
           } else {
             snakeMode = 'SHOUT';
-            docBubble = { text: 'Cho thầy xin khúc đuôi?!', bg: '#fed7aa' };
-            headBubble = { text: 'THA HỒ MÀ ĐUỔI!!', burst: true };
+            docBubble = {
+              text: txRef.current({
+                vi: 'Cho thầy xin khúc đuôi?!',
+                en: 'Then give me the tail?!',
+                zh: '那把龙尾给我吧？！',
+              }),
+              bg: '#fed7aa',
+            };
+            headBubble = {
+              text: txRef.current({
+                vi: 'THA HỒ MÀ ĐUỔI!!',
+                en: 'CATCH IT IF YOU CAN!!',
+                zh: '有本事就来追吧！！',
+              }),
+              burst: true,
+            };
             triggerOnce('drum_shout', () => {
               sim.shakeUntil = now + 260;
               if (!mutedRef.current) playFolkDrumSound();
-              setStatusText('🥁 THA HỒ MÀ ĐUỔI!! Thầy Thuốc xuất chiêu vây bắt!');
+              setStatusText({
+                vi: '🥁 THA HỒ MÀ ĐUỔI!! Thầy Thuốc xuất chiêu vây bắt!',
+                en: '🥁 CATCH IT IF YOU CAN!! The Doctor charges in!',
+                zh: '🥁 有本事就来追吧！！大夫出招围捕！',
+              });
             });
           }
         } else if (p < 0.87) {
@@ -559,7 +652,14 @@ export const DragonSnakeGame: React.FC<MinigameProps> = ({
           docMode = 'GRAB';
 
           if (paceMode === 'TURBO' && sub < 0.28) {
-            headBubble = { text: 'THA HỒ MÀ ĐUỔI!!', burst: true };
+            headBubble = {
+              text: txRef.current({
+                vi: 'THA HỒ MÀ ĐUỔI!!',
+                en: 'CATCH IT IF YOU CAN!!',
+                zh: '有本事就来追吧！！',
+              }),
+              burst: true,
+            };
             triggerOnce('drum_shout', () => {
               sim.shakeUntil = now + 200;
               if (!mutedRef.current) playFolkDrumSound();
@@ -582,8 +682,20 @@ export const DragonSnakeGame: React.FC<MinigameProps> = ({
             sim.docY += (targetDocY - sim.docY) * Math.min(1, dt * 4.5);
 
             if (!fastSkip && sub > 0.34 && sub < 0.5) {
-              headBubble = { text: 'Đố thầy qua được đầu rồng! 🛡️' };
-              docBubble = { text: 'Hụt rồi! Chạy nhanh thế!' };
+              headBubble = {
+                text: txRef.current({
+                  vi: 'Đố thầy qua được đầu rồng! 🛡️',
+                  en: "Bet you can't get past the dragon head! 🛡️",
+                  zh: '猜你过不了我龙头这关！🛡️',
+                }),
+              };
+              docBubble = {
+                text: txRef.current({
+                  vi: 'Hụt rồi! Chạy nhanh thế!',
+                  en: 'Missed! So fast!',
+                  zh: '抓空了！跑得真快！',
+                }),
+              };
             }
 
             // Anti-predictable Tail Twist at ~55% of chase: move winner to the very end!
@@ -599,7 +711,14 @@ export const DragonSnakeGame: React.FC<MinigameProps> = ({
             // Final dash straight toward the tail!
             sim.docX += (tail.x + 56 - sim.docX) * Math.min(1, dt * 7);
             sim.docY += (tail.y - sim.docY) * Math.min(1, dt * 7);
-            docBubble = { text: 'Chộp được khúc đuôi rồi nè!', bg: '#fef08a' };
+            docBubble = {
+              text: txRef.current({
+                vi: 'Chộp được khúc đuôi rồi nè!',
+                en: 'Got the tail right here!',
+                zh: '抓到龙尾啦！',
+              }),
+              bg: '#fef08a',
+            };
           }
 
           // Spawn terracotta brick dust under running feet
@@ -643,12 +762,28 @@ export const DragonSnakeGame: React.FC<MinigameProps> = ({
               playRevealSound();
             }
             if (sim.winner) {
-              setStatusText(`🎉 Thầy Thuốc chộp gọn khúc đuôi: ${sim.winner.name}!`);
+              const wName = sim.winner.name;
+              setStatusText({
+                vi: `🎉 Thầy Thuốc chộp gọn khúc đuôi: ${wName}!`,
+                en: `🎉 The Doctor caught the tail: ${wName}!`,
+                zh: `🎉 大夫一把抓住了龙尾：${wName}！`,
+              });
             }
           });
 
-          docBubble = { text: 'CHỘP!! Đứt đuôi rồi nhé!', burst: true };
-          winnerBubble = 'Á! Em bị bắt khúc đuôi rồi ạ! 😆';
+          docBubble = {
+            text: txRef.current({
+              vi: 'CHỘP!! Đứt đuôi rồi nhé!',
+              en: 'GOTCHA!! Tail snapped!',
+              zh: '抓住了！！龙尾断啦！',
+            }),
+            burst: true,
+          };
+          winnerBubble = txRef.current({
+            vi: 'Á! Em bị bắt khúc đuôi rồi ạ! 😆',
+            en: 'Oh no! My tail got caught! 😆',
+            zh: '啊！我的龙尾被抓到啦！😆',
+          });
 
           if (p >= 1 && !sim.finished) {
             sim.finished = true;
@@ -657,9 +792,14 @@ export const DragonSnakeGame: React.FC<MinigameProps> = ({
             setRunning(false);
             if (sim.winners.length > 0) {
               const pickedList = sim.winners;
+              const reason = txRef.current({
+                vi: 'Rồng Rắn Lên Mây',
+                en: 'Dragon-Snake Tag',
+                zh: '龙蛇上云端',
+              });
               finishTimerRef.current = window.setTimeout(() => {
                 if (onPickManyRef.current) {
-                  onPickManyRef.current(pickedList, 'Rồng Rắn Lên Mây');
+                  onPickManyRef.current(pickedList, reason);
                 } else {
                   onPickRef.current(pickedList[0]);
                 }
@@ -765,7 +905,11 @@ export const DragonSnakeGame: React.FC<MinigameProps> = ({
             tSec,
             0,
             docMode === 'GRAB' ? 'GRAB' : 'IDLE',
-            'Thầy Thuốc',
+            txRef.current({
+              vi: 'Thầy Thuốc',
+              en: 'The Doctor',
+              zh: '大夫',
+            }),
             false,
           );
         } else {
@@ -917,7 +1061,11 @@ export const DragonSnakeGame: React.FC<MinigameProps> = ({
     };
 
     setRunning(true);
-    setStatusText('🥁 Rồng rắn lên mây, có cái cây lúc lắc...');
+    setStatusText({
+      vi: '🥁 Rồng rắn lên mây, có cái cây lúc lắc...',
+      en: '🥁 Dragon-snake up to the clouds, swaying tree...',
+      zh: '🥁 龙蛇上云端，小树摇啊摇……',
+    });
   };
 
   return (
@@ -928,7 +1076,7 @@ export const DragonSnakeGame: React.FC<MinigameProps> = ({
           className="w-full h-auto block aspect-[2/1]"
         />
         <div className="absolute top-3 left-3 px-3.5 py-1.5 rounded-full bg-slate-950/75 border border-white/15 text-white text-xs sm:text-sm font-bold backdrop-blur-md shadow-lg">
-          {statusText}
+          {tx(statusText)}
         </div>
       </div>
 
@@ -939,12 +1087,28 @@ export const DragonSnakeGame: React.FC<MinigameProps> = ({
         className="px-8 py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 hover:brightness-110 disabled:opacity-50 text-slate-950 font-black text-base sm:text-lg shadow-xl shadow-orange-500/30 transition active:scale-95"
       >
         {!assetsReady
-          ? '🎨 Đang chuẩn bị sân đình...'
+          ? tx({
+              vi: '🎨 Đang chuẩn bị sân đình...',
+              en: '🎨 Preparing the courtyard...',
+              zh: '🎨 正在准备庭院...',
+            })
           : running
-            ? '🐉 Đang rượt bắt khúc đuôi...'
+            ? tx({
+                vi: '🐉 Đang rượt bắt khúc đuôi...',
+                en: '🐉 Chasing the dragon tail...',
+                zh: '🐉 正在追捕龙尾...',
+              })
             : students.length === 0
-              ? 'Danh sách học sinh trống'
-              : '🐉 CHƠI RỒNG RẮN LÊN MÂY!'}
+              ? tx({
+                  vi: 'Danh sách học sinh trống',
+                  en: 'Student list is empty',
+                  zh: '学生名单为空',
+                })
+              : tx({
+                  vi: '🐉 CHƠI RỒNG RẮN LÊN MÂY!',
+                  en: '🐉 PLAY DRAGON-SNAKE TAG!',
+                  zh: '🐉 开始玩龙蛇上云端！',
+                })}
       </button>
     </div>
   );

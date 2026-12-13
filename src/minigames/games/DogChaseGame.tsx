@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useTranslation } from '../../i18n';
 import type { MinigameProps, RosterStudent } from '../types';
 import { cryptoRandomInt } from '../rosterStorage';
 import { useMinigameStageSettings, type PaceMode } from '../stageContext';
@@ -33,6 +34,7 @@ const SPRITE_MANIFEST = {
 
 type SpriteKey = keyof typeof SPRITE_MANIFEST;
 type LoadedSprites = Record<SpriteKey, HTMLImageElement>;
+type LocalizedText = { vi: string; en: string; zh: string };
 
 interface RunnerActor {
   student: RosterStudent;
@@ -170,6 +172,10 @@ export const DogChaseGame: React.FC<MinigameProps> = ({
   onPickStudent,
   onPickStudents,
 }) => {
+  const { tx } = useTranslation();
+  const txRef = useRef(tx);
+  txRef.current = tx;
+
   const { paceMode, pickCount } = useMinigameStageSettings();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const rafRef = useRef<number | null>(null);
@@ -178,7 +184,11 @@ export const DogChaseGame: React.FC<MinigameProps> = ({
 
   const [assetsReady, setAssetsReady] = useState(false);
   const [running, setRunning] = useState(false);
-  const [statusText, setStatusText] = useState('Cả lớp đang tụ tập trước cổng trường — Sẵn sàng!');
+  const [statusText, setStatusText] = useState<LocalizedText>({
+    vi: 'Cả lớp đang tụ tập trước cổng trường — Sẵn sàng!',
+    en: 'The class is gathered at the school gate — Ready!',
+    zh: '全班正聚在校门口——准备好了！',
+  });
 
   const mutedRef = useRef(muted);
   mutedRef.current = muted;
@@ -235,7 +245,13 @@ export const DogChaseGame: React.FC<MinigameProps> = ({
         setAssetsReady(true);
       })
       .catch(() => {
-        if (!cancelled) setStatusText('Không tải được bộ đồ họa game — vui lòng tải lại trang.');
+        if (!cancelled) {
+          setStatusText({
+            vi: 'Không tải được bộ đồ họa game — vui lòng tải lại trang.',
+            en: 'Failed to load game graphics — please reload the page.',
+            zh: '无法加载游戏图像——请刷新页面。',
+          });
+        }
       });
 
     return () => {
@@ -452,7 +468,15 @@ export const DogChaseGame: React.FC<MinigameProps> = ({
           ctx.fillStyle = '#fde047';
           ctx.shadowColor = 'rgba(0,0,0,0.65)';
           ctx.shadowBlur = 2;
-          ctx.fillText('MÁI TRƯỜNG THÂN YÊU', plaqueX, plaqueY);
+          ctx.fillText(
+            txRef.current({
+              vi: 'MÁI TRƯỜNG THÂN YÊU',
+              en: 'BELOVED SCHOOL',
+              zh: '亲爱的校园',
+            }),
+            plaqueX,
+            plaqueY,
+          );
           ctx.restore();
         }
       }
@@ -663,7 +687,15 @@ export const DogChaseGame: React.FC<MinigameProps> = ({
         ctx.fillStyle = '#f8fafc';
         ctx.font = '800 20px system-ui, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('🎨 Đang tải bối cảnh cổng trường Chibi...', LOGICAL_W / 2, LOGICAL_H / 2);
+        ctx.fillText(
+          txRef.current({
+            vi: '🎨 Đang tải bối cảnh cổng trường Chibi...',
+            en: '🎨 Loading Chibi school gate scene...',
+            zh: '🎨 正在加载Q版校门场景...',
+          }),
+          LOGICAL_W / 2,
+          LOGICAL_H / 2,
+        );
         rafRef.current = requestAnimationFrame(render);
         return;
       }
@@ -692,7 +724,11 @@ export const DogChaseGame: React.FC<MinigameProps> = ({
           dogY = 556;
           dogState = 'CREEP';
           dogBubble = {
-            text: 'Grừ... Đứa nào chưa học bài?',
+            text: txRef.current({
+              vi: 'Grừ... Đứa nào chưa học bài?',
+              en: 'Grr... Who did not study?',
+              zh: '呜……谁还没有背课文？',
+            }),
             bg: '#fef08a',
             fg: '#7c2d12',
           };
@@ -701,12 +737,24 @@ export const DogChaseGame: React.FC<MinigameProps> = ({
           dogX = 278;
           dogY = 552;
           dogState = 'BARK';
-          dogBubble = { text: 'GÂU!!', burst: true, scale: 1.1 };
+          dogBubble = {
+            text: txRef.current({
+              vi: 'GÂU!!',
+              en: 'WOOF!!',
+              zh: '汪！！',
+            }),
+            burst: true,
+            scale: 1.1,
+          };
           if (!sim.barked) {
             sim.barked = true;
             sim.barkTime = now;
             if (!mutedRef.current) playDogBarkSound();
-            setStatusText('Á á á! Cả lớp chạy tán loạn khắp con phố!!');
+            setStatusText({
+              vi: 'Á á á! Cả lớp chạy tán loạn khắp con phố!!',
+              en: 'Aaaah! The whole class scatters down the street!!',
+              zh: '啊啊啊！全班吓得满街乱跑！！',
+            });
           }
         } else if (p < 0.84) {
           // Act 3: High-speed street chase & fake-outs
@@ -720,7 +768,11 @@ export const DogChaseGame: React.FC<MinigameProps> = ({
 
           if (paceMode !== 'TURBO' && chaseP > 0.28 && chaseP < 0.44) {
             dogBubble = {
-              text: 'Ơ... không phải đứa này!',
+              text: txRef.current({
+                vi: 'Ơ... không phải đứa này!',
+                en: 'Oops... not this one!',
+                zh: '咦……不是这一个！',
+              }),
               bg: '#ffffff',
               fg: '#0f172a',
             };
@@ -730,7 +782,11 @@ export const DogChaseGame: React.FC<MinigameProps> = ({
             chaseP < 0.77
           ) {
             dogBubble = {
-              text: 'Đứng lại kiểm tra vở mauuu!',
+              text: txRef.current({
+                vi: 'Đứng lại kiểm tra vở mauuu!',
+                en: 'Hold it! Notebook check!!',
+                zh: '站住！快拿作业本检查！',
+              }),
               bg: '#ffedd5',
               fg: '#9a3412',
             };
@@ -813,10 +869,18 @@ export const DogChaseGame: React.FC<MinigameProps> = ({
           });
 
           if (!isDancing) {
-            winnerBubble = 'Em... em chưa chuẩn bị bài ạ!';
+            winnerBubble = txRef.current({
+              vi: 'Em... em chưa chuẩn bị bài ạ!',
+              en: 'I... I have not prepared my lesson!',
+              zh: '我……我还没复习好呢！',
+            });
           } else {
             dogBubble = {
-              text: 'Cha cha cha nào! 💃🎶',
+              text: txRef.current({
+                vi: 'Cha cha cha nào! 💃🎶',
+                en: "Let's cha-cha-cha! 💃🎶",
+                zh: '来跳恰恰舞吧！💃🎶',
+              }),
               bg: '#fef08a',
               fg: '#7c2d12',
               scale: 1.12,
@@ -826,7 +890,12 @@ export const DogChaseGame: React.FC<MinigameProps> = ({
               stopBackgroundMusic();
               if (!mutedRef.current) playRevealSound();
               if (sim.winner) {
-                setStatusText(`🎉 Chốt đơn kiểm tra bài: ${sim.winner.name}!`);
+                const wName = sim.winner.name;
+                setStatusText({
+                  vi: `🎉 Chốt đơn kiểm tra bài: ${wName}!`,
+                  en: `🎉 Oral quiz pick locked in: ${wName}!`,
+                  zh: `🎉 抽背人选已锁定：${wName}！`,
+                });
               }
             }
             if (Math.random() < 0.25) {
@@ -855,9 +924,14 @@ export const DogChaseGame: React.FC<MinigameProps> = ({
             setRunning(false);
             if (sim.winners.length > 0) {
               const pickedList = sim.winners;
+              const reason = txRef.current({
+                vi: 'Chó Rượt Kiểm Tra Bài',
+                en: 'Puppy Pop-Quiz Chase',
+                zh: '小狗追背课文',
+              });
               finishTimerRef.current = window.setTimeout(() => {
                 if (onPickManyRef.current) {
-                  onPickManyRef.current(pickedList, 'Chó Rượt Kiểm Tra Bài');
+                  onPickManyRef.current(pickedList, reason);
                 } else {
                   onPickRef.current(pickedList[0]);
                 }
@@ -1095,7 +1169,11 @@ export const DogChaseGame: React.FC<MinigameProps> = ({
     };
 
     setRunning(true);
-    setStatusText('🐕 Chú chó đang lững thững tiến lại cổng trường...');
+    setStatusText({
+      vi: '🐕 Chú chó đang lững thững tiến lại cổng trường...',
+      en: '🐕 The puppy is strolling up to the school gate...',
+      zh: '🐕 小狗正慢悠悠地走向校门口...',
+    });
   };
 
   return (
@@ -1106,7 +1184,7 @@ export const DogChaseGame: React.FC<MinigameProps> = ({
           className="w-full h-auto block aspect-[2/1]"
         />
         <div className="absolute top-3 left-3 px-3.5 py-1.5 rounded-full bg-slate-950/75 border border-white/15 text-white text-xs sm:text-sm font-bold backdrop-blur-md shadow-lg">
-          {statusText}
+          {tx(statusText)}
         </div>
       </div>
 
@@ -1117,12 +1195,28 @@ export const DogChaseGame: React.FC<MinigameProps> = ({
         className="px-8 py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 hover:brightness-110 disabled:opacity-50 text-slate-950 font-black text-base sm:text-lg shadow-xl shadow-orange-500/30 transition active:scale-95"
       >
         {!assetsReady
-          ? '🎨 Đang chuẩn bị bối cảnh...'
+          ? tx({
+              vi: '🎨 Đang chuẩn bị bối cảnh...',
+              en: '🎨 Preparing the scene...',
+              zh: '🎨 正在准备场景...',
+            })
           : running
-            ? '🐕 Đang rượt kiểm tra bài...'
+            ? tx({
+                vi: '🐕 Đang rượt kiểm tra bài...',
+                en: '🐕 Chasing for a pop quiz...',
+                zh: '🐕 正在追着抽背...',
+              })
             : students.length === 0
-              ? 'Danh sách học sinh trống'
-              : '🐕 THẢ CHÓ KIỂM TRA BÀI!'}
+              ? tx({
+                  vi: 'Danh sách học sinh trống',
+                  en: 'Student list is empty',
+                  zh: '学生名单为空',
+                })
+              : tx({
+                  vi: '🐕 THẢ CHÓ KIỂM TRA BÀI!',
+                  en: '🐕 UNLEASH THE QUIZ PUPPY!',
+                  zh: '🐕 放小狗抽背课文！',
+                })}
       </button>
     </div>
   );

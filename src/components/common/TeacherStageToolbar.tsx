@@ -36,11 +36,11 @@ const TIMER_PRESETS = [
 ];
 
 const PEN_COLORS = [
-  { labelVi: 'Đỏ', labelEn: 'Red', labelZh: '红', value: '#e11d48' },
-  { labelVi: 'Xanh dương', labelEn: 'Blue', labelZh: '蓝', value: '#2563eb' },
-  { labelVi: 'Vàng', labelEn: 'Amber', labelZh: '黄', value: '#d97706' },
-  { labelVi: 'Xanh lá', labelEn: 'Green', labelZh: '绿', value: '#059669' },
-  { labelVi: 'Đen', labelEn: 'Black', labelZh: '黑', value: '#0f172a' },
+  { label: { vi: 'Đỏ', en: 'Red', zh: '红' }, value: '#e11d48' },
+  { label: { vi: 'Xanh dương', en: 'Blue', zh: '蓝' }, value: '#2563eb' },
+  { label: { vi: 'Vàng', en: 'Amber', zh: '黄' }, value: '#d97706' },
+  { label: { vi: 'Xanh lá', en: 'Green', zh: '绿' }, value: '#059669' },
+  { label: { vi: 'Đen', en: 'Black', zh: '黑' }, value: '#0f172a' },
 ];
 
 function playBeepChime() {
@@ -525,7 +525,7 @@ export const TeacherStageToolbar: React.FC = () => {
                         key={c.value}
                         type="button"
                         onClick={() => setPenColor(c.value)}
-                        title={tx({ vi: c.labelVi, en: c.labelEn, zh: c.labelZh })}
+                        title={tx(c.label)}
                         className={`w-6 h-6 rounded-full border-2 transition ${
                           penColor === c.value ? 'border-slate-900 scale-110' : 'border-white shadow'
                         }`}

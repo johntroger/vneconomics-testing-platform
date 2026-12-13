@@ -29,16 +29,30 @@ export const ExamAnalyticsCharts: React.FC<ExamAnalyticsChartsProps> = ({
 
   const translateMetricLabel = (raw: string): string => {
     const map: Record<string, { vi: string; en: string; zh: string }> = {
+      'Giỏi / Xuất sắc': { vi: 'Giỏi / Xuất sắc', en: 'Excellent / Good', zh: '优秀 / 良好' },
       'Xuất sắc / Giỏi': { vi: 'Xuất sắc / Giỏi', en: 'Excellent', zh: '优秀' },
       'Khá': { vi: 'Khá', en: 'Good', zh: '良好' },
       'Trung bình': { vi: 'Trung bình', en: 'Average', zh: '中等' },
       'Chưa đạt': { vi: 'Chưa đạt', en: 'Below Pass', zh: '未达标' },
+      'Rất nhanh': { vi: 'Rất nhanh', en: 'Very Fast', zh: '极快' },
       'Siêu nhanh': { vi: 'Siêu nhanh', en: 'Ultra Fast', zh: '极快' },
       'Nhanh': { vi: 'Nhanh', en: 'Fast', zh: '较快' },
+      'Tiêu chuẩn': { vi: 'Tiêu chuẩn', en: 'Standard', zh: '标准' },
       'Hợp lý': { vi: 'Hợp lý', en: 'Optimal', zh: '合理' },
       'Sát giờ': { vi: 'Sát giờ', en: 'Near Limit', zh: '压线' },
+      '< 30% giờ': { vi: '< 30% giờ', en: '< 30% time', zh: '< 30% 时长' },
+      '30–60% giờ': { vi: '30–60% giờ', en: '30–60% time', zh: '30–60% 时长' },
+      '60–90% giờ': { vi: '60–90% giờ', en: '60–90% time', zh: '60–90% 时长' },
+      '≥ 90% giờ': { vi: '≥ 90% giờ', en: '≥ 90% time', zh: '≥ 90% 时长' },
+      'An toàn (≥ 85%)': { vi: 'An toàn (≥ 85%)', en: 'Trusted (≥ 85%)', zh: '可信 (≥ 85%)' },
       'An toàn (85–100%)': { vi: 'An toàn (85–100%)', en: 'Trusted (85–100%)', zh: '可信 (85–100%)' },
+      'Cần lưu ý (60–84%)': { vi: 'Cần lưu ý (60–84%)', en: 'Review (60–84%)', zh: '需留意 (60–84%)' },
       'Cần chú ý (60–84%)': { vi: 'Cần chú ý (60–84%)', en: 'Review (60–84%)', zh: '需留意 (60–84%)' },
+      'Nghi vấn cao (< 60% / Cờ AI)': {
+        vi: 'Nghi vấn cao (< 60% / Cờ AI)',
+        en: 'High Risk (< 60% / AI Flag)',
+        zh: '高风险 (< 60% / AI 预警)',
+      },
       'Nghi vấn cao (< 60%)': { vi: 'Nghi vấn cao (< 60%)', en: 'High Risk (< 60%)', zh: '高风险 (< 60%)' },
       'Cần rà soát': { vi: 'Cần rà soát', en: 'Needs Review', zh: '需复查' },
       'Phân hóa kém': { vi: 'Phân hóa kém', en: 'Low Discrim.', zh: '区分度低' },
@@ -46,6 +60,17 @@ export const ExamAnalyticsCharts: React.FC<ExamAnalyticsChartsProps> = ({
       'Tốt': { vi: 'Tốt', en: 'Optimal', zh: '理想' },
     };
     return map[raw] ? tx(map[raw]) : raw;
+  };
+
+  const translateBloomLabel = (key: string, fallback: string): string => {
+    const map: Record<string, { vi: string; en: string; zh: string }> = {
+      REMEMBER: { vi: '1. Nhận biết', en: '1. Remember', zh: '1. 记忆' },
+      UNDERSTAND: { vi: '2. Thông hiểu', en: '2. Understand', zh: '2. 理解' },
+      APPLY: { vi: '3. Vận dụng', en: '3. Apply', zh: '3. 应用' },
+      ANALYZE: { vi: '4. Vận dụng cao', en: '4. Analyze', zh: '4. 分析应用' },
+      UNSET: { vi: 'Chưa gắn bậc Bloom', en: 'Unassigned Bloom', zh: '未指定层次' },
+    };
+    return map[key] ? tx(map[key]) : fallback;
   };
   const realSummary = useMemo(
     () => computeExamAnalytics(exam, attempts),
@@ -386,7 +411,7 @@ export const ExamAnalyticsCharts: React.FC<ExamAnalyticsChartsProps> = ({
                 className="rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-center space-y-0.5"
               >
                 <div className="font-bold text-ink-800">{translateMetricLabel(tb.label)}</div>
-                <div className="text-[10px] text-ink-500">{tb.subLabel}</div>
+                <div className="text-[10px] text-ink-500">{translateMetricLabel(tb.subLabel)}</div>
                 <div className="text-sm font-mono font-extrabold text-brand-700 pt-1">
                   {tb.count > 0 ? `${tb.avgScore.toFixed(2)}${tx({ vi: 'đ', en: '', zh: '分' })}` : '—'}
                 </div>
@@ -678,7 +703,9 @@ export const ExamAnalyticsCharts: React.FC<ExamAnalyticsChartsProps> = ({
                 <div key={row.key} className="space-y-1">
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-bold text-ink-800">
-                      {row.label}{' '}
+                      {row.key === 'CHUA_GAN_CLO'
+                        ? tx({ vi: 'Chưa gắn CLO', en: 'Unassigned CLO', zh: '未绑定 CLO' })
+                        : row.label}{' '}
                       <span className="font-normal text-ink-500">
                         ({row.questionCount} {tx({ vi: 'câu', en: 'items', zh: '题' })})
                       </span>
@@ -707,7 +734,7 @@ export const ExamAnalyticsCharts: React.FC<ExamAnalyticsChartsProps> = ({
                 <div key={row.key} className="space-y-1">
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-bold text-ink-800">
-                      {row.label}{' '}
+                      {translateBloomLabel(row.key, row.label)}{' '}
                       <span className="font-normal text-ink-500">
                         ({row.questionCount} {tx({ vi: 'câu', en: 'items', zh: '题' })})
                       </span>
