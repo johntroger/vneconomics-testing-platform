@@ -25,6 +25,7 @@ import {
 } from '../../utils/gameAudio';
 import { cryptoShuffle } from '../rosterStorage';
 import type { MinigameProps, RosterStudent } from '../types';
+import { useTranslation } from '../../i18n';
 
 const CANVAS_W = 1280;
 const CANVAS_H = 720;
@@ -52,35 +53,90 @@ interface QuickQuizItem {
   correctIdx: 0 | 1 | 2 | 3;
 }
 
-const DEFAULT_QUESTIONS: QuickQuizItem[] = [
+const DEFAULT_QUESTIONS_I18N: Array<{
+  id: string;
+  question: { vi: string; en: string; zh: string };
+  options: [
+    { vi: string; en: string; zh: string },
+    { vi: string; en: string; zh: string },
+    { vi: string; en: string; zh: string },
+    { vi: string; en: string; zh: string },
+  ];
+  correctIdx: 0 | 1 | 2 | 3;
+}> = [
   {
     id: 'mh_q1',
-    question: 'Mặt trời mọc ở hướng nào?',
-    options: ['Hướng Đông', 'Hướng Tây', 'Hướng Nam', 'Hướng Bắc'],
+    question: {
+      vi: 'Mặt trời mọc ở hướng nào?',
+      en: 'Which direction does the sun rise in?',
+      zh: '太阳从哪个方向升起？',
+    },
+    options: [
+      { vi: 'Hướng Đông', en: 'East', zh: '东方' },
+      { vi: 'Hướng Tây', en: 'West', zh: '西方' },
+      { vi: 'Hướng Nam', en: 'South', zh: '南方' },
+      { vi: 'Hướng Bắc', en: 'North', zh: '北方' },
+    ],
     correctIdx: 0,
   },
   {
     id: 'mh_q2',
-    question: 'Một năm thường có bao nhiêu tháng có 31 ngày?',
-    options: ['5 tháng', '6 tháng', '7 tháng', '8 tháng'],
+    question: {
+      vi: 'Một năm thường có bao nhiêu tháng có 31 ngày?',
+      en: 'How many months in a year have 31 days?',
+      zh: '一年中有几个月有 31 天？',
+    },
+    options: [
+      { vi: '5 tháng', en: '5 months', zh: '5 个月' },
+      { vi: '6 tháng', en: '6 months', zh: '6 个月' },
+      { vi: '7 tháng', en: '7 months', zh: '7 个月' },
+      { vi: '8 tháng', en: '8 months', zh: '8 个月' },
+    ],
     correctIdx: 2,
   },
   {
     id: 'mh_q3',
-    question: 'Thủ đô của Việt Nam là thành phố nào?',
-    options: ['Đà Nẵng', 'TP. Hồ Chí Minh', 'Huế', 'Hà Nội'],
+    question: {
+      vi: 'Thủ đô của Việt Nam là thành phố nào?',
+      en: 'Which city is the capital of Vietnam?',
+      zh: '越南的首都是哪座城市？',
+    },
+    options: [
+      { vi: 'Đà Nẵng', en: 'Da Nang', zh: '岘港' },
+      { vi: 'TP. Hồ Chí Minh', en: 'Ho Chi Minh City', zh: '胡志明市' },
+      { vi: 'Huế', en: 'Hue', zh: '顺化' },
+      { vi: 'Hà Nội', en: 'Hanoi', zh: '河内' },
+    ],
     correctIdx: 3,
   },
 ];
 
-function loadSavedQuestions(): QuickQuizItem[] {
+function getDefaultQuestions(
+  txFn: <T>(variants: { vi: T; en: T; zh?: T }) => T,
+): QuickQuizItem[] {
+  return DEFAULT_QUESTIONS_I18N.map((q) => ({
+    id: q.id,
+    question: txFn(q.question),
+    options: [
+      txFn(q.options[0]),
+      txFn(q.options[1]),
+      txFn(q.options[2]),
+      txFn(q.options[3]),
+    ],
+    correctIdx: q.correctIdx,
+  }));
+}
+
+function loadSavedQuestions(
+  txFn: <T>(variants: { vi: T; en: T; zh?: T }) => T,
+): QuickQuizItem[] {
   try {
     const raw = localStorage.getItem(QUESTIONS_STORAGE_KEY);
-    if (!raw) return DEFAULT_QUESTIONS;
+    if (!raw) return getDefaultQuestions(txFn);
     const parsed = JSON.parse(raw) as QuickQuizItem[];
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed : DEFAULT_QUESTIONS;
+    return Array.isArray(parsed) && parsed.length > 0 ? parsed : getDefaultQuestions(txFn);
   } catch {
-    return DEFAULT_QUESTIONS;
+    return getDefaultQuestions(txFn);
   }
 }
 
@@ -194,6 +250,7 @@ export const MagicHandGame: React.FC<MinigameProps> = ({
   onPickStudent,
   onPickStudents,
 }) => {
+  const { tx } = useTranslation();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const handOverlayRef = useRef<HTMLCanvasElement | null>(null);
@@ -204,7 +261,11 @@ export const MagicHandGame: React.FC<MinigameProps> = ({
   const spinTimeoutRef = useRef<number | null>(null);
 
   const [phase, setPhase] = useState<StagePhase>('IDLE');
-  const [statusBanner, setStatusBanner] = useState('✋ Bật Camera AI và giơ 1–5 ngón tay để chọn học sinh!');
+  const [statusBannerMsg, setStatusBannerMsg] = useState<{ vi: string; en: string; zh: string }>({
+    vi: '✋ Bật Camera AI và giơ 1–5 ngón tay để chọn học sinh!',
+    en: '✋ Enable AI Camera and hold up 1–5 fingers to pick students!',
+    zh: '✋ 开启 AI 摄像头并伸出 1–5 根手指即可抽取学生！',
+  });
   const [cameraActive, setCameraActive] = useState(false);
   const [cameraLoading, setCameraLoading] = useState(false);
   const [cameraError, setCameraError] = useState('');
@@ -219,7 +280,7 @@ export const MagicHandGame: React.FC<MinigameProps> = ({
   const [confetti, setConfetti] = useState(false);
 
   // Built-in Quick Quiz state (zero conflict with Stage Winner Modal!)
-  const [questions, setQuestions] = useState<QuickQuizItem[]>(() => loadSavedQuestions());
+  const [questions, setQuestions] = useState<QuickQuizItem[]>(() => loadSavedQuestions(tx));
   const [activeQuizIdx, setActiveQuizIdx] = useState<number | null>(null);
   const [chosenOptIdx, setChosenOptIdx] = useState<number | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -289,10 +350,18 @@ export const MagicHandGame: React.FC<MinigameProps> = ({
       void unlockGameAudio();
       playWheelTick();
     }
-    setStatusBanner(
+    setStatusBannerMsg(
       byFist
-        ? '✊ Đã tự động mở lượt mới! Giơ 1–5 ngón tay để chọn học sinh'
-        : '✋ Đã sẵn sàng! Giơ 1–5 ngón tay trước Camera (hoặc bấm số 1–5 bên dưới)',
+        ? {
+            vi: '✊ Đã tự động mở lượt mới! Giơ 1–5 ngón tay để chọn học sinh',
+            en: '✊ New round ready! Hold up 1–5 fingers to pick students',
+            zh: '✊ 已自动开启新一轮！伸出 1–5 根手指选择学生',
+          }
+        : {
+            vi: '✋ Đã sẵn sàng! Giơ 1–5 ngón tay trước Camera (hoặc bấm số 1–5 bên dưới)',
+            en: '✋ Ready! Show 1–5 fingers to Camera (or click numbers 1–5 below)',
+            zh: '✋ 准备就绪！面对摄像头伸出 1–5 根手指（或点击下方数字 1–5）',
+          },
     );
   }, []);
 
@@ -315,7 +384,11 @@ export const MagicHandGame: React.FC<MinigameProps> = ({
 
       phaseRef.current = 'SPINNING';
       setPhase('SPINNING');
-      setStatusBanner(`✨ Đang chọn ngẫu nhiên ${k} bạn...`);
+      setStatusBannerMsg({
+        vi: `✨ Đang chọn ngẫu nhiên ${k} bạn...`,
+        en: `✨ Randomly picking ${k} student(s)...`,
+        zh: `✨ 正在随机抽取 ${k} 位同学……`,
+      });
       if (!muted) playWheelTick();
 
       const shuffled = cryptoShuffle(pool.map((_, i) => i));
@@ -336,10 +409,18 @@ export const MagicHandGame: React.FC<MinigameProps> = ({
         phaseRef.current = 'REVEALED';
         setPhase('REVEALED');
         setSelectedWinners(picked);
-        setStatusBanner(
+        setStatusBannerMsg(
           picked.length > 1
-            ? `🎉 Đã chọn ${picked.length} bạn! Nắm chặt tay ✊ để chơi lượt mới, hoặc Chốt & Cộng điểm`
-            : `🎉 Xin chúc mừng ${picked[0]?.name ?? ''}! Nắm chặt tay ✊ để chơi lượt mới, hoặc Chốt & Cộng điểm`,
+            ? {
+                vi: `🎉 Đã chọn ${picked.length} bạn! Nắm chặt tay ✊ để chơi lượt mới, hoặc Chốt & Cộng điểm`,
+                en: `🎉 Selected ${picked.length} students! Clench fist ✊ for a new round, or Commit & Award`,
+                zh: `🎉 已选中 ${picked.length} 位同学！握紧拳头 ✊ 开启下一轮，或确认并加分`,
+              }
+            : {
+                vi: `🎉 Xin chúc mừng ${picked[0]?.name ?? ''}! Nắm chặt tay ✊ để chơi lượt mới, hoặc Chốt & Cộng điểm`,
+                en: `🎉 Congrats ${picked[0]?.name ?? ''}! Clench fist ✊ for a new round, or Commit & Award`,
+                zh: `🎉 恭喜 ${picked[0]?.name ?? ''}！握紧拳头 ✊ 开启下一轮，或确认并加分`,
+              },
         );
         setConfetti(true);
         window.setTimeout(() => setConfetti(false), 3200);
@@ -427,7 +508,11 @@ export const MagicHandGame: React.FC<MinigameProps> = ({
       }
 
       setCameraActive(true);
-      setStatusBanner('✋ Camera AI đã bật! Giơ 1–5 ngón tay giữ 1 giây để chọn học sinh');
+      setStatusBannerMsg({
+        vi: '✋ Camera AI đã bật! Giơ 1–5 ngón tay giữ 1 giây để chọn học sinh',
+        en: '✋ AI Camera ON! Hold up 1–5 fingers for 1 second to pick students',
+        zh: '✋ AI 摄像头已开启！伸出 1–5 根手指保持 1 秒即可点名',
+      });
 
       // Wait a tick for <video> element to mount
       window.setTimeout(() => {
@@ -551,8 +636,16 @@ export const MagicHandGame: React.FC<MinigameProps> = ({
       stopCamera();
       setCameraError(
         err instanceof Error
-          ? `Không thể bật Camera AI: ${err.message}`
-          : 'Không thể truy cập Webcam. Bạn vẫn có thể bấm số 1–5 bên dưới để chơi!',
+          ? tx({
+              vi: `Không thể bật Camera AI: ${err.message}`,
+              en: `Cannot start AI Camera: ${err.message}`,
+              zh: `无法启动 AI 摄像头：${err.message}`,
+            })
+          : tx({
+              vi: 'Không thể truy cập Webcam. Bạn vẫn có thể bấm số 1–5 bên dưới để chơi!',
+              en: 'Cannot access Webcam. You can still click numbers 1–5 below to play!',
+              zh: '无法访问摄像头。您仍可点击下方数字 1–5 进行抽签！',
+            }),
       );
     } finally {
       setCameraLoading(false);
@@ -721,14 +814,18 @@ export const MagicHandGame: React.FC<MinigameProps> = ({
           type="button"
           onClick={() => setSettingsOpen(true)}
           className="absolute top-3 left-3 z-20 w-10 h-10 rounded-full bg-white/90 hover:bg-white text-indigo-700 shadow-lg flex items-center justify-center transition hover:rotate-45"
-          title="Cài đặt câu hỏi & độ nhạy Camera AI"
+          title={tx({
+            vi: 'Cài đặt câu hỏi & độ nhạy Camera AI',
+            en: 'Quiz Questions & AI Camera Sensitivity',
+            zh: '题库设置与 AI 摄像头灵敏度',
+          })}
         >
           <Settings className="w-5 h-5" />
         </button>
 
         {/* Top-center Status Banner */}
         <div className="absolute top-3 left-1/2 -translate-x-1/2 z-20 px-5 py-2 rounded-full bg-indigo-950/80 backdrop-blur-md border border-white/25 text-white text-xs sm:text-sm font-extrabold shadow-lg max-w-[60%] truncate">
-          {statusBanner}
+          {tx(statusBannerMsg)}
         </div>
 
         {/* Top-right Quick Question Pills (Câu 1, Câu 2, Câu 3...) */}
@@ -747,7 +844,8 @@ export const MagicHandGame: React.FC<MinigameProps> = ({
                   : 'bg-white/90 hover:bg-white text-slate-800 border-slate-200'
               }`}
             >
-              <HelpCircle className="w-3.5 h-3.5 text-indigo-600" /> Câu {idx + 1}
+              <HelpCircle className="w-3.5 h-3.5 text-indigo-600" />{' '}
+              {tx({ vi: `Câu ${idx + 1}`, en: `Q${idx + 1}`, zh: `第 ${idx + 1} 题` })}
             </button>
           ))}
         </div>
@@ -758,7 +856,11 @@ export const MagicHandGame: React.FC<MinigameProps> = ({
             <span className="text-2xl">{FINGER_EMOJI[detectedFingers]}</span>
             <div className="space-y-1 min-w-[170px]">
               <div className="text-xs font-black text-emerald-300">
-                Giữ {detectedFingers} ngón — Chọn {detectedFingers} bạn!
+                {tx({
+                  vi: `Giữ ${detectedFingers} ngón — Chọn ${detectedFingers} bạn!`,
+                  en: `Hold ${detectedFingers} fingers — Pick ${detectedFingers}!`,
+                  zh: `保持 ${detectedFingers} 根手指 — 抽取 ${detectedFingers} 人！`,
+                })}
               </div>
               <div className="w-full h-2 rounded-full bg-white/20 overflow-hidden">
                 <div
@@ -776,7 +878,11 @@ export const MagicHandGame: React.FC<MinigameProps> = ({
             <span className="text-2xl">✊</span>
             <div className="space-y-1 min-w-[180px]">
               <div className="text-xs font-black text-amber-300">
-                Giữ nắm tay — Chơi lượt mới!
+                {tx({
+                  vi: 'Giữ nắm tay — Chơi lượt mới!',
+                  en: 'Hold fist — Start new round!',
+                  zh: '保持握拳 — 开启新一轮！',
+                })}
               </div>
               <div className="w-full h-2 rounded-full bg-white/20 overflow-hidden">
                 <div
@@ -796,14 +902,24 @@ export const MagicHandGame: React.FC<MinigameProps> = ({
               onClick={handleCommitAndAward}
               className="px-5 py-2 rounded-xl bg-gradient-to-r from-rose-500 to-amber-500 hover:from-rose-400 hover:to-amber-400 text-white font-black text-xs sm:text-sm flex items-center gap-1.5 shadow-lg"
             >
-              <Award className="w-4 h-4" /> 🌸 Chốt &amp; Cộng điểm ({selectedWinners.length} bạn)
+              <Award className="w-4 h-4" />{' '}
+              {tx({
+                vi: `🌸 Chốt & Cộng điểm (${selectedWinners.length} bạn)`,
+                en: `🌸 Commit & Award Points (${selectedWinners.length})`,
+                zh: `🌸 确认并加分（${selectedWinners.length} 人）`,
+              })}
             </button>
             <button
               type="button"
               onClick={() => resetToIdle(false)}
               className="px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold text-xs flex items-center gap-1.5"
             >
-              <RotateCcw className="w-3.5 h-3.5" /> Lượt mới (hoặc nắm tay ✊)
+              <RotateCcw className="w-3.5 h-3.5" />{' '}
+              {tx({
+                vi: 'Lượt mới (hoặc nắm tay ✊)',
+                en: 'New Round (or fist ✊)',
+                zh: '下一轮（或握拳 ✊）',
+              })}
             </button>
           </div>
         )}
@@ -830,18 +946,30 @@ export const MagicHandGame: React.FC<MinigameProps> = ({
               <div className="absolute bottom-1.5 left-1.5 right-1.5 flex items-center justify-between text-[10px] font-black text-white">
                 <span className="px-2 py-0.5 rounded-md bg-slate-950/75">
                   {detectedFingers === null
-                    ? 'Đưa tay lên'
+                    ? tx({ vi: 'Đưa tay lên', en: 'Raise hand', zh: '请举手' })
                     : phase === 'REVEALED'
-                      ? '✊ Nắm tay = Lượt mới'
+                      ? tx({
+                          vi: '✊ Nắm tay = Lượt mới',
+                          en: '✊ Fist = New round',
+                          zh: '✊ 握拳 = 下一轮',
+                        })
                       : waitingResetHand
-                        ? '✊ Hạ / Nắm tay'
-                        : `${FINGER_EMOJI[detectedFingers]} ${detectedFingers} ngón`}
+                        ? tx({
+                            vi: '✊ Hạ / Nắm tay',
+                            en: '✊ Lower / Fist',
+                            zh: '✊ 放下 / 握拳',
+                          })
+                        : tx({
+                            vi: `${FINGER_EMOJI[detectedFingers]} ${detectedFingers} ngón`,
+                            en: `${FINGER_EMOJI[detectedFingers]} ${detectedFingers} fingers`,
+                            zh: `${FINGER_EMOJI[detectedFingers]} ${detectedFingers} 根手指`,
+                          })}
                 </span>
                 <button
                   type="button"
                   onClick={stopCamera}
                   className="p-1 rounded-md bg-rose-600/90 hover:bg-rose-500 text-white"
-                  title="Tắt Camera"
+                  title={tx({ vi: 'Tắt Camera', en: 'Turn off Camera', zh: '关闭摄像头' })}
                 >
                   <VideoOff className="w-3 h-3" />
                 </button>
@@ -856,7 +984,9 @@ export const MagicHandGame: React.FC<MinigameProps> = ({
             >
               <Camera className="w-6 h-6 text-emerald-400" />
               <span className="text-[11px] font-extrabold text-center leading-tight">
-                {cameraLoading ? 'Đang tải AI...' : 'Bật Camera AI'}
+                {cameraLoading
+                  ? tx({ vi: 'Đang tải AI...', en: 'Loading AI...', zh: '正在加载 AI...' })
+                  : tx({ vi: 'Bật Camera AI', en: 'Enable AI Camera', zh: '开启 AI 摄像头' })}
               </span>
             </button>
           )}
@@ -869,11 +999,16 @@ export const MagicHandGame: React.FC<MinigameProps> = ({
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <span className="px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-xs font-black">
-                    Câu hỏi #{(activeQuizIdx ?? 0) + 1}
+                    {tx({
+                      vi: `Câu hỏi #${(activeQuizIdx ?? 0) + 1}`,
+                      en: `Question #${(activeQuizIdx ?? 0) + 1}`,
+                      zh: `第 ${(activeQuizIdx ?? 0) + 1} 题`,
+                    })}
                   </span>
                   {selectedWinners.length > 0 && (
                     <span className="ml-2 text-xs font-bold text-rose-600">
-                      Dành cho: {selectedWinners.map((w) => w.name).join(', ')}
+                      {tx({ vi: 'Dành cho:', en: 'For:', zh: '作答学生：' })}{' '}
+                      {selectedWinners.map((w) => w.name).join(', ')}
                     </span>
                   )}
                 </div>
@@ -931,7 +1066,7 @@ export const MagicHandGame: React.FC<MinigameProps> = ({
                   onClick={() => setActiveQuizIdx(null)}
                   className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold"
                 >
-                  Đóng câu hỏi
+                  {tx({ vi: 'Đóng câu hỏi', en: 'Close Question', zh: '关闭题目' })}
                 </button>
                 {selectedWinners.length > 0 && (
                   <button
@@ -942,7 +1077,12 @@ export const MagicHandGame: React.FC<MinigameProps> = ({
                     }}
                     className="px-5 py-2 rounded-xl bg-gradient-to-r from-rose-500 to-amber-500 hover:from-rose-400 hover:to-amber-400 text-white text-xs font-black flex items-center gap-1.5 shadow"
                   >
-                    <Award className="w-4 h-4" /> 🌸 Chốt &amp; Cộng điểm vào Sổ Lớp
+                    <Award className="w-4 h-4" />{' '}
+                    {tx({
+                      vi: '🌸 Chốt & Cộng điểm vào Sổ Lớp',
+                      en: '🌸 Commit & Award to Class Ledger',
+                      zh: '🌸 确认并记入班级积分册',
+                    })}
                   </button>
                 )}
               </div>
@@ -962,7 +1102,18 @@ export const MagicHandGame: React.FC<MinigameProps> = ({
         <div className="flex items-center gap-2 text-xs font-bold text-white/90">
           <Hand className="w-4 h-4 text-emerald-400 shrink-0" />
           <span>
-            Giơ <strong>1–5 ngón</strong> (giữ {holdSec}s) để chọn · <strong>✊ Nắm chặt tay</strong> để chơi lượt mới:
+            {tx({ vi: 'Giơ', en: 'Hold up', zh: '伸出' })}{' '}
+            <strong>{tx({ vi: '1–5 ngón', en: '1–5 fingers', zh: '1–5 根手指' })}</strong> (
+            {tx({ vi: `giữ ${holdSec}s`, en: `hold ${holdSec}s`, zh: `保持 ${holdSec} 秒` })})
+            {tx({
+              vi: ' để chọn · ',
+              en: ' to pick · ',
+              zh: ' 进行点名 · ',
+            })}
+            <strong>
+              {tx({ vi: '✊ Nắm chặt tay', en: '✊ Clench fist', zh: '✊ 握紧拳头' })}
+            </strong>{' '}
+            {tx({ vi: 'để chơi lượt mới:', en: 'for a new round:', zh: '开启下一轮：' })}
           </span>
         </div>
 
@@ -976,7 +1127,7 @@ export const MagicHandGame: React.FC<MinigameProps> = ({
               className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-xs shadow flex items-center gap-1 disabled:opacity-40 transition active:scale-95"
             >
               <span>{FINGER_EMOJI[n]}</span>
-              <span>Chọn {n}</span>
+              <span>{tx({ vi: `Chọn ${n}`, en: `Pick ${n}`, zh: `选 ${n} 人` })}</span>
             </button>
           ))}
           {cameraActive && (
@@ -984,7 +1135,7 @@ export const MagicHandGame: React.FC<MinigameProps> = ({
               type="button"
               onClick={() => setMirrored((m) => !m)}
               className="p-2 rounded-xl bg-white/15 hover:bg-white/25 text-white"
-              title="Lật gương Camera"
+              title={tx({ vi: 'Lật gương Camera', en: 'Mirror Camera', zh: '镜像翻转画面' })}
             >
               <FlipHorizontal2 className="w-4 h-4" />
             </button>
@@ -994,7 +1145,8 @@ export const MagicHandGame: React.FC<MinigameProps> = ({
             onClick={() => resetToIdle(false)}
             className="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold flex items-center gap-1"
           >
-            <Sparkles className="w-3.5 h-3.5" /> Làm mới
+            <Sparkles className="w-3.5 h-3.5" />{' '}
+            {tx({ vi: 'Làm mới', en: 'Reset', zh: '重置' })}
           </button>
         </div>
       </div>
@@ -1006,7 +1158,11 @@ export const MagicHandGame: React.FC<MinigameProps> = ({
             <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
               <h3 className="text-base font-black flex items-center gap-2">
                 <Settings className="w-5 h-5 text-indigo-600" />
-                Cài đặt Câu hỏi &amp; Camera AI
+                {tx({
+                  vi: 'Cài đặt Câu hỏi & Camera AI',
+                  en: 'Quiz & AI Camera Settings',
+                  zh: '题目与 AI 摄像头设置',
+                })}
               </h3>
               <button
                 type="button"
@@ -1022,10 +1178,18 @@ export const MagicHandGame: React.FC<MinigameProps> = ({
               <div className="bg-indigo-50/70 border border-indigo-200 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <div className="text-xs font-extrabold text-indigo-950">
-                    Thời gian giữ ngón tay để xác nhận (chống nhận nhầm)
+                    {tx({
+                      vi: 'Thời gian giữ ngón tay để xác nhận (chống nhận nhầm)',
+                      en: 'Finger Hold Duration (prevents accidental triggers)',
+                      zh: '手势确认停留时间（防止误触发）',
+                    })}
                   </div>
                   <div className="text-[11px] text-indigo-700">
-                    Giữ yên số ngón tay trong khoảng này để AI kích hoạt chọn tên.
+                    {tx({
+                      vi: 'Giữ yên số ngón tay trong khoảng này để AI kích hoạt chọn tên.',
+                      en: 'Hold the finger count steady for this duration to trigger student selection.',
+                      zh: '保持手势稳定达到该时长，AI 将自动触发点名。',
+                    })}
                   </div>
                 </div>
                 <div className="flex gap-1.5">
@@ -1050,7 +1214,11 @@ export const MagicHandGame: React.FC<MinigameProps> = ({
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <h4 className="text-sm font-black text-slate-900">
-                    Bộ Câu hỏi nhanh ({questions.length} câu)
+                    {tx({
+                      vi: `Bộ Câu hỏi nhanh (${questions.length} câu)`,
+                      en: `Quick Quiz Deck (${questions.length} questions)`,
+                      zh: `课堂快问集（${questions.length} 题）`,
+                    })}
                   </h4>
                   <button
                     type="button"
@@ -1059,8 +1227,17 @@ export const MagicHandGame: React.FC<MinigameProps> = ({
                         ...questions,
                         {
                           id: `mh_q_${Date.now().toString(36)}`,
-                          question: `Câu hỏi mới #${questions.length + 1}`,
-                          options: ['Đáp án A', 'Đáp án B', 'Đáp án C', 'Đáp án D'],
+                          question: tx({
+                            vi: `Câu hỏi mới #${questions.length + 1}`,
+                            en: `New Question #${questions.length + 1}`,
+                            zh: `新题目 #${questions.length + 1}`,
+                          }),
+                          options: [
+                            tx({ vi: 'Đáp án A', en: 'Option A', zh: '选项 A' }),
+                            tx({ vi: 'Đáp án B', en: 'Option B', zh: '选项 B' }),
+                            tx({ vi: 'Đáp án C', en: 'Option C', zh: '选项 C' }),
+                            tx({ vi: 'Đáp án D', en: 'Option D', zh: '选项 D' }),
+                          ],
                           correctIdx: 0,
                         },
                       ];
@@ -1069,7 +1246,8 @@ export const MagicHandGame: React.FC<MinigameProps> = ({
                     }}
                     className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center gap-1"
                   >
-                    <Plus className="w-3.5 h-3.5" /> Thêm câu hỏi
+                    <Plus className="w-3.5 h-3.5" />{' '}
+                    {tx({ vi: 'Thêm câu hỏi', en: 'Add Question', zh: '添加题目' })}
                   </button>
                 </div>
 
@@ -1079,7 +1257,9 @@ export const MagicHandGame: React.FC<MinigameProps> = ({
                     className="p-3.5 rounded-2xl border border-slate-200 bg-slate-50 space-y-2.5"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-black text-indigo-700">Câu {qIdx + 1}:</span>
+                      <span className="text-xs font-black text-indigo-700">
+                        {tx({ vi: `Câu ${qIdx + 1}:`, en: `Question ${qIdx + 1}:`, zh: `第 ${qIdx + 1} 题：` })}
+                      </span>
                       {questions.length > 1 && (
                         <button
                           type="button"
@@ -1089,7 +1269,7 @@ export const MagicHandGame: React.FC<MinigameProps> = ({
                             saveQuestions(next);
                           }}
                           className="text-rose-500 hover:text-rose-700 p-1"
-                          title="Xóa câu hỏi"
+                          title={tx({ vi: 'Xóa câu hỏi', en: 'Delete question', zh: '删除题目' })}
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -1123,13 +1303,13 @@ export const MagicHandGame: React.FC<MinigameProps> = ({
                             setQuestions(next);
                             saveQuestions(next);
                           }}
-                          placeholder={`Đáp án ${String.fromCharCode(65 + oIdx)}`}
+                          placeholder={`${tx({ vi: 'Đáp án', en: 'Option', zh: '选项' })} ${String.fromCharCode(65 + oIdx)}`}
                           className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs"
                         />
                       ))}
                     </div>
                     <label className="flex items-center gap-2 text-xs font-bold text-slate-700">
-                      <span>Đáp án đúng:</span>
+                      <span>{tx({ vi: 'Đáp án đúng:', en: 'Correct Answer:', zh: '正确答案：' })}</span>
                       <select
                         value={q.correctIdx}
                         onChange={(e) => {
@@ -1160,7 +1340,11 @@ export const MagicHandGame: React.FC<MinigameProps> = ({
                 onClick={() => setSettingsOpen(false)}
                 className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold"
               >
-                Xong &amp; Quay lại sân khấu
+                {tx({
+                  vi: 'Xong & Quay lại sân khấu',
+                  en: 'Done & Back to Stage',
+                  zh: '完成并返回舞台',
+                })}
               </button>
             </div>
           </div>

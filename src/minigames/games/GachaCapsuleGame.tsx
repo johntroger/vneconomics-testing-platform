@@ -5,10 +5,12 @@ import { GameStageBackdrop } from '../engines/GameStageBackdrop';
 import { cryptoRandomInt } from '../rosterStorage';
 import { scalePaceMs, useMinigameStageSettings } from '../stageContext';
 import type { MinigameProps } from '../types';
+import { useTranslation } from '../../i18n';
 
 const BALL_COLORS = ['#f43f5e', '#3b82f6', '#fbbf24', '#10b981', '#a855f7', '#ec4899'];
 
 export const GachaCapsuleGame: React.FC<MinigameProps> = ({ students, muted, onPickStudent }) => {
+  const { tx } = useTranslation();
   const { paceMode } = useMinigameStageSettings();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [spinning, setSpinning] = useState(false);
@@ -136,7 +138,11 @@ export const GachaCapsuleGame: React.FC<MinigameProps> = ({ students, muted, onP
             className="w-9 h-9 object-contain drop-shadow-md select-none pointer-events-none"
           />
           <p className="text-sm font-extrabold text-white text-center">
-            Máy quay Bóng Gacha — Xoay lồng kính và mở quả cầu may mắn!
+            {tx({
+              vi: 'Máy quay Bóng Gacha — Xoay lồng kính và mở quả cầu may mắn!',
+              en: 'Gacha Capsule Machine — Spin the globe and crack open a lucky capsule!',
+              zh: '扭蛋幸运机 — 转动扭蛋仓开启幸运扭蛋！',
+            })}
           </p>
         </div>
 
@@ -153,7 +159,9 @@ export const GachaCapsuleGame: React.FC<MinigameProps> = ({ students, muted, onP
           className="px-10 py-4 rounded-2xl bg-gradient-to-r from-pink-500 to-rose-600 hover:from-pink-400 hover:to-rose-500 text-white font-black text-xl flex items-center gap-2 shadow-xl disabled:opacity-40"
         >
           <Sparkles className="w-6 h-6" />
-          {spinning ? 'Đang xóc bóng...' : 'VẶN NÚT GACHA!'}
+          {spinning
+            ? tx({ vi: 'Đang xóc bóng...', en: 'Shaking capsules...', zh: '扭蛋滚动中...' })
+            : tx({ vi: 'VẶN NÚT GACHA!', en: 'TURN GACHA KNOB!', zh: '拧动扭蛋开关！' })}
         </button>
       </div>
     </GameStageBackdrop>

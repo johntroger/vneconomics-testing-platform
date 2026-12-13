@@ -9,6 +9,7 @@ import {
 import { cryptoShuffle } from '../rosterStorage';
 import { useMinigameStageSettings, type PaceMode } from '../stageContext';
 import type { MinigameProps, RosterStudent } from '../types';
+import { useTranslation } from '../../i18n';
 
 const VIEW_W = 1280;
 const VIEW_H = 620;
@@ -357,15 +358,18 @@ export const ParachuteDropGame: React.FC<MinigameProps> = ({
   onPickStudents,
   muted,
 }) => {
+  const { tx } = useTranslation();
+  const txRef = useRef(tx);
+  txRef.current = tx;
   const { paceMode, pickCount } = useMinigameStageSettings();
 
   const [assets, setAssets] = useState<LoadedAssets | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<{ vi: string; en: string; zh: string } | null>(null);
   const [phase, setPhase] = useState<GamePhase>('IDLE');
   const [ruleMode, setRuleMode] = useState<RuleMode>('NEAREST');
   const [countdownNum, setCountdownNum] = useState<string>('');
   const [winners, setWinners] = useState<RosterStudent[]>([]);
-  const [winnerReason, setWinnerReason] = useState<string>('');
+  const [winnerReason, setWinnerReason] = useState<{ vi: string; en: string; zh: string } | null>(null);
   const [showConfetti, setShowConfetti] = useState(false);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -446,7 +450,7 @@ export const ParachuteDropGame: React.FC<MinigameProps> = ({
           new Promise<[AssetKey, HTMLImageElement]>((resolve, reject) => {
             const img = new Image();
             img.onload = () => resolve([key, img]);
-            img.onerror = () => reject(new Error(`Không tải được ảnh: ${src}`));
+            img.onerror = () => reject(src);
             img.src = src;
           }),
       ),
@@ -458,7 +462,21 @@ export const ParachuteDropGame: React.FC<MinigameProps> = ({
         setAssets(map);
       })
       .catch((err) => {
-        if (!cancelled) setLoadError(err instanceof Error ? err.message : 'Lỗi tải đồ họa');
+        if (!cancelled) {
+          setLoadError(
+            typeof err === 'string'
+              ? {
+                  vi: `Không tải được ảnh: ${err}`,
+                  en: `Failed to load image: ${err}`,
+                  zh: `无法加载图片：${err}`,
+                }
+              : {
+                  vi: 'Lỗi tải đồ họa',
+                  en: 'Failed to load graphics',
+                  zh: '图形加载失败',
+                },
+          );
+        }
       });
     return () => {
       cancelled = true;
@@ -564,7 +582,7 @@ export const ParachuteDropGame: React.FC<MinigameProps> = ({
     simRef.current.lastCountdownStep = -1;
 
     setWinners([]);
-    setWinnerReason('');
+    setWinnerReason(null);
     setShowConfetti(false);
     setCountdownNum('3');
     setPhase('COUNTDOWN');
@@ -579,7 +597,7 @@ export const ParachuteDropGame: React.FC<MinigameProps> = ({
     simRef.current.clouds = [];
     simRef.current.smoke = [];
     setWinners([]);
-    setWinnerReason('');
+    setWinnerReason(null);
     setShowConfetti(false);
     setCountdownNum('');
     setPhase('IDLE');
@@ -630,7 +648,7 @@ export const ParachuteDropGame: React.FC<MinigameProps> = ({
             setCountdownNum('1');
             if (!mutedRef.current) playWheelTick();
           } else {
-            setCountdownNum('NHẢY!');
+            setCountdownNum(txRef.current({ vi: 'NHẢY!', en: 'JUMP!', zh: '跳伞！' }));
             if (!mutedRef.current) playCatchSound();
           }
         }
@@ -662,7 +680,11 @@ export const ParachuteDropGame: React.FC<MinigameProps> = ({
           // Trigger hilarious mid-air events
           if (j.willGetZapped && !j.isZapped && u >= j.zapAtProgress) {
             j.isZapped = true;
-            j.badgeText = '⚡ BỊ SÉT ĐÁNH!';
+            j.badgeText = txRef.current({
+              vi: '⚡ BỊ SÉT ĐÁNH!',
+              en: '⚡ STRUCK BY LIGHTNING!',
+              zh: '⚡ 被闪电击中！',
+            });
             j.badgeColor = '#dc2626';
             j.badgeUntilMs = now + 2600;
             sim.clouds.push({
@@ -677,7 +699,11 @@ export const ParachuteDropGame: React.FC<MinigameProps> = ({
 
           if (j.willHitDuck && !j.duckTriggered && u >= j.duckAtProgress) {
             j.duckTriggered = true;
-            j.badgeText = '🦆 GIẢM TỐC ĐỘ!';
+            j.badgeText = txRef.current({
+              vi: '🦆 GIẢM TỐC ĐỘ!',
+              en: '🦆 SLOWED DOWN!',
+              zh: '🦆 速度减慢！',
+            });
             j.badgeColor = '#ea580c';
             j.badgeUntilMs = now + 2000;
             sim.ducks.push({
@@ -692,7 +718,11 @@ export const ParachuteDropGame: React.FC<MinigameProps> = ({
 
           if (j.willGetBoost && !j.boostTriggered && u >= j.boostAtProgress) {
             j.boostTriggered = true;
-            j.badgeText = '💨 GẶP GIÓ XUÔI!';
+            j.badgeText = txRef.current({
+              vi: '💨 GẶP GIÓ XUÔI!',
+              en: '💨 TAILWIND BOOST!',
+              zh: '💨 顺风加速！',
+            });
             j.badgeColor = '#0284c7';
             j.badgeUntilMs = now + 2000;
           }
@@ -737,11 +767,19 @@ export const ParachuteDropGame: React.FC<MinigameProps> = ({
               j.y = j.targetY;
               if (!j.isZapped) {
                 if (j.targetX > 1840) {
-                  j.badgeText = '🏠 TRÊN NÓC NHÀ!';
+                  j.badgeText = txRef.current({
+                    vi: '🏠 TRÊN NÓC NHÀ!',
+                    en: '🏠 ON THE ROOFTOP!',
+                    zh: '🏠 落在屋顶上！',
+                  });
                   j.badgeColor = '#16a34a';
                   j.badgeUntilMs = now + 2600;
                 } else if (j.targetX > 1580) {
-                  j.badgeText = '🌾 ĐỐNG RƠM!';
+                  j.badgeText = txRef.current({
+                    vi: '🌾 ĐỐNG RƠM!',
+                    en: '🌾 HAYSTACK LANDING!',
+                    zh: '🌾 落在草堆上！',
+                  });
                   j.badgeColor = '#ca8a04';
                   j.badgeUntilMs = now + 2400;
                 }
@@ -772,11 +810,27 @@ export const ParachuteDropGame: React.FC<MinigameProps> = ({
             setWinnerReason(
               ruleRef.current === 'NEAREST'
                 ? sim.winners.length > 1
-                  ? `${sim.winners.length} BẠN BAY GẦN NHẤT — THUA RỒI!`
-                  : 'BAY GẦN NHẤT — THUA RỒI!'
+                  ? {
+                      vi: `${sim.winners.length} BẠN BAY GẦN NHẤT — THUA RỒI!`,
+                      en: `${sim.winners.length} NEAREST LANDINGS — TIME FOR THE BOARD!`,
+                      zh: `距离最近的 ${sim.winners.length} 位同学 — 输了！`,
+                    }
+                  : {
+                      vi: 'BAY GẦN NHẤT — THUA RỒI!',
+                      en: 'NEAREST LANDING — TIME FOR THE BOARD!',
+                      zh: '降落最近 — 输了！',
+                    }
                 : sim.winners.length > 1
-                  ? `${sim.winners.length} BẠN BAY XA NHẤT — LÊN BẢNG!`
-                  : 'BAY XA NHẤT — LÊN BẢNG!',
+                  ? {
+                      vi: `${sim.winners.length} BẠN BAY XA NHẤT — LÊN BẢNG!`,
+                      en: `${sim.winners.length} FARTHEST LANDINGS — UP TO THE BOARD!`,
+                      zh: `飞得最远的 ${sim.winners.length} 位同学 — 上台答题！`,
+                    }
+                  : {
+                      vi: 'BAY XA NHẤT — LÊN BẢNG!',
+                      en: 'FARTHEST LANDING — UP TO THE BOARD!',
+                      zh: '飞得最远 — 上台答题！',
+                    },
             );
             setShowConfetti(true);
             if (!mutedRef.current) {
@@ -787,8 +841,16 @@ export const ParachuteDropGame: React.FC<MinigameProps> = ({
             }
             const note =
               ruleRef.current === 'NEAREST'
-                ? 'Bay gần nhất trong Nhảy Dù Trả Bài'
-                : 'Bay xa nhất trong Nhảy Dù Trả Bài';
+                ? txRef.current({
+                    vi: 'Bay gần nhất trong Nhảy Dù Trả Bài',
+                    en: 'Nearest landing in Parachute Drop',
+                    zh: '跳伞挑战降落最近',
+                  })
+                : txRef.current({
+                    vi: 'Bay xa nhất trong Nhảy Dù Trả Bài',
+                    en: 'Farthest landing in Parachute Drop',
+                    zh: '跳伞挑战飞得最远',
+                  });
             if (onPickStudents) {
               onPickStudents(sim.winners, note);
             } else {
@@ -966,8 +1028,16 @@ export const ParachuteDropGame: React.FC<MinigameProps> = ({
         const showWinnerBubble = j.isWinner && sim.phase === 'ZOOM_REVEAL';
         const activeBadge = showWinnerBubble
           ? ruleRef.current === 'NEAREST'
-            ? 'BAY GẦN NHẤT — THUA RỒI!'
-            : 'BAY XA NHẤT — LÊN BẢNG!'
+            ? txRef.current({
+                vi: 'BAY GẦN NHẤT — THUA RỒI!',
+                en: 'NEAREST LANDING — TIME FOR THE BOARD!',
+                zh: '降落最近 — 输了！',
+              })
+            : txRef.current({
+                vi: 'BAY XA NHẤT — LÊN BẢNG!',
+                en: 'FARTHEST LANDING — UP TO THE BOARD!',
+                zh: '飞得最远 — 上台答题！',
+              })
           : now < j.badgeUntilMs
             ? j.badgeText
             : '';
@@ -1046,11 +1116,25 @@ export const ParachuteDropGame: React.FC<MinigameProps> = ({
         {/* Top Floating HUD */}
         <div className="absolute top-3 left-3 right-3 z-10 flex items-center justify-between gap-2 pointer-events-none">
           <span className="px-3.5 py-1.5 rounded-full bg-white/90 border-2 border-sky-600/40 text-slate-900 font-black text-xs sm:text-sm shadow">
-            🪂 Còn {students.length}/{totalCount} bạn trên vách đá
+            {tx({
+              vi: `🪂 Còn ${students.length}/${totalCount} bạn trên vách đá`,
+              en: `🪂 ${students.length}/${totalCount} students left on the cliff`,
+              zh: `🪂 悬崖上还有 ${students.length}/${totalCount} 位同学`,
+            })}
           </span>
 
           <span className="px-4 py-1.5 rounded-full bg-amber-400 border-2 border-amber-900/70 text-amber-950 font-black text-xs sm:text-sm shadow-md uppercase tracking-wide">
-            {ruleMode === 'NEAREST' ? '⚡ AI BAY GẦN NHẤT LÀ THUA!' : '🏠 AI BAY XA NHẤT LÊN BẢNG!'}
+            {ruleMode === 'NEAREST'
+              ? tx({
+                  vi: '⚡ AI BAY GẦN NHẤT LÀ THUA!',
+                  en: '⚡ NEAREST LANDING LOSES!',
+                  zh: '⚡ 降落最近的人输！',
+                })
+              : tx({
+                  vi: '🏠 AI BAY XA NHẤT LÊN BẢNG!',
+                  en: '🏠 FARTHEST LANDING GOES TO THE BOARD!',
+                  zh: '🏠 飞得最远的上台！',
+                })}
           </span>
         </div>
 
@@ -1064,7 +1148,17 @@ export const ParachuteDropGame: React.FC<MinigameProps> = ({
               {countdownNum}
             </div>
             <div className="mt-2 px-5 py-1.5 rounded-full bg-sky-900/80 border-2 border-yellow-300 text-white font-black text-sm sm:text-lg tracking-wider uppercase shadow-xl">
-              {ruleMode === 'NEAREST' ? 'AI BAY GẦN NHẤT LÀ THUA!' : 'AI BAY XA NHẤT LÊN BẢNG!'}
+              {ruleMode === 'NEAREST'
+                ? tx({
+                    vi: 'AI BAY GẦN NHẤT LÀ THUA!',
+                    en: 'NEAREST LANDING LOSES!',
+                    zh: '降落最近的人输！',
+                  })
+                : tx({
+                    vi: 'AI BAY XA NHẤT LÊN BẢNG!',
+                    en: 'FARTHEST LANDING GOES TO THE BOARD!',
+                    zh: '飞得最远的上台！',
+                  })}
             </div>
           </div>
         )}
@@ -1072,12 +1166,18 @@ export const ParachuteDropGame: React.FC<MinigameProps> = ({
         {/* Canvas or Loader */}
         {loadError ? (
           <div className="w-full aspect-[1280/620] flex items-center justify-center bg-sky-100 text-rose-700 font-bold p-6">
-            ⚠️ {loadError}
+            ⚠️ {tx(loadError)}
           </div>
         ) : !assets ? (
           <div className="w-full aspect-[1280/620] flex flex-col items-center justify-center gap-3 bg-gradient-to-b from-sky-200 to-emerald-100 text-sky-950">
             <div className="w-10 h-10 rounded-full border-4 border-sky-600/30 border-t-sky-600 animate-spin" />
-            <p className="font-bold text-sm">Đang chuẩn bị vách đá & dù lượn cho cả lớp...</p>
+            <p className="font-bold text-sm">
+              {tx({
+                vi: 'Đang chuẩn bị vách đá & dù lượn cho cả lớp...',
+                en: 'Preparing cliff & parachutes for the class...',
+                zh: '正在为全班准备悬崖与降落伞...',
+              })}
+            </p>
           </div>
         ) : (
           <canvas ref={canvasRef} className="w-full h-auto block aspect-[1280/620]" />
@@ -1087,7 +1187,7 @@ export const ParachuteDropGame: React.FC<MinigameProps> = ({
         {phase === 'ZOOM_REVEAL' && winners.length > 0 && (
           <div className="absolute top-14 left-1/2 -translate-x-1/2 z-20 w-[92%] max-w-xl rounded-3xl bg-white/95 border-4 border-orange-500 shadow-[0_18px_45px_rgba(15,23,42,0.45)] p-5 text-center backdrop-blur-md">
             <div className="inline-block px-4 py-1 rounded-full bg-gradient-to-r from-red-500 to-orange-500 text-white font-black text-xs uppercase tracking-wider mb-3 shadow">
-              🪂 {winnerReason}
+              🪂 {winnerReason ? tx(winnerReason) : ''}
             </div>
             <div className="flex flex-wrap items-center justify-center gap-2 max-h-48 overflow-y-auto mb-3">
               {winners.map((w) => (
@@ -1109,7 +1209,11 @@ export const ParachuteDropGame: React.FC<MinigameProps> = ({
               onClick={resetToCliff}
               className="mt-1 px-6 py-2.5 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 hover:brightness-110 text-white font-black text-sm shadow-lg shadow-orange-500/30 transition active:scale-95"
             >
-              🪂 Lượt nhảy tiếp theo
+              {tx({
+                vi: '🪂 Lượt nhảy tiếp theo',
+                en: '🪂 Next drop',
+                zh: '🪂 下一轮跳伞',
+              })}
             </button>
           </div>
         )}
@@ -1123,7 +1227,11 @@ export const ParachuteDropGame: React.FC<MinigameProps> = ({
           onClick={startJump}
           className="px-7 py-2.5 rounded-full bg-gradient-to-r from-orange-500 via-amber-500 to-yellow-400 hover:brightness-110 disabled:opacity-45 text-slate-950 font-black text-sm shadow-lg shadow-orange-500/30 transition active:scale-95"
         >
-          🪂 Bắt đầu nhảy dù!
+          {tx({
+            vi: '🪂 Bắt đầu nhảy dù!',
+            en: '🪂 Start parachute drop!',
+            zh: '🪂 开始跳伞！',
+          })}
         </button>
 
         {/* Rule Mode Toggle */}
@@ -1138,7 +1246,11 @@ export const ParachuteDropGame: React.FC<MinigameProps> = ({
                 : 'text-slate-300 hover:text-white'
             }`}
           >
-            ⚡ Bay gần nhất lên bảng
+            {tx({
+              vi: '⚡ Bay gần nhất lên bảng',
+              en: '⚡ Nearest goes to board',
+              zh: '⚡ 降落最近上台',
+            })}
           </button>
           <button
             type="button"
@@ -1150,7 +1262,11 @@ export const ParachuteDropGame: React.FC<MinigameProps> = ({
                 : 'text-slate-300 hover:text-white'
             }`}
           >
-            🏠 Bay xa nhất lên bảng
+            {tx({
+              vi: '🏠 Bay xa nhất lên bảng',
+              en: '🏠 Farthest goes to board',
+              zh: '🏠 飞得最远上台',
+            })}
           </button>
         </div>
       </div>

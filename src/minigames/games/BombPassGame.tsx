@@ -5,8 +5,10 @@ import { GameStageBackdrop } from '../engines/GameStageBackdrop';
 import { cryptoRandomInt } from '../rosterStorage';
 import { scalePaceMs, useMinigameStageSettings } from '../stageContext';
 import type { MinigameProps } from '../types';
+import { useTranslation } from '../../i18n';
 
 export const BombPassGame: React.FC<MinigameProps> = ({ students, muted, onPickStudent }) => {
+  const { tx } = useTranslation();
   const { paceMode } = useMinigameStageSettings();
   const [holderId, setHolderId] = useState<string | null>(null);
   const [running, setRunning] = useState(false);
@@ -63,9 +65,15 @@ export const BombPassGame: React.FC<MinigameProps> = ({ students, muted, onPickS
             className="w-11 h-11 object-contain drop-shadow-md select-none pointer-events-none"
           />
           <div>
-            <h2 className="font-black text-base sm:text-lg">Chuyền Bom Hẹn giờ</h2>
+            <h2 className="font-black text-base sm:text-lg">
+              {tx({ vi: 'Chuyền Bom Hẹn giờ', en: 'Time Bomb Pass', zh: '定时炸弹传递' })}
+            </h2>
             <p className="text-xs text-white/80">
-              Quả bom nhảy qua các tên nhanh dần — nổ trúng ai người đó lên bảng!
+              {tx({
+                vi: 'Quả bom nhảy qua các tên nhanh dần — nổ trúng ai người đó lên bảng!',
+                en: 'The bomb hops faster from name to name — whoever holds it when it blows steps up!',
+                zh: '炸弹在名字间越跳越快 — 爆炸时落在谁手上就由谁上台！',
+              })}
             </p>
           </div>
         </div>
@@ -76,7 +84,9 @@ export const BombPassGame: React.FC<MinigameProps> = ({ students, muted, onPickS
           className="px-7 py-3 rounded-xl bg-gradient-to-r from-red-500 to-orange-600 hover:from-red-400 hover:to-orange-500 text-white font-black text-sm flex items-center gap-2 shadow-lg disabled:opacity-40"
         >
           <Flame className="w-4 h-4" />
-          {running ? 'Bom đang chạy...' : 'CHÂM NGÒI BOM!'}
+          {running
+            ? tx({ vi: 'Bom đang chạy...', en: 'Bomb ticking...', zh: '炸弹传递中...' })
+            : tx({ vi: 'CHÂM NGÒI BOM!', en: 'LIGHT THE FUSE!', zh: '点燃引信！' })}
         </button>
       </div>
 

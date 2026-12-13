@@ -5,8 +5,10 @@ import { GameStageBackdrop } from '../engines/GameStageBackdrop';
 import { cryptoRandomInt } from '../rosterStorage';
 import { scalePaceMs, useMinigameStageSettings } from '../stageContext';
 import type { MinigameProps } from '../types';
+import { useTranslation } from '../../i18n';
 
 export const BambooSticksGame: React.FC<MinigameProps> = ({ students, muted, onPickStudent }) => {
+  const { tx } = useTranslation();
   const { paceMode } = useMinigameStageSettings();
   const [shaking, setShaking] = useState(false);
   const [risenName, setRisenName] = useState<string | null>(null);
@@ -52,7 +54,11 @@ export const BambooSticksGame: React.FC<MinigameProps> = ({ students, muted, onP
     <GameStageBackdrop bgImage="/assets/minigames/bamboo-sticks/bg.jpg">
       <div className="flex-1 flex flex-col items-center justify-center gap-6">
         <p className="text-sm font-extrabold text-white text-center drop-shadow">
-          Rút Thẻ Tre — Lắc ống xăm cổ điển để rút ra 1 thẻ tên may mắn!
+          {tx({
+            vi: 'Rút Thẻ Tre — Lắc ống xăm cổ điển để rút ra 1 thẻ tên may mắn!',
+            en: 'Bamboo Fortune Sticks — Shake the bamboo cup to draw 1 lucky student!',
+            zh: '抽竹签 — 摇动竹筒抽出一支幸运学生签！',
+          })}
         </p>
 
         <div className="relative h-80 flex items-end justify-center pt-16">
@@ -76,7 +82,7 @@ export const BambooSticksGame: React.FC<MinigameProps> = ({ students, muted, onP
           >
             <img
               src="/assets/minigames/bamboo-sticks/cup.png"
-              alt="Ống thẻ tre"
+              alt={tx({ vi: 'Ống thẻ tre', en: 'Bamboo sticks cup', zh: '竹签筒' })}
               className="w-full h-full object-contain drop-shadow-[0_18px_28px_rgba(0,0,0,0.65)] select-none pointer-events-none"
             />
           </div>
@@ -89,7 +95,9 @@ export const BambooSticksGame: React.FC<MinigameProps> = ({ students, muted, onP
           className="px-10 py-4 rounded-2xl bg-gradient-to-r from-lime-400 to-emerald-500 hover:from-lime-300 hover:to-emerald-400 text-slate-950 font-black text-xl flex items-center gap-2 shadow-xl disabled:opacity-40"
         >
           <Sparkles className="w-6 h-6" />
-          {shaking ? 'Đang xóc ống thẻ...' : 'LẮC ỐNG THẺ!'}
+          {shaking
+            ? tx({ vi: 'Đang xóc ống thẻ...', en: 'Shaking sticks...', zh: '正在摇签...' })
+            : tx({ vi: 'LẮC ỐNG THẺ!', en: 'SHAKE CUP!', zh: '摇一摇抽签！' })}
         </button>
       </div>
     </GameStageBackdrop>

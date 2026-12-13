@@ -15,6 +15,7 @@ import { playWinnerFanfare, unlockGameAudio } from '../../utils/gameAudio';
 import { cryptoShuffle } from '../rosterStorage';
 import { useMinigameStageSettings } from '../stageContext';
 import type { MinigameProps } from '../types';
+import { useTranslation } from '../../i18n';
 
 interface EphemeralPhoto {
   id: string;
@@ -27,9 +28,12 @@ type ShowAct = 'SETUP' | 'INTRO_TITLE' | 'READY' | 'SILHOUETTE' | 'REVEALED';
 
 const DEFAULT_THEME_AUDIO = '/assets/minigames/nguoi-ay-la-ai/theme.mp3';
 
-function cleanLabelFromFilename(filename: string): string {
+function cleanLabelFromFilename(
+  filename: string,
+  fallback = 'Mystery Guest',
+): string {
   const withoutExt = filename.replace(/\.[^/.]+$/, '');
-  return withoutExt.replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim() || 'Nhân vật bí ẩn';
+  return withoutExt.replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim() || fallback;
 }
 
 // Generate 28 bulb coordinates around a sleek marquee frame (percentage positions)
@@ -63,6 +67,7 @@ export const WhoIsThatGame: React.FC<MinigameProps> = ({ muted }) => {
   const [isDragging, setIsDragging] = useState<boolean>(false);
 
   // Live show state
+  const { tx } = useTranslation();
   const [act, setAct] = useState<ShowAct>('SETUP');
   const [winners, setWinners] = useState<EphemeralPhoto[]>([]);
   const [flashPhotoIdx, setFlashPhotoIdx] = useState<number>(0);
@@ -133,14 +138,17 @@ export const WhoIsThatGame: React.FC<MinigameProps> = ({ muted }) => {
       added.push({
         id: `photo_${Date.now().toString(36)}_${i}_${Math.random().toString(36).slice(2, 6)}`,
         url: URL.createObjectURL(f),
-        label: cleanLabelFromFilename(f.name),
+        label: cleanLabelFromFilename(
+          f.name,
+          tx({ vi: 'Nhân vật bí ẩn', en: 'Mystery Guest', zh: '神秘嘉宾' }),
+        ),
         revealed: false,
       });
     }
     if (added.length > 0) {
       setPhotos((prev) => [...prev, ...added]);
     }
-  }, []);
+  }, [tx]);
 
   const handleRemovePhoto = (id: string) => {
     setPhotos((prev) => {
@@ -264,13 +272,26 @@ export const WhoIsThatGame: React.FC<MinigameProps> = ({ muted }) => {
         <div className="w-full max-w-4xl bg-gradient-to-b from-rose-950/90 via-red-950/90 to-slate-950/95 border-2 border-amber-400/45 rounded-3xl p-5 sm:p-7 shadow-[0_20px_60px_rgba(0,0,0,0.6)] text-white space-y-5">
           <div className="text-center space-y-2">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-xs font-black">
-              <ShieldCheck className="w-4 h-4" /> Ảnh chỉ lưu tạm trên RAM — Tải lại trang (F5) là tự xóa sạch 100%
+              <ShieldCheck className="w-4 h-4" />{' '}
+              {tx({
+                vi: 'Ảnh chỉ lưu tạm trên RAM — Tải lại trang (F5) là tự xóa sạch 100%',
+                en: 'Photos are held in RAM only — reloading the page (F5) wipes 100%',
+                zh: '照片仅暂存于内存中 — 刷新页面 (F5) 立即 100% 彻底清除',
+              })}
             </div>
             <h2 className="text-2xl sm:text-4xl font-black tracking-wide bg-gradient-to-b from-yellow-200 via-amber-400 to-orange-500 bg-clip-text text-transparent">
-              🎭 NGƯỜI ẤY LÀ AI?
+              {tx({
+                vi: '🎭 NGƯỜI ẤY LÀ AI?',
+                en: '🎭 WHO IS THAT?!',
+                zh: '🎭 神秘嘉宾是谁？',
+              })}
             </h2>
             <p className="text-xs sm:text-sm text-rose-100/85">
-              Tải lên 1 ảnh bí ẩn hoặc cả bộ ảnh học sinh trong lớp. Nhạc cao trào sẽ chạy và bật tung ảnh nhân vật đúng nhịp beat drop!
+              {tx({
+                vi: 'Tải lên 1 ảnh bí ẩn hoặc cả bộ ảnh học sinh trong lớp. Nhạc cao trào sẽ chạy và bật tung ảnh nhân vật đúng nhịp beat drop!',
+                en: 'Upload 1 mystery photo or your whole class album. Dramatic music builds up and reveals the winner right on the beat drop!',
+                zh: '上传 1 张神秘照片或全班照片集，激昂音乐响起后将在节拍重音瞬间揭晓主角！',
+              })}
             </p>
           </div>
 
@@ -309,10 +330,18 @@ export const WhoIsThatGame: React.FC<MinigameProps> = ({ muted }) => {
                 <ImagePlus className="w-6 h-6" />
               </div>
               <div className="font-black text-sm sm:text-base text-amber-200">
-                Bấm chọn hoặc kéo-thả ảnh học sinh vào đây
+                {tx({
+                  vi: 'Bấm chọn hoặc kéo-thả ảnh học sinh vào đây',
+                  en: 'Click or drag & drop student photos here',
+                  zh: '点击选择或拖放学生照片到此处',
+                })}
               </div>
               <div className="text-xs text-rose-200/75">
-                Hỗ trợ chọn nhiều ảnh cùng lúc (JPG, PNG, WebP) — Không tải lên máy chủ
+                {tx({
+                  vi: 'Hỗ trợ chọn nhiều ảnh cùng lúc (JPG, PNG, WebP) — Không tải lên máy chủ',
+                  en: 'Multi-file upload supported (JPG, PNG, WebP) — Never uploaded to server',
+                  zh: '支持批量选择 (JPG, PNG, WebP) — 绝不上传至服务器',
+                })}
               </div>
             </div>
           </div>
@@ -322,8 +351,19 @@ export const WhoIsThatGame: React.FC<MinigameProps> = ({ muted }) => {
             <div className="space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
                 <span className="text-amber-200">
-                  📸 Đã nạp tạm: <strong>{photos.length}</strong> ảnh (còn{' '}
-                  <strong>{availablePhotos.length}</strong> ảnh chưa mở)
+                  {tx({
+                    vi: '📸 Đã nạp tạm:',
+                    en: '📸 Loaded in RAM:',
+                    zh: '📸 已暂存照片：',
+                  })}{' '}
+                  <strong>{photos.length}</strong>{' '}
+                  {tx({ vi: 'ảnh (còn', en: 'photos (', zh: '张（还有' })}{' '}
+                  <strong>{availablePhotos.length}</strong>{' '}
+                  {tx({
+                    vi: 'ảnh chưa mở)',
+                    en: 'unrevealed)',
+                    zh: '张未揭晓）',
+                  })}
                 </span>
                 <div className="flex items-center gap-2">
                   {photos.some((p) => p.revealed) && (
@@ -332,7 +372,8 @@ export const WhoIsThatGame: React.FC<MinigameProps> = ({ muted }) => {
                       onClick={handleResetRevealed}
                       className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-amber-200 flex items-center gap-1"
                     >
-                      <RotateCcw className="w-3.5 h-3.5" /> Mở lại tất cả
+                      <RotateCcw className="w-3.5 h-3.5" />{' '}
+                      {tx({ vi: 'Mở lại tất cả', en: 'Reset All', zh: '全部重新开放' })}
                     </button>
                   )}
                   <button
@@ -340,7 +381,8 @@ export const WhoIsThatGame: React.FC<MinigameProps> = ({ muted }) => {
                     onClick={handleClearAllPhotos}
                     className="px-2.5 py-1 rounded-lg bg-rose-500/25 hover:bg-rose-500/40 text-rose-100 flex items-center gap-1"
                   >
-                    <Trash2 className="w-3.5 h-3.5" /> Xóa sạch ảnh
+                    <Trash2 className="w-3.5 h-3.5" />{' '}
+                    {tx({ vi: 'Xóa sạch ảnh', en: 'Clear Photos', zh: '清空照片' })}
                   </button>
                 </div>
               </div>
@@ -370,7 +412,7 @@ export const WhoIsThatGame: React.FC<MinigameProps> = ({ muted }) => {
                         handleRemovePhoto(p.id);
                       }}
                       className="absolute top-1 right-1 w-5 h-5 rounded-full bg-rose-600/90 text-white text-[10px] font-black opacity-0 group-hover:opacity-100 transition flex items-center justify-center"
-                      title="Xóa ảnh này"
+                      title={tx({ vi: 'Xóa ảnh này', en: 'Remove photo', zh: '删除此照片' })}
                     >
                       ×
                     </button>
@@ -393,7 +435,17 @@ export const WhoIsThatGame: React.FC<MinigameProps> = ({ muted }) => {
                 }`}
               >
                 {showNameOnReveal ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
-                {showNameOnReveal ? 'Hiện tên ảnh khi bật tung' : 'Ẩn tên (chỉ hiện ảnh)'}
+                {showNameOnReveal
+                  ? tx({
+                      vi: 'Hiện tên ảnh khi bật tung',
+                      en: 'Show name on reveal',
+                      zh: '揭晓时显示照片名称',
+                    })
+                  : tx({
+                      vi: 'Ẩn tên (chỉ hiện ảnh)',
+                      en: 'Hide name (photo only)',
+                      zh: '隐藏姓名（仅展示照片）',
+                    })}
               </button>
 
               <label className="inline-flex items-center gap-1.5 cursor-pointer text-rose-100">
@@ -403,7 +455,11 @@ export const WhoIsThatGame: React.FC<MinigameProps> = ({ muted }) => {
                   onChange={(e) => setExcludeRevealed(e.target.checked)}
                   className="accent-amber-400 w-4 h-4"
                 />
-                Không lặp lại ảnh đã mở
+                {tx({
+                  vi: 'Không lặp lại ảnh đã mở',
+                  en: 'Do not repeat revealed photos',
+                  zh: '不重复抽取已揭晓照片',
+                })}
               </label>
             </div>
 
@@ -419,10 +475,24 @@ export const WhoIsThatGame: React.FC<MinigameProps> = ({ muted }) => {
                 type="button"
                 onClick={() => audioInputRef.current?.click()}
                 className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-amber-200 flex items-center gap-1.5"
-                title="Mặc định đã có sẵn nhạc Người Ấy Là Ai"
+                title={tx({
+                  vi: 'Mặc định đã có sẵn nhạc Người Ấy Là Ai',
+                  en: 'Default suspense theme track is built in',
+                  zh: '已内置默认悬念主题配乐',
+                })}
               >
                 <Music className="w-3.5 h-3.5" />
-                {customAudioName ? `Nhạc: ${customAudioName.slice(0, 16)}` : 'Nhạc: Người ấy là ai (Sẵn)'}
+                {customAudioName
+                  ? tx({
+                      vi: `Nhạc: ${customAudioName.slice(0, 16)}`,
+                      en: `Audio: ${customAudioName.slice(0, 16)}`,
+                      zh: `配乐：${customAudioName.slice(0, 16)}`,
+                    })
+                  : tx({
+                      vi: 'Nhạc: Người ấy là ai (Sẵn)',
+                      en: 'Audio: Theme Track (Built-in)',
+                      zh: '配乐：默认主题曲',
+                    })}
               </button>
             </div>
           </div>
@@ -435,8 +505,16 @@ export const WhoIsThatGame: React.FC<MinigameProps> = ({ muted }) => {
           >
             <Play className="w-5 h-5 fill-current" />
             {photos.length === 0
-              ? 'Hãy tải lên ít nhất 1 ảnh để bắt đầu'
-              : `BẮT ĐẦU SÂN KHẤU NGƯỜI ẤY LÀ AI! (${availablePhotos.length > 0 ? availablePhotos.length : photos.length} ảnh)`}
+              ? tx({
+                  vi: 'Hãy tải lên ít nhất 1 ảnh để bắt đầu',
+                  en: 'Upload at least 1 photo to begin',
+                  zh: '请至少上传 1 张照片以开始',
+                })
+              : tx({
+                  vi: `BẮT ĐẦU SÂN KHẤU NGƯỜI ẤY LÀ AI! (${availablePhotos.length > 0 ? availablePhotos.length : photos.length} ảnh)`,
+                  en: `START THE MYSTERY REVEAL SHOW! (${availablePhotos.length > 0 ? availablePhotos.length : photos.length} photos)`,
+                  zh: `开启神秘揭晓舞台！（${availablePhotos.length > 0 ? availablePhotos.length : photos.length} 张照片）`,
+                })}
           </button>
         </div>
       ) : (
@@ -487,9 +565,9 @@ export const WhoIsThatGame: React.FC<MinigameProps> = ({ muted }) => {
                   />
                 ))}
                 <div className="text-3xl sm:text-6xl font-black tracking-wider text-center leading-tight bg-gradient-to-b from-yellow-100 via-amber-400 to-orange-500 bg-clip-text text-transparent drop-shadow-[0_6px_18px_rgba(0,0,0,0.9)]">
-                  NGƯỜI ẤY
+                  {tx({ vi: 'NGƯỜI ẤY', en: 'WHO IS', zh: '神秘主角' })}
                   <br />
-                  LÀ AI?
+                  {tx({ vi: 'LÀ AI?', en: 'THAT?!', zh: '究竟是谁？' })}
                 </div>
               </div>
             )}
@@ -530,7 +608,7 @@ export const WhoIsThatGame: React.FC<MinigameProps> = ({ muted }) => {
                 {photos[flashPhotoIdx] && (
                   <img
                     src={photos[flashPhotoIdx].url}
-                    alt="Bí ẩn"
+                    alt={tx({ vi: 'Bí ẩn', en: 'Mystery', zh: '神秘轮廓' })}
                     className="h-[82%] w-auto max-w-[75%] object-contain rounded-2xl brightness-0 contrast-200 opacity-85 scale-105 transition-transform duration-100"
                   />
                 )}
@@ -559,8 +637,16 @@ export const WhoIsThatGame: React.FC<MinigameProps> = ({ muted }) => {
 
                 <div className="text-xs sm:text-sm font-black uppercase tracking-[0.25em] text-amber-300 drop-shadow">
                   {winners.length > 1
-                    ? `✨ CHÍNH LÀ ${winners.length} BẠN NÀY ĐÂY!! ✨`
-                    : '✨ CHÍNH LÀ BẠN NÀY ĐÂY!! ✨'}
+                    ? tx({
+                        vi: `✨ CHÍNH LÀ ${winners.length} BẠN NÀY ĐÂY!! ✨`,
+                        en: `✨ HERE ARE OUR ${winners.length} STARS!! ✨`,
+                        zh: `✨ 就是这 ${winners.length} 位同学!! ✨`,
+                      })
+                    : tx({
+                        vi: '✨ CHÍNH LÀ BẠN NÀY ĐÂY!! ✨',
+                        en: '✨ HERE IS OUR MYSTERY STAR!! ✨',
+                        zh: '✨ 神秘主角就是你!! ✨',
+                      })}
                 </div>
 
                 {winners.length === 1 ? (
@@ -614,8 +700,16 @@ export const WhoIsThatGame: React.FC<MinigameProps> = ({ muted }) => {
               >
                 <Sparkles className="w-4 h-4" />
                 {availablePhotos.length > 0
-                  ? `Bật lượt tiếp theo (còn ${availablePhotos.length} ảnh)`
-                  : 'Quay lại từ đầu'}
+                  ? tx({
+                      vi: `Bật lượt tiếp theo (còn ${availablePhotos.length} ảnh)`,
+                      en: `Reveal Next Round (${availablePhotos.length} left)`,
+                      zh: `揭晓下一轮（剩 ${availablePhotos.length} 张）`,
+                    })
+                  : tx({
+                      vi: 'Quay lại từ đầu',
+                      en: 'Start Over from Beginning',
+                      zh: '从头再来一轮',
+                    })}
               </button>
             )}
 
@@ -624,7 +718,11 @@ export const WhoIsThatGame: React.FC<MinigameProps> = ({ muted }) => {
               onClick={handleBackToSetup}
               className="px-5 py-3 rounded-2xl bg-white/15 hover:bg-white/25 text-white border border-white/20 font-bold text-sm"
             >
-              ⚙️ Đổi danh sách ảnh / Quay về cài đặt
+              {tx({
+                vi: '⚙️ Đổi danh sách ảnh / Quay về cài đặt',
+                en: '⚙️ Change Photos / Back to Setup',
+                zh: '⚙️ 更换照片 / 返回设置',
+              })}
             </button>
           </div>
         </div>

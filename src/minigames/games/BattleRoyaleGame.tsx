@@ -5,8 +5,10 @@ import { GameStageBackdrop } from '../engines/GameStageBackdrop';
 import { cryptoRandomInt } from '../rosterStorage';
 import { scalePaceMs, useMinigameStageSettings } from '../stageContext';
 import type { MinigameProps } from '../types';
+import { useTranslation } from '../../i18n';
 
 export const BattleRoyaleGame: React.FC<MinigameProps> = ({ students, muted, onPickStudent }) => {
+  const { tx } = useTranslation();
   const { paceMode } = useMinigameStageSettings();
   const [eliminated, setEliminated] = useState<Record<string, boolean>>({});
   const [running, setRunning] = useState(false);
@@ -65,10 +67,18 @@ export const BattleRoyaleGame: React.FC<MinigameProps> = ({ students, muted, onP
       <div className="bg-slate-950/55 backdrop-blur-md border border-white/20 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 text-white">
         <div>
           <h2 className="font-black text-base sm:text-lg flex items-center gap-2">
-            ⚡ Loại trừ Sinh tồn (Battle Royale)
+            {tx({
+              vi: '⚡ Loại trừ Sinh tồn (Battle Royale)',
+              en: '⚡ Classroom Battle Royale',
+              zh: '⚡ 生存淘汰赛 (Battle Royale)',
+            })}
           </h2>
           <p className="text-xs text-white/80">
-            Tia sét loại dần từng người cho đến khi chỉ còn 1 người sống sót cuối cùng!
+            {tx({
+              vi: 'Tia sét loại dần từng người cho đến khi chỉ còn 1 người sống sót cuối cùng!',
+              en: 'Lightning eliminates players round by round until only 1 survivor stands!',
+              zh: '闪电逐轮淘汰选手，直到仅剩最后 1 位幸存者！',
+            })}
           </p>
         </div>
         <button
@@ -78,7 +88,9 @@ export const BattleRoyaleGame: React.FC<MinigameProps> = ({ students, muted, onP
           className="px-7 py-3 rounded-xl bg-gradient-to-r from-purple-500 to-rose-600 hover:from-purple-400 hover:to-rose-500 text-white font-black text-sm flex items-center gap-2 shadow-lg disabled:opacity-40"
         >
           <Zap className="w-4 h-4" />
-          {running ? 'Đang loại trừ...' : 'BẮT ĐẦU SINH TỒN!'}
+          {running
+            ? tx({ vi: 'Đang loại trừ...', en: 'Eliminating...', zh: '淘汰进行中...' })
+            : tx({ vi: 'BẮT ĐẦU SINH TỒN!', en: 'START BATTLE!', zh: '开始大逃杀！' })}
         </button>
       </div>
 

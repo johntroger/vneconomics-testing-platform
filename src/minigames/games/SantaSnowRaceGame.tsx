@@ -4,6 +4,7 @@ import { playRaceStartHorn, playWinnerFanfare, unlockGameAudio } from '../../uti
 import { cryptoShuffle } from '../rosterStorage';
 import { useMinigameStageSettings } from '../stageContext';
 import type { MinigameProps, RosterStudent } from '../types';
+import { useTranslation } from '../../i18n';
 
 const CANVAS_W = 1280;
 const CANVAS_H = 720;
@@ -202,6 +203,7 @@ export const SantaSnowRaceGame: React.FC<MinigameProps> = ({
   onPickStudent,
   onPickStudents,
 }) => {
+  const { tx } = useTranslation();
   const { pickCount } = useMinigameStageSettings();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const imagesRef = useRef<Partial<Record<AssetKey, HTMLImageElement>>>({});
@@ -683,7 +685,11 @@ export const SantaSnowRaceGame: React.FC<MinigameProps> = ({
             type="button"
             onClick={() => setMusicEnabled((v) => !v)}
             className="px-3 py-1.5 rounded-xl bg-slate-900/75 hover:bg-slate-900 text-white text-xs font-extrabold flex items-center gap-1.5 shadow"
-            title="Bật / Tắt nhạc Giáng Sinh"
+            title={tx({
+              vi: 'Bật / Tắt nhạc Giáng Sinh',
+              en: 'Toggle Christmas Music',
+              zh: '开启 / 关闭圣诞音乐',
+            })}
           >
             {musicEnabled && !muted ? (
               <Volume2 className="w-4 h-4 text-emerald-400" />
@@ -699,7 +705,9 @@ export const SantaSnowRaceGame: React.FC<MinigameProps> = ({
               className="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black flex items-center gap-1 shadow"
             >
               {phase === 'PAUSED' ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
-              {phase === 'PAUSED' ? 'Tiếp tục' : 'Tạm dừng'}
+              {phase === 'PAUSED'
+                ? tx({ vi: 'Tiếp tục', en: 'Resume', zh: '继续' })
+                : tx({ vi: 'Tạm dừng', en: 'Pause', zh: '暂停' })}
             </button>
           )}
         </div>
@@ -731,15 +739,25 @@ export const SantaSnowRaceGame: React.FC<MinigameProps> = ({
           <Trophy className="w-4 h-4 text-amber-400 shrink-0" />
           {winners.length > 0 ? (
             <span>
-              Về đích trên Xe Tuần Lộc:{' '}
+              {tx({
+                vi: 'Về đích trên Xe Tuần Lộc:',
+                en: 'Finished on the Reindeer Sleigh:',
+                zh: '乘驯鹿雪橇冲过终点：',
+              })}{' '}
               <strong className="text-amber-300">
                 {winners.map((w) => w.name).join(' • ')}
               </strong>
             </span>
           ) : (
             <span>
-              <strong>{activeStudents.length}</strong> Ông già Noel sẵn sàng tại vạch xuất phát (chọn Top{' '}
-              <strong className="text-amber-300">{pickCount}</strong> lên bảng)
+              <strong>{activeStudents.length}</strong>{' '}
+              {tx({
+                vi: 'Ông già Noel sẵn sàng tại vạch xuất phát (chọn Top',
+                en: 'Santas lined up at the starting line (picking Top',
+                zh: '位圣诞老人已在起跑线就绪（选取前',
+              })}{' '}
+              <strong className="text-amber-300">{pickCount}</strong>{' '}
+              {tx({ vi: 'lên bảng)', en: 'to step up)', zh: '名上台）' })}
             </span>
           )}
         </div>
@@ -752,7 +770,7 @@ export const SantaSnowRaceGame: React.FC<MinigameProps> = ({
             step={0.05}
             value={musicVol}
             onChange={(e) => setMusicVol(Number(e.target.value))}
-            aria-label="Âm lượng nhạc"
+            aria-label={tx({ vi: 'Âm lượng nhạc', en: 'Music volume', zh: '音乐音量' })}
             className="w-20 accent-emerald-400 hidden sm:block"
           />
           {phase !== 'IDLE' && (
@@ -761,7 +779,8 @@ export const SantaSnowRaceGame: React.FC<MinigameProps> = ({
               onClick={handleReset}
               className="px-3.5 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold text-xs flex items-center gap-1.5"
             >
-              <RotateCcw className="w-3.5 h-3.5" /> Xếp lại vạch
+              <RotateCcw className="w-3.5 h-3.5" />{' '}
+              {tx({ vi: 'Xếp lại vạch', en: 'Line Up Again', zh: '重新排队' })}
             </button>
           )}
           <button
@@ -772,10 +791,10 @@ export const SantaSnowRaceGame: React.FC<MinigameProps> = ({
           >
             <Flag className="w-4 h-4" />
             {phase === 'RACING'
-              ? 'Đang đua trên tuyết...'
+              ? tx({ vi: 'Đang đua trên tuyết...', en: 'Racing in the snow...', zh: '雪地冲刺中...' })
               : phase === 'FINISHED'
-                ? 'ĐUA LẠI (RACE AGAIN)!'
-                : 'XUẤT PHÁT (START)!'}
+                ? tx({ vi: 'ĐUA LẠI (RACE AGAIN)!', en: 'RACE AGAIN!', zh: '再来一局！' })
+                : tx({ vi: 'XUẤT PHÁT (START)!', en: 'START RACE!', zh: '立即开跑！' })}
           </button>
         </div>
       </div>

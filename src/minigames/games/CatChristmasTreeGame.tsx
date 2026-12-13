@@ -4,6 +4,7 @@ import { playBalloonPop, playWinnerFanfare, unlockGameAudio } from '../../utils/
 import { cryptoShuffle } from '../rosterStorage';
 import { scalePaceMs, useMinigameStageSettings } from '../stageContext';
 import type { MinigameProps, RosterStudent } from '../types';
+import { useTranslation } from '../../i18n';
 
 const CANVAS_W = 1280;
 const CANVAS_H = 720;
@@ -21,13 +22,13 @@ const ASSET_URLS = {
 
 type AssetKey = keyof typeof ASSET_URLS;
 
-const FUNNY_QUOTES = [
-  'Ối! Đừng làm rơi em!',
-  'Cứu tui với mấy bạn ơi!',
-  'Mèo ơi tha cho em!',
-  'Em bám chắc lắm đó!',
-  'Á á á rung quá trời!',
-  'Đừng khều tui mà!',
+const FUNNY_QUOTES_I18N = [
+  { vi: 'Ối! Đừng làm rơi em!', en: "Whoa! Don't drop me!", zh: '哎呀！别把我摇掉啦！' },
+  { vi: 'Cứu tui với mấy bạn ơi!', en: 'Help me guys!!', zh: '同学们救救我！！' },
+  { vi: 'Mèo ơi tha cho em!', en: 'Kitty please spare me!', zh: '猫咪放过我吧！' },
+  { vi: 'Em bám chắc lắm đó!', en: "I'm holding on tight!", zh: '我抓得很紧呢！' },
+  { vi: 'Á á á rung quá trời!', en: 'Ahh shaking so hard!', zh: '啊啊啊晃得好厉害！' },
+  { vi: 'Đừng khều tui mà!', en: "Don't paw at me!", zh: '别扒拉我呀！' },
 ];
 
 interface OrnamentSlot {
@@ -339,13 +340,18 @@ export const CatChristmasTreeGame: React.FC<MinigameProps> = ({
   onPickStudent,
   onPickStudents,
 }) => {
+  const { tx } = useTranslation();
   const { paceMode, pickCount } = useMinigameStageSettings();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const imagesRef = useRef<Partial<Record<AssetKey, HTMLImageElement>>>({});
   const synthRef = useRef<MerryChristmasSynth | null>(null);
 
   const [phase, setPhase] = useState<Phase>('IDLE');
-  const [statusText, setStatusText] = useState('🐱 Hai chú mèo đang rình cây thông Noel...');
+  const [statusMsg, setStatusMsg] = useState<{ vi: string; en: string; zh: string }>({
+    vi: '🐱 Hai chú mèo đang rình cây thông Noel...',
+    en: '🐱 Two mischievous cats are eyeing the Christmas tree...',
+    zh: '🐱 两只小猫正盯着圣诞树准备捣蛋……',
+  });
   const [caughtCount, setCaughtCount] = useState(0);
   const [targetCount, setTargetCount] = useState(pickCount);
   const [musicEnabled, setMusicEnabled] = useState(true);
@@ -385,7 +391,11 @@ export const CatChristmasTreeGame: React.FC<MinigameProps> = ({
     if (phaseRef.current !== 'SHAKING') {
       phaseRef.current = 'IDLE';
       setPhase('IDLE');
-      setStatusText(`🐱 Cây thông đang treo ${activeStudents.length} bạn — bấm để Mèo quậy!`);
+      setStatusMsg({
+        vi: `🐱 Cây thông đang treo ${activeStudents.length} bạn — bấm để Mèo quậy!`,
+        en: `🐱 ${activeStudents.length} students hanging on the tree — click to unleash the cats!`,
+        zh: `🐱 树上挂着 ${activeStudents.length} 位同学 — 点击让小猫摇树！`,
+      });
     }
   }, [activeStudents, pickCount]);
 
@@ -433,12 +443,20 @@ export const CatChristmasTreeGame: React.FC<MinigameProps> = ({
       // Animate cat charge or swat
       if (isOrangeCat) {
         orangeCatRef.current.swatting = 1;
-        setStatusText('🧡 Mèo cam trên ngọn đang vơ chân khều đồ trang trí!');
+        setStatusMsg({
+          vi: '🧡 Mèo cam trên ngọn đang vơ chân khều đồ trang trí!',
+          en: '🧡 The orange tabby at the top is batting ornaments off!',
+          zh: '🧡 树顶的橘猫正在伸爪扒拉树上的挂饰！',
+        });
         if (!muted) synthRef.current?.playCuteMeow();
       } else {
         whiteCatRef.current.charging = true;
         whiteCatRef.current.chargeOffset = 1;
-        setStatusText('🐱 Mèo trắng húc gốc, lắc cây thông!');
+        setStatusMsg({
+          vi: '🐱 Mèo trắng húc gốc, lắc cây thông!',
+          en: '🐱 White kitty rams the trunk, shaking the tree!',
+          zh: '🐱 白猫猛撞树干，整棵树都在摇晃！',
+        });
         if (!muted) synthRef.current?.playThumpAndShake();
       }
 
@@ -446,7 +464,9 @@ export const CatChristmasTreeGame: React.FC<MinigameProps> = ({
       spawnPineLeaves(isOrangeCat ? 10 : 18);
 
       popupsRef.current.push({
-        text: isOrangeCat ? 'KHỀU!' : 'RUNG!',
+        text: isOrangeCat
+          ? tx({ vi: 'KHỀU!', en: 'SWAT!', zh: '扒拉！' })
+          : tx({ vi: 'RUNG!', en: 'SHAKE!', zh: '晃动！' }),
         x: TREE_PIVOT_X + (isOrangeCat ? 95 : 115),
         y: TREE_PIVOT_Y - (isOrangeCat ? 395 : 355),
         life: 0,
@@ -457,7 +477,9 @@ export const CatChristmasTreeGame: React.FC<MinigameProps> = ({
       const hanging = ornamentsRef.current.filter((o) => o.state === 'HANGING');
       if (hanging.length > 0) {
         const speaker = hanging[Math.floor(Math.random() * hanging.length)];
-        speaker.speechText = FUNNY_QUOTES[Math.floor(Math.random() * FUNNY_QUOTES.length)];
+        speaker.speechText = tx(
+          FUNNY_QUOTES_I18N[Math.floor(Math.random() * FUNNY_QUOTES_I18N.length)],
+        );
         speaker.speechTimer = 1.65;
       }
 
@@ -470,12 +492,16 @@ export const CatChristmasTreeGame: React.FC<MinigameProps> = ({
           target.startX = TREE_PIVOT_X + target.relX;
           target.startY = TREE_PIVOT_Y + target.relY;
           target.basketSlotIdx = basketIdx;
-          target.speechText = 'Á! Rơi rồi!!';
+          target.speechText = tx({
+            vi: 'Á! Rơi rồi!!',
+            en: 'Whoa! Falling!!',
+            zh: '哎呀！掉下去啦！！',
+          });
           target.speechTimer = 0.9;
         }
       }
     },
-    [muted, spawnPineLeaves],
+    [muted, spawnPineLeaves, tx],
   );
 
   const handleStart = () => {
@@ -494,7 +520,11 @@ export const CatChristmasTreeGame: React.FC<MinigameProps> = ({
 
     phaseRef.current = 'SHAKING';
     setPhase('SHAKING');
-    setStatusText('🐱 Mèo trắng đang lấy đà húc gốc cây thông!');
+    setStatusMsg({
+      vi: '🐱 Mèo trắng đang lấy đà húc gốc cây thông!',
+      en: '🐱 White kitty is winding up to bump the Christmas tree!',
+      zh: '🐱 白猫正在助跑冲撞圣诞树！',
+    });
 
     if (!muted && musicEnabled) {
       synthRef.current?.start(musicVol);
@@ -533,10 +563,18 @@ export const CatChristmasTreeGame: React.FC<MinigameProps> = ({
       phaseRef.current = 'REVEAL';
       setPhase('REVEAL');
       setRoundWinners(picked);
-      setStatusText(
+      setStatusMsg(
         picked.length > 1
-          ? `🎉 Giỏ quà đã hứng đủ ${picked.length} bạn lên bảng!`
-          : `🎉 Giỏ quà đã hứng trúng ${picked[0]?.name ?? ''}!`,
+          ? {
+              vi: `🎉 Giỏ quà đã hứng đủ ${picked.length} bạn lên bảng!`,
+              en: `🎉 The gift basket caught ${picked.length} students!`,
+              zh: `🎉 礼物篮接住了 ${picked.length} 位同学上台！`,
+            }
+          : {
+              vi: `🎉 Giỏ quà đã hứng trúng ${picked[0]?.name ?? ''}!`,
+              en: `🎉 The gift basket caught ${picked[0]?.name ?? ''}!`,
+              zh: `🎉 礼物篮正好接住了 ${picked[0]?.name ?? ''}！`,
+            },
       );
       if (!muted) playWinnerFanfare();
       if (picked.length > 1 && onPickStudents) {
@@ -840,7 +878,7 @@ export const CatChristmasTreeGame: React.FC<MinigameProps> = ({
         {/* Top-left Status & Caught Counter (matching reference UI) */}
         <div className="absolute top-3 left-3 sm:top-4 sm:left-4 z-20 flex flex-col items-start gap-2">
           <div className="px-4 py-2 rounded-full bg-slate-950/75 backdrop-blur-md border border-white/20 text-white text-xs sm:text-sm font-extrabold shadow-lg">
-            {statusText}
+            {tx(statusMsg)}
           </div>
           <div className="px-3.5 py-1.5 rounded-full bg-slate-950/75 backdrop-blur-md border border-amber-300/40 text-amber-200 text-xs sm:text-sm font-black shadow-md flex items-center gap-1.5">
             <span>🎁</span>
@@ -865,7 +903,11 @@ export const CatChristmasTreeGame: React.FC<MinigameProps> = ({
               }
             }}
             className="flex items-center gap-1.5 text-xs font-extrabold text-amber-200 hover:text-amber-100"
-            title="Bật / Tắt nhạc We Wish You a Merry Christmas"
+            title={tx({
+              vi: 'Bật / Tắt nhạc We Wish You a Merry Christmas',
+              en: 'Toggle We Wish You a Merry Christmas music',
+              zh: '开启 / 关闭圣诞背景音乐',
+            })}
           >
             {musicEnabled && !muted ? (
               <Volume2 className="w-4 h-4 text-emerald-400" />
@@ -882,7 +924,11 @@ export const CatChristmasTreeGame: React.FC<MinigameProps> = ({
             step={0.05}
             value={musicVol}
             onChange={(e) => setMusicVol(Number(e.target.value))}
-            aria-label="Âm lượng nhạc Giáng Sinh"
+            aria-label={tx({
+              vi: 'Âm lượng nhạc Giáng Sinh',
+              en: 'Christmas music volume',
+              zh: '圣诞音乐音量',
+            })}
             className="w-24 sm:w-28 accent-emerald-400 cursor-pointer"
           />
         </div>
@@ -894,15 +940,22 @@ export const CatChristmasTreeGame: React.FC<MinigameProps> = ({
           <Gift className="w-4 h-4 text-amber-400 shrink-0" />
           {roundWinners.length > 0 ? (
             <span>
-              Rơi vào giỏ:{' '}
+              {tx({ vi: 'Rơi vào giỏ:', en: 'Caught in basket:', zh: '落入篮中：' })}{' '}
               <strong className="text-amber-300">
                 {roundWinners.map((w) => w.name).join(' • ')}
               </strong>
             </span>
           ) : (
             <span>
-              Đang treo <strong>{activeStudents.length}</strong> bạn trên cây thông (mèo sẽ rung rơi{' '}
-              <strong className="text-amber-300">{pickCount}</strong> bạn vào giỏ)
+              {tx({ vi: 'Đang treo', en: 'Hanging', zh: '圣诞树上挂着' })}{' '}
+              <strong>{activeStudents.length}</strong>{' '}
+              {tx({
+                vi: 'bạn trên cây thông (mèo sẽ rung rơi',
+                en: 'students on the tree (cats will shake down',
+                zh: '位同学（小猫将摇落',
+              })}{' '}
+              <strong className="text-amber-300">{pickCount}</strong>{' '}
+              {tx({ vi: 'bạn vào giỏ)', en: 'into the basket)', zh: '人进篮子）' })}
             </span>
           )}
         </div>
@@ -914,7 +967,8 @@ export const CatChristmasTreeGame: React.FC<MinigameProps> = ({
               onClick={handleStart}
               className="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold text-xs flex items-center gap-1.5"
             >
-              <RotateCcw className="w-3.5 h-3.5" /> Rung lượt tiếp
+              <RotateCcw className="w-3.5 h-3.5" />{' '}
+              {tx({ vi: 'Rung lượt tiếp', en: 'Shake Again', zh: '再摇一轮' })}
             </button>
           )}
           <button
@@ -924,7 +978,17 @@ export const CatChristmasTreeGame: React.FC<MinigameProps> = ({
             className="px-7 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 hover:from-amber-400 hover:to-rose-400 text-white font-black text-sm sm:text-base shadow-xl shadow-orange-500/30 flex items-center gap-2 transition active:scale-95 disabled:opacity-45"
           >
             <Sparkles className="w-4 h-4" />
-            {phase === 'SHAKING' ? 'Mèo đang quậy cây thông...' : 'THẢ MÈO RUNG CÂY!'}
+            {phase === 'SHAKING'
+              ? tx({
+                  vi: 'Mèo đang quậy cây thông...',
+                  en: 'Cats are shaking the tree...',
+                  zh: '小猫正在摇晃圣诞树...',
+                })
+              : tx({
+                  vi: 'THẢ MÈO RUNG CÂY!',
+                  en: 'UNLEASH THE CATS!',
+                  zh: '放猫摇树！',
+                })}
           </button>
         </div>
       </div>

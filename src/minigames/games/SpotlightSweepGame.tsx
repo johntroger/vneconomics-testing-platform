@@ -5,8 +5,10 @@ import { GameStageBackdrop } from '../engines/GameStageBackdrop';
 import { cryptoRandomInt } from '../rosterStorage';
 import { scalePaceMs, useMinigameStageSettings } from '../stageContext';
 import type { MinigameProps } from '../types';
+import { useTranslation } from '../../i18n';
 
 export const SpotlightSweepGame: React.FC<MinigameProps> = ({ students, muted, onPickStudent }) => {
+  const { tx } = useTranslation();
   const { paceMode } = useMinigameStageSettings();
   const [litId, setLitId] = useState<string | null>(null);
   const [sweeping, setSweeping] = useState(false);
@@ -55,10 +57,18 @@ export const SpotlightSweepGame: React.FC<MinigameProps> = ({ students, muted, o
       <div className="bg-slate-950/55 backdrop-blur-md border border-white/20 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 text-white">
         <div>
           <h2 className="font-black text-base sm:text-lg flex items-center gap-2">
-            🔦 Đèn Sân khấu Quét tên ({students.length} học sinh)
+            {tx({
+              vi: `🔦 Đèn Sân khấu Quét tên (${students.length} học sinh)`,
+              en: `🔦 Stage Spotlight Sweep (${students.length} students)`,
+              zh: `🔦 舞台聚光灯点名（${students.length} 位学生）`,
+            })}
           </h2>
           <p className="text-xs text-white/80">
-            Chùm đèn rọi nhảy qua các thẻ tên trên sân khấu tối và khóa sáng 1 người!
+            {tx({
+              vi: 'Chùm đèn rọi nhảy qua các thẻ tên trên sân khấu tối và khóa sáng 1 người!',
+              en: 'Stage beam hops across name cards in the dark and locks brightly onto one!',
+              zh: '聚光灯束在暗场名牌间快速跳跃并高亮锁定一人！',
+            })}
           </p>
         </div>
         <button
@@ -68,7 +78,9 @@ export const SpotlightSweepGame: React.FC<MinigameProps> = ({ students, muted, o
           className="px-7 py-3 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-slate-950 font-black text-sm flex items-center gap-2 shadow-lg disabled:opacity-40"
         >
           <Flashlight className="w-4 h-4" />
-          {sweeping ? 'Đèn đang rọi...' : 'BẬT ĐÈN SÂN KHẤU!'}
+          {sweeping
+            ? tx({ vi: 'Đèn đang rọi...', en: 'Sweeping Spotlight...', zh: '灯光扫射中...' })
+            : tx({ vi: 'BẬT ĐÈN SÂN KHẤU!', en: 'TURN ON SPOTLIGHT!', zh: '开启聚光灯！' })}
         </button>
       </div>
 

@@ -15,6 +15,7 @@ import {
 } from '../rosterStorage';
 import { useMinigameStageSettings, type PaceMode } from '../stageContext';
 import type { MinigameProps, RosterStudent } from '../types';
+import { useTranslation } from '../../i18n';
 
 const LOGICAL_W = 1280;
 const LOGICAL_H = 620;
@@ -132,6 +133,7 @@ export const LuckyStarGame: React.FC<MinigameProps> = ({
   onPickStudent,
   onPickStudents,
 }) => {
+  const { tx } = useTranslation();
   const { paceMode, pickCount, setPickCount } = useMinigameStageSettings();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const rafRef = useRef<number | null>(null);
@@ -217,9 +219,9 @@ export const LuckyStarGame: React.FC<MinigameProps> = ({
     setConfetti(true);
 
     if (onPickStudents) {
-      onPickStudents(chosen, 'Ngôi Sao May Mắn');
+      onPickStudents(chosen, tx({ vi: 'Ngôi Sao May Mắn', en: 'Lucky Star', zh: '幸运之星' }));
     } else if (chosen[0]) {
-      onPickStudent(chosen[0], 'Ngôi Sao May Mắn');
+      onPickStudent(chosen[0], tx({ vi: 'Ngôi Sao May Mắn', en: 'Lucky Star', zh: '幸运之星' }));
     }
 
     if (!mutedRef.current) {
@@ -228,7 +230,7 @@ export const LuckyStarGame: React.FC<MinigameProps> = ({
     }
     if (confettiTimerRef.current !== null) window.clearTimeout(confettiTimerRef.current);
     confettiTimerRef.current = window.setTimeout(() => setConfetti(false), 3800);
-  }, [onPickStudent, onPickStudents]);
+  }, [onPickStudent, onPickStudents, tx]);
 
   const triggerStop = useCallback(() => {
     if (spinRef.current.state !== 'SPINNING') return;
@@ -449,12 +451,20 @@ export const LuckyStarGame: React.FC<MinigameProps> = ({
         {/* Glowing Title Header inside Stage */}
         <div className="absolute top-3 left-0 right-0 z-10 text-center pointer-events-none px-4">
           <div className="inline-block font-black text-xl sm:text-3xl tracking-wide bg-gradient-to-b from-yellow-200 via-amber-400 to-orange-500 bg-clip-text text-transparent drop-shadow-[0_2px_12px_rgba(251,191,36,0.55)]">
-            ✨ NGÔI SAO MAY MẮN LÀ AI? ✨
+            {tx({
+              vi: '✨ NGÔI SAO MAY MẮN LÀ AI? ✨',
+              en: '✨ WHO IS THE LUCKY STAR? ✨',
+              zh: '✨ 谁是今天的幸运之星？✨',
+            })}
           </div>
           {phase === 'SPINNING' && (
             <div className="mt-1">
               <span className="px-3 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/40 text-amber-200 text-xs font-black backdrop-blur-sm">
-                ⏱️ Tự dừng sau {remainingSec.toFixed(1)}s • Hoặc bấm Dừng lại bất cứ lúc nào
+                {tx({
+                  vi: `⏱️ Tự dừng sau ${remainingSec.toFixed(1)}s • Hoặc bấm Dừng lại bất cứ lúc nào`,
+                  en: `⏱️ Auto-stops in ${remainingSec.toFixed(1)}s • Or click Stop anytime`,
+                  zh: `⏱️ ${remainingSec.toFixed(1)} 秒后自动停止 • 也可随时点击停止`,
+                })}
               </span>
             </div>
           )}
@@ -470,8 +480,16 @@ export const LuckyStarGame: React.FC<MinigameProps> = ({
           <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-slate-950/55 backdrop-blur-[2px] p-4 animate-fade-in">
             <div className="text-xs sm:text-sm font-black uppercase tracking-[0.2em] text-amber-300 mb-4 drop-shadow">
               {winners.length > 1
-                ? `🎉 ${winners.length} NGÔI SAO MAY MẮN ĐƯỢC CHỌN!`
-                : '🎉 XIN CHÚC MỪNG NGÔI SAO MAY MẮN!'}
+                ? tx({
+                    vi: `🎉 ${winners.length} NGÔI SAO MAY MẮN ĐƯỢC CHỌN!`,
+                    en: `🎉 ${winners.length} LUCKY STARS SELECTED!`,
+                    zh: `🎉 已选出 ${winners.length} 位幸运之星！`,
+                  })
+                : tx({
+                    vi: '🎉 XIN CHÚC MỪNG NGÔI SAO MAY MẮN!',
+                    en: '🎉 CONGRATULATIONS TO OUR LUCKY STAR!',
+                    zh: '🎉 恭喜本次幸运之星诞生！',
+                  })}
             </div>
 
             <div className="flex flex-wrap items-center justify-center gap-5 sm:gap-8 max-w-5xl">
@@ -536,7 +554,11 @@ export const LuckyStarGame: React.FC<MinigameProps> = ({
               }}
               className="mt-6 px-6 py-2.5 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm shadow-xl shadow-amber-500/30 transition active:scale-95"
             >
-              ✨ Tiếp tục quay lượt mới
+              {tx({
+                vi: '✨ Tiếp tục quay lượt mới',
+                en: '✨ Spin Next Round',
+                zh: '✨ 继续下一轮抽奖',
+              })}
             </button>
           </div>
         )}
@@ -550,7 +572,7 @@ export const LuckyStarGame: React.FC<MinigameProps> = ({
           onClick={handleStart}
           className="px-6 py-2.5 rounded-full bg-gradient-to-r from-yellow-300 via-amber-400 to-orange-400 hover:brightness-110 disabled:opacity-45 text-slate-950 font-black text-sm shadow-lg shadow-amber-500/25 transition active:scale-95"
         >
-          ⭐ Bắt đầu
+          {tx({ vi: '⭐ Bắt đầu', en: '⭐ Start', zh: '⭐ 开始旋转' })}
         </button>
 
         <button
@@ -559,12 +581,14 @@ export const LuckyStarGame: React.FC<MinigameProps> = ({
           onClick={triggerStop}
           className="px-6 py-2.5 rounded-full bg-gradient-to-r from-rose-500 to-amber-500 hover:brightness-110 disabled:opacity-35 text-white font-black text-sm shadow-lg transition active:scale-95"
         >
-          ⏹️ Dừng lại
+          {tx({ vi: '⏹️ Dừng lại', en: '⏹️ Stop', zh: '⏹️ 立即停止' })}
         </button>
 
         {/* Speed Slider */}
         <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-black/35 border border-white/15">
-          <span className="text-xs font-bold text-amber-200">Tốc độ</span>
+          <span className="text-xs font-bold text-amber-200">
+            {tx({ vi: 'Tốc độ', en: 'Speed', zh: '速度' })}
+          </span>
           <input
             type="range"
             min={0.4}
@@ -573,7 +597,11 @@ export const LuckyStarGame: React.FC<MinigameProps> = ({
             value={speedMult}
             onChange={(e) => setSpeedMult(Number(e.target.value))}
             className="w-24 sm:w-32 accent-amber-400 cursor-pointer"
-            title="Chỉnh tốc độ xoay quả cầu ngôi sao"
+            title={tx({
+              vi: 'Chỉnh tốc độ xoay quả cầu ngôi sao',
+              en: 'Adjust star sphere rotation speed',
+              zh: '调节星空球旋转速度',
+            })}
           />
         </div>
 
@@ -585,7 +613,11 @@ export const LuckyStarGame: React.FC<MinigameProps> = ({
             onClick={() => setShowCountMenu((v) => !v)}
             className="px-4 py-2.5 rounded-full bg-amber-400/90 hover:bg-amber-300 disabled:opacity-45 text-slate-950 font-black text-sm transition"
           >
-            Chọn số: {pickCount} ⭐
+            {tx({
+              vi: `Chọn số: ${pickCount} ⭐`,
+              en: `Pick: ${pickCount} ⭐`,
+              zh: `人数：${pickCount} ⭐`,
+            })}
           </button>
 
           {showCountMenu && (
@@ -616,9 +648,13 @@ export const LuckyStarGame: React.FC<MinigameProps> = ({
           disabled={phase === 'SPINNING'}
           onClick={handleNewRound}
           className="px-5 py-2.5 rounded-full bg-white/15 hover:bg-white/25 disabled:opacity-40 text-amber-200 border border-amber-300/35 font-black text-sm transition"
-          title="Khôi phục toàn bộ tên ngôi sao để bắt đầu vòng mới"
+          title={tx({
+            vi: 'Khôi phục toàn bộ tên ngôi sao để bắt đầu vòng mới',
+            en: 'Restore all student stars to start a new round',
+            zh: '恢复所有星星名单并开启新一轮',
+          })}
         >
-          🔄 Vòng mới
+          {tx({ vi: '🔄 Vòng mới', en: '🔄 New Round', zh: '🔄 新一轮' })}
         </button>
       </div>
     </div>

@@ -21,6 +21,7 @@ import {
 import { cryptoRandomInt } from '../rosterStorage';
 import { useMinigameStageSettings } from '../stageContext';
 import type { MinigameProps, RosterStudent } from '../types';
+import { useTranslation } from '../../i18n';
 
 type BalloonPhase = 'IDLE' | 'PASSING' | 'POPPED';
 
@@ -161,6 +162,7 @@ export const ClassroomBalloonPassGame: React.FC<MinigameProps> = ({
   }, [activeStudents]);
 
   seatsRef.current = seats;
+  const { tx } = useTranslation();
 
   // Secret hotkey: Shift + P opens Settings with Secret Pre-Selection expanded
   useEffect(() => {
@@ -716,7 +718,11 @@ export const ClassroomBalloonPassGame: React.FC<MinigameProps> = ({
         {/* Top-left Remaining Roster Pill */}
         <div className="absolute top-3 left-3 z-20 flex items-center gap-2">
           <div className="px-3 py-1.5 rounded-full bg-white/95 text-slate-800 text-xs font-black shadow border border-slate-200">
-            Còn {activeStudents.length} HS chưa gọi
+            {tx({
+              vi: `Còn ${activeStudents.length} HS chưa gọi`,
+              en: `${activeStudents.length} students remaining`,
+              zh: `剩余 ${activeStudents.length} 名未抽学生`,
+            })}
           </div>
           {phase !== 'IDLE' && (
             <button
@@ -724,7 +730,8 @@ export const ClassroomBalloonPassGame: React.FC<MinigameProps> = ({
               onClick={handleReset}
               className="px-2.5 py-1.5 rounded-full bg-white/90 hover:bg-white text-slate-700 text-xs font-bold shadow border border-slate-200 flex items-center gap-1"
             >
-              <RotateCcw className="w-3.5 h-3.5" /> Đặt lại
+              <RotateCcw className="w-3.5 h-3.5" />{' '}
+              {tx({ vi: 'Đặt lại', en: 'Reset', zh: '重置' })}
             </button>
           )}
         </div>
@@ -747,7 +754,19 @@ export const ClassroomBalloonPassGame: React.FC<MinigameProps> = ({
             type="button"
             onClick={() => setLocalBgmOn((v) => !v)}
             className="p-2 rounded-full bg-white/90 hover:bg-white text-slate-800 shadow border border-slate-200"
-            title={localBgmOn ? 'Tắt nhạc truyền bóng' : 'Bật nhạc truyền bóng'}
+            title={
+              localBgmOn
+                ? tx({
+                    vi: 'Tắt nhạc truyền bóng',
+                    en: 'Mute balloon music',
+                    zh: '关闭传球音乐',
+                  })
+                : tx({
+                    vi: 'Bật nhạc truyền bóng',
+                    en: 'Unmute balloon music',
+                    zh: '开启传球音乐',
+                  })
+            }
           >
             {localBgmOn ? <Volume2 className="w-4 h-4 text-indigo-600" /> : <VolumeX className="w-4 h-4 text-slate-400" />}
           </button>
@@ -755,9 +774,14 @@ export const ClassroomBalloonPassGame: React.FC<MinigameProps> = ({
             type="button"
             onClick={() => setSettingsOpen(true)}
             className="px-3 py-1.5 rounded-full bg-white/95 hover:bg-white text-slate-800 text-xs font-black shadow border border-slate-200 flex items-center gap-1"
-            title="Cài đặt thời gian & Thiết lập riêng (Phím tắt: Shift+P)"
+            title={tx({
+              vi: 'Cài đặt thời gian & Thiết lập riêng (Phím tắt: Shift+P)',
+              en: 'Timer & Private Settings (Shortcut: Shift+P)',
+              zh: '倒计时与私密预设（快捷键：Shift+P）',
+            })}
           >
-            <Settings className="w-3.5 h-3.5 text-indigo-600" /> Cài đặt
+            <Settings className="w-3.5 h-3.5 text-indigo-600" />{' '}
+            {tx({ vi: 'Cài đặt', en: 'Settings', zh: '设置' })}
           </button>
         </div>
 
@@ -765,7 +789,13 @@ export const ClassroomBalloonPassGame: React.FC<MinigameProps> = ({
         {phase === 'PASSING' && holderName && (
           <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 px-5 py-2 rounded-full bg-rose-600/95 text-white text-xs sm:text-sm font-black shadow-xl border-2 border-amber-300 flex items-center gap-2">
             <span>🎈</span>
-            <span>Bóng trên tay: {holderName}!</span>
+            <span>
+              {tx({
+                vi: `Bóng trên tay: ${holderName}!`,
+                en: `Balloon in hand: ${holderName}!`,
+                zh: `气球在手中：${holderName}！`,
+              })}
+            </span>
           </div>
         )}
 
@@ -778,7 +808,12 @@ export const ClassroomBalloonPassGame: React.FC<MinigameProps> = ({
               onClick={handleStart}
               className="px-7 py-3 rounded-2xl bg-gradient-to-r from-rose-500 via-pink-500 to-fuchsia-600 hover:from-rose-400 hover:to-fuchsia-500 text-white font-black text-sm sm:text-base shadow-2xl border-2 border-white/60 flex items-center gap-2 transition active:scale-95 disabled:opacity-40"
             >
-              <Play className="w-5 h-5 fill-current" /> Bắt đầu truyền bóng!
+              <Play className="w-5 h-5 fill-current" />{' '}
+              {tx({
+                vi: 'Bắt đầu truyền bóng!',
+                en: 'Start Passing Balloon!',
+                zh: '开始传递气球！',
+              })}
             </button>
           </div>
         )}
@@ -788,7 +823,7 @@ export const ClassroomBalloonPassGame: React.FC<MinigameProps> = ({
           <div className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-rose-600/25 pointer-events-none">
             <div className="px-10 py-6 rounded-full bg-gradient-to-br from-amber-300 via-orange-500 to-rose-600 border-4 border-white shadow-[0_0_60px_rgba(244,63,94,0.85)] animate-bounce text-center">
               <div className="text-4xl sm:text-6xl font-black text-white drop-shadow-lg tracking-wider">
-                💥 BỤP!
+                {tx({ vi: '💥 BỤP!', en: '💥 POP!', zh: '💥 嘭！' })}
               </div>
               {poppedStudent && (
                 <div className="mt-1 text-base sm:text-xl font-black text-amber-100">
@@ -803,7 +838,13 @@ export const ClassroomBalloonPassGame: React.FC<MinigameProps> = ({
       {/* Bottom Compact Timer & Info Bar */}
       <div className="w-full flex flex-wrap items-center justify-between gap-3 bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl px-4 py-3">
         <div className="flex items-center gap-2 text-xs font-bold text-white/90">
-          <span>🎈 Thời lượng truyền bóng:</span>
+          <span>
+            {tx({
+              vi: '🎈 Thời lượng truyền bóng:',
+              en: '🎈 Pass Duration:',
+              zh: '🎈 传球时长：',
+            })}
+          </span>
           {[10, 15, 20, 30].map((sec) => (
             <button
               key={sec}
@@ -831,7 +872,9 @@ export const ClassroomBalloonPassGame: React.FC<MinigameProps> = ({
           className="px-5 py-2 rounded-xl bg-gradient-to-r from-rose-500 to-amber-500 hover:from-rose-400 hover:to-amber-400 text-white font-black text-xs sm:text-sm shadow flex items-center gap-1.5 disabled:opacity-40"
         >
           <Play className="w-4 h-4 fill-current" />
-          {phase === 'POPPED' ? 'Chơi lượt tiếp theo' : 'Truyền bóng ngay'}
+          {phase === 'POPPED'
+            ? tx({ vi: 'Chơi lượt tiếp theo', en: 'Play Next Round', zh: '下一轮' })
+            : tx({ vi: 'Truyền bóng ngay', en: 'Pass Balloon Now', zh: '立即传球' })}
         </button>
       </div>
 
@@ -842,7 +885,7 @@ export const ClassroomBalloonPassGame: React.FC<MinigameProps> = ({
             <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
               <h3 className="text-base font-black flex items-center gap-2">
                 <Settings className="w-5 h-5 text-indigo-600" />
-                Cài đặt lớp học 3D
+                {tx({ vi: 'Cài đặt lớp học 3D', en: '3D Classroom Settings', zh: '3D 课堂设置' })}
               </h3>
               <button
                 type="button"
@@ -856,7 +899,13 @@ export const ClassroomBalloonPassGame: React.FC<MinigameProps> = ({
             <div className="p-5 overflow-y-auto space-y-5 flex-1">
               {/* Duration Picker */}
               <div className="space-y-2">
-                <div className="text-xs font-extrabold text-slate-700">Thời lượng đếm ngược</div>
+                <div className="text-xs font-extrabold text-slate-700">
+                  {tx({
+                    vi: 'Thời lượng đếm ngược',
+                    en: 'Countdown Duration',
+                    zh: '倒计时时长',
+                  })}
+                </div>
                 <div className="flex flex-wrap gap-2">
                   {[10, 15, 20, 25, 30].map((sec) => (
                     <button
@@ -882,7 +931,11 @@ export const ClassroomBalloonPassGame: React.FC<MinigameProps> = ({
               <div className="border-t border-slate-200 pt-4 space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="text-xs font-extrabold text-slate-700">
-                    Thiết lập riêng (chỉ dành cho giáo viên)
+                    {tx({
+                      vi: 'Thiết lập riêng (chỉ dành cho giáo viên)',
+                      en: 'Private Setup (Instructors only)',
+                      zh: '私密预设（仅限教师）',
+                    })}
                   </div>
                   <button
                     type="button"
@@ -891,11 +944,21 @@ export const ClassroomBalloonPassGame: React.FC<MinigameProps> = ({
                   >
                     {secretPanelExpanded ? (
                       <>
-                        <EyeOff className="w-3.5 h-3.5" /> Ẩn thiết lập riêng
+                        <EyeOff className="w-3.5 h-3.5" />{' '}
+                        {tx({
+                          vi: 'Ẩn thiết lập riêng',
+                          en: 'Hide Private Setup',
+                          zh: '隐藏私密预设',
+                        })}
                       </>
                     ) : (
                       <>
-                        <Eye className="w-3.5 h-3.5" /> Mở thiết lập riêng
+                        <Eye className="w-3.5 h-3.5" />{' '}
+                        {tx({
+                          vi: 'Mở thiết lập riêng',
+                          en: 'Open Private Setup',
+                          zh: '展开私密预设',
+                        })}
                       </>
                     )}
                   </button>
@@ -911,7 +974,11 @@ export const ClassroomBalloonPassGame: React.FC<MinigameProps> = ({
                           onChange={(e) => setSecretEnabled(e.target.checked)}
                           className="accent-rose-600 w-4 h-4"
                         />
-                        Áp dụng chỉ định sẵn ({secretTargetIds.length} em)
+                        {tx({
+                          vi: `Áp dụng chỉ định sẵn (${secretTargetIds.length} em)`,
+                          en: `Apply Pre-selection (${secretTargetIds.length} selected)`,
+                          zh: `启用指定队列（已选 ${secretTargetIds.length} 人）`,
+                        })}
                       </label>
                       {secretTargetIds.length > 0 && (
                         <button
@@ -919,7 +986,7 @@ export const ClassroomBalloonPassGame: React.FC<MinigameProps> = ({
                           onClick={() => setSecretTargetIds([])}
                           className="text-[11px] font-bold text-rose-600 hover:underline"
                         >
-                          Bỏ chọn hết
+                          {tx({ vi: 'Bỏ chọn hết', en: 'Clear All', zh: '全部取消' })}
                         </button>
                       )}
                     </div>
@@ -930,7 +997,11 @@ export const ClassroomBalloonPassGame: React.FC<MinigameProps> = ({
                         type="text"
                         value={secretSearch}
                         onChange={(e) => setSecretSearch(e.target.value)}
-                        placeholder="Tìm tên học sinh cần chỉ định..."
+                        placeholder={tx({
+                          vi: 'Tìm tên học sinh cần chỉ định...',
+                          en: 'Search student name to pre-select...',
+                          zh: '搜索要指定的学生姓名...',
+                        })}
                         className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-amber-200 bg-white text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-rose-400"
                       />
                     </div>
@@ -973,7 +1044,15 @@ export const ClassroomBalloonPassGame: React.FC<MinigameProps> = ({
                     </div>
 
                     <p className="text-[11px] text-amber-800 leading-relaxed">
-                      💡 <strong>Mẹo kín đáo:</strong> Khi bật, bóng vẫn truyền ngẫu nhiên khắp lớp rồi nổ đúng tay học sinh đã chọn ở giây cuối (không hiển thị bất kỳ dấu hiệu nào trên màn hình chiếu). Sau mỗi lượt, hệ thống tự gạch tên đã nổ khỏi hàng đợi.
+                      💡{' '}
+                      <strong>
+                        {tx({ vi: 'Mẹo kín đáo:', en: 'Discreet Tip:', zh: '贴心提示：' })}
+                      </strong>{' '}
+                      {tx({
+                        vi: 'Khi bật, bóng vẫn truyền ngẫu nhiên khắp lớp rồi nổ đúng tay học sinh đã chọn ở giây cuối (không hiển thị bất kỳ dấu hiệu nào trên màn hình chiếu). Sau mỗi lượt, hệ thống tự gạch tên đã nổ khỏi hàng đợi.',
+                        en: 'When enabled, the balloon passes naturally across the class before popping in the chosen student’s hands at the last second (showing zero clues on the projector). Each popped name is automatically removed from the queue.',
+                        zh: '开启后，气球仍会在全班随机传递，并在最后一秒恰好在已选定学生手中爆炸（投影大屏不显示任何提示）。每轮结束后系统会自动移出已抽中的名字。',
+                      })}
                     </p>
                   </div>
                 )}
@@ -986,7 +1065,11 @@ export const ClassroomBalloonPassGame: React.FC<MinigameProps> = ({
                 onClick={() => setSettingsOpen(false)}
                 className="px-5 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white text-xs font-black shadow"
               >
-                Lưu &amp; Quay lại lớp học
+                {tx({
+                  vi: 'Lưu & Quay lại lớp học',
+                  en: 'Save & Return to Class',
+                  zh: '保存并返回课堂',
+                })}
               </button>
             </div>
           </div>

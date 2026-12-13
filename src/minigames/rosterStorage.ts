@@ -1,4 +1,5 @@
 import { GAME_AVATARS } from '../components/game/GameAvatarBadge';
+import { getIntlLocale, tx } from '../i18n/i18nService.ts';
 import type { Exam } from '../types/exam';
 import type {
   MinigameStateStore,
@@ -267,7 +268,8 @@ export function savePresetToStore(
   store: MinigameStateStore,
   presetName: string,
 ): MinigameStateStore {
-  const cleanName = presetName.trim() || 'Danh sách lớp';
+  const cleanName =
+    presetName.trim() || tx({ vi: 'Danh sách lớp', en: 'Class Roster', zh: '班级名单' });
   const existingIdx = store.presets.findIndex(
     (p) => p.name.toLowerCase() === cleanName.toLowerCase(),
   );
@@ -292,31 +294,55 @@ export async function exportMinigameHistoryXlsx(
 ): Promise<void> {
   const XLSX = await import('xlsx');
   const wb = XLSX.utils.book_new();
+  const colNo = tx({ vi: 'STT', en: 'No.', zh: '序号' });
+  const colCode = tx({ vi: 'MSSV', en: 'StudentID', zh: '学号' });
+  const colName = tx({ vi: 'Họ tên', en: 'FullName', zh: '姓名' });
+  const colGender = tx({ vi: 'Giới tính', en: 'Gender', zh: '性别' });
+  const colStatus = tx({ vi: 'Trạng thái', en: 'Status', zh: '状态' });
+  const colReward = tx({ vi: 'Điểm thưởng', en: 'BonusPoints', zh: '奖励分' });
+  const colPenalty = tx({ vi: 'Điểm trừ', en: 'PenaltyPoints', zh: '扣分' });
+  const colTotal = tx({ vi: 'Tổng điểm', en: 'NetPoints', zh: '净得分' });
+  const statusAbsent = tx({ vi: 'Vắng', en: 'Absent', zh: '缺席' });
+  const statusCalled = tx({ vi: 'Đã gọi', en: 'Called', zh: '已点名' });
+  const statusPending = tx({ vi: 'Chưa gọi', en: 'Uncalled', zh: '未点名' });
+
   const summaryRows = students.map((s, i) => ({
-    STT: i + 1,
-    MSSV: s.studentCode || '',
-    HoTen: s.name,
-    GioiTinh: s.gender || '',
-    TrangThai: s.absent ? 'Vắng' : s.called ? 'Đã gọi' : 'Chưa gọi',
-    DiemThuong: s.bonusPoints,
-    DiemTru: s.penaltyPoints ?? 0,
-    TongDiem: s.bonusPoints - (s.penaltyPoints ?? 0),
+    [colNo]: i + 1,
+    [colCode]: s.studentCode || '',
+    [colName]: s.name,
+    [colGender]: s.gender || '',
+    [colStatus]: s.absent ? statusAbsent : s.called ? statusCalled : statusPending,
+    [colReward]: s.bonusPoints,
+    [colPenalty]: s.penaltyPoints ?? 0,
+    [colTotal]: s.bonusPoints - (s.penaltyPoints ?? 0),
   }));
   const wsSummary = XLSX.utils.json_to_sheet(summaryRows);
-  XLSX.utils.book_append_sheet(wb, wsSummary, 'TongHopLop');
+  XLSX.utils.book_append_sheet(
+    wb,
+    wsSummary,
+    tx({ vi: 'TongHopLop', en: 'ClassSummary', zh: '班级汇总' }),
+  );
 
   if (history.length > 0) {
+    const colTime = tx({ vi: 'Thời gian', en: 'Timestamp', zh: '时间' });
+    const colGame = tx({ vi: 'Trò chơi', en: 'Game', zh: '游戏' });
+    const colAwarded = tx({ vi: 'Điểm cộng', en: 'BonusAwarded', zh: '本次加分' });
+    const locale = getIntlLocale();
     const histRows = history.map((h, i) => ({
-      STT: i + 1,
-      ThoiGian: new Date(h.at).toLocaleString('vi-VN'),
-      MSSV: h.studentCode || '',
-      HoTen: h.studentName,
-      TroChoi: h.gameName,
-      TrangThai: h.status === 'ABSENT' ? 'Vắng' : 'Đã gọi',
-      DiemCong: h.bonusAwarded,
+      [colNo]: i + 1,
+      [colTime]: new Date(h.at).toLocaleString(locale),
+      [colCode]: h.studentCode || '',
+      [colName]: h.studentName,
+      [colGame]: h.gameName,
+      [colStatus]: h.status === 'ABSENT' ? statusAbsent : statusCalled,
+      [colAwarded]: h.bonusAwarded,
     }));
     const wsHist = XLSX.utils.json_to_sheet(histRows);
-    XLSX.utils.book_append_sheet(wb, wsHist, 'LichSuGoiTen');
+    XLSX.utils.book_append_sheet(
+      wb,
+      wsHist,
+      tx({ vi: 'LichSuGoiTen', en: 'PickHistory', zh: '点名记录' }),
+    );
   }
 
   XLSX.writeFile(wb, `Minigame_${presetName.replace(/\s+/g, '_')}.xlsx`);

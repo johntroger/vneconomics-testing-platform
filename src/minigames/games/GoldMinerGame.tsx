@@ -5,8 +5,10 @@ import { GameStageBackdrop } from '../engines/GameStageBackdrop';
 import { cryptoShuffle } from '../rosterStorage';
 import { scalePaceMs, useMinigameStageSettings } from '../stageContext';
 import type { MinigameProps, RosterStudent } from '../types';
+import { useTranslation } from '../../i18n';
 
 export const GoldMinerGame: React.FC<MinigameProps> = ({ students, muted, onPickStudent }) => {
+  const { tx } = useTranslation();
   const { paceMode } = useMinigameStageSettings();
   const [angle, setAngle] = useState(0);
   const [extending, setExtending] = useState(false);
@@ -84,7 +86,11 @@ export const GoldMinerGame: React.FC<MinigameProps> = ({ students, muted, onPick
       <div className="flex-1 flex flex-col items-center justify-between gap-4 max-w-4xl w-full mx-auto">
         <div className="text-center space-y-1.5">
           <p className="text-sm font-extrabold text-white drop-shadow">
-            Đào Vàng Cổ điển — Canh móc câu lắc và bấm THẢ MÓC để gắp học sinh!
+            {tx({
+              vi: 'Đào Vàng Cổ điển — Canh móc câu lắc và bấm THẢ MÓC để gắp học sinh!',
+              en: 'Classic Gold Miner — Time the swinging hook and click DROP HOOK to pick a student!',
+              zh: '经典黄金矿工 — 瞄准摆动抓钩，点击放钩抓取学生！',
+            })}
           </p>
           {students.length > 7 && (
             <button
@@ -93,7 +99,12 @@ export const GoldMinerGame: React.FC<MinigameProps> = ({ students, muted, onPick
               onClick={() => setSampleSeed((s) => s + 1)}
               className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-slate-950/55 border border-white/20 text-white hover:bg-slate-950/75 disabled:opacity-40"
             >
-              <RefreshCw className="w-3.5 h-3.5" /> Đổi 7 cục vàng mới
+              <RefreshCw className="w-3.5 h-3.5" />{' '}
+              {tx({
+                vi: 'Đổi 7 cục vàng mới',
+                en: 'Swap 7 gold nuggets',
+                zh: '更换 7 块新金矿',
+              })}
             </button>
           )}
         </div>
@@ -142,7 +153,9 @@ export const GoldMinerGame: React.FC<MinigameProps> = ({ students, muted, onPick
           className="px-10 py-4 rounded-2xl bg-gradient-to-r from-yellow-400 to-amber-500 hover:from-yellow-300 hover:to-amber-400 text-slate-950 font-black text-xl flex items-center gap-2 shadow-xl disabled:opacity-40"
         >
           <Anchor className="w-6 h-6" />
-          {extending ? 'Đang kéo vàng...' : 'THẢ MÓC CÂU!'}
+          {extending
+            ? tx({ vi: 'Đang kéo vàng...', en: 'Reeling gold...', zh: '正在拉钩...' })
+            : tx({ vi: 'THẢ MÓC CÂU!', en: 'DROP HOOK!', zh: '立即放钩！' })}
         </button>
       </div>
     </GameStageBackdrop>

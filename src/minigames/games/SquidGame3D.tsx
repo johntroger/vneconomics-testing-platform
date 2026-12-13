@@ -11,6 +11,7 @@ import {
 import { cryptoRandomInt, cryptoShuffle } from '../rosterStorage';
 import { useMinigameStageSettings } from '../stageContext';
 import type { MinigameProps, RosterStudent } from '../types';
+import { useTranslation } from '../../i18n';
 
 type SquidPhase = 'IDLE' | 'GREEN' | 'RED_SCAN' | 'FINISHED';
 type PlayerState = 'RUNNING' | 'TWITCHING' | 'SAFE' | 'ELIMINATED';
@@ -132,6 +133,7 @@ export const SquidGame3D: React.FC<MinigameProps> = ({
   onPickStudent,
   onPickStudents,
 }) => {
+  const { tx } = useTranslation();
   const { paceMode, pickCount, secretTargetEnabled, secretTargetIds } = useMinigameStageSettings();
   const mountRef = useRef<HTMLDivElement | null>(null);
 
@@ -139,8 +141,12 @@ export const SquidGame3D: React.FC<MinigameProps> = ({
   const [timeLeftSec, setTimeLeftSec] = useState<number>(18);
   const [aliveCount, setAliveCount] = useState<number>(students.length);
   const [safeCount, setSafeCount] = useState<number>(0);
-  const [statusLabel, setStatusLabel] = useState<string>('🟢 Sẵn sàng! Bấm Bắt đầu để chạy Đèn Đỏ Đèn Xanh');
-  const [elimFeed, setElimFeed] = useState<string[]>([]);
+  const [statusMsg, setStatusMsg] = useState<{ vi: string; en: string; zh: string }>({
+    vi: '🟢 Sẵn sàng! Bấm Bắt đầu để chạy Đèn Đỏ Đèn Xanh',
+    en: '🟢 Ready! Press Start to play Red Light, Green Light',
+    zh: '🟢 准备就绪！点击开始进行“一二三木头人”挑战',
+  });
+  const [elimFeed, setElimFeed] = useState<Array<{ kind: 'TWITCH' | 'LAST'; name: string }>>([]);
   const [tags, setTags] = useState<ProjectedTag[]>([]);
   const [confetti, setConfetti] = useState(false);
 
@@ -739,7 +745,11 @@ export const SquidGame3D: React.FC<MinigameProps> = ({
     setElimFeed([]);
     setAliveCount(rList.length);
     setSafeCount(0);
-    setStatusLabel('🟢 Sẵn sàng! Bấm Bắt đầu để chạy Đèn Đỏ Đèn Xanh');
+    setStatusMsg({
+      vi: '🟢 Sẵn sàng! Bấm Bắt đầu để chạy Đèn Đỏ Đèn Xanh',
+      en: '🟢 Ready! Press Start to play Red Light, Green Light',
+      zh: '🟢 准备就绪！点击开始进行“一二三木头人”挑战',
+    });
   }, [clearTimers]);
 
   const startRound = useCallback(() => {
@@ -791,10 +801,13 @@ export const SquidGame3D: React.FC<MinigameProps> = ({
       : -1;
     const caughtLosers: RosterStudent[] = [];
 
-    const finishWithLosers = (chosenStudents: RosterStudent[], reasonLabel: string) => {
+    const finishWithLosers = (
+      chosenStudents: RosterStudent[],
+      reasonLabel: { vi: string; en: string; zh: string },
+    ) => {
       phaseRef.current = 'FINISHED';
       setPhase('FINISHED');
-      setStatusLabel(reasonLabel);
+      setStatusMsg(reasonLabel);
       setConfetti(true);
       if (!mutedRef.current) playWinnerFanfare();
 
@@ -815,7 +828,11 @@ export const SquidGame3D: React.FC<MinigameProps> = ({
       setPhase('GREEN');
       gameStateRef.current.dollTargetYaw = Math.PI;
       gameStateRef.current.laserTargets = [];
-      setStatusLabel('🟢 ĐÈN XANH — Mugunghwa Kkoci Pieot Seumnida… CHẠY!');
+      setStatusMsg({
+        vi: '🟢 ĐÈN XANH — Mugunghwa Kkoci Pieot Seumnida… CHẠY!',
+        en: '🟢 GREEN LIGHT — Mugunghwa Kkoci Pieot Seumnida… RUN!',
+        zh: '🟢 绿灯通行 — 木头人转头中……快跑！',
+      });
       if (!mutedRef.current) playDollChant(greenMs / 1000);
 
       // 2. RED LIGHT: Doll snaps 180° around & scans!
@@ -823,7 +840,11 @@ export const SquidGame3D: React.FC<MinigameProps> = ({
         phaseRef.current = 'RED_SCAN';
         setPhase('RED_SCAN');
         gameStateRef.current.dollTargetYaw = 0;
-        setStatusLabel('🔴 ĐÈN ĐỎ — ĐỨNG IM!');
+        setStatusMsg({
+          vi: '🔴 ĐÈN ĐỎ — ĐỨNG IM!',
+          en: '🔴 RED LIGHT — FREEZE!',
+          zh: '🔴 红灯警告 — 别动！',
+        });
         if (!mutedRef.current) playWheelTick();
 
         const isFinalCycle = cycleIdx === totalCycles - 1;
@@ -840,7 +861,12 @@ export const SquidGame3D: React.FC<MinigameProps> = ({
             }
           });
           if (twitchers.length > 0) {
-            setStatusLabel(`👀 PHÁT HIỆN CỬ ĐỘNG! (${twitchers.map((t) => t.student.name).join(', ')})`);
+            const twitchNames = twitchers.map((t) => t.student.name).join(', ');
+            setStatusMsg({
+              vi: `👀 PHÁT HIỆN CỬ ĐỘNG! (${twitchNames})`,
+              en: `👀 MOVEMENT DETECTED! (${twitchNames})`,
+              zh: `👀 检测到微动！(${twitchNames})`,
+            });
           }
         }
 
@@ -862,18 +888,28 @@ export const SquidGame3D: React.FC<MinigameProps> = ({
               r.eliminatedOrder = gameStateRef.current.elimCounter;
               caughtLosers.push(r.student);
             });
-            setElimFeed((prev) => [
-              ...twitchers.map((r) => `❌ Cử động: ${r.student.name}`),
-              ...prev,
-            ].slice(0, 6));
+            setElimFeed((prev) =>
+              [
+                ...twitchers.map((r) => ({ kind: 'TWITCH' as const, name: r.student.name })),
+                ...prev,
+              ].slice(0, 6),
+            );
 
             const endTid = window.setTimeout(() => {
               const names = caughtLosers.map((s) => s.name).join(', ');
               finishWithLosers(
                 caughtLosers.slice(0, k),
                 caughtLosers.length > 1
-                  ? `🎯 Phát hiện cử động! Mời ${caughtLosers.length} bạn lên bảng!`
-                  : `🎯 Phát hiện cử động! Mời bạn ${names} lên bảng!`,
+                  ? {
+                      vi: `🎯 Phát hiện cử động! Mời ${caughtLosers.length} bạn lên bảng!`,
+                      en: `🎯 Movement spotted! ${caughtLosers.length} students step up!`,
+                      zh: `🎯 抓到动作！请 ${caughtLosers.length} 位同学上台！`,
+                    }
+                  : {
+                      vi: `🎯 Phát hiện cử động! Mời bạn ${names} lên bảng!`,
+                      en: `🎯 Movement spotted! Step up, ${names}!`,
+                      zh: `🎯 抓到动作！请 ${names} 上台！`,
+                    },
               );
             }, 1150);
             timersRef.current.push(endTid);
@@ -910,18 +946,28 @@ export const SquidGame3D: React.FC<MinigameProps> = ({
               gameStateRef.current.elimCounter += 1;
               r.eliminatedOrder = gameStateRef.current.elimCounter;
             });
-            setElimFeed((prev) => [
-              ...finalTargets.map((r) => `⏱️ Về chót: ${r.student.name}`),
-              ...prev,
-            ].slice(0, 6));
+            setElimFeed((prev) =>
+              [
+                ...finalTargets.map((r) => ({ kind: 'LAST' as const, name: r.student.name })),
+                ...prev,
+              ].slice(0, 6),
+            );
 
             const chosenStudents = finalTargets.map((r) => r.student);
             const endTid = window.setTimeout(() => {
               finishWithLosers(
                 chosenStudents,
                 chosenStudents.length > 1
-                  ? `⏱️ Hết giờ! ${chosenStudents.length} bạn về chót chưa qua đích lên bảng!`
-                  : `⏱️ Hết giờ! Về chót chưa qua đích — Mời ${chosenStudents[0]?.name ?? ''}!`,
+                  ? {
+                      vi: `⏱️ Hết giờ! ${chosenStudents.length} bạn về chót chưa qua đích lên bảng!`,
+                      en: `⏱️ Time's up! ${chosenStudents.length} trailing students step up!`,
+                      zh: `⏱️ 时间到！未冲线的最后 ${chosenStudents.length} 位同学上台！`,
+                    }
+                  : {
+                      vi: `⏱️ Hết giờ! Về chót chưa qua đích — Mời ${chosenStudents[0]?.name ?? ''}!`,
+                      en: `⏱️ Time's up! Trailing behind the line — Step up, ${chosenStudents[0]?.name ?? ''}!`,
+                      zh: `⏱️ 时间到！未及时冲线 — 有请 ${chosenStudents[0]?.name ?? ''}！`,
+                    },
               );
             }, 1150);
             timersRef.current.push(endTid);
@@ -929,7 +975,11 @@ export const SquidGame3D: React.FC<MinigameProps> = ({
           }
 
           // Case C: Nobody moved on this Red Light -> Everyone survives safely!
-          setStatusLabel('😮‍💨 Không ai cử động! Cả lớp thoát nạn!');
+          setStatusMsg({
+            vi: '😮‍💨 Không ai cử động! Cả lớp thoát nạn!',
+            en: '😮‍💨 Nobody moved! Everyone stays safe!',
+            zh: '😮‍💨 全员静止不动！安全过关！',
+          });
           const nextTid = window.setTimeout(
             () => runCycle(cycleIdx + 1),
             Math.max(700, cycleMs - greenMs - 680),
@@ -990,11 +1040,15 @@ export const SquidGame3D: React.FC<MinigameProps> = ({
         <div className="absolute top-3 left-3 right-3 z-20 flex flex-wrap items-start justify-between gap-2 pointer-events-none">
           <div className="flex items-center gap-2">
             <div className="px-3 py-1.5 rounded-xl bg-slate-950/80 backdrop-blur-md border border-white/20 text-white text-center">
-              <div className="text-[9px] font-bold uppercase text-sky-300">Sống sót</div>
+              <div className="text-[9px] font-bold uppercase text-sky-300">
+                {tx({ vi: 'Sống sót', en: 'Alive', zh: '存活' })}
+              </div>
               <div className="text-base font-black tabular-nums leading-tight">{aliveCount}</div>
             </div>
             <div className="px-3 py-1.5 rounded-xl bg-slate-950/80 backdrop-blur-md border border-white/20 text-white text-center">
-              <div className="text-[9px] font-bold uppercase text-emerald-300">Qua đích</div>
+              <div className="text-[9px] font-bold uppercase text-emerald-300">
+                {tx({ vi: 'Qua đích', en: 'Safe', zh: '过线' })}
+              </div>
               <div className="text-base font-black tabular-nums leading-tight">{safeCount}</div>
             </div>
             <div
@@ -1004,7 +1058,9 @@ export const SquidGame3D: React.FC<MinigameProps> = ({
                   : 'bg-slate-950/80 border-white/20 text-white'
               }`}
             >
-              <div className="text-[9px] font-bold uppercase text-amber-300">Thời gian</div>
+              <div className="text-[9px] font-bold uppercase text-amber-300">
+                {tx({ vi: 'Thời gian', en: 'Time', zh: '倒计时' })}
+              </div>
               <div className="text-base font-black tabular-nums leading-tight">{timeLeftSec}s</div>
             </div>
           </div>
@@ -1018,19 +1074,29 @@ export const SquidGame3D: React.FC<MinigameProps> = ({
                   : 'bg-slate-950/80 border-white/25 text-white'
             }`}
           >
-            {statusLabel}
+            {tx(statusMsg)}
           </div>
         </div>
 
         {/* Right-side Elimination Feed (like video!) */}
         {elimFeed.length > 0 && (
           <div className="absolute top-20 right-3 z-20 flex flex-col gap-1.5 items-end pointer-events-none">
-            {elimFeed.map((msg, i) => (
+            {elimFeed.map((item, i) => (
               <div
-                key={`${msg}_${i}`}
+                key={`${item.kind}_${item.name}_${i}`}
                 className="px-3 py-1 rounded-xl bg-slate-950/85 border border-rose-400/70 text-rose-200 text-[11px] font-black shadow-lg"
               >
-                {msg}
+                {item.kind === 'TWITCH'
+                  ? tx({
+                      vi: `❌ Cử động: ${item.name}`,
+                      en: `❌ Moved: ${item.name}`,
+                      zh: `❌ 乱动淘汰：${item.name}`,
+                    })
+                  : tx({
+                      vi: `⏱️ Về chót: ${item.name}`,
+                      en: `⏱️ Last place: ${item.name}`,
+                      zh: `⏱️ 未冲线：${item.name}`,
+                    })}
               </div>
             ))}
           </div>
@@ -1045,7 +1111,12 @@ export const SquidGame3D: React.FC<MinigameProps> = ({
               onClick={startRound}
               className="px-7 py-3 rounded-2xl bg-gradient-to-r from-rose-600 via-pink-600 to-fuchsia-600 hover:from-rose-500 hover:to-fuchsia-500 text-white font-black text-sm sm:text-base shadow-2xl border-2 border-white/60 flex items-center gap-2 transition active:scale-95 disabled:opacity-40"
             >
-              <Play className="w-5 h-5 fill-current" /> Bắt đầu Đèn Đỏ Đèn Xanh!
+              <Play className="w-5 h-5 fill-current" />{' '}
+              {tx({
+                vi: 'Bắt đầu Đèn Đỏ Đèn Xanh!',
+                en: 'Start Red Light, Green Light!',
+                zh: '开始一二三木头人！',
+              })}
             </button>
           </div>
         )}
@@ -1056,8 +1127,23 @@ export const SquidGame3D: React.FC<MinigameProps> = ({
         <div className="text-xs font-bold text-white/90 flex items-center gap-2">
           <Sparkles className="w-4 h-4 text-rose-400 shrink-0" />
           <span>
-            Sân chơi 3D có <strong>{activeStudents.length}</strong> học sinh · Gọi{' '}
-            <strong>{pickCount}</strong> bạn bị loại / về chót lên bảng
+            {tx({
+              vi: 'Sân chơi 3D có',
+              en: '3D arena has',
+              zh: '3D 赛场共',
+            })}{' '}
+            <strong>{activeStudents.length}</strong>{' '}
+            {tx({
+              vi: 'học sinh · Gọi',
+              en: 'students · Picking',
+              zh: '名学生 · 抽取',
+            })}{' '}
+            <strong>{pickCount}</strong>{' '}
+            {tx({
+              vi: 'bạn bị loại / về chót lên bảng',
+              en: 'eliminated / trailing students',
+              zh: '名淘汰 / 垫底学生上台',
+            })}
           </span>
         </div>
 
@@ -1069,7 +1155,9 @@ export const SquidGame3D: React.FC<MinigameProps> = ({
             className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-rose-500 to-pink-600 hover:from-rose-400 hover:to-pink-500 text-white font-black text-xs sm:text-sm shadow flex items-center gap-1.5 disabled:opacity-40"
           >
             <Play className="w-4 h-4 fill-current" />
-            {phase === 'FINISHED' ? 'Chơi lượt mới' : 'Bắt đầu ngay'}
+            {phase === 'FINISHED'
+              ? tx({ vi: 'Chơi lượt mới', en: 'Play Next Round', zh: '再玩一局' })
+              : tx({ vi: 'Bắt đầu ngay', en: 'Start Now', zh: '立即开始' })}
           </button>
           {phase !== 'IDLE' && (
             <button
@@ -1077,7 +1165,8 @@ export const SquidGame3D: React.FC<MinigameProps> = ({
               onClick={resetArena}
               className="px-3.5 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold flex items-center gap-1"
             >
-              <RotateCcw className="w-3.5 h-3.5" /> Đặt lại
+              <RotateCcw className="w-3.5 h-3.5" />{' '}
+              {tx({ vi: 'Đặt lại', en: 'Reset', zh: '重置' })}
             </button>
           )}
         </div>

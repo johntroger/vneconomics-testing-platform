@@ -5,8 +5,10 @@ import { GameStageBackdrop } from '../engines/GameStageBackdrop';
 import { cryptoRandomInt } from '../rosterStorage';
 import { scalePaceMs, useMinigameStageSettings } from '../stageContext';
 import type { MinigameProps } from '../types';
+import { useTranslation } from '../../i18n';
 
 export const RadarScanGame: React.FC<MinigameProps> = ({ students, muted, onPickStudent }) => {
+  const { tx } = useTranslation();
   const { paceMode } = useMinigameStageSettings();
   const [lockedId, setLockedId] = useState<string | null>(null);
   const [scanning, setScanning] = useState(false);
@@ -56,10 +58,18 @@ export const RadarScanGame: React.FC<MinigameProps> = ({ students, muted, onPick
       <div className="bg-emerald-950/70 backdrop-blur-md border border-emerald-400/35 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="font-black text-base sm:text-lg text-emerald-300 flex items-center gap-2">
-            📡 Radar Quét Mục tiêu ({students.length} học sinh)
+            {tx({
+              vi: `📡 Radar Quét Mục tiêu (${students.length} học sinh)`,
+              en: `📡 Radar Target Lock (${students.length} students)`,
+              zh: `📡 雷达目标扫描（${students.length} 位学生）`,
+            })}
           </h2>
           <p className="text-xs text-emerald-200/80">
-            Tia sonar quét toàn bộ lưới lớp học và khóa mục tiêu ngẫu nhiên!
+            {tx({
+              vi: 'Tia sonar quét toàn bộ lưới lớp học và khóa mục tiêu ngẫu nhiên!',
+              en: 'Sonar beam sweeps across the classroom grid and locks onto a random target!',
+              zh: '声呐光束扫描全班方阵并随机锁定目标！',
+            })}
           </p>
         </div>
         <button
@@ -69,7 +79,9 @@ export const RadarScanGame: React.FC<MinigameProps> = ({ students, muted, onPick
           className="px-7 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm flex items-center gap-2 shadow-lg disabled:opacity-40"
         >
           <Radio className="w-4 h-4" />
-          {scanning ? 'Đang quét Radar...' : 'QUÉT MỤC TIÊU!'}
+          {scanning
+            ? tx({ vi: 'Đang quét Radar...', en: 'Scanning Radar...', zh: '雷达扫描中...' })
+            : tx({ vi: 'QUÉT MỤC TIÊU!', en: 'SCAN TARGET!', zh: '开始扫描！' })}
         </button>
       </div>
 

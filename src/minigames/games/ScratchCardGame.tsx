@@ -4,8 +4,10 @@ import { playWheelTick, unlockGameAudio } from '../../utils/gameAudio';
 import { GameStageBackdrop } from '../engines/GameStageBackdrop';
 import { cryptoRandomInt } from '../rosterStorage';
 import type { MinigameProps, RosterStudent } from '../types';
+import { useTranslation } from '../../i18n';
 
 export const ScratchCardGame: React.FC<MinigameProps> = ({ students, muted, onPickStudent }) => {
+  const { tx, lang } = useTranslation();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [target, setTarget] = useState<RosterStudent | null>(null);
   const [revealed, setRevealed] = useState(false);
@@ -46,8 +48,16 @@ export const ScratchCardGame: React.FC<MinigameProps> = ({ students, muted, onPi
     ctx.fillStyle = '#1e293b';
     ctx.font = '900 22px system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('🪙 RÊ CHUỘT / TAY ĐỂ CÀO THẺ', 230, 125);
-  }, [target]);
+    ctx.fillText(
+      tx({
+        vi: '🪙 RÊ CHUỘT / TAY ĐỂ CÀO THẺ',
+        en: '🪙 DRAG / SWIPE TO SCRATCH CARD',
+        zh: '🪙 拖动鼠标 / 手指刮开涂层',
+      }),
+      230,
+      125,
+    );
+  }, [target, lang, tx]);
 
   const scratchAt = (clientX: number, clientY: number) => {
     const canvas = canvasRef.current;
@@ -82,16 +92,26 @@ export const ScratchCardGame: React.FC<MinigameProps> = ({ students, muted, onPi
             className="w-9 h-9 object-contain drop-shadow-md select-none pointer-events-none"
           />
           <p className="text-sm font-extrabold text-white text-center">
-            Thẻ cào Bạc — Cào trực tiếp trên màn hình để dần hé lộ tên học sinh!
+            {tx({
+              vi: 'Thẻ cào Bạc — Cào trực tiếp trên màn hình để dần hé lộ tên học sinh!',
+              en: 'Silver Scratch Card — Scratch directly on screen to gradually reveal the student!',
+              zh: '银色刮刮卡 — 直接在屏幕上刮开涂层，慢慢揭晓学生姓名！',
+            })}
           </p>
         </div>
 
         {!target ? (
-          <div className="font-bold text-white/80">Chưa có học sinh khả dụng.</div>
+          <div className="font-bold text-white/80">
+            {tx({
+              vi: 'Chưa có học sinh khả dụng.',
+              en: 'No available students yet.',
+              zh: '暂无可用学生。',
+            })}
+          </div>
         ) : (
           <div className="relative w-full max-w-[460px] h-[240px] rounded-3xl overflow-hidden border-4 border-amber-400 shadow-[0_24px_60px_rgba(0,0,0,0.7)] bg-gradient-to-br from-indigo-900 to-slate-900 flex flex-col items-center justify-center p-6 select-none">
             <div className="text-xs font-bold uppercase tracking-widest text-amber-300">
-              Người được chọn
+              {tx({ vi: 'Người được chọn', en: 'Selected Student', zh: '中选学生' })}
             </div>
             <div className="text-3xl sm:text-4xl font-black text-white text-center mt-2">
               {target.name}
@@ -134,7 +154,8 @@ export const ScratchCardGame: React.FC<MinigameProps> = ({ students, muted, onPi
               }}
               className="px-6 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm flex items-center gap-2 shadow-lg"
             >
-              <Eraser className="w-4 h-4" /> Mở nhanh toàn bộ thẻ
+              <Eraser className="w-4 h-4" />{' '}
+              {tx({ vi: 'Mở nhanh toàn bộ thẻ', en: 'Quick Reveal Card', zh: '一键刮开全部' })}
             </button>
           )}
           <button
@@ -142,7 +163,8 @@ export const ScratchCardGame: React.FC<MinigameProps> = ({ students, muted, onPi
             onClick={pickNewTarget}
             className="px-5 py-3 rounded-2xl bg-slate-950/55 hover:bg-slate-950/75 border border-white/20 text-white font-bold text-sm flex items-center gap-2"
           >
-            <RefreshCw className="w-4 h-4" /> Đổi thẻ mới
+            <RefreshCw className="w-4 h-4" />{' '}
+            {tx({ vi: 'Đổi thẻ mới', en: 'New Scratch Card', zh: '换一张新卡' })}
           </button>
         </div>
       </div>

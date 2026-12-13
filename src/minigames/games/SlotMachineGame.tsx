@@ -5,8 +5,10 @@ import { GameStageBackdrop } from '../engines/GameStageBackdrop';
 import { cryptoRandomInt } from '../rosterStorage';
 import { scalePaceMs, useMinigameStageSettings } from '../stageContext';
 import type { MinigameProps, RosterStudent } from '../types';
+import { useTranslation } from '../../i18n';
 
 export const SlotMachineGame: React.FC<MinigameProps> = ({ students, muted, onPickStudent }) => {
+  const { tx } = useTranslation();
   const { paceMode } = useMinigameStageSettings();
   const [reelCount, setReelCount] = useState<1 | 2 | 3>(1);
   const [spinning, setSpinning] = useState(false);
@@ -87,7 +89,11 @@ export const SlotMachineGame: React.FC<MinigameProps> = ({ students, muted, onPi
             className="w-20 h-20 object-contain drop-shadow-[0_10px_20px_rgba(251,191,36,0.55)] select-none pointer-events-none"
           />
           <p className="text-sm font-extrabold text-white drop-shadow">
-            Máy Xèng Quay số — Gọi cùng lúc 1, 2 hoặc 3 học sinh!
+            {tx({
+              vi: 'Máy Xèng Quay số — Gọi cùng lúc 1, 2 hoặc 3 học sinh!',
+              en: 'Lucky Slot Machine — Spin to pick 1, 2, or 3 students at once!',
+              zh: '幸运老虎机 — 一次同时抽取 1、2 或 3 位学生！',
+            })}
           </p>
           <div className="inline-flex rounded-xl bg-slate-950/60 border border-white/20 p-1 text-xs font-bold">
             {([1, 2, 3] as const).map((cnt) => (
@@ -100,7 +106,11 @@ export const SlotMachineGame: React.FC<MinigameProps> = ({ students, muted, onPi
                   reelCount === cnt ? 'bg-amber-400 text-slate-950' : 'text-white/80 hover:text-white'
                 }`}
               >
-                Gọi {cnt} người
+                {tx({
+                  vi: `Gọi ${cnt} người`,
+                  en: `Pick ${cnt}`,
+                  zh: `抽 ${cnt} 人`,
+                })}
               </button>
             ))}
           </div>
@@ -126,7 +136,9 @@ export const SlotMachineGame: React.FC<MinigameProps> = ({ students, muted, onPi
           className="px-10 py-4 rounded-2xl bg-gradient-to-r from-amber-400 to-red-500 hover:from-amber-300 hover:to-red-400 text-slate-950 font-black text-xl flex items-center gap-2 shadow-xl disabled:opacity-40"
         >
           <Sparkles className="w-6 h-6" />
-          {spinning ? 'Đang quay xèng...' : 'KÉO CẦN GẠT!'}
+          {spinning
+            ? tx({ vi: 'Đang quay xèng...', en: 'Spinning reels...', zh: '滚轮转动中...' })
+            : tx({ vi: 'KÉO CẦN GẠT!', en: 'PULL LEVER!', zh: '拉动拉杆！' })}
         </button>
       </div>
     </GameStageBackdrop>

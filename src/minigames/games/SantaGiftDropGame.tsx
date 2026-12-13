@@ -4,6 +4,7 @@ import { playBalloonPop, playWinnerFanfare, unlockGameAudio } from '../../utils/
 import { cryptoShuffle } from '../rosterStorage';
 import { scalePaceMs, useMinigameStageSettings } from '../stageContext';
 import type { MinigameProps, RosterStudent } from '../types';
+import { useTranslation } from '../../i18n';
 
 const CANVAS_W = 1280;
 const CANVAS_H = 720;
@@ -311,13 +312,18 @@ export const SantaGiftDropGame: React.FC<MinigameProps> = ({
   onPickStudent,
   onPickStudents,
 }) => {
+  const { tx } = useTranslation();
   const { paceMode, pickCount } = useMinigameStageSettings();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const imagesRef = useRef<Partial<Record<AssetKey, HTMLImageElement>>>({});
   const synthRef = useRef<JingleBellsSynth | null>(null);
 
   const [phase, setPhase] = useState<Phase>('IDLE');
-  const [statusText, setStatusText] = useState('🎄 Cả xóm nhỏ đang háo hức chờ Ông già Noel...');
+  const [statusMsg, setStatusMsg] = useState<{ vi: string; en: string; zh: string }>({
+    vi: '🎄 Cả xóm nhỏ đang háo hức chờ Ông già Noel...',
+    en: '🎄 The little village is eagerly waiting for Santa...',
+    zh: '🎄 小村里的大家正满怀期待地等待圣诞老人……',
+  });
   const [musicEnabled, setMusicEnabled] = useState(true);
   const [musicVol, setMusicVol] = useState(0.55);
   const [roundWinners, setRoundWinners] = useState<RosterStudent[]>([]);
@@ -371,7 +377,11 @@ export const SantaGiftDropGame: React.FC<MinigameProps> = ({
     if (phaseRef.current !== 'DELIVERING') {
       phaseRef.current = 'IDLE';
       setPhase('IDLE');
-      setStatusText(`🎄 Xóm nhỏ có ${activeStudents.length} ngôi nhà đang chờ Ông già Noel...`);
+      setStatusMsg({
+        vi: `🎄 Xóm nhỏ có ${activeStudents.length} ngôi nhà đang chờ Ông già Noel...`,
+        en: `🎄 ${activeStudents.length} houses in the village are waiting for Santa...`,
+        zh: `🎄 村里有 ${activeStudents.length} 座小屋正在等待圣诞老人……`,
+      });
     }
   }, [activeStudents]);
 
@@ -463,7 +473,11 @@ export const SantaGiftDropGame: React.FC<MinigameProps> = ({
 
     phaseRef.current = 'DELIVERING';
     setPhase('DELIVERING');
-    setStatusText('🎅 Ông già Noel đang phát quà cho cả xóm...');
+    setStatusMsg({
+      vi: '🎅 Ông già Noel đang phát quà cho cả xóm...',
+      en: '🎅 Santa is delivering gifts across the village...',
+      zh: '🎅 圣诞老人正在挨家挨户派送礼物……',
+    });
 
     if (!muted && musicEnabled) {
       synthRef.current?.start(musicVol);
@@ -493,10 +507,18 @@ export const SantaGiftDropGame: React.FC<MinigameProps> = ({
 
     const warnTid = window.setTimeout(() => {
       if (phaseRef.current !== 'DELIVERING') return;
-      setStatusText(
+      setStatusMsg(
         totalPick > 1
-          ? `🎁 Phát hiện ${totalPick} hộp quà SIÊU TO đang rơi xuống ống khói...`
-          : '🎁 Phát hiện hộp quà SIÊU TO đang rơi xuống ống khói...',
+          ? {
+              vi: `🎁 Phát hiện ${totalPick} hộp quà SIÊU TO đang rơi xuống ống khói...`,
+              en: `🎁 Spotting ${totalPick} GIANT gift boxes dropping down the chimneys...`,
+              zh: `🎁 发现 ${totalPick} 个超大礼盒正顺着烟囱降落……`,
+            }
+          : {
+              vi: '🎁 Phát hiện hộp quà SIÊU TO đang rơi xuống ống khói...',
+              en: '🎁 Spotting a GIANT gift box dropping down the chimney...',
+              zh: '🎁 发现一个超大礼盒正顺着烟囱降落……',
+            },
       );
     }, Math.max(200, climaxStart - 350));
     timeoutsRef.current.push(warnTid);
@@ -526,10 +548,18 @@ export const SantaGiftDropGame: React.FC<MinigameProps> = ({
       phaseRef.current = 'REVEAL';
       setPhase('REVEAL');
       setRoundWinners(picked);
-      setStatusText(
+      setStatusMsg(
         picked.length > 1
-          ? `🎉 Chúc mừng ${picked.length} bạn đã nhận quà Giáng Sinh!`
-          : `🎉 Chúc mừng ${picked[0]?.name ?? ''} đã nhận quà Giáng Sinh!`,
+          ? {
+              vi: `🎉 Chúc mừng ${picked.length} bạn đã nhận quà Giáng Sinh!`,
+              en: `🎉 Congrats to ${picked.length} students on receiving Christmas gifts!`,
+              zh: `🎉 恭喜 ${picked.length} 位同学收到圣诞礼物！`,
+            }
+          : {
+              vi: `🎉 Chúc mừng ${picked[0]?.name ?? ''} đã nhận quà Giáng Sinh!`,
+              en: `🎉 Congrats to ${picked[0]?.name ?? ''} on receiving a Christmas gift!`,
+              zh: `🎉 恭喜 ${picked[0]?.name ?? ''} 收到圣诞礼物！`,
+            },
       );
       if (!muted) playWinnerFanfare();
       if (picked.length > 1 && onPickStudents) {
@@ -809,7 +839,7 @@ export const SantaGiftDropGame: React.FC<MinigameProps> = ({
         {/* Top-left floating status pill (matching reference UI) */}
         <div className="absolute top-3 left-3 sm:top-4 sm:left-4 z-20 px-4 py-2 rounded-full bg-slate-950/75 backdrop-blur-md border border-white/20 text-white text-xs sm:text-sm font-extrabold shadow-lg flex items-center gap-2">
           <span className="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-          <span>{statusText}</span>
+          <span>{tx(statusMsg)}</span>
         </div>
 
         {/* Bottom-center audio & music pill bar */}
@@ -827,7 +857,11 @@ export const SantaGiftDropGame: React.FC<MinigameProps> = ({
               }
             }}
             className="flex items-center gap-1.5 text-xs font-extrabold text-amber-200 hover:text-amber-100"
-            title="Bật / Tắt nhạc nền Jingle Bells"
+            title={tx({
+              vi: 'Bật / Tắt nhạc nền Jingle Bells',
+              en: 'Toggle Jingle Bells background music',
+              zh: '开启 / 关闭 Jingle Bells 背景音乐',
+            })}
           >
             {musicEnabled && !muted ? (
               <Volume2 className="w-4 h-4 text-emerald-400" />
@@ -844,7 +878,11 @@ export const SantaGiftDropGame: React.FC<MinigameProps> = ({
             step={0.05}
             value={musicVol}
             onChange={(e) => setMusicVol(Number(e.target.value))}
-            aria-label="Âm lượng nhạc Jingle Bells"
+            aria-label={tx({
+              vi: 'Âm lượng nhạc Jingle Bells',
+              en: 'Jingle Bells music volume',
+              zh: 'Jingle Bells 音乐音量',
+            })}
             className="w-24 sm:w-28 accent-emerald-400 cursor-pointer"
           />
         </div>
@@ -856,15 +894,22 @@ export const SantaGiftDropGame: React.FC<MinigameProps> = ({
           <Gift className="w-4 h-4 text-rose-400 shrink-0" />
           {roundWinners.length > 0 ? (
             <span>
-              Trúng quà:{' '}
+              {tx({ vi: 'Trúng quà:', en: 'Gift Winners:', zh: '获奖名单：' })}{' '}
               <strong className="text-amber-300">
                 {roundWinners.map((w) => w.name).join(' • ')}
               </strong>
             </span>
           ) : (
             <span>
-              Đang sẵn sàng phát quà cho <strong>{activeStudents.length}</strong> ngôi nhà (chọn{' '}
-              <strong className="text-amber-300">{pickCount}</strong> bạn lên bảng)
+              {tx({
+                vi: 'Đang sẵn sàng phát quà cho',
+                en: 'Ready to deliver gifts to',
+                zh: '准备为',
+              })}{' '}
+              <strong>{activeStudents.length}</strong>{' '}
+              {tx({ vi: 'ngôi nhà (chọn', en: 'houses (picking', zh: '座小屋派礼（抽取' })}{' '}
+              <strong className="text-amber-300">{pickCount}</strong>{' '}
+              {tx({ vi: 'bạn lên bảng)', en: 'students)', zh: '位学生）' })}
             </span>
           )}
         </div>
@@ -876,7 +921,8 @@ export const SantaGiftDropGame: React.FC<MinigameProps> = ({
               onClick={handleStart}
               className="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold text-xs flex items-center gap-1.5"
             >
-              <RotateCcw className="w-3.5 h-3.5" /> Phát lượt tiếp
+              <RotateCcw className="w-3.5 h-3.5" />{' '}
+              {tx({ vi: 'Phát lượt tiếp', en: 'Next Delivery', zh: '继续下一轮' })}
             </button>
           )}
           <button
@@ -887,8 +933,16 @@ export const SantaGiftDropGame: React.FC<MinigameProps> = ({
           >
             <Sparkles className="w-4 h-4" />
             {phase === 'DELIVERING'
-              ? 'Ông già Noel đang phát quà...'
-              : 'PHÁT QUÀ GIÁNG SINH!'}
+              ? tx({
+                  vi: 'Ông già Noel đang phát quà...',
+                  en: 'Santa is delivering gifts...',
+                  zh: '圣诞老人正在派送礼物...',
+                })
+              : tx({
+                  vi: 'PHÁT QUÀ GIÁNG SINH!',
+                  en: 'DROP CHRISTMAS GIFTS!',
+                  zh: '派送圣诞礼物！',
+                })}
           </button>
         </div>
       </div>

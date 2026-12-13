@@ -6,8 +6,10 @@ import { GameStageBackdrop } from '../engines/GameStageBackdrop';
 import { playDrumroll, playRevealSound, playWinnerFanfare, unlockGameAudio } from '../../utils/gameAudio';
 import { cryptoShuffle } from '../rosterStorage';
 import type { MinigameProps, RosterStudent } from '../types';
+import { useTranslation } from '../../i18n';
 
 export const CaptainDraftGame: React.FC<MinigameProps> = ({ allStudents, muted }) => {
+  const { tx } = useTranslation();
   const present = useMemo(() => allStudents.filter((s) => !s.absent), [allStudents]);
   const [teamCount, setTeamCount] = useState(4);
   const [captains, setCaptains] = useState<RosterStudent[]>([]);
@@ -56,17 +58,47 @@ export const CaptainDraftGame: React.FC<MinigameProps> = ({ allStudents, muted }
   const handleExport = async () => {
     if (teams.length === 0) return;
     const XLSX = await import('xlsx');
+    const colTeam = tx({ vi: 'Đội', en: 'Team', zh: '队伍' });
+    const colRole = tx({ vi: 'Vai trò', en: 'Role', zh: '角色' });
+    const colCode = tx({ vi: 'MSSV', en: 'StudentID', zh: '学号' });
+    const colName = tx({ vi: 'Họ tên', en: 'FullName', zh: '姓名' });
+    const teamPrefix = tx({ vi: 'Đội', en: 'Team', zh: '第' });
+    const capRole = tx({ vi: 'Đội trưởng', en: 'Captain', zh: '队长' });
+    const memRole = tx({ vi: 'Thành viên', en: 'Member', zh: '成员' });
     const rows: Array<Record<string, string | number>> = [];
     teams.forEach((t, idx) => {
-      rows.push({ Doi: `Đội ${idx + 1}`, VaiTro: 'Đội trưởng', MSSV: t.captain.studentCode || '', HoTen: t.captain.name });
+      const teamLabel = tx({
+        vi: `Đội ${idx + 1}`,
+        en: `Team ${idx + 1}`,
+        zh: `第 ${idx + 1} 队`,
+      });
+      void teamPrefix;
+      rows.push({
+        [colTeam]: teamLabel,
+        [colRole]: capRole,
+        [colCode]: t.captain.studentCode || '',
+        [colName]: t.captain.name,
+      });
       t.members.forEach((m) => {
-        rows.push({ Doi: `Đội ${idx + 1}`, VaiTro: 'Thành viên', MSSV: m.studentCode || '', HoTen: m.name });
+        rows.push({
+          [colTeam]: teamLabel,
+          [colRole]: memRole,
+          [colCode]: m.studentCode || '',
+          [colName]: m.name,
+        });
       });
     });
     const ws = XLSX.utils.json_to_sheet(rows);
     const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'DoiTruong_Quan');
-    XLSX.writeFile(wb, 'BauDoiTruong_ChiaQuan.xlsx');
+    XLSX.utils.book_append_sheet(
+      wb,
+      ws,
+      tx({ vi: 'DoiTruong_Quan', en: 'Captains_Teams', zh: '队长分组' }),
+    );
+    XLSX.writeFile(
+      wb,
+      `${tx({ vi: 'BauDoiTruong_ChiaQuan', en: 'CaptainDraft_Teams', zh: '队长选人分组' })}.xlsx`,
+    );
   };
 
   return (
@@ -74,7 +106,9 @@ export const CaptainDraftGame: React.FC<MinigameProps> = ({ allStudents, muted }
       <ConfettiBurst active={confetti} />
       <div className="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
-          <span className="text-xs font-bold uppercase tracking-wider opacity-80">Số Đội trưởng:</span>
+          <span className="text-xs font-bold uppercase tracking-wider opacity-80">
+            {tx({ vi: 'Số Đội trưởng:', en: 'Number of Captains:', zh: '队长人数：' })}
+          </span>
           {[2, 3, 4, 5, 6].map((n) => (
             <button
               key={n}
@@ -97,7 +131,8 @@ export const CaptainDraftGame: React.FC<MinigameProps> = ({ allStudents, muted }
               onClick={handleExport}
               className="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs flex items-center gap-1.5"
             >
-              <Download className="w-4 h-4" /> Xuất Excel
+              <Download className="w-4 h-4" />{' '}
+              {tx({ vi: 'Xuất Excel', en: 'Export Excel', zh: '导出 Excel' })}
             </button>
           )}
           <button
@@ -106,7 +141,12 @@ export const CaptainDraftGame: React.FC<MinigameProps> = ({ allStudents, muted }
             onClick={handlePickCaptains}
             className="px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs flex items-center gap-1.5 disabled:opacity-40"
           >
-            <Crown className="w-4 h-4" /> Bước 1: Bầu {teamCount} Đội trưởng
+            <Crown className="w-4 h-4" />{' '}
+            {tx({
+              vi: `Bước 1: Bầu ${teamCount} Đội trưởng`,
+              en: `Step 1: Elect ${teamCount} Captains`,
+              zh: `第 1 步：选出 ${teamCount} 位队长`,
+            })}
           </button>
           <button
             type="button"
@@ -114,7 +154,12 @@ export const CaptainDraftGame: React.FC<MinigameProps> = ({ allStudents, muted }
             onClick={handleAssignSoldiers}
             className="px-5 py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-black text-xs flex items-center gap-1.5 disabled:opacity-40"
           >
-            <Users className="w-4 h-4" /> Bước 2: Chia quân về Đội
+            <Users className="w-4 h-4" />{' '}
+            {tx({
+              vi: 'Bước 2: Chia quân về Đội',
+              en: 'Step 2: Assign Members to Teams',
+              zh: '第 2 步：分配队员入队',
+            })}
           </button>
         </div>
       </div>
@@ -127,7 +172,12 @@ export const CaptainDraftGame: React.FC<MinigameProps> = ({ allStudents, muted }
               className="rounded-2xl border-2 border-amber-400/60 bg-amber-400/15 p-5 text-center space-y-2 shadow-xl"
             >
               <div className="text-xs font-black uppercase text-amber-300">
-                👑 Đội trưởng Đội {idx + 1}
+                👑{' '}
+                {tx({
+                  vi: `Đội trưởng Đội ${idx + 1}`,
+                  en: `Captain — Team ${idx + 1}`,
+                  zh: `第 ${idx + 1} 队队长`,
+                })}
               </div>
               <div className="flex justify-center">
                 <GameAvatarBadge avatarId={c.avatarId} streak={2} size="md" />
@@ -149,7 +199,12 @@ export const CaptainDraftGame: React.FC<MinigameProps> = ({ allStudents, muted }
                 <GameAvatarBadge avatarId={t.captain.avatarId} streak={2} size="sm" />
                 <div className="min-w-0">
                   <div className="text-[10px] font-black uppercase text-amber-300">
-                    👑 Đội trưởng Đội {idx + 1}
+                    👑{' '}
+                    {tx({
+                      vi: `Đội trưởng Đội ${idx + 1}`,
+                      en: `Captain — Team ${idx + 1}`,
+                      zh: `第 ${idx + 1} 队队长`,
+                    })}
                   </div>
                   <div className="font-black text-sm truncate">{t.captain.name}</div>
                 </div>

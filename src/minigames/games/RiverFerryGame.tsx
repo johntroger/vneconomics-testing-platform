@@ -15,6 +15,7 @@ import {
 } from '../rosterStorage';
 import { useMinigameStageSettings, type PaceMode } from '../stageContext';
 import type { MinigameProps, RosterStudent } from '../types';
+import { useTranslation } from '../../i18n';
 
 const LOGICAL_W = 1280;
 const LOGICAL_H = 620;
@@ -420,6 +421,9 @@ export const RiverFerryGame: React.FC<MinigameProps> = ({
   onPickStudents,
   muted,
 }) => {
+  const { tx } = useTranslation();
+  const txRef = useRef(tx);
+  txRef.current = tx;
   const totalCount = allStudents.length;
   const calledCount = useMemo(
     () => allStudents.filter((s) => s.called && !s.absent).length,
@@ -428,11 +432,15 @@ export const RiverFerryGame: React.FC<MinigameProps> = ({
   const { paceMode, pickCount, setPickCount } = useMinigameStageSettings();
 
   const [assets, setAssets] = useState<LoadedAssets | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<{ vi: string; en: string; zh: string } | null>(null);
   const [phase, setPhase] = useState<GamePhase>('IDLE');
   const [showCountMenu, setShowCountMenu] = useState(false);
   const [remainingSec, setRemainingSec] = useState<number>(0);
-  const [statusBanner, setStatusBanner] = useState<string>('Ai sẽ ngủ gục trên chuyến đò hôm nay?');
+  const [statusMsg, setStatusMsg] = useState<{ vi: string; en: string; zh: string }>({
+    vi: 'Ai sẽ ngủ gục trên chuyến đò hôm nay?',
+    en: 'Who will doze off on today’s ferry ride?',
+    zh: '今天的渡船上谁会打瞌睡呢？',
+  });
   const [winners, setWinners] = useState<RosterStudent[]>([]);
   const [showConfetti, setShowConfetti] = useState(false);
 
@@ -509,7 +517,7 @@ export const RiverFerryGame: React.FC<MinigameProps> = ({
           new Promise<[AssetKey, HTMLImageElement]>((resolve, reject) => {
             const img = new Image();
             img.onload = () => resolve([key, img]);
-            img.onerror = () => reject(new Error(`Không tải được ảnh: ${src}`));
+            img.onerror = () => reject(src);
             img.src = src;
           }),
       ),
@@ -520,8 +528,14 @@ export const RiverFerryGame: React.FC<MinigameProps> = ({
         for (const [k, img] of loaded) map[k] = img;
         setAssets(map);
       })
-      .catch((err) => {
-        if (!cancelled) setLoadError(err instanceof Error ? err.message : 'Lỗi tải đồ họa');
+      .catch((src) => {
+        if (!cancelled) {
+          setLoadError({
+            vi: typeof src === 'string' ? `Không tải được ảnh: ${src}` : 'Lỗi tải đồ họa',
+            en: typeof src === 'string' ? `Failed to load image: ${src}` : 'Artwork load error',
+            zh: typeof src === 'string' ? `无法加载图片：${src}` : '图像加载失败',
+          });
+        }
       });
 
     return () => {
@@ -550,10 +564,15 @@ export const RiverFerryGame: React.FC<MinigameProps> = ({
   const commitWinnersToStore = useCallback(
     (chosen: RosterStudent[]) => {
       if (chosen.length === 0) return;
+      const gameLabel = txRef.current({
+        vi: 'Ngủ gục trên Chuyến Đò Vượt Sóng',
+        en: 'Sleepyhead on the River Ferry',
+        zh: '渡船瞌睡虫挑战',
+      });
       if (onPickStudents) {
-        onPickStudents(chosen, 'Ngủ gục trên Chuyến Đò Vượt Sóng');
+        onPickStudents(chosen, gameLabel);
       } else {
-        onPickStudent(chosen[0], 'Ngủ gục trên Chuyến Đò Vượt Sóng');
+        onPickStudent(chosen[0], gameLabel);
       }
     },
     [onPickStudent, onPickStudents],
@@ -609,7 +628,11 @@ export const RiverFerryGame: React.FC<MinigameProps> = ({
     setShowCountMenu(false);
     setPhase('DEPART');
     setRemainingSec(totalMs / 1000);
-    setStatusBanner('Rời bến! Cả lớp bám chắc nhé!');
+    setStatusMsg({
+      vi: 'Rời bến! Cả lớp bám chắc nhé!',
+      en: 'Setting sail! Hold on tight, everyone!',
+      zh: '离岸启航！同学们扶稳坐好啦！',
+    });
   }, [students, effectivePickCount]);
 
   const dockImmediately = useCallback(() => {
@@ -633,7 +656,11 @@ export const RiverFerryGame: React.FC<MinigameProps> = ({
     setPhase('IDLE');
     setWinners([]);
     setShowConfetti(false);
-    setStatusBanner('Ai sẽ ngủ gục trên chuyến đò hôm nay?');
+    setStatusMsg({
+      vi: 'Ai sẽ ngủ gục trên chuyến đò hôm nay?',
+      en: 'Who will doze off on today’s ferry ride?',
+      zh: '今天的渡船上谁会打瞌睡呢？',
+    });
   }, [students]);
 
   // Main 60fps Canvas Animation Loop
@@ -670,7 +697,11 @@ export const RiverFerryGame: React.FC<MinigameProps> = ({
           if (sim.phase !== 'DEPART') {
             sim.phase = 'DEPART';
             setPhase('DEPART');
-            setStatusBanner('Rời bến! Cả lớp bám chắc nhé!');
+            setStatusMsg({
+              vi: 'Rời bến! Cả lớp bám chắc nhé!',
+              en: 'Setting sail! Hold on tight, everyone!',
+              zh: '离岸启航！同学们扶稳坐好啦！',
+            });
           }
           scrollSpeed = 190;
           waveAmp = 6;
@@ -681,7 +712,11 @@ export const RiverFerryGame: React.FC<MinigameProps> = ({
           if (sim.phase !== 'STORM') {
             sim.phase = 'STORM';
             setPhase('STORM');
-            setStatusBanner('⛈️ Sóng lên rồi! Đợi cập bến mới biết ai ngủ gục nha!');
+            setStatusMsg({
+              vi: '⛈️ Sóng lên rồi! Đợi cập bến mới biết ai ngủ gục nha!',
+              en: '⛈️ Rough waves ahead! We’ll see who fell asleep when we dock!',
+              zh: '⛈️ 起风浪啦！靠岸后才揭晓谁睡着了哦！',
+            });
           }
           scrollSpeed = 310;
           waveAmp = 15;
@@ -700,7 +735,11 @@ export const RiverFerryGame: React.FC<MinigameProps> = ({
           if (sim.phase !== 'ARRIVING') {
             sim.phase = 'ARRIVING';
             setPhase('ARRIVING');
-            setStatusBanner('🌤️ Trời quang mây tạnh! Sắp cập bến trường rồi!');
+            setStatusMsg({
+              vi: '🌤️ Trời quang mây tạnh! Sắp cập bến trường rồi!',
+              en: '🌤️ Skies clearing up! Almost at the school pier!',
+              zh: '🌤️ 雨过天晴啦！马上抵达学校码头！',
+            });
           }
           const arriveProg = (progress - 0.76) / 0.24;
           // Smooth ease-out for dock arrival
@@ -721,7 +760,11 @@ export const RiverFerryGame: React.FC<MinigameProps> = ({
           stopBackgroundMusic();
           setPhase('DISEMBARK');
           setRemainingSec(0);
-          setStatusBanner('🏫 Đò cập bến! Các bạn tỉnh táo lên bờ nào!');
+          setStatusMsg({
+            vi: '🏫 Đò cập bến! Các bạn tỉnh táo lên bờ nào!',
+            en: '🏫 Ferry docked! Wide-awake students step ashore!',
+            zh: '🏫 渡船靠岸！清醒的同学先上岸吧！',
+          });
         }
       } else if (sim.phase === 'DISEMBARK') {
         const disElapsed = (now - sim.disembarkStartMs) / 1000;
@@ -768,10 +811,18 @@ export const RiverFerryGame: React.FC<MinigameProps> = ({
           setPhase('REVEAL');
           setWinners(sim.winners);
           setShowConfetti(true);
-          setStatusBanner(
+          setStatusMsg(
             sim.winners.length > 1
-              ? `😴 Phát hiện ${sim.winners.length} bạn ngủ gục trên đò!`
-              : '😴 Phát hiện 1 bạn ngủ gục trên đò!',
+              ? {
+                  vi: `😴 Phát hiện ${sim.winners.length} bạn ngủ gục trên đò!`,
+                  en: `😴 Spotted ${sim.winners.length} sleepyheads on the ferry!`,
+                  zh: `😴 抓到 ${sim.winners.length} 位在船上睡着的同学！`,
+                }
+              : {
+                  vi: '😴 Phát hiện 1 bạn ngủ gục trên đò!',
+                  en: '😴 Spotted 1 sleepyhead on the ferry!',
+                  zh: '😴 抓到 1 位在船上睡着的同学！',
+                },
           );
           if (!mutedRef.current) {
             playCatchSound();
@@ -1220,35 +1271,45 @@ export const RiverFerryGame: React.FC<MinigameProps> = ({
           <div className="flex items-center gap-2">
             {(phase === 'DEPART' || phase === 'STORM' || phase === 'ARRIVING') && (
               <span className="px-3.5 py-1.5 rounded-full bg-amber-50/95 border-2 border-amber-700/50 text-amber-950 font-black text-xs sm:text-sm shadow-md">
-                ⏱️ {Math.ceil(remainingSec)} giây
+                ⏱️ {Math.ceil(remainingSec)} {tx({ vi: 'giây', en: 'sec', zh: '秒' })}
               </span>
             )}
             <span className="px-3.5 py-1.5 rounded-full bg-amber-50/90 border border-amber-800/30 text-amber-950 font-bold text-xs shadow-sm backdrop-blur-sm">
-              🚣 Còn {students.length}/{totalCount} bạn trên đò
+              {tx({
+                vi: `🚣 Còn ${students.length}/${totalCount} bạn trên đò`,
+                en: `🚣 ${students.length}/${totalCount} on ferry`,
+                zh: `🚣 船上剩余 ${students.length}/${totalCount} 人`,
+              })}
             </span>
           </div>
 
           <div className="hidden sm:block px-4 py-1.5 rounded-full bg-amber-950/75 border border-amber-200/40 text-amber-50 font-extrabold text-sm shadow-lg backdrop-blur-sm">
-            {statusBanner}
+            {tx(statusMsg)}
           </div>
         </div>
 
         {/* Mobile status banner */}
         <div className="sm:hidden absolute top-14 left-3 right-3 z-10 flex justify-center pointer-events-none">
           <span className="px-3 py-1 rounded-full bg-amber-950/75 text-amber-50 font-bold text-xs shadow">
-            {statusBanner}
+            {tx(statusMsg)}
           </span>
         </div>
 
         {/* Canvas or Loading State */}
         {loadError ? (
           <div className="w-full aspect-[1280/620] flex items-center justify-center bg-amber-50 text-rose-700 font-bold p-6">
-            ⚠️ {loadError}
+            ⚠️ {tx(loadError)}
           </div>
         ) : !assets ? (
           <div className="w-full aspect-[1280/620] flex flex-col items-center justify-center gap-3 bg-gradient-to-b from-sky-100 to-teal-100 text-amber-950">
             <div className="w-10 h-10 rounded-full border-4 border-amber-700/30 border-t-amber-700 animate-spin" />
-            <p className="font-bold text-sm">Đang trải tranh màu nước Chuyến Đò Vượt Sóng...</p>
+            <p className="font-bold text-sm">
+              {tx({
+                vi: 'Đang trải tranh màu nước Chuyến Đò Vượt Sóng...',
+                en: 'Unrolling the watercolor River Ferry canvas...',
+                zh: '正在铺开《渡船乘风》水彩画卷……',
+              })}
+            </p>
           </div>
         ) : (
           <canvas
@@ -1261,12 +1322,24 @@ export const RiverFerryGame: React.FC<MinigameProps> = ({
         {phase === 'REVEAL' && winners.length > 0 && (
           <div className="absolute top-14 left-1/2 -translate-x-1/2 z-20 w-[92%] max-w-2xl rounded-3xl bg-amber-50/95 border-4 border-amber-600/80 shadow-[0_18px_50px_rgba(69,26,3,0.45)] p-5 text-center backdrop-blur-md">
             <div className="text-xs font-black uppercase tracking-widest text-amber-700 mb-1">
-              🏫 Đò đã cập bến!
+              {tx({
+                vi: '🏫 Đò đã cập bến!',
+                en: '🏫 Ferry Docked!',
+                zh: '🏫 渡船靠岸啦！',
+              })}
             </div>
             <h3 className="text-lg sm:text-2xl font-black text-amber-950 mb-3">
               {winners.length > 1
-                ? `Mời ${winners.length} bạn ngủ gục sau lên bảng trả bài!`
-                : 'Mời bạn ngủ gục sau lên bảng trả bài!'}
+                ? tx({
+                    vi: `Mời ${winners.length} bạn ngủ gục sau lên bảng trả bài!`,
+                    en: `These ${winners.length} sleepyheads step up to recite!`,
+                    zh: `请以下 ${winners.length} 位打瞌睡的同学上台作答！`,
+                  })
+                : tx({
+                    vi: 'Mời bạn ngủ gục sau lên bảng trả bài!',
+                    en: 'This sleepyhead steps up to recite!',
+                    zh: '请这位打瞌睡的同学上台作答！',
+                  })}
             </h3>
 
             <div className="flex flex-wrap items-center justify-center gap-2.5 mb-4">
@@ -1292,7 +1365,11 @@ export const RiverFerryGame: React.FC<MinigameProps> = ({
               onClick={resetToIdle}
               className="px-6 py-2.5 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 hover:brightness-110 text-white font-black text-sm shadow-lg shadow-amber-500/30 transition active:scale-95"
             >
-              🚣 Chuyến đò tiếp theo
+              {tx({
+                vi: '🚣 Chuyến đò tiếp theo',
+                en: '🚣 Next Ferry Ride',
+                zh: '🚣 下一趟渡船',
+              })}
             </button>
           </div>
         )}
@@ -1306,7 +1383,7 @@ export const RiverFerryGame: React.FC<MinigameProps> = ({
           onClick={startVoyage}
           className="px-6 py-2.5 rounded-full bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 hover:brightness-110 disabled:opacity-45 text-white font-black text-sm shadow-lg shadow-orange-500/25 transition active:scale-95"
         >
-          🚣 Chèo đò!
+          {tx({ vi: '🚣 Chèo đò!', en: '🚣 Row Ferry!', zh: '🚣 划船出发！' })}
         </button>
 
         {(phase === 'DEPART' || phase === 'STORM') && (
@@ -1315,7 +1392,7 @@ export const RiverFerryGame: React.FC<MinigameProps> = ({
             onClick={dockImmediately}
             className="px-5 py-2.5 rounded-full bg-teal-600 hover:bg-teal-500 text-white font-black text-sm shadow-md transition active:scale-95"
           >
-            ⚓ Cập bến ngay
+            {tx({ vi: '⚓ Cập bến ngay', en: '⚓ Dock Now', zh: '⚓ 立即靠岸' })}
           </button>
         )}
 
@@ -1327,7 +1404,11 @@ export const RiverFerryGame: React.FC<MinigameProps> = ({
             onClick={() => setShowCountMenu((v) => !v)}
             className="px-4 py-2.5 rounded-full bg-amber-200/80 hover:bg-amber-300/80 disabled:opacity-45 border border-amber-700/30 text-amber-950 font-black text-sm transition"
           >
-            Gọi mỗi chuyến: {effectivePickCount} bạn ▾
+            {tx({
+              vi: `Gọi mỗi chuyến: ${effectivePickCount} bạn ▾`,
+              en: `Per ride: ${effectivePickCount} ▾`,
+              zh: `每趟人数：${effectivePickCount} ▾`,
+            })}
           </button>
 
           {showCountMenu && (
@@ -1362,9 +1443,17 @@ export const RiverFerryGame: React.FC<MinigameProps> = ({
               resetToIdle();
             }}
             className="px-4 py-2.5 rounded-full bg-white hover:bg-amber-100 disabled:opacity-40 text-amber-900 border border-amber-700/30 font-bold text-sm transition"
-            title="Khôi phục toàn bộ học sinh đã gọi lên đò lại từ đầu"
+            title={tx({
+              vi: 'Khôi phục toàn bộ học sinh đã gọi lên đò lại từ đầu',
+              en: 'Bring all previously picked students back onto the ferry',
+              zh: '将全部已点名学生放回船上重新开始',
+            })}
           >
-            🔄 Gọi lại cả lớp ({calledCount})
+            {tx({
+              vi: `🔄 Gọi lại cả lớp (${calledCount})`,
+              en: `🔄 Reset Roster (${calledCount})`,
+              zh: `🔄 重置全班 (${calledCount})`,
+            })}
           </button>
         )}
       </div>

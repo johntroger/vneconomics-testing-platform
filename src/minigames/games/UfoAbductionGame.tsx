@@ -10,6 +10,7 @@ import {
 import { cryptoShuffle } from '../rosterStorage';
 import { useMinigameStageSettings } from '../stageContext';
 import type { MinigameProps, RosterStudent } from '../types';
+import { useTranslation } from '../../i18n';
 
 const CANVAS_W = 1280;
 const CANVAS_H = 720;
@@ -118,6 +119,7 @@ export const UfoAbductionGame: React.FC<MinigameProps> = ({
   onPickStudent,
   onPickStudents,
 }) => {
+  const { tx } = useTranslation();
   const { paceMode, pickCount, plotTwistEnabled, secretTargetEnabled, secretTargetIds } =
     useMinigameStageSettings();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -128,9 +130,13 @@ export const UfoAbductionGame: React.FC<MinigameProps> = ({
   const phaseRef = useRef<UfoPhase>('IDLE');
   const [phase, setPhase] = useState<UfoPhase>('IDLE');
   const [secondsLeft, setSecondsLeft] = useState<number>(9);
-  const [pillText, setPillText] = useState<string>('🛸 Sẵn sàng! Bấm vào sân khấu hoặc Bắt đầu');
+  const [pillMsg, setPillMsg] = useState<{ vi: string; en: string; zh: string }>({
+    vi: '🛸 Sẵn sàng! Bấm vào sân khấu hoặc Bắt đầu',
+    en: '🛸 Ready! Click the stage or press Start',
+    zh: '🛸 准备就绪！点击舞台或点击开始',
+  });
   const [bannerCard, setBannerCard] = useState<{
-    eyebrow: string;
+    eyebrow: { vi: string; en: string; zh: string };
     title: string;
     tone: 'NORMAL' | 'FAKE' | 'TWIST';
   } | null>(null);
@@ -195,7 +201,11 @@ export const UfoAbductionGame: React.FC<MinigameProps> = ({
     phaseRef.current = 'IDLE';
     setPhase('IDLE');
     setBannerCard(null);
-    setPillText('🛸 Sẵn sàng! Bấm vào sân khấu hoặc nút Bắt đầu');
+    setPillMsg({
+      vi: '🛸 Sẵn sàng! Bấm vào sân khấu hoặc nút Bắt đầu',
+      en: '🛸 Ready! Click the stage or Start button',
+      zh: '🛸 准备就绪！点击舞台或开始按钮',
+    });
   }, [clearTimers]);
 
   const startRound = useCallback(() => {
@@ -218,7 +228,11 @@ export const UfoAbductionGame: React.FC<MinigameProps> = ({
     setBannerCard(null);
     phaseRef.current = 'SCANNING';
     setPhase('SCANNING');
-    setPillText('🛸 UFO xuất hiện! Cả lớp mau chạy né tia hút!');
+    setPillMsg({
+      vi: '🛸 UFO xuất hiện! Cả lớp mau chạy né tia hút!',
+      en: '🛸 UFO approaching! Dodge the tractor beam!',
+      zh: '🛸 飞碟降临！全班快躲避牵引光束！',
+    });
     if (!muted) playUfoBeamSound(280, 560, 0.35);
 
     const k = Math.max(1, Math.min(pickCount, pool.length));
@@ -279,9 +293,31 @@ export const UfoAbductionGame: React.FC<MinigameProps> = ({
       phaseRef.current = 'REVEALED';
       setPhase('REVEALED');
       const namesLabel = realStudents.map((s) => s.name).join(' · ');
-      setPillText(doTwist ? '🎭 LẬT KÈO THÀNH CÔNG!' : '🛸 UFO ĐÃ CHỐT MỤC TIÊU!');
+      setPillMsg(
+        doTwist
+          ? {
+              vi: '🎭 LẬT KÈO THÀNH CÔNG!',
+              en: '🎭 PLOT TWIST REVEAL!',
+              zh: '🎭 反转惊喜成功！',
+            }
+          : {
+              vi: '🛸 UFO ĐÃ CHỐT MỤC TIÊU!',
+              en: '🛸 UFO LOCKED TARGET!',
+              zh: '🛸 飞碟已锁定目标！',
+            },
+      );
       setBannerCard({
-        eyebrow: doTwist ? '🎭 Lật kèo! Người được gọi thật là:' : '🛸 UFO đã bắt được:',
+        eyebrow: doTwist
+          ? {
+              vi: '🎭 Lật kèo! Người được gọi thật là:',
+              en: '🎭 Plot Twist! The real target is:',
+              zh: '🎭 剧情反转！真正中选的是：',
+            }
+          : {
+              vi: '🛸 UFO đã bắt được:',
+              en: '🛸 Abducted by UFO:',
+              zh: '🛸 飞碟成功捕获：',
+            },
         title: namesLabel,
         tone: doTwist ? 'TWIST' : 'NORMAL',
       });
@@ -313,9 +349,17 @@ export const UfoAbductionGame: React.FC<MinigameProps> = ({
       ufoRef.current.beamColor = 'rgba(139, 92, 246, 0.52)';
       phaseRef.current = 'CAUGHT_FAKE';
       setPhase('CAUGHT_FAKE');
-      setPillText(`🛸 UFO đã bắt được ${fakeStudent.name}!`);
+      setPillMsg({
+        vi: `🛸 UFO đã bắt được ${fakeStudent.name}!`,
+        en: `🛸 UFO beamed up ${fakeStudent.name}!`,
+        zh: `🛸 飞碟抓走了 ${fakeStudent.name}！`,
+      });
       setBannerCard({
-        eyebrow: '🛸 UFO đã bắt được:',
+        eyebrow: {
+          vi: '🛸 UFO đã bắt được:',
+          en: '🛸 Abducted by UFO:',
+          zh: '🛸 飞碟已捕获：',
+        },
         title: fakeStudent.name,
         tone: 'NORMAL',
       });
@@ -327,14 +371,22 @@ export const UfoAbductionGame: React.FC<MinigameProps> = ({
         pool[fakeIdx].liftedPx = 0;
         phaseRef.current = 'TWIST_ROLL';
         setPhase('TWIST_ROLL');
-        setPillText('😱 Ơ… khoan đã! Nhầm người rồi!');
+        setPillMsg({
+          vi: '😱 Ơ… khoan đã! Nhầm người rồi!',
+          en: '😱 Wait a second… Wrong person!',
+          zh: '😱 哎呀……等一下！抓错人啦！',
+        });
         if (!muted) playBalloonPop();
 
         const rollCandidates = cryptoShuffle(pool.map((w) => w.student.name)).slice(0, 5);
         rollCandidates.forEach((candName, idx) => {
           const rTid = window.setTimeout(() => {
             setBannerCard({
-              eyebrow: '😱 Không phải bạn này! Người thật sự là…',
+              eyebrow: {
+                vi: '😱 Không phải bạn này! Người thật sự là…',
+                en: '😱 Not this one! The real target is…',
+                zh: '😱 不是这位！真正要找的是……',
+              },
               title: candName,
               tone: 'FAKE',
             });
@@ -597,18 +649,24 @@ export const UfoAbductionGame: React.FC<MinigameProps> = ({
           <span className="text-xl font-black tabular-nums text-indigo-700">
             {String(secondsLeft).padStart(2, '0')}
           </span>
-          <span className="text-[11px] font-bold text-slate-500">giây</span>
+          <span className="text-[11px] font-bold text-slate-500">
+            {tx({ vi: 'giây', en: 'sec', zh: '秒' })}
+          </span>
         </div>
 
         {/* Top-center Status Pill */}
         <div className="absolute top-3 left-1/2 -translate-x-1/2 z-20 px-4 py-1.5 rounded-full bg-slate-950/75 backdrop-blur-md border border-white/25 text-white text-xs sm:text-sm font-extrabold shadow-lg max-w-[65%] truncate">
-          {pillText}
+          {tx(pillMsg)}
         </div>
 
         {/* Top-right Plot Twist indicator badge */}
         {plotTwistEnabled && (
           <div className="absolute top-3 right-3 z-20 px-3 py-1.5 rounded-full bg-gradient-to-r from-fuchsia-600 to-rose-500 text-white text-[11px] font-black shadow-lg border border-white/30">
-            🎭 Chế độ Lật kèo: BẬT
+            {tx({
+              vi: '🎭 Chế độ Lật kèo: BẬT',
+              en: '🎭 Plot Twist Mode: ON',
+              zh: '🎭 反转模式：已开启',
+            })}
           </div>
         )}
 
@@ -625,7 +683,7 @@ export const UfoAbductionGame: React.FC<MinigameProps> = ({
               }`}
             >
               <div className="text-xs sm:text-sm font-extrabold opacity-85 mb-1">
-                {bannerCard.eyebrow}
+                {tx(bannerCard.eyebrow)}
               </div>
               <div className="text-2xl sm:text-4xl font-black leading-tight break-words">
                 {bannerCard.title}
@@ -637,7 +695,11 @@ export const UfoAbductionGame: React.FC<MinigameProps> = ({
         {/* Bottom-center Click-to-Start hint in IDLE */}
         {phase === 'IDLE' && (
           <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 px-5 py-2 rounded-full bg-slate-950/75 backdrop-blur-md border border-amber-300/60 text-amber-200 text-xs sm:text-sm font-black shadow-xl">
-            ✨ Bấm vào đây hoặc nhấn phím Space để UFO xuất hiện!
+            {tx({
+              vi: '✨ Bấm vào đây hoặc nhấn phím Space để UFO xuất hiện!',
+              en: '✨ Click here or press Space to summon the UFO!',
+              zh: '✨ 点击此处或按空格键召唤 UFO！',
+            })}
           </div>
         )}
       </div>
@@ -647,9 +709,22 @@ export const UfoAbductionGame: React.FC<MinigameProps> = ({
         <div className="text-xs font-bold text-white/90 flex items-center gap-2">
           <Sparkles className="w-4 h-4 text-amber-300 shrink-0" />
           <span>
-            Đang có <strong>{activeStudents.length}</strong> học sinh trên phố · Chọn{' '}
-            <strong>{pickCount}</strong> bạn/lượt
-            {plotTwistEnabled ? ' · 🎭 Có Lật kèo bất ngờ!' : ''}
+            {tx({ vi: 'Đang có', en: 'Currently', zh: '街上现有' })}{' '}
+            <strong>{activeStudents.length}</strong>{' '}
+            {tx({
+              vi: 'học sinh trên phố · Chọn',
+              en: 'students on the street · Picking',
+              zh: '名学生 · 每次抽取',
+            })}{' '}
+            <strong>{pickCount}</strong>{' '}
+            {tx({ vi: 'bạn/lượt', en: 'per round', zh: '人' })}
+            {plotTwistEnabled
+              ? tx({
+                  vi: ' · 🎭 Có Lật kèo bất ngờ!',
+                  en: ' · 🎭 Surprise Plot Twist enabled!',
+                  zh: ' · 🎭 已开启惊喜反转！',
+                })
+              : ''}
           </span>
         </div>
 
@@ -666,7 +741,9 @@ export const UfoAbductionGame: React.FC<MinigameProps> = ({
             className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-violet-500 via-fuchsia-500 to-rose-500 hover:from-violet-400 hover:to-rose-400 text-white font-black text-xs sm:text-sm shadow-lg flex items-center gap-1.5 disabled:opacity-40 transition active:scale-95"
           >
             <Play className="w-4 h-4 fill-current" />
-            {phase === 'REVEALED' ? 'Chơi lượt mới' : 'Bắt đầu gọi UFO'}
+            {phase === 'REVEALED'
+              ? tx({ vi: 'Chơi lượt mới', en: 'Play Next Round', zh: '再来一局' })
+              : tx({ vi: 'Bắt đầu gọi UFO', en: 'Summon UFO Now', zh: '立即召唤 UFO' })}
           </button>
 
           {phase !== 'IDLE' && (
@@ -675,7 +752,8 @@ export const UfoAbductionGame: React.FC<MinigameProps> = ({
               onClick={resetRound}
               className="px-3.5 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold flex items-center gap-1"
             >
-              <RotateCcw className="w-3.5 h-3.5" /> Đặt lại
+              <RotateCcw className="w-3.5 h-3.5" />{' '}
+              {tx({ vi: 'Đặt lại', en: 'Reset', zh: '重置' })}
             </button>
           )}
         </div>

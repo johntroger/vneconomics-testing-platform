@@ -5,8 +5,10 @@ import { GameStageBackdrop } from '../engines/GameStageBackdrop';
 import { cryptoRandomInt, cryptoShuffle } from '../rosterStorage';
 import { useMinigameStageSettings } from '../stageContext';
 import type { MinigameProps } from '../types';
+import { useTranslation } from '../../i18n';
 
 export const PlinkoGame: React.FC<MinigameProps> = ({ students, muted, onPickStudent }) => {
+  const { tx } = useTranslation();
   const { paceMode } = useMinigameStageSettings();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [dropping, setDropping] = useState(false);
@@ -158,7 +160,11 @@ export const PlinkoGame: React.FC<MinigameProps> = ({ students, muted, onPickStu
       <div className="flex-1 flex flex-col items-center justify-center gap-4">
         <div className="text-center space-y-1.5">
           <p className="text-sm font-extrabold text-white drop-shadow">
-            Bảng Đinh Plinko — Thả bóng nảy zíc-zắc rơi vào ô tên học sinh!
+            {tx({
+              vi: 'Bảng Đinh Plinko — Thả bóng nảy zíc-zắc rơi vào ô tên học sinh!',
+              en: 'Plinko Peg Board — Drop a bouncing ball down to land on a student slot!',
+              zh: 'Plinko 弹珠板 — 投放弹珠左右碰撞落入学生名格！',
+            })}
           </p>
           {students.length > 10 && (
             <button
@@ -167,7 +173,12 @@ export const PlinkoGame: React.FC<MinigameProps> = ({ students, muted, onPickStu
               onClick={() => setSampleSeed((s) => s + 1)}
               className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-slate-950/55 border border-white/20 text-white hover:bg-slate-950/75 disabled:opacity-40"
             >
-              <RefreshCw className="w-3.5 h-3.5" /> Đổi 10 người ở đáy bảng ({students.length} chưa gọi)
+              <RefreshCw className="w-3.5 h-3.5" />{' '}
+              {tx({
+                vi: `Đổi 10 người ở đáy bảng (${students.length} chưa gọi)`,
+                en: `Swap 10 bottom slots (${students.length} uncalled)`,
+                zh: `更换底部 10 人（剩余 ${students.length} 人未点名）`,
+              })}
             </button>
           )}
         </div>
@@ -185,7 +196,9 @@ export const PlinkoGame: React.FC<MinigameProps> = ({ students, muted, onPickStu
           className="px-10 py-3.5 rounded-2xl bg-gradient-to-r from-cyan-400 to-emerald-500 hover:from-cyan-300 hover:to-emerald-400 text-slate-950 font-black text-lg flex items-center gap-2 shadow-xl disabled:opacity-40"
         >
           <Play className="w-5 h-5 fill-current" />
-          {dropping ? 'Bóng đang rơi...' : 'THẢ BÓNG NGAY!'}
+          {dropping
+            ? tx({ vi: 'Bóng đang rơi...', en: 'Ball dropping...', zh: '弹珠下落中...' })
+            : tx({ vi: 'THẢ BÓNG NGAY!', en: 'DROP BALL NOW!', zh: '立即放球！' })}
         </button>
       </div>
     </GameStageBackdrop>

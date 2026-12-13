@@ -22,6 +22,7 @@ import {
   type GirlPose,
   type MangoMood,
 } from './mangoStorybookArt';
+import { useTranslation } from '../../i18n';
 
 const LOGICAL_W = 1280;
 const LOGICAL_H = 640;
@@ -138,6 +139,9 @@ export const MangoHarvestGame: React.FC<MinigameProps> = ({
   onPickStudent,
   onPickStudents,
 }) => {
+  const { tx } = useTranslation();
+  const txRef = useRef(tx);
+  txRef.current = tx;
   const { paceMode, pickCount } = useMinigameStageSettings();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const rafRef = useRef<number | null>(null);
@@ -146,9 +150,11 @@ export const MangoHarvestGame: React.FC<MinigameProps> = ({
 
   const [assetsReady, setAssetsReady] = useState(false);
   const [running, setRunning] = useState(false);
-  const [statusText, setStatusText] = useState(
-    '🥭 Tán xoài trĩu quả đã sẵn sàng — Bấm hái xoài chấm muối tôm!',
-  );
+  const [statusMsg, setStatusMsg] = useState<{ vi: string; en: string; zh: string }>({
+    vi: '🥭 Tán xoài trĩu quả đã sẵn sàng — Bấm hái xoài chấm muối tôm!',
+    en: '🥭 The mango canopy is loaded with fruit — Click to harvest & dip in chili salt!',
+    zh: '🥭 挂满果实的芒果树已就绪 — 点击摘芒果蘸辣盐吧！',
+  });
 
   const mutedRef = useRef(muted);
   mutedRef.current = muted;
@@ -208,7 +214,11 @@ export const MangoHarvestGame: React.FC<MinigameProps> = ({
       })
       .catch(() => {
         if (!cancelled) {
-          setStatusText('Không tải được bộ đồ họa vườn xoài — vui lòng tải lại trang.');
+          setStatusMsg({
+            vi: 'Không tải được bộ đồ họa vườn xoài — vui lòng tải lại trang.',
+            en: 'Failed to load mango garden artwork — please reload the page.',
+            zh: '无法加载芒果园美术素材 — 请刷新页面重试。',
+          });
         }
       });
     return () => {
@@ -403,13 +413,30 @@ export const MangoHarvestGame: React.FC<MinigameProps> = ({
 
           triggerOnce('salt_sfx', () => {
             if (!mutedRef.current) playSaltShakeSound();
-            setStatusText('🌶️ Đang rắc muối tôm Tây Ninh cay nồng ra giấy...');
+            setStatusMsg({
+              vi: '🌶️ Đang rắc muối tôm Tây Ninh cay nồng ra giấy...',
+              en: '🌶️ Sprinkling spicy Tay Ninh shrimp chili salt onto the sheet...',
+              zh: '🌶️ 正在往纸上撒香辣特制虾米辣盐……',
+            });
           });
 
           if (sub < 0.58) {
-            boyBubble = { text: 'Muối tôm Tây Ninh chính hiệu nè!', bg: '#fef08a' };
+            boyBubble = {
+              text: txRef.current({
+                vi: 'Muối tôm Tây Ninh chính hiệu nè!',
+                en: 'Authentic chili shrimp salt!',
+                zh: '正宗香辣虾盐来咯！',
+              }),
+              bg: '#fef08a',
+            };
           } else {
-            girlBubble = { text: 'Giờ chỉ thiếu xoài thôi... 🤤' };
+            girlBubble = {
+              text: txRef.current({
+                vi: 'Giờ chỉ thiếu xoài thôi... 🤤',
+                en: 'Now we just need mangoes... 🤤',
+                zh: '现在只差酸芒果啦…… 🤤',
+              }),
+            };
           }
         } else if (
           !skipIntroGags &&
@@ -432,13 +459,25 @@ export const MangoHarvestGame: React.FC<MinigameProps> = ({
               // Sweeping across canopy
               targetPoleX = 240 + Math.sin(tSec * 5.2) * 320 + 320;
               targetPoleY = 140 + Math.cos(tSec * 4) * 55;
-              boyBubble = { text: 'Quả nào ngon nhất ta?' };
+              boyBubble = {
+                text: txRef.current({
+                  vi: 'Quả nào ngon nhất ta?',
+                  en: 'Which one looks juiciest?',
+                  zh: '哪颗芒果最好吃呢？',
+                }),
+              };
             } else {
               // Lock onto Decoy 1 + Ants march down!
               targetPoleX = decoy1.homeX;
               targetPoleY = decoy1.homeY + 14;
               antProgress = (sub - 0.32) / 0.26;
-              boyBubble = { text: 'Quả này chắc ngọt nè!' };
+              boyBubble = {
+                text: txRef.current({
+                  vi: 'Quả này chắc ngọt nè!',
+                  en: 'This one must be sweet!',
+                  zh: '这颗肯定特别甜！',
+                }),
+              };
             }
           } else {
             // BITTEN BY ANTS!
@@ -450,14 +489,39 @@ export const MangoHarvestGame: React.FC<MinigameProps> = ({
             triggerOnce('ant_bite', () => {
               sim.shakeUntil = now + 280;
               if (!mutedRef.current) playAntBiteSound();
-              setStatusText('🐜 Á! Kiến vàng trên cành bò xuống cắn trúng Tí rồi!!');
+              setStatusMsg({
+                vi: '🐜 Á! Kiến vàng trên cành bò xuống cắn trúng Tí rồi!!',
+                en: '🐜 Ouch! Weaver ants crawled down the pole and bit Ty!!',
+                zh: '🐜 哎呀！树上的黄蚂蚁顺着竹竿爬下来咬到小弟啦！！',
+              });
             });
 
             if (sub < 0.76) {
-              boyBubble = { text: 'CHÍCH!! Á kiến cắn!', burst: true };
+              boyBubble = {
+                text: txRef.current({
+                  vi: 'CHÍCH!! Á kiến cắn!',
+                  en: 'OUCH!! Ants bit me!',
+                  zh: '好痛！！蚂蚁咬我！',
+                }),
+                burst: true,
+              };
             } else {
-              boyBubble = { text: 'Ui da... ngứa quá!! 😭', bg: '#fee2e2', fg: '#991b1b' };
-              girlBubble = { text: 'Hi hi, đáng đời! 🤣' };
+              boyBubble = {
+                text: txRef.current({
+                  vi: 'Ui da... ngứa quá!! 😭',
+                  en: 'Oww... it itches!! 😭',
+                  zh: '哎哟……好痒啊！！😭',
+                }),
+                bg: '#fee2e2',
+                fg: '#991b1b',
+              };
+              girlBubble = {
+                text: txRef.current({
+                  vi: 'Hi hi, đáng đời! 🤣',
+                  en: 'Haha, serves you right! 🤣',
+                  zh: '嘻嘻，活该！🤣',
+                }),
+              };
             }
           }
         } else if (
@@ -479,7 +543,17 @@ export const MangoHarvestGame: React.FC<MinigameProps> = ({
             targetPoleX = 320 + Math.sin(tSec * 6) * 280 + 260;
             targetPoleY = 155;
             boyBubble = {
-              text: fullDirectorCut ? 'Ủa... nãy chọc quả nào ta?' : 'Để nhắm quả cao trên ngọn!',
+              text: fullDirectorCut
+                ? txRef.current({
+                    vi: 'Ủa... nãy chọc quả nào ta?',
+                    en: 'Wait... which mango was it?',
+                    zh: '咦……刚才瞄哪颗来着？',
+                  })
+                : txRef.current({
+                    vi: 'Để nhắm quả cao trên ngọn!',
+                    en: 'Let me aim for the high one!',
+                    zh: '让我来够树梢最高那颗！',
+                  }),
             };
           } else {
             boyPose = 'TIPTOE_STRAIN';
@@ -488,10 +562,27 @@ export const MangoHarvestGame: React.FC<MinigameProps> = ({
             targetPoleY = decoy2.homeY + 52 + Math.sin(tSec * 28) * 4;
             boyBubble =
               sub < 0.72
-                ? { text: 'Ráng... ráng chút nữa...' }
-                : { text: 'Không tới!! Lùn quá! 😫', bg: '#fef08a' };
+                ? {
+                    text: txRef.current({
+                      vi: 'Ráng... ráng chút nữa...',
+                      en: 'Almost... just a bit more...',
+                      zh: '再使劲……就差一点点……',
+                    }),
+                  }
+                : {
+                    text: txRef.current({
+                      vi: 'Không tới!! Lùn quá! 😫',
+                      en: "Can't reach!! Too short! 😫",
+                      zh: '够不着！！太矮啦！😫',
+                    }),
+                    bg: '#fef08a',
+                  };
             triggerOnce('short_status', () => {
-              setStatusText('📏 Nhón hết cỡ vẫn hụt mất mấy phân!');
+              setStatusMsg({
+                vi: '📏 Nhón hết cỡ vẫn hụt mất mấy phân!',
+                en: '📏 Even on tiptoes, still a few inches short!',
+                zh: '📏 踮起脚尖也还是差了那么几寸！',
+              });
             });
           }
         } else {
@@ -514,7 +605,13 @@ export const MangoHarvestGame: React.FC<MinigameProps> = ({
                   ? 220 + Math.sin(tSec * 14) * 340 + 380
                   : winMango.homeX;
               targetPoleY = sub < 0.35 ? 140 : winMango.homeY;
-              anhBaBubble = { text: 'Anh Ba chọc siêu tốc nè!' };
+              anhBaBubble = {
+                text: txRef.current({
+                  vi: 'Anh Ba chọc siêu tốc nè!',
+                  en: 'Turbo poke coming right up!',
+                  zh: '阿三大哥极速出手啦！',
+                }),
+              };
             } else if (sub < 0.82) {
               showPole = 'NONE';
               anhBaPose = 'STRIKE';
@@ -527,7 +624,11 @@ export const MangoHarvestGame: React.FC<MinigameProps> = ({
               winMango.x = winMango.homeX + (520 - winMango.homeX) * fallT;
               winMango.y = winMango.homeY + (578 - winMango.homeY) * (fallT * fallT);
               winMango.rot = fallT * Math.PI * 3;
-              skyBanner = { x: winMango.homeX, y: winMango.homeY, text: 'CỌC!' };
+              skyBanner = {
+                x: winMango.homeX,
+                y: winMango.homeY,
+                text: txRef.current({ vi: 'CỌC!', en: 'THWACK!', zh: '咚！' }),
+              };
             } else {
               winMango.x = 520;
               winMango.y = 578;
@@ -541,8 +642,19 @@ export const MangoHarvestGame: React.FC<MinigameProps> = ({
                   playRevealSound();
                 }
               });
-              skyBanner = { x: 520, y: 525, text: 'BỊCH!' };
-              anhBaBubble = { text: 'Chấm muối thôi!! 🥭🌶️', bg: '#fef08a' };
+              skyBanner = {
+                x: 520,
+                y: 525,
+                text: txRef.current({ vi: 'BỊCH!', en: 'THUD!', zh: '扑通！' }),
+              };
+              anhBaBubble = {
+                text: txRef.current({
+                  vi: 'Chấm muối thôi!! 🥭🌶️',
+                  en: 'Time to dip in chili salt!! 🥭🌶️',
+                  zh: '蘸辣盐开吃咯！！🥭🌶️',
+                }),
+                bg: '#fef08a',
+              };
             }
           } else {
             // Full Shaolin Kung-Fu Mango Climax (FAST 9s, NORMAL 17s, EPIC 26s)
@@ -552,9 +664,19 @@ export const MangoHarvestGame: React.FC<MinigameProps> = ({
               girlPose = 'WATCH_UP';
               targetPoleX = 280 + Math.sin(tSec * 7) * 260 + 280;
               targetPoleY = 145;
-              anhBaBubble = { text: 'Đưa cây sào đây, để Anh Ba!' };
+              anhBaBubble = {
+                text: txRef.current({
+                  vi: 'Đưa cây sào đây, để Anh Ba!',
+                  en: 'Pass the pole, Big Bro has got this!',
+                  zh: '把竹竿递过来，看阿三大哥的！',
+                }),
+              };
               triggerOnce('anh_ba_in', () => {
-                setStatusText('💪 Anh Ba cao kều trong xóm đã ra tay!');
+                setStatusMsg({
+                  vi: '💪 Anh Ba cao kều trong xóm đã ra tay!',
+                  en: '💪 Tall Big Bro stepped in to save the day!',
+                  zh: '💪 邻家大高个阿三大哥亲自出手啦！',
+                });
               });
             } else if (sub < 0.42) {
               // Shaolin Dodge #1: LĂNG BA VI BỘ!
@@ -569,10 +691,28 @@ export const MangoHarvestGame: React.FC<MinigameProps> = ({
 
               triggerOnce('kungfu_1', () => {
                 if (!mutedRef.current) playKungFuWhoosh();
-                setStatusText('🥋 Ơ kìa!! Quả xoài biết võ Lăng Ba Vi Bộ né đòn!!');
+                setStatusMsg({
+                  vi: '🥋 Ơ kìa!! Quả xoài biết võ Lăng Ba Vi Bộ né đòn!!',
+                  en: '🥋Whoa!! The mango used Kung-Fu shadowsteps to dodge!!',
+                  zh: '🥋 哎呀！！这颗芒果竟然会凌波微步躲招了！！',
+                });
               });
-              skyBanner = { x: winMango.homeX, y: winMango.homeY - 26, text: 'LĂNG BA VI BỘ!' };
-              anhBaBubble = { text: 'Ơ kìa, xoài có võ!! 😳' };
+              skyBanner = {
+                x: winMango.homeX,
+                y: winMango.homeY - 26,
+                text: txRef.current({
+                  vi: 'LĂNG BA VI BỘ!',
+                  en: 'KUNGFU DODGE!',
+                  zh: '凌波微步！',
+                }),
+              };
+              anhBaBubble = {
+                text: txRef.current({
+                  vi: 'Ơ kìa, xoài có võ!! 😳',
+                  en: 'Wait, this mango knows Kung-Fu?! 😳',
+                  zh: '咦，这芒果会武功啊！！😳',
+                }),
+              };
             } else if (sub < 0.64) {
               // Shaolin Dodge #2: HÂY-A!
               showPole = 'ANH_BA';
@@ -587,8 +727,18 @@ export const MangoHarvestGame: React.FC<MinigameProps> = ({
               triggerOnce('kungfu_2', () => {
                 if (!mutedRef.current) playKungFuWhoosh();
               });
-              skyBanner = { x: winMango.homeX + 20, y: winMango.homeY - 26, text: 'HÂY-A!!' };
-              girlBubble = { text: 'Xoài học võ Thiếu Lâm hả?! 🤯' };
+              skyBanner = {
+                x: winMango.homeX + 20,
+                y: winMango.homeY - 26,
+                text: txRef.current({ vi: 'HÂY-A!!', en: 'HI-YA!!', zh: '哈呀！！' }),
+              };
+              girlBubble = {
+                text: txRef.current({
+                  vi: 'Xoài học võ Thiếu Lâm hả?! 🤯',
+                  en: 'Did this mango train at Shaolin?! 🤯',
+                  zh: '芒果也练过少林功夫吗？！🤯',
+                }),
+              };
             } else if (sub < 0.84) {
               // Final Decisive Strike -> CỌC! -> Falling spin!
               const fallSub = (sub - 0.64) / 0.2;
@@ -604,10 +754,18 @@ export const MangoHarvestGame: React.FC<MinigameProps> = ({
                 });
                 sim.shakeUntil = now + 260;
                 if (!mutedRef.current) playMangoKnockSound();
-                setStatusText(
+                setStatusMsg(
                   allWinMangoes.length > 1
-                    ? `🎯 CỌC!! Trúng phóc ${allWinMangoes.length} quả xoài rụng xuống!!`
-                    : '🎯 CỌC!! Trúng phóc cuống xoài rồi!!',
+                    ? {
+                        vi: `🎯 CỌC!! Trúng phóc ${allWinMangoes.length} quả xoài rụng xuống!!`,
+                        en: `🎯 THWACK!! Knocked down ${allWinMangoes.length} ripe mangoes!!`,
+                        zh: `🎯 命中！！一杆打落 ${allWinMangoes.length} 颗大芒果！！`,
+                      }
+                    : {
+                        vi: '🎯 CỌC!! Trúng phóc cuống xoài rồi!!',
+                        en: '🎯 THWACK!! Clean hit right on the stem!!',
+                        zh: '🎯 命中！！正中芒果果蒂！！',
+                      },
                 );
               });
 
@@ -619,9 +777,19 @@ export const MangoHarvestGame: React.FC<MinigameProps> = ({
                 wm.rot = f * Math.PI * 4;
               });
 
-              anhBaBubble = { text: 'Còn né nữa hả?!' };
+              anhBaBubble = {
+                text: txRef.current({
+                  vi: 'Còn né nữa hả?!',
+                  en: 'Try dodging that one?!',
+                  zh: '看你还往哪儿躲？！',
+                }),
+              };
               if (fallSub < 0.45) {
-                skyBanner = { x: winMango.homeX, y: winMango.homeY, text: 'CỌC!!' };
+                skyBanner = {
+                  x: winMango.homeX,
+                  y: winMango.homeY,
+                  text: txRef.current({ vi: 'CỌC!!', en: 'THWACK!!', zh: '咚！！' }),
+                };
               }
             } else {
               // Landed BỊCH! beside chili-salt paper!
@@ -647,12 +815,28 @@ export const MangoHarvestGame: React.FC<MinigameProps> = ({
                   playRevealSound();
                 }
                 if (sim.winner) {
-                  setStatusText(`🥭 Xoài rụng rồi: ${sim.winner.name} — Chấm muối thôi!!`);
+                  const winnerName = sim.winner.name;
+                  setStatusMsg({
+                    vi: `🥭 Xoài rụng rồi: ${winnerName} — Chấm muối thôi!!`,
+                    en: `🥭 Mango dropped: ${winnerName} — Chili-salt feast time!!`,
+                    zh: `🥭 芒果掉下来啦：${winnerName} — 蘸辣盐开吃咯！！`,
+                  });
                 }
               });
 
-              skyBanner = { x: 518, y: 525, text: 'BỊCH!!' };
-              anhBaBubble = { text: 'Chấm muối thôi mấy đứa ơi!! 🥭🌶️', bg: '#fef08a' };
+              skyBanner = {
+                x: 518,
+                y: 525,
+                text: txRef.current({ vi: 'BỊCH!!', en: 'THUD!!', zh: '扑通！！' }),
+              };
+              anhBaBubble = {
+                text: txRef.current({
+                  vi: 'Chấm muối thôi mấy đứa ơi!! 🥭🌶️',
+                  en: 'Dig in, chili salt is ready!! 🥭🌶️',
+                  zh: '小朋友们快蘸辣盐吃啦！！🥭🌶️',
+                }),
+                bg: '#fef08a',
+              };
             }
           }
         }
@@ -670,7 +854,14 @@ export const MangoHarvestGame: React.FC<MinigameProps> = ({
             const pickedList = sim.winners;
             finishTimerRef.current = window.setTimeout(() => {
               if (onPickManyRef.current) {
-                onPickManyRef.current(pickedList, 'Hái Xoài Chấm Muối Tôm');
+                onPickManyRef.current(
+                  pickedList,
+                  txRef.current({
+                    vi: 'Hái Xoài Chấm Muối Tôm',
+                    en: 'Chili-Salt Mango Harvest',
+                    zh: '摘芒果蘸辣盐',
+                  }),
+                );
               } else {
                 onPickRef.current(pickedList[0]);
               }
@@ -705,7 +896,15 @@ export const MangoHarvestGame: React.FC<MinigameProps> = ({
         ctx.fillStyle = '#fef08a';
         ctx.font = '800 20px system-ui, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('🎨 Đang tải vườn xoài Chibi...', LOGICAL_W / 2, LOGICAL_H / 2);
+        ctx.fillText(
+          txRef.current({
+            vi: '🎨 Đang tải vườn xoài Chibi...',
+            en: '🎨 Loading Chibi mango garden...',
+            zh: '🎨 正在加载 Q 版芒果园……',
+          }),
+          LOGICAL_W / 2,
+          LOGICAL_H / 2,
+        );
         ctx.restore();
         rafRef.current = requestAnimationFrame(render);
         return;
@@ -966,7 +1165,11 @@ export const MangoHarvestGame: React.FC<MinigameProps> = ({
     };
 
     setRunning(true);
-    setStatusText('🌶️ Bắt đầu trải giấy rắc muối tôm Tây Ninh...');
+    setStatusMsg({
+      vi: '🌶️ Bắt đầu trải giấy rắc muối tôm Tây Ninh...',
+      en: '🌶️ Spreading paper and sprinkling spicy Tay Ninh chili salt...',
+      zh: '🌶️ 铺好白纸，开始撒特制香辣虾盐……',
+    });
   };
 
   return (
@@ -977,7 +1180,7 @@ export const MangoHarvestGame: React.FC<MinigameProps> = ({
           className="w-full h-auto block aspect-[2/1]"
         />
         <div className="absolute top-3 left-3 px-3.5 py-1.5 rounded-full bg-amber-950/80 border border-amber-300/30 text-amber-50 text-xs sm:text-sm font-bold backdrop-blur-md shadow-lg">
-          {statusText}
+          {tx(statusMsg)}
         </div>
       </div>
 
@@ -988,12 +1191,28 @@ export const MangoHarvestGame: React.FC<MinigameProps> = ({
         className="px-8 py-3.5 rounded-2xl bg-gradient-to-r from-lime-400 via-amber-400 to-orange-500 hover:brightness-110 disabled:opacity-50 text-slate-950 font-black text-base sm:text-lg shadow-xl shadow-amber-500/30 transition active:scale-95"
       >
         {!assetsReady
-          ? '🎨 Đang tải vườn xoài Chibi...'
+          ? tx({
+              vi: '🎨 Đang tải vườn xoài Chibi...',
+              en: '🎨 Loading Chibi mango garden...',
+              zh: '🎨 正在加载 Q 版芒果园...',
+            })
           : running
-            ? '🥭 Đang chọc xoài trên cây...'
+            ? tx({
+                vi: '🥭 Đang chọc xoài trên cây...',
+                en: '🥭 Poking mangoes from the tree...',
+                zh: '🥭 正在用竹竿打芒果...',
+              })
             : students.length === 0
-              ? 'Danh sách học sinh trống'
-              : '🥭 BẮT ĐẦU CHỌC XOÀI CHẤM MUỐI!'}
+              ? tx({
+                  vi: 'Danh sách học sinh trống',
+                  en: 'Student list is empty',
+                  zh: '学生名单为空',
+                })
+              : tx({
+                  vi: '🥭 BẮT ĐẦU CHỌC XOÀI CHẤM MUỐI!',
+                  en: '🥭 HARVEST CHILI-SALT MANGO!',
+                  zh: '🥭 开始摘芒果蘸辣盐！',
+                })}
       </button>
     </div>
   );
