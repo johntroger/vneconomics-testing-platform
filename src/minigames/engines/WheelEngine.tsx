@@ -1,5 +1,6 @@
 import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { RefreshCw, Sparkles } from 'lucide-react';
+import { useTranslation } from '../../i18n';
 import { cryptoRandomInt, cryptoShuffle } from '../rosterStorage';
 import { PACE_META, useMinigameStageSettings } from '../stageContext';
 import type { RosterStudent } from '../types';
@@ -34,13 +35,21 @@ interface WheelEngineProps {
 export const WheelEngine: React.FC<WheelEngineProps> = ({
   students,
   muted,
-  title = 'Bấm QUAY để chọn ngẫu nhiên',
+  title,
   palette = WHEEL_PALETTE,
   centerEmoji = '🎯',
   bgImage,
   centerSprite,
   onPickStudent,
 }) => {
+  const { tx } = useTranslation();
+  const displayTitle =
+    title ??
+    tx({
+      vi: 'Bấm QUAY để chọn ngẫu nhiên',
+      en: 'Click SPIN to pick randomly',
+      zh: '点击“开始旋转”随机抽取',
+    });
   const { paceMode, render3D } = useMinigameStageSettings();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const angleRef = useRef(0);
@@ -132,7 +141,15 @@ export const WheelEngine: React.FC<WheelEngineProps> = ({
       ctx.fillStyle = '#fff';
       ctx.font = 'bold 18px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('Chưa có sinh viên khả dụng', cx, cy);
+      ctx.fillText(
+        tx({
+          vi: 'Chưa có sinh viên khả dụng',
+          en: 'No available students',
+          zh: '暂无可选学生',
+        }),
+        cx,
+        cy,
+      );
       return;
     }
 
@@ -283,7 +300,7 @@ export const WheelEngine: React.FC<WheelEngineProps> = ({
         )}
 
         <div className="relative z-10 text-center space-y-2">
-          <p className="text-sm font-extrabold text-white drop-shadow">{title}</p>
+          <p className="text-sm font-extrabold text-white drop-shadow">{displayTitle}</p>
           {students.length > 28 && (
             <button
               type="button"
@@ -291,7 +308,12 @@ export const WheelEngine: React.FC<WheelEngineProps> = ({
               onClick={() => setSampleSeed((s) => s + 1)}
               className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-slate-950/50 border border-white/20 text-white hover:bg-slate-950/70 disabled:opacity-40"
             >
-              <RefreshCw className="w-3.5 h-3.5" /> Đổi nhóm 28 người trên vòng quay ({students.length} chưa gọi)
+              <RefreshCw className="w-3.5 h-3.5" />{' '}
+              {tx({
+                vi: `Đổi nhóm 28 người trên vòng quay (${students.length} chưa gọi)`,
+                en: `Shuffle 28-student wheel (${students.length} remaining)`,
+                zh: `换一批 28 人上转盘（剩余 ${students.length} 人）`,
+              })}
             </button>
           )}
         </div>
@@ -308,8 +330,12 @@ export const WheelEngine: React.FC<WheelEngineProps> = ({
         >
           <span className="font-black text-base tracking-wide truncate max-w-xs drop-shadow-xs">
             {currentPointerName
-              ? `${spinProgress > 0.65 && spinning ? '🔥 SẮP DỪNG: ' : '▼ '}${currentPointerName}`
-              : 'Sẵn sàng quay'}
+              ? `${
+                  spinProgress > 0.65 && spinning
+                    ? tx({ vi: '🔥 SẮP DỪNG: ', en: '🔥 SLOWING DOWN: ', zh: '🔥 即将停止：' })
+                    : '▼ '
+                }${currentPointerName}`
+              : tx({ vi: 'Sẵn sàng quay', en: 'Ready to Spin', zh: '准备就绪' })}
           </span>
         </div>
 
@@ -318,7 +344,11 @@ export const WheelEngine: React.FC<WheelEngineProps> = ({
             <Suspense
               fallback={
                 <div className="h-[380px] sm:h-[480px] lg:h-[520px] flex items-center justify-center font-bold opacity-75">
-                  Đang dựng sân khấu 3D...
+                  {tx({
+                    vi: 'Đang dựng sân khấu 3D...',
+                    en: 'Building 3D stage...',
+                    zh: '正在构建 3D 舞台...',
+                  })}
                 </div>
               }
             >
@@ -374,12 +404,12 @@ export const WheelEngine: React.FC<WheelEngineProps> = ({
                   ? 'w-20 h-20 sm:w-24 sm:h-24 bg-transparent'
                   : 'w-16 h-16 bg-white text-slate-900 font-black text-3xl shadow-xl'
               }`}
-              title="Quay ngay"
+              title={tx({ vi: 'Quay ngay', en: 'Spin now', zh: '立即旋转' })}
             >
               {hasCenterSprite ? (
                 <img
                   src={centerSprite}
-                  alt="Quay ngay"
+                  alt={tx({ vi: 'Quay ngay', en: 'Spin now', zh: '立即旋转' })}
                   onError={() => setImgFailed((p) => ({ ...p, center: true }))}
                   className="w-full h-full object-contain drop-shadow-[0_8px_16px_rgba(0,0,0,0.65)] select-none pointer-events-none"
                 />
@@ -398,8 +428,16 @@ export const WheelEngine: React.FC<WheelEngineProps> = ({
         >
           <Sparkles className="w-6 h-6" />
           {spinning
-            ? `Đang quay (${PACE_META[paceMode].badge})...`
-            : `QUAY NGAY (${PACE_META[paceMode].shortLabel})!`}
+            ? tx({
+                vi: `Đang quay (${PACE_META[paceMode].badge})...`,
+                en: 'Spinning...',
+                zh: '旋转中...',
+              })
+            : tx({
+                vi: `QUAY NGAY (${PACE_META[paceMode].shortLabel})!`,
+                en: `SPIN NOW (${PACE_META[paceMode].shortLabel})!`,
+                zh: `立即旋转 (${PACE_META[paceMode].shortLabel})!`,
+              })}
         </button>
       </div>
     </div>

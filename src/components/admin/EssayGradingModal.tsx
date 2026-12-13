@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { CheckCircle2, Sparkles, X } from 'lucide-react';
+import { useTranslation } from '../../i18n';
 import type { ExamAttempt, Question } from '../../types/exam';
 import { InfoHint } from '../common/InfoHint';
 
@@ -28,8 +29,17 @@ const HighlightedAnswerText: React.FC<{
   matched: string[];
   blocked: string[];
 }> = ({ text, matched, blocked }) => {
+  const { tx } = useTranslation();
   if (!text) {
-    return <span className="italic text-ink-400">Sinh viên chưa nhập câu trả lời.</span>;
+    return (
+      <span className="italic text-ink-400">
+        {tx({
+          vi: 'Sinh viên chưa nhập câu trả lời.',
+          en: 'Student has not entered an answer.',
+          zh: '学生尚未输入答案。',
+        })}
+      </span>
+    );
   }
 
   const patterns = [
@@ -88,6 +98,7 @@ export const EssayGradingModal: React.FC<EssayGradingModalProps> = ({
   onOverrideScore,
   onEnrichRubricAndRegrade,
 }) => {
+  const { tx } = useTranslation();
   const [scoreInputs, setScoreInputs] = useState<Record<string, string>>({});
   const [newPhraseMap, setNewPhraseMap] = useState<Record<string, string>>({});
   const [slotSelectMap, setSlotSelectMap] = useState<Record<string, string>>({});
@@ -106,16 +117,32 @@ export const EssayGradingModal: React.FC<EssayGradingModalProps> = ({
         <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-slate-200 flex items-center justify-between gap-2 bg-slate-50 shrink-0">
           <div className="min-w-0">
             <h2 className="text-sm sm:text-base font-extrabold text-ink-900 flex items-center gap-1.5 flex-wrap">
-              <span className="truncate">Rà soát Tự luận Rubric — {attempt.studentName} ({attempt.studentCode})</span>
+              <span className="truncate">
+                {tx({
+                  vi: `Rà soát Tự luận Rubric — ${attempt.studentName} (${attempt.studentCode})`,
+                  en: `Rubric Essay Review — ${attempt.studentName} (${attempt.studentCode})`,
+                  zh: `主观题评分标准复核 — ${attempt.studentName} (${attempt.studentCode})`,
+                })}
+              </span>
               <InfoHint
-                title="Cách đọc màn hình Rà soát Tự luận"
-                text={
-                  '• Chữ tô màu XANH LÁ: Các cụm từ khóa đúng sinh viên đã viết khớp với đáp án Rubric.\n• Chữ tô màu ĐỎ: Từ đối lập/phủ định sai bản chất hoặc dính từ khóa bẫy AI.\n• Keystroke Telemetry: Thống kê tốc độ gõ phím và "Bước nhảy đột ngột" (dán cả đoạn văn bản dài cùng lúc) để thầy/cô nhận biết nếu sinh viên copy-paste từ ngoài vào.'
-                }
+                title={tx({
+                  vi: 'Cách đọc màn hình Rà soát Tự luận',
+                  en: 'How to Read Essay Rubric Review',
+                  zh: '如何阅读主观题评分复核界面',
+                })}
+                text={tx({
+                  vi: '• Chữ tô màu XANH LÁ: Các cụm từ khóa đúng sinh viên đã viết khớp với đáp án Rubric.\n• Chữ tô màu ĐỎ: Từ đối lập/phủ định sai bản chất hoặc dính từ khóa bẫy AI.\n• Keystroke Telemetry: Thống kê tốc độ gõ phím và "Bước nhảy đột ngột" (dán cả đoạn văn bản dài cùng lúc) để thầy/cô nhận biết nếu sinh viên copy-paste từ ngoài vào.',
+                  en: '• GREEN highlights: Key concepts written by the student matching your Rubric.\n• RED highlights: Contradictory/negated keywords or AI-honeypot trap phrases.\n• Keystroke Telemetry: Tracks typing pace and sudden text-paste jumps to help detect copy-pasted essays.',
+                  zh: '• 绿色高亮：学生答案中命中评分标准关键词的部分。\n• 红色高亮：语义矛盾/否定关键词或疑似 AI 诱捕词。\n• 键入遥测：记录打字字符数、耗时与“突发粘贴跳跃次数”，辅助识别外部复制粘贴。',
+                })}
               />
             </h2>
             <p className="text-xs text-ink-500">
-              Bôi xanh từ khóa khớp Rubric • Bôi đỏ từ phủ định / đối lập hoặc bẫy AI
+              {tx({
+                vi: 'Bôi xanh từ khóa khớp Rubric • Bôi đỏ từ phủ định / đối lập hoặc bẫy AI',
+                en: 'Green = Rubric keyword match • Red = contradictory/negative or AI trap phrase',
+                zh: '绿色 = 命中评分关键词 • 红色 = 否定/矛盾词或 AI 诱捕词',
+              })}
             </p>
           </div>
           <button
@@ -137,7 +164,11 @@ export const EssayGradingModal: React.FC<EssayGradingModalProps> = ({
 
           {essaySnaps.length === 0 ? (
             <p className="text-center text-ink-500 py-8">
-              Đề thi của sinh viên này không có câu hỏi Tự luận ngắn (ESSAY).
+              {tx({
+                vi: 'Đề thi của sinh viên này không có câu hỏi Tự luận ngắn (ESSAY).',
+                en: "This student's exam contains no short essay questions.",
+                zh: '该学生的试卷中没有简答题 (ESSAY)。',
+              })}
             </p>
           ) : (
             essaySnaps.map((snap, idx) => {
@@ -159,14 +190,20 @@ export const EssayGradingModal: React.FC<EssayGradingModalProps> = ({
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <span className="text-[11px] font-bold text-brand-700">
-                        Câu tự luận #{idx + 1} • {snap.chapterCategory}
+                        {tx({
+                          vi: `Câu tự luận #${idx + 1}`,
+                          en: `Essay #${idx + 1}`,
+                          zh: `简答题 #${idx + 1}`,
+                        })}{' '}
+                        • {snap.chapterCategory}
                       </span>
                       <p className="text-sm font-bold text-ink-900 mt-0.5">
                         {snap.renderedContent}
                       </p>
                     </div>
                     <span className="font-mono font-extrabold text-sm text-support-700 shrink-0">
-                      {ans?.earnedPoints ?? 0}/{snap.maxPoints}đ
+                      {ans?.earnedPoints ?? 0}/{snap.maxPoints}
+                      {tx({ vi: 'đ', en: ' pts', zh: ' 分' })}
                     </span>
                   </div>
 
@@ -187,21 +224,35 @@ export const EssayGradingModal: React.FC<EssayGradingModalProps> = ({
 
                   {ans?.keystrokeTelemetry && (
                     <div className="text-[11px] font-mono text-ink-500">
-                      Keystroke Telemetry: {ans.keystrokeTelemetry.typedChars} ký tự trong{' '}
-                      {(ans.keystrokeTelemetry.durationMs / 1000).toFixed(1)}s • Bước nhảy đột ngột:{' '}
-                      {ans.keystrokeTelemetry.suddenJumps}
+                      {tx({
+                        vi: `Keystroke Telemetry: ${ans.keystrokeTelemetry.typedChars} ký tự trong ${(ans.keystrokeTelemetry.durationMs / 1000).toFixed(1)}s • Bước nhảy đột ngột: ${ans.keystrokeTelemetry.suddenJumps}`,
+                        en: `Keystroke Telemetry: ${ans.keystrokeTelemetry.typedChars} chars in ${(ans.keystrokeTelemetry.durationMs / 1000).toFixed(1)}s • Sudden jumps: ${ans.keystrokeTelemetry.suddenJumps}`,
+                        zh: `键入遥测：${(ans.keystrokeTelemetry.durationMs / 1000).toFixed(1)}s 内输入 ${ans.keystrokeTelemetry.typedChars} 字符 • 突发粘贴跳跃：${ans.keystrokeTelemetry.suddenJumps}`,
+                      })}
                     </div>
                   )}
 
                   {/* Quick Override Score */}
                   <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-100">
                     <span className="font-bold text-ink-700 inline-flex items-center gap-1">
-                      <span>Ghi đè điểm 1 chạm:</span>
+                      <span>
+                        {tx({
+                          vi: 'Ghi đè điểm 1 chạm:',
+                          en: 'Quick score override:',
+                          zh: '一键手动改分：',
+                        })}
+                      </span>
                       <InfoHint
-                        title="Chấm sửa điểm riêng cho bài này"
-                        text={
-                          '• Dùng khi sinh viên viết đúng ý nhưng dùng từ quá lạ, hoặc mắc lỗi trình bày mà thầy/cô muốn cộng/trừ điểm linh hoạt.\n• Chỉ cần gõ số điểm mới vào ô rồi bấm "Lưu điểm Override", tổng điểm hệ 10 của sinh viên sẽ tự tính lại ngay.'
-                        }
+                        title={tx({
+                          vi: 'Chấm sửa điểm riêng cho bài này',
+                          en: 'Override Score for This Answer',
+                          zh: '单独修改此题得分',
+                        })}
+                        text={tx({
+                          vi: '• Dùng khi sinh viên viết đúng ý nhưng dùng từ quá lạ, hoặc mắc lỗi trình bày mà thầy/cô muốn cộng/trừ điểm linh hoạt.\n• Chỉ cần gõ số điểm mới vào ô rồi bấm "Lưu điểm Override", tổng điểm hệ 10 của sinh viên sẽ tự tính lại ngay.',
+                          en: '• Useful when phrasing differs from keywords or presentation needs manual adjustment.\n• Enter the new score and click "Save Override" — total exam score updates immediately.',
+                          zh: '• 适用于学生表述新颖但意思正确，或需要酌情调整书写分时。\n• 输入新分值并点击“保存覆盖分数”，系统将立即重算总成绩。',
+                        })}
                       />
                     </span>
                     <input
@@ -222,11 +273,17 @@ export const EssayGradingModal: React.FC<EssayGradingModalProps> = ({
                       type="button"
                       onClick={() => {
                         onOverrideScore(attempt.id, q.id, Number(draftScore));
-                        setStatusBanner(`Đã cập nhật điểm thủ công cho câu ${idx + 1}.`);
+                        setStatusBanner(
+                          tx({
+                            vi: `Đã cập nhật điểm thủ công cho câu ${idx + 1}.`,
+                            en: `Saved manual score override for question ${idx + 1}.`,
+                            zh: `已更新第 ${idx + 1} 题人工评分。`,
+                          }),
+                        );
                       }}
                       className="px-3 py-1.5 rounded-lg bg-ink-900 text-white font-bold shrink-0 whitespace-nowrap"
                     >
-                      Lưu điểm Override
+                      {tx({ vi: 'Lưu điểm Override', en: 'Save Override', zh: '保存覆盖分数' })}
                     </button>
                   </div>
 
@@ -235,12 +292,24 @@ export const EssayGradingModal: React.FC<EssayGradingModalProps> = ({
                     <div className="bg-brand-50/70 border border-brand-200 rounded-lg p-2.5 space-y-2">
                       <span className="font-bold text-brand-900 flex items-center gap-1.5 flex-wrap">
                         <Sparkles className="w-3.5 h-3.5 shrink-0" />
-                        <span>Bổ sung cách diễn đạt đúng mới vào Rubric &amp; Chấm lại cả lớp (&lt; 0.5s):</span>
+                        <span>
+                          {tx({
+                            vi: 'Bổ sung cách diễn đạt đúng mới vào Rubric & Chấm lại cả lớp (< 0.5s):',
+                            en: 'Add New Accepted Phrasing to Rubric & Regrade Class (< 0.5s):',
+                            zh: '补充正确表达至评分标准并秒级重批全班（< 0.5s）：',
+                          })}
+                        </span>
                         <InfoHint
-                          title="Dạy máy chấm thêm từ đồng nghĩa cho cả lớp"
-                          text={
-                            '• Ví dụ: Trong đáp án chỉ có "cung tiền giảm", nhưng phát hiện sinh viên viết "tiền tệ thu hẹp" cũng đúng.\n• Thầy/cô chọn đúng Ý chấm bên dưới, gõ "tiền tệ thu hẹp" rồi bấm "+ Thêm & Chấm lại". Hệ thống sẽ cập nhật Rubric và tự động chấm lại TẤT CẢ bài nộp của cả lớp chưa đầy 1 giây!'
-                          }
+                          title={tx({
+                            vi: 'Dạy máy chấm thêm từ đồng nghĩa cho cả lớp',
+                            en: 'Teach Auto-Grader Accepted Synonyms Class-Wide',
+                            zh: '为自动批改补充同义正确表达',
+                          })}
+                          text={tx({
+                            vi: '• Ví dụ: Trong đáp án chỉ có "cung tiền giảm", nhưng phát hiện sinh viên viết "tiền tệ thu hẹp" cũng đúng.\n• Thầy/cô chọn đúng Ý chấm bên dưới, gõ "tiền tệ thu hẹp" rồi bấm "+ Thêm & Chấm lại". Hệ thống sẽ cập nhật Rubric và tự động chấm lại TẤT CẢ bài nộp của cả lớp chưa đầy 1 giây!',
+                            en: '• Example: If the rubric expects "money supply decreases" but students write "monetary contraction".\n• Select the criterion slot below, type the accepted phrase, and click "+ Add & Regrade". All submissions in this exam regrade in under 1 second!',
+                            zh: '• 示例：原标准仅包含“货币供应减少”，但学生答“货币紧缩”也正确。\n• 选择下方对应得分点，输入同义短语并点击“+ 添加并重批”，全班答卷将在 1 秒内自动完成重评！',
+                          })}
                         />
                       </span>
                       <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2">
@@ -268,7 +337,11 @@ export const EssayGradingModal: React.FC<EssayGradingModalProps> = ({
                               [q.id]: e.target.value,
                             }))
                           }
-                          placeholder="Cụm từ mới hợp lý..."
+                          placeholder={tx({
+                            vi: 'Cụm từ mới hợp lý...',
+                            en: 'New accepted phrase...',
+                            zh: '输入新增正确短语...',
+                          })}
                           className="flex-1 min-w-0 px-2.5 py-1.5 rounded border bg-white"
                         />
                         <button
@@ -282,12 +355,20 @@ export const EssayGradingModal: React.FC<EssayGradingModalProps> = ({
                             );
                             setNewPhraseMap((prev) => ({ ...prev, [q.id]: '' }));
                             setStatusBanner(
-                              `✓ Đã thêm cụm từ vào Rubric & chấm lại tự động ${res.updatedCount} bài nộp trong ca!`,
+                              tx({
+                                vi: `✓ Đã thêm cụm từ vào Rubric & chấm lại tự động ${res.updatedCount} bài nộp trong ca!`,
+                                en: `✓ Added phrase to Rubric & automatically regraded ${res.updatedCount} submissions!`,
+                                zh: `✓ 已将短语加入评分标准并自动重批 ${res.updatedCount} 份答卷！`,
+                              }),
                             );
                           }}
                           className="px-3 py-1.5 rounded bg-brand-600 text-white font-bold shrink-0 whitespace-nowrap"
                         >
-                          + Thêm &amp; Chấm lại
+                          {tx({
+                            vi: '+ Thêm & Chấm lại',
+                            en: '+ Add & Regrade',
+                            zh: '+ 添加并重批',
+                          })}
                         </button>
                       </div>
                     </div>

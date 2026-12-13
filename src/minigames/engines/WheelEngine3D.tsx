@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
+import { tx, useTranslation } from '../../i18n';
 import { playWheelTick } from '../../utils/gameAudio';
 import { cryptoRandomInt } from '../rosterStorage';
 import { PACE_META, type PaceMode } from '../stageContext';
@@ -46,7 +47,15 @@ function buildWheelFaceTexture(
     ctx.font = 'bold 56px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('Chưa có sinh viên', cx, cy);
+    ctx.fillText(
+      tx({
+        vi: 'Chưa có sinh viên',
+        en: 'No available students',
+        zh: '暂无学生名单',
+      }),
+      cx,
+      cy,
+    );
   } else {
     for (let i = 0; i < count; i++) {
       const start = i * sliceAngle;
@@ -137,6 +146,7 @@ export const WheelEngine3D: React.FC<WheelEngine3DProps> = ({
   onPickStudent,
   onWebGLError,
 }) => {
+  const { lang } = useTranslation();
   const mountRef = useRef<HTMLDivElement | null>(null);
   const [webglReady, setWebglReady] = useState(false);
 
@@ -531,7 +541,7 @@ export const WheelEngine3D: React.FC<WheelEngine3DProps> = ({
       peg.position.set(Math.cos(angle) * 2.34, Math.sin(angle) * 2.34, 0.06);
       refs.pegsGroup.add(peg);
     }
-  }, [students, palette, centerEmoji, webglReady]);
+  }, [students, palette, centerEmoji, webglReady, lang]);
 
   // Trigger spin when spinTrigger increments
   useEffect(() => {

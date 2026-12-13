@@ -18,6 +18,7 @@ import {
   classifyNoiseLevel,
   formatCountdownMmSs,
 } from '../../utils/homeworkPolicy';
+import { useTranslation } from '../../i18n';
 
 type ActiveToolTab = 'TIMER' | 'NOISE' | 'DRAW';
 
@@ -28,18 +29,18 @@ interface StrokePath {
 }
 
 const TIMER_PRESETS = [
-  { label: '1p', seconds: 60 },
-  { label: '3p', seconds: 180 },
-  { label: '5p', seconds: 300 },
-  { label: '10p', seconds: 600 },
+  { labelVi: '1p', labelEn: '1m', labelZh: '1分', seconds: 60 },
+  { labelVi: '3p', labelEn: '3m', labelZh: '3分', seconds: 180 },
+  { labelVi: '5p', labelEn: '5m', labelZh: '5分', seconds: 300 },
+  { labelVi: '10p', labelEn: '10m', labelZh: '10分', seconds: 600 },
 ];
 
 const PEN_COLORS = [
-  { label: 'Đỏ', value: '#e11d48' },
-  { label: 'Xanh dương', value: '#2563eb' },
-  { label: 'Vàng', value: '#d97706' },
-  { label: 'Xanh lá', value: '#059669' },
-  { label: 'Đen', value: '#0f172a' },
+  { labelVi: 'Đỏ', labelEn: 'Red', labelZh: '红', value: '#e11d48' },
+  { labelVi: 'Xanh dương', labelEn: 'Blue', labelZh: '蓝', value: '#2563eb' },
+  { labelVi: 'Vàng', labelEn: 'Amber', labelZh: '黄', value: '#d97706' },
+  { labelVi: 'Xanh lá', labelEn: 'Green', labelZh: '绿', value: '#059669' },
+  { labelVi: 'Đen', labelEn: 'Black', labelZh: '黑', value: '#0f172a' },
 ];
 
 function playBeepChime() {
@@ -72,6 +73,7 @@ function playBeepChime() {
 }
 
 export const TeacherStageToolbar: React.FC = () => {
+  const { tx } = useTranslation();
   const [open, setOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<ActiveToolTab>('TIMER');
 
@@ -134,7 +136,13 @@ export const TeacherStageToolbar: React.FC = () => {
     setMicError('');
     try {
       if (!navigator.mediaDevices?.getUserMedia) {
-        setMicError('Trình duyệt không hỗ trợ đọc Micro cục bộ.');
+        setMicError(
+          tx({
+            vi: 'Trình duyệt không hỗ trợ đọc Micro cục bộ.',
+            en: 'Your browser does not support local microphone access.',
+            zh: '当前浏览器不支持本地麦克风读取。',
+          }),
+        );
         return;
       }
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -143,7 +151,13 @@ export const TeacherStageToolbar: React.FC = () => {
         (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
       if (!AudioCtx) {
         stream.getTracks().forEach((t) => t.stop());
-        setMicError('AudioContext không khả dụng.');
+        setMicError(
+          tx({
+            vi: 'AudioContext không khả dụng.',
+            en: 'AudioContext is unavailable.',
+            zh: 'AudioContext 不可用。',
+          }),
+        );
         return;
       }
       const ctx = new AudioCtx();
@@ -171,7 +185,13 @@ export const TeacherStageToolbar: React.FC = () => {
       };
       rafRef.current = requestAnimationFrame(tick);
     } catch {
-      setMicError('Chưa được cấp quyền Micro hoặc không tìm thấy thiết bị thu.');
+      setMicError(
+        tx({
+          vi: 'Chưa được cấp quyền Micro hoặc không tìm thấy thiết bị thu.',
+          en: 'Microphone permission denied or no audio input found.',
+          zh: '未授予麦克风权限或未检测到录音设备。',
+        }),
+      );
       stopMic();
     }
   };
@@ -273,13 +293,13 @@ export const TeacherStageToolbar: React.FC = () => {
             <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
               <span className="font-extrabold text-ink-900 flex items-center gap-1.5">
                 <Wrench className="w-4 h-4 text-brand-600" />
-                Công cụ Bục giảng
+                {tx({ vi: 'Công cụ Bục giảng', en: 'Podium Toolkit', zh: '讲台工具箱' })}
               </span>
               <button
                 type="button"
                 onClick={() => setOpen(false)}
                 className="w-7 h-7 rounded-lg hover:bg-slate-100 flex items-center justify-center text-ink-500"
-                title="Thu gọn"
+                title={tx({ vi: 'Thu gọn', en: 'Collapse', zh: '收起' })}
               >
                 <X className="w-4 h-4" />
               </button>
@@ -293,7 +313,7 @@ export const TeacherStageToolbar: React.FC = () => {
                   activeTab === 'TIMER' ? 'bg-white text-brand-700 shadow-sm' : 'text-ink-600'
                 }`}
               >
-                <Timer className="w-3.5 h-3.5" /> Hẹn giờ
+                <Timer className="w-3.5 h-3.5" /> {tx({ vi: 'Hẹn giờ', en: 'Timer', zh: '计时器' })}
               </button>
               <button
                 type="button"
@@ -302,7 +322,7 @@ export const TeacherStageToolbar: React.FC = () => {
                   activeTab === 'NOISE' ? 'bg-white text-brand-700 shadow-sm' : 'text-ink-600'
                 }`}
               >
-                <Volume2 className="w-3.5 h-3.5" /> Độ ồn
+                <Volume2 className="w-3.5 h-3.5" /> {tx({ vi: 'Độ ồn', en: 'Noise', zh: '音量计' })}
               </button>
               <button
                 type="button"
@@ -311,7 +331,7 @@ export const TeacherStageToolbar: React.FC = () => {
                   activeTab === 'DRAW' ? 'bg-white text-brand-700 shadow-sm' : 'text-ink-600'
                 }`}
               >
-                <PenTool className="w-3.5 h-3.5" /> Bảng nháp
+                <PenTool className="w-3.5 h-3.5" /> {tx({ vi: 'Bảng nháp', en: 'Draw', zh: '白板画笔' })}
               </button>
             </div>
 
@@ -337,7 +357,7 @@ export const TeacherStageToolbar: React.FC = () => {
                   </div>
                   {timerFinished && (
                     <p className="text-[11px] font-bold text-rose-300">
-                      Hết giờ thảo luận!
+                      {tx({ vi: 'Hết giờ thảo luận!', en: 'Time is up!', zh: '讨论时间到！' })}
                     </p>
                   )}
                 </div>
@@ -354,7 +374,7 @@ export const TeacherStageToolbar: React.FC = () => {
                           : 'border-slate-200 bg-white text-ink-700 hover:bg-slate-50'
                       }`}
                     >
-                      {p.label}
+                      {tx({ vi: p.labelVi, en: p.labelEn, zh: p.labelZh })}
                     </button>
                   ))}
                 </div>
@@ -370,13 +390,15 @@ export const TeacherStageToolbar: React.FC = () => {
                     className="flex-1 h-9 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold inline-flex items-center justify-center gap-1.5"
                   >
                     {timerRunning ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-                    {timerRunning ? 'Tạm dừng' : 'Bắt đầu'}
+                    {timerRunning
+                      ? tx({ vi: 'Tạm dừng', en: 'Pause', zh: '暂停' })
+                      : tx({ vi: 'Bắt đầu', en: 'Start', zh: '开始' })}
                   </button>
                   <button
                     type="button"
                     onClick={() => selectPreset(durationSec)}
                     className="h-9 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-ink-700 font-bold inline-flex items-center gap-1"
-                    title="Đặt lại"
+                    title={tx({ vi: 'Đặt lại', en: 'Reset', zh: '重置' })}
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                   </button>
@@ -387,12 +409,22 @@ export const TeacherStageToolbar: React.FC = () => {
             {activeTab === 'NOISE' && (
               <div className="space-y-2.5">
                 <p className="text-[11px] text-ink-600 leading-relaxed">
-                  Đo biên độ âm thanh micro <strong>100% cục bộ</strong> trên máy giảng viên (không ghi âm, không gửi mạng).
+                  {tx({
+                    vi: 'Đo biên độ âm thanh micro 100% cục bộ trên máy giảng viên (không ghi âm, không gửi mạng).',
+                    en: 'Measures microphone volume 100% locally on your device (never recorded or uploaded).',
+                    zh: '100% 在教师端本地检测麦克风音量（不录音、不上传网络）。',
+                  })}
                 </p>
 
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
                   <div className="flex items-center justify-between text-[11px] font-bold">
-                    <span>Mức âm lượng lớp học</span>
+                    <span>
+                      {tx({
+                        vi: 'Mức âm lượng lớp học',
+                        en: 'Classroom noise level',
+                        zh: '课堂音量水平',
+                      })}
+                    </span>
                     <span
                       className={
                         noiseZone === 'LOUD'
@@ -404,10 +436,10 @@ export const TeacherStageToolbar: React.FC = () => {
                     >
                       {noiseLevel}% —{' '}
                       {noiseZone === 'LOUD'
-                        ? 'Quá ồn!'
+                        ? tx({ vi: 'Quá ồn!', en: 'Too Loud!', zh: '太吵啦！' })
                         : noiseZone === 'DISCUSSION'
-                          ? 'Đang thảo luận'
-                          : 'Yên tĩnh'}
+                          ? tx({ vi: 'Đang thảo luận', en: 'Discussing', zh: '积极讨论中' })
+                          : tx({ vi: 'Yên tĩnh', en: 'Quiet', zh: '安静' })}
                     </span>
                   </div>
                   <div className="h-3 w-full rounded-full bg-slate-200 overflow-hidden">
@@ -425,7 +457,13 @@ export const TeacherStageToolbar: React.FC = () => {
                 </div>
 
                 <div className="flex items-center justify-between gap-2 text-[11px]">
-                  <span className="font-semibold text-ink-700">Ngưỡng nhắc nhở: {noiseThreshold}%</span>
+                  <span className="font-semibold text-ink-700">
+                    {tx({
+                      vi: `Ngưỡng nhắc nhở: ${noiseThreshold}%`,
+                      en: `Alert threshold: ${noiseThreshold}%`,
+                      zh: `提醒阈值：${noiseThreshold}%`,
+                    })}
+                  </span>
                   <input
                     type="range"
                     min={30}
@@ -448,7 +486,9 @@ export const TeacherStageToolbar: React.FC = () => {
                   }`}
                 >
                   {micActive ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
-                  {micActive ? 'Tắt Micro đo độ ồn' : 'Bật Micro đo độ ồn'}
+                  {micActive
+                    ? tx({ vi: 'Tắt Micro đo độ ồn', en: 'Stop Noise Meter', zh: '关闭音量监测' })
+                    : tx({ vi: 'Bật Micro đo độ ồn', en: 'Start Noise Meter', zh: '开启音量监测' })}
                 </button>
               </div>
             )}
@@ -465,7 +505,17 @@ export const TeacherStageToolbar: React.FC = () => {
                   }`}
                 >
                   <PenTool className="w-4 h-4" />
-                  {drawEnabled ? 'Đang bật chế độ Vẽ (Bấm để tắt)' : 'Bật Bút vẽ lên màn hình'}
+                  {drawEnabled
+                    ? tx({
+                        vi: 'Đang bật chế độ Vẽ (Bấm để tắt)',
+                        en: 'Drawing Active (Click to Stop)',
+                        zh: '画笔已开启（点击关闭）',
+                      })
+                    : tx({
+                        vi: 'Bật Bút vẽ lên màn hình',
+                        en: 'Enable Screen Pen',
+                        zh: '开启屏幕画笔',
+                      })}
                 </button>
 
                 <div className="flex items-center justify-between gap-2">
@@ -475,7 +525,7 @@ export const TeacherStageToolbar: React.FC = () => {
                         key={c.value}
                         type="button"
                         onClick={() => setPenColor(c.value)}
-                        title={c.label}
+                        title={tx({ vi: c.labelVi, en: c.labelEn, zh: c.labelZh })}
                         className={`w-6 h-6 rounded-full border-2 transition ${
                           penColor === c.value ? 'border-slate-900 scale-110' : 'border-white shadow'
                         }`}
@@ -488,9 +538,9 @@ export const TeacherStageToolbar: React.FC = () => {
                     onChange={(e) => setPenWidth(Number(e.target.value))}
                     className="h-8 px-2 rounded-lg border border-slate-200 text-[11px] font-semibold"
                   >
-                    <option value={2}>Mảnh (2px)</option>
-                    <option value={4}>Vừa (4px)</option>
-                    <option value={7}>Đậm (7px)</option>
+                    <option value={2}>{tx({ vi: 'Mảnh (2px)', en: 'Thin (2px)', zh: '细 (2px)' })}</option>
+                    <option value={4}>{tx({ vi: 'Vừa (4px)', en: 'Medium (4px)', zh: '中 (4px)' })}</option>
+                    <option value={7}>{tx({ vi: 'Đậm (7px)', en: 'Thick (7px)', zh: '粗 (7px)' })}</option>
                   </select>
                 </div>
 
@@ -501,7 +551,7 @@ export const TeacherStageToolbar: React.FC = () => {
                     onClick={() => setStrokes((prev) => prev.slice(0, -1))}
                     className="flex-1 h-8 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 font-bold text-[11px] inline-flex items-center justify-center gap-1 disabled:opacity-40"
                   >
-                    <Undo2 className="w-3.5 h-3.5" /> Hoàn tác
+                    <Undo2 className="w-3.5 h-3.5" /> {tx({ vi: 'Hoàn tác', en: 'Undo', zh: '撤销' })}
                   </button>
                   <button
                     type="button"
@@ -509,7 +559,7 @@ export const TeacherStageToolbar: React.FC = () => {
                     onClick={() => setStrokes([])}
                     className="flex-1 h-8 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-[11px] inline-flex items-center justify-center gap-1 disabled:opacity-40"
                   >
-                    <Trash2 className="w-3.5 h-3.5" /> Xóa sạch
+                    <Trash2 className="w-3.5 h-3.5" /> {tx({ vi: 'Xóa sạch', en: 'Clear All', zh: '清空' })}
                   </button>
                 </div>
               </div>
@@ -524,10 +574,10 @@ export const TeacherStageToolbar: React.FC = () => {
               type="button"
               onClick={() => setStrokes([])}
               className="h-10 px-3 rounded-full bg-rose-600 text-white shadow-lg text-xs font-bold inline-flex items-center gap-1.5"
-              title="Xóa nhanh nét vẽ"
+              title={tx({ vi: 'Xóa nhanh nét vẽ', en: 'Clear ink strokes', zh: '清除笔迹' })}
             >
               <Eraser className="w-3.5 h-3.5" />
-              Xóa nét
+              {tx({ vi: 'Xóa nét', en: 'Clear', zh: '清屏' })}
             </button>
           )}
           {timerRunning && !open && (
@@ -547,10 +597,12 @@ export const TeacherStageToolbar: React.FC = () => {
             type="button"
             onClick={() => setOpen((prev) => !prev)}
             className="h-10 px-3.5 rounded-full bg-slate-900 hover:bg-slate-800 text-white shadow-lg text-xs font-bold inline-flex items-center gap-1.5 transition"
-            title="Thanh công cụ Bục giảng"
+            title={tx({ vi: 'Thanh công cụ Bục giảng', en: 'Podium Toolbar', zh: '讲台工具栏' })}
           >
             <Wrench className="w-3.5 h-3.5 text-amber-300" />
-            <span className="hidden sm:inline">Bục giảng</span>
+            <span className="hidden sm:inline">
+              {tx({ vi: 'Bục giảng', en: 'Podium', zh: '讲台工具' })}
+            </span>
           </button>
         </div>
       </div>

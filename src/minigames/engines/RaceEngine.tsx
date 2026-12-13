@@ -1,6 +1,7 @@
 import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { Flag, RefreshCw, Zap } from 'lucide-react';
 import { GameAvatarBadge } from '../../components/game/GameAvatarBadge';
+import { useTranslation } from '../../i18n';
 import { playRaceStartHorn, playTickSound, unlockGameAudio } from '../../utils/gameAudio';
 import { cryptoShuffle } from '../rosterStorage';
 import { PACE_META, useMinigameStageSettings } from '../stageContext';
@@ -44,13 +45,20 @@ export const RaceEngine: React.FC<RaceEngineProps> = ({
   racerSprite,
   onPickStudent,
 }) => {
+  const { tx } = useTranslation();
   const { paceMode, render3D } = useMinigameStageSettings();
   const [sampleSeed, setSampleSeed] = useState(0);
   const [pickMode, setPickMode] = useState<'FIRST' | 'LAST'>('FIRST');
   const [webglFailed, setWebglFailed] = useState(false);
   const [imgFailed, setImgFailed] = useState<Record<string, boolean>>({});
   const [countdownText, setCountdownText] = useState<string | null>(null);
-  const [commentary, setCommentary] = useState<string>('Sẵn sàng tại vạch xuất phát!');
+  const [commentary, setCommentary] = useState<string>(() =>
+    tx({
+      vi: 'Sẵn sàng tại vạch xuất phát!',
+      en: 'Ready at the starting line!',
+      zh: '起跑线准备就绪！',
+    }),
+  );
   const [racing, setRacing] = useState(false);
   const [racers, setRacers] = useState<RacerState[]>([]);
   const racingRef = useRef(false);
@@ -74,14 +82,20 @@ export const RaceEngine: React.FC<RaceEngineProps> = ({
         finishedOrder: 0,
       })),
     );
-    setCommentary('Sẵn sàng tại vạch xuất phát!');
+    setCommentary(
+      tx({
+        vi: 'Sẵn sàng tại vạch xuất phát!',
+        en: 'Ready at the starting line!',
+        zh: '起跑线准备就绪！',
+      }),
+    );
     return () => {
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
       timeoutsRef.current.forEach((t) => window.clearTimeout(t));
       timeoutsRef.current = [];
       racingRef.current = false;
     };
-  }, [laneStudents]);
+  }, [laneStudents, tx]);
 
   const startRace = () => {
     if (racingRef.current || laneStudents.length === 0) return;
@@ -94,10 +108,10 @@ export const RaceEngine: React.FC<RaceEngineProps> = ({
     racingRef.current = true;
     setRacing(true);
 
-    // 3 - 2 - 1 - XUẤT PHÁT! (snappy 1.2s countdown)
+    // 3 - 2 - 1 - GO! (snappy 1.2s countdown)
     timeoutsRef.current.forEach((t) => window.clearTimeout(t));
     timeoutsRef.current = [];
-    const seq = ['3', '2', '1', 'XUẤT PHÁT!'];
+    const seq = ['3', '2', '1', tx({ vi: 'XUẤT PHÁT!', en: 'GO!', zh: '出发！' })];
     seq.forEach((label, idx) => {
       const tid = window.setTimeout(() => {
         setCountdownText(label);
@@ -163,8 +177,16 @@ export const RaceEngine: React.FC<RaceEngineProps> = ({
             lastLeaderId = leader.student.id;
             setCommentary(
               leader.boosting
-                ? `🔥 ${leader.student.name} vừa bật Nitro vượt lên dẫn đầu!`
-                : `🏁 ${leader.student.name} đang tạm dẫn đầu đường đua!`,
+                ? tx({
+                    vi: `🔥 ${leader.student.name} vừa bật Nitro vượt lên dẫn đầu!`,
+                    en: `🔥 ${leader.student.name} triggered Nitro to take the lead!`,
+                    zh: `🔥 ${leader.student.name} 开启氮气加速冲到第一！`,
+                  })
+                : tx({
+                    vi: `🏁 ${leader.student.name} đang tạm dẫn đầu đường đua!`,
+                    en: `🏁 ${leader.student.name} is leading the race!`,
+                    zh: `🏁 ${leader.student.name} 暂时领先赛道！`,
+                  }),
             );
           }
         }
@@ -221,7 +243,7 @@ export const RaceEngine: React.FC<RaceEngineProps> = ({
 
         <div className="flex flex-wrap items-center gap-2">
           <span className="px-2.5 py-1.5 rounded-xl bg-black/25 text-xs font-black text-amber-300">
-            Nhịp độ: {PACE_META[paceMode].shortLabel}
+            {tx({ vi: 'Nhịp độ:', en: 'Pace:', zh: '节奏：' })} {PACE_META[paceMode].shortLabel}
           </span>
 
           <div className="flex rounded-xl bg-black/25 p-1 text-xs font-bold">
@@ -233,7 +255,7 @@ export const RaceEngine: React.FC<RaceEngineProps> = ({
                 pickMode === 'FIRST' ? 'bg-amber-400 text-slate-950' : 'opacity-80'
               }`}
             >
-              Về Nhất lên bảng
+              {tx({ vi: 'Về Nhất lên bảng', en: '1st Place Wins', zh: '第一名上台' })}
             </button>
             <button
               type="button"
@@ -243,7 +265,7 @@ export const RaceEngine: React.FC<RaceEngineProps> = ({
                 pickMode === 'LAST' ? 'bg-rose-500 text-white' : 'opacity-80'
               }`}
             >
-              Về Chót lên bảng
+              {tx({ vi: 'Về Chót lên bảng', en: 'Last Place Goes Up', zh: '最后一名上台' })}
             </button>
           </div>
 
@@ -254,7 +276,8 @@ export const RaceEngine: React.FC<RaceEngineProps> = ({
               onClick={() => setSampleSeed((s) => s + 1)}
               className="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-bold flex items-center gap-1 disabled:opacity-40"
             >
-              <RefreshCw className="w-3.5 h-3.5" /> Đổi lượt người
+              <RefreshCw className="w-3.5 h-3.5" />{' '}
+              {tx({ vi: 'Đổi lượt người', en: 'Shuffle Racers', zh: '更换参赛名单' })}
             </button>
           )}
 
@@ -265,7 +288,9 @@ export const RaceEngine: React.FC<RaceEngineProps> = ({
             className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 font-black text-sm flex items-center gap-2 shadow-lg disabled:opacity-40"
           >
             <Flag className="w-4 h-4" />
-            {racing ? 'Đang đua...' : 'XUẤT PHÁT!'}
+            {racing
+              ? tx({ vi: 'Đang đua...', en: 'Racing...', zh: '比赛中...' })
+              : tx({ vi: 'XUẤT PHÁT!', en: 'START RACE!', zh: '开始比赛！' })}
           </button>
         </div>
       </div>
@@ -313,14 +338,22 @@ export const RaceEngine: React.FC<RaceEngineProps> = ({
 
         {racers.length === 0 ? (
           <div className="text-center py-12 font-bold opacity-75">
-            Chưa có sinh viên khả dụng trong danh sách.
+            {tx({
+              vi: 'Chưa có sinh viên khả dụng trong danh sách.',
+              en: 'No available students in roster.',
+              zh: '名单中暂无可选学生。',
+            })}
           </div>
         ) : use3D ? (
           <div className="relative">
             <Suspense
               fallback={
                 <div className="h-[360px] sm:h-[430px] lg:h-[470px] flex items-center justify-center font-bold opacity-75">
-                  Đang dựng đường đua 3D...
+                  {tx({
+                    vi: 'Đang dựng đường đua 3D...',
+                    en: 'Building 3D race track...',
+                    zh: '正在加载 3D 赛道...',
+                  })}
                 </div>
               }
             >
@@ -336,7 +369,7 @@ export const RaceEngine: React.FC<RaceEngineProps> = ({
             {racing && (
               <div className="absolute top-3 left-3 z-20 bg-slate-950/80 backdrop-blur-md border border-white/15 rounded-2xl p-2.5 space-y-1 min-w-[180px]">
                 <div className="text-[10px] font-black uppercase tracking-wider text-amber-300">
-                  🏆 Bảng xếp hạng trực tiếp
+                  🏆 {tx({ vi: 'Bảng xếp hạng trực tiếp', en: 'Live Leaderboard', zh: '实时排行榜' })}
                 </div>
                 {[...racers]
                   .sort((a, b) => b.progress - a.progress)

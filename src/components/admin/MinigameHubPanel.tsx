@@ -18,6 +18,13 @@ import {
 import { InfoHint } from '../common/InfoHint';
 import { MINIGAME_REGISTRY } from '../../minigames/registry';
 import {
+  getLocalizedMinigameBadge,
+  getLocalizedMinigameCategoryLabel,
+  getLocalizedMinigameDescription,
+  getLocalizedMinigameName,
+} from '../../minigames/minigameI18n';
+import { useTranslation } from '../../i18n';
+import {
   buildMinigameStoreFromFixedClass,
   exportMinigameHistoryXlsx,
   parseRosterFromExam,
@@ -77,6 +84,7 @@ export const MinigameHubPanel: React.FC<MinigameHubPanelProps> = ({
   onRequireOfficialLogin,
   onOpenClassPointsTab,
 }) => {
+  const { lang, tx } = useTranslation();
   const [store, setStore] = useState<MinigameStateStore>(() => readMinigameStore());
   const [inputMode, setInputMode] = useState<'PASTE' | 'NUMBERS' | 'EXAM' | 'EXCEL'>('PASTE');
   const [pasteText, setPasteText] = useState('');
@@ -114,7 +122,13 @@ export const MinigameHubPanel: React.FC<MinigameHubPanelProps> = ({
         activeFixedClassId: '',
         activeFixedClassTitle: '',
       });
-      notify('Đã chuyển sang chế độ Chơi tự do (không lưu sổ điểm lớp).');
+      notify(
+        tx({
+          vi: 'Đã chuyển sang chế độ Chơi tự do (không lưu sổ điểm lớp).',
+          en: 'Switched to Free Play mode (class gradebook sync off).',
+          zh: '已切换为自由模式（不记入班级成绩册）。',
+        }),
+      );
       return;
     }
     const cls = fixedClasses.find((c) => c.id === classId);
@@ -129,7 +143,13 @@ export const MinigameHubPanel: React.FC<MinigameHubPanelProps> = ({
     );
     setPresetNameInput(cls.title);
     updateStore(nextStore);
-    notify(`🏫 Đã gắn lớp cố định "${cls.title}" (${nextStore.students.length} học sinh) — điểm cộng/trừ sẽ tự lưu lên Sổ Lớp!`);
+    notify(
+      tx({
+        vi: `🏫 Đã gắn lớp cố định "${cls.title}" (${nextStore.students.length} học sinh) — điểm cộng/trừ sẽ tự lưu lên Sổ Lớp!`,
+        en: `🏫 Linked fixed class "${cls.title}" (${nextStore.students.length} students) — points will auto-save to the Gradebook!`,
+        zh: `🏫 已绑定固定班级“${cls.title}”（${nextStore.students.length} 名学生）—— 加减分将自动同步至班级成绩册！`,
+      }),
+    );
   };
 
   useEffect(() => {
@@ -152,28 +172,47 @@ export const MinigameHubPanel: React.FC<MinigameHubPanelProps> = ({
   const handleApplyPaste = () => {
     const parsed = parseRosterFromText(pasteText);
     if (parsed.length === 0) {
-      notify('Không tìm thấy tên sinh viên nào hợp lệ.');
+      notify(
+        tx({
+          vi: 'Không tìm thấy tên sinh viên nào hợp lệ.',
+          en: 'No valid student names found.',
+          zh: '未检测到有效的学生姓名。',
+        }),
+      );
       return;
     }
     updateStore({
       ...store,
-      activePresetName: presetNameInput.trim() || 'Danh sách dán nhanh',
+      activePresetName:
+        presetNameInput.trim() ||
+        tx({ vi: 'Danh sách dán nhanh', en: 'Quick Paste List', zh: '快速粘贴名单' }),
       activeFixedClassId: '',
       activeFixedClassTitle: '',
       students: parsed,
     });
     setPasteText('');
-    notify(`Đã nạp ${parsed.length} sinh viên từ văn bản.`);
+    notify(
+      tx({
+        vi: `Đã nạp ${parsed.length} sinh viên từ văn bản.`,
+        en: `Loaded ${parsed.length} students from text.`,
+        zh: `已从文本导入 ${parsed.length} 名学生。`,
+      }),
+    );
   };
 
   const handleApplyNumbers = () => {
     const safe = Math.max(2, Math.min(80, Math.floor(numberCount)));
-    const text = Array.from({ length: safe }, (_, i) => `Số ${String(i + 1).padStart(2, '0')}`).join('\n');
+    const prefix = tx({ vi: 'Số', en: 'No.', zh: '号' });
+    const text = Array.from({ length: safe }, (_, i) => `${prefix} ${String(i + 1).padStart(2, '0')}`).join('\n');
     const parsed = parseRosterFromText(text).map((s, i) => ({
       ...s,
       gender: i % 2 === 0 ? 'Nam' : 'Nữ',
     }));
-    const label = `Số thứ tự (1–${safe})`;
+    const label = tx({
+      vi: `Số thứ tự (1–${safe})`,
+      en: `Seat Numbers (1–${safe})`,
+      zh: `学号顺序 (1–${safe})`,
+    });
     setPresetNameInput(label);
     updateStore({
       ...store,
@@ -182,7 +221,13 @@ export const MinigameHubPanel: React.FC<MinigameHubPanelProps> = ({
       activeFixedClassTitle: '',
       students: parsed,
     });
-    notify(`🔢 Đã tạo nhanh danh sách ${safe} học sinh theo Số thứ tự (1 → ${safe}).`);
+    notify(
+      tx({
+        vi: `🔢 Đã tạo nhanh danh sách ${safe} học sinh theo Số thứ tự (1 → ${safe}).`,
+        en: `🔢 Generated a roster of ${safe} numbered seats (1 → ${safe}).`,
+        zh: `🔢 已快速生成 ${safe} 个连续编号学生名单 (1 → ${safe})。`,
+      }),
+    );
   };
 
   const handleApplyExam = () => {
@@ -190,7 +235,13 @@ export const MinigameHubPanel: React.FC<MinigameHubPanelProps> = ({
     if (!exam) return;
     const parsed = parseRosterFromExam(exam);
     if (parsed.length === 0) {
-      notify('Đề thi này chưa có danh sách sinh viên (Roster).');
+      notify(
+        tx({
+          vi: 'Đề thi này chưa có danh sách sinh viên (Roster).',
+          en: 'This exam has no student roster yet.',
+          zh: '该试卷尚未配置学生名单。',
+        }),
+      );
       return;
     }
     setPresetNameInput(exam.title);
@@ -201,7 +252,13 @@ export const MinigameHubPanel: React.FC<MinigameHubPanelProps> = ({
       activeFixedClassTitle: '',
       students: parsed,
     });
-    notify(`Đã nạp ${parsed.length} sinh viên từ "${exam.title}".`);
+    notify(
+      tx({
+        vi: `Đã nạp ${parsed.length} sinh viên từ "${exam.title}".`,
+        en: `Loaded ${parsed.length} students from "${exam.title}".`,
+        zh: `已从“${exam.title}”导入 ${parsed.length} 名学生。`,
+      }),
+    );
   };
 
   const handleExcelUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -210,7 +267,13 @@ export const MinigameHubPanel: React.FC<MinigameHubPanelProps> = ({
     try {
       const parsed = await parseRosterFromExcelFile(file);
       if (parsed.length === 0) {
-        notify('Không đọc được danh sách sinh viên từ file Excel này.');
+        notify(
+          tx({
+            vi: 'Không đọc được danh sách sinh viên từ file Excel này.',
+            en: 'Could not find any student rows in this spreadsheet.',
+            zh: '无法从此 Excel 文件读取有效学生名单。',
+          }),
+        );
         return;
       }
       const cleanName = file.name.replace(/\.[^.]+$/, '');
@@ -222,9 +285,21 @@ export const MinigameHubPanel: React.FC<MinigameHubPanelProps> = ({
         activeFixedClassTitle: '',
         students: parsed,
       });
-      notify(`Đã nhập ${parsed.length} sinh viên từ Excel.`);
+      notify(
+        tx({
+          vi: `Đã nhập ${parsed.length} sinh viên từ Excel.`,
+          en: `Imported ${parsed.length} students from Excel.`,
+          zh: `已从 Excel 导入 ${parsed.length} 名学生。`,
+        }),
+      );
     } catch {
-      notify('Lỗi đọc file Excel/CSV.');
+      notify(
+        tx({
+          vi: 'Lỗi đọc file Excel/CSV.',
+          en: 'Failed to read Excel/CSV file.',
+          zh: '读取 Excel/CSV 文件失败。',
+        }),
+      );
     } finally {
       e.target.value = '';
     }
@@ -234,12 +309,21 @@ export const MinigameHubPanel: React.FC<MinigameHubPanelProps> = ({
     const q = gameSearch.trim().toLowerCase();
     return MINIGAME_REGISTRY.filter((g) => {
       if (catFilter !== 'ALL' && g.category !== catFilter) return false;
-      if (q && !g.name.toLowerCase().includes(q) && !g.description.toLowerCase().includes(q)) {
-        return false;
+      if (q) {
+        const locName = getLocalizedMinigameName(g.id, g.name).toLowerCase();
+        const locDesc = getLocalizedMinigameDescription(g.id, g.description).toLowerCase();
+        if (
+          !locName.includes(q) &&
+          !locDesc.includes(q) &&
+          !g.name.toLowerCase().includes(q) &&
+          !g.description.toLowerCase().includes(q)
+        ) {
+          return false;
+        }
       }
       return true;
     });
-  }, [catFilter, gameSearch]);
+  }, [catFilter, gameSearch, lang]);
 
   const remainingCount = store.students.filter(
     (s) => !s.absent && (!store.excludeCalled || !s.called),
@@ -268,27 +352,53 @@ export const MinigameHubPanel: React.FC<MinigameHubPanelProps> = ({
             </div>
             <div className="min-w-0">
               <div className="text-xs font-extrabold text-ink-900 flex items-center gap-2 flex-wrap">
-                <span>Tích điểm theo Lớp cố định</span>
+                <span>
+                  {tx({
+                    vi: 'Tích điểm theo Lớp cố định',
+                    en: 'Fixed-Class Point Tracking',
+                    zh: '固定班级积分累计',
+                  })}
+                </span>
                 <InfoHint
-                  title="Tự động lưu điểm cộng/trừ từ Minigame"
-                  text={
-                    '• Khi chọn một Lớp cố định, mọi điểm thưởng/phạt trong lúc gọi tên, chia nhóm hay chơi Game Việt trên máy chiếu đều được ghi nhận thẳng vào Sổ Điểm Lớp.\n• Nếu chọn "Chơi tự do", điểm chỉ hiển thị trong buổi chơi và không lưu vào sổ lớp.'
-                  }
+                  title={tx({
+                    vi: 'Tự động lưu điểm cộng/trừ từ Minigame',
+                    en: 'Auto-save bonus/penalty points from Minigames',
+                    zh: '自动保存课堂小游戏加减分',
+                  })}
+                  text={tx({
+                    vi: '• Khi chọn một Lớp cố định, mọi điểm thưởng/phạt trong lúc gọi tên, chia nhóm hay chơi Game Việt trên máy chiếu đều được ghi nhận thẳng vào Sổ Điểm Lớp.\n• Nếu chọn "Chơi tự do", điểm chỉ hiển thị trong buổi chơi và không lưu vào sổ lớp.',
+                    en: '• When a Fixed Class is selected, all bonus/penalty points awarded during random picks or games are saved straight to that Class Gradebook.\n• In "Free Play" mode, points only show for the current session without saving.',
+                    zh: '• 选择固定班级后，课堂抽选、分组或小游戏中发放的所有加减分都将直接写入班级成绩册。\n• 若选择“自由模式”，分数仅在本局显示，不会写入成绩册。',
+                  })}
                 />
                 {isOfficial && store.activeFixedClassId ? (
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-600 text-white">
-                    🏫 Đang tích điểm: {store.activeFixedClassTitle || store.activePresetName}
+                    🏫 {tx({ vi: 'Đang tích điểm:', en: 'Tracking:', zh: '正在计分：' })}{' '}
+                    {store.activeFixedClassTitle || store.activePresetName}
                   </span>
                 ) : (
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-700">
-                    🎮 Chơi tự do (không lưu Sổ Lớp)
+                    🎮{' '}
+                    {tx({
+                      vi: 'Chơi tự do (không lưu Sổ Lớp)',
+                      en: 'Free Play (no gradebook sync)',
+                      zh: '自由模式（不存入成绩册）',
+                    })}
                   </span>
                 )}
               </div>
               <p className="text-[11px] text-ink-600 mt-0.5">
                 {isOfficial
-                  ? 'Chọn một Lớp cố định trước khi chơi để tự động lưu điểm cộng/trừ xuyên suốt học kỳ vào Tab 4 (Sổ Điểm Lớp).'
-                  : 'Đăng nhập Tài khoản Giáo viên chính thức để chọn Lớp cố định và tích lũy điểm theo thời gian.'}
+                  ? tx({
+                      vi: 'Chọn một Lớp cố định trước khi chơi để tự động lưu điểm cộng/trừ xuyên suốt học kỳ vào Sổ Điểm Lớp.',
+                      en: 'Pick a fixed class before playing to auto-save bonus/penalty points across the semester into the Class Gradebook.',
+                      zh: '开玩前先选定固定班级，即可将整个学期的加减分自动保存至班级成绩册。',
+                    })
+                  : tx({
+                      vi: 'Đăng nhập Tài khoản Giáo viên chính thức để chọn Lớp cố định và tích lũy điểm theo thời gian.',
+                      en: 'Sign in with an Official Instructor account to link a fixed class and track points over time.',
+                      zh: '请使用正式教师账号登录以绑定固定班级并长期累计积分。',
+                    })}
               </p>
             </div>
           </div>
@@ -302,10 +412,17 @@ export const MinigameHubPanel: React.FC<MinigameHubPanelProps> = ({
                   onChange={(e) => void handleSelectFixedClass(e.target.value)}
                   className="px-3 py-2 rounded-xl border border-indigo-200 bg-white text-xs font-bold text-ink-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 max-w-[260px]"
                 >
-                  <option value="">🎮 Chơi tự do (không lưu sổ)</option>
+                  <option value="">
+                    🎮{' '}
+                    {tx({
+                      vi: 'Chơi tự do (không lưu sổ)',
+                      en: 'Free Play (not saved)',
+                      zh: '自由模式（不保存）',
+                    })}
+                  </option>
                   {fixedClasses.map((c) => (
                     <option key={c.id} value={c.id}>
-                      🏫 {c.title} ({c.studentCount} em)
+                      🏫 {c.title} ({c.studentCount} {tx({ vi: 'em', en: 'students', zh: '人' })})
                     </option>
                   ))}
                 </select>
@@ -315,7 +432,7 @@ export const MinigameHubPanel: React.FC<MinigameHubPanelProps> = ({
                     onClick={onOpenClassPointsTab}
                     className="px-3 py-2 rounded-xl bg-white border border-indigo-200 hover:bg-indigo-50 text-indigo-700 text-xs font-extrabold"
                   >
-                    🏆 Quản lý / Xem Sổ Điểm
+                    🏆 {tx({ vi: 'Quản lý / Xem Sổ Điểm', en: 'Manage / View Gradebook', zh: '管理 / 查看班级成绩册' })}
                   </button>
                 )}
               </>
@@ -326,7 +443,12 @@ export const MinigameHubPanel: React.FC<MinigameHubPanelProps> = ({
                   onClick={onRequireOfficialLogin}
                   className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold flex items-center gap-1.5"
                 >
-                  <Lock className="w-3.5 h-3.5" /> Đăng nhập Tài khoản Chính
+                  <Lock className="w-3.5 h-3.5" />{' '}
+                  {tx({
+                    vi: 'Đăng nhập Tài khoản Chính',
+                    en: 'Sign In Official Account',
+                    zh: '登录正式教师账号',
+                  })}
                 </button>
               )
             )}
@@ -340,10 +462,10 @@ export const MinigameHubPanel: React.FC<MinigameHubPanelProps> = ({
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-sm font-extrabold text-ink-900 flex items-center gap-1.5">
               <Users className="w-4 h-4 text-indigo-600" />
-              Nguồn Danh sách Sinh viên
+              {tx({ vi: 'Nguồn Danh sách Sinh viên', en: 'Student Roster Source', zh: '学生名单来源' })}
             </h3>
             <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700">
-              {remainingCount}/{store.students.length} sẵn sàng
+              {remainingCount}/{store.students.length} {tx({ vi: 'sẵn sàng', en: 'ready', zh: '人待选' })}
             </span>
           </div>
 
@@ -355,7 +477,7 @@ export const MinigameHubPanel: React.FC<MinigameHubPanelProps> = ({
                 inputMode === 'PASTE' ? 'bg-indigo-600 text-white' : 'text-ink-600 hover:bg-slate-50'
               }`}
             >
-              Dán Text
+              {tx({ vi: 'Dán Text', en: 'Paste Text', zh: '粘贴文本' })}
             </button>
             <button
               type="button"
@@ -364,7 +486,7 @@ export const MinigameHubPanel: React.FC<MinigameHubPanelProps> = ({
                 inputMode === 'NUMBERS' ? 'bg-indigo-600 text-white' : 'text-ink-600 hover:bg-slate-50'
               }`}
             >
-              Số thứ tự
+              {tx({ vi: 'Số thứ tự', en: 'Numbers', zh: '序号生成' })}
             </button>
             <button
               type="button"
@@ -373,7 +495,7 @@ export const MinigameHubPanel: React.FC<MinigameHubPanelProps> = ({
                 inputMode === 'EXCEL' ? 'bg-indigo-600 text-white' : 'text-ink-600 hover:bg-slate-50'
               }`}
             >
-              Tải Excel
+              {tx({ vi: 'Tải Excel', en: 'Excel File', zh: '导入 Excel' })}
             </button>
             <button
               type="button"
@@ -382,16 +504,22 @@ export const MinigameHubPanel: React.FC<MinigameHubPanelProps> = ({
                 inputMode === 'EXAM' ? 'bg-indigo-600 text-white' : 'text-ink-600 hover:bg-slate-50'
               }`}
             >
-              Từ Đề thi
+              {tx({ vi: 'Từ Đề thi', en: 'From Exam', zh: '从试卷导入' })}
             </button>
           </div>
 
           {inputMode === 'NUMBERS' && (
             <div className="space-y-3 bg-white border border-slate-200 rounded-xl p-3">
               <div className="flex items-center justify-between text-xs font-bold text-ink-800">
-                <span>Sĩ số lớp (tạo Số 01 → Số {String(numberCount).padStart(2, '0')})</span>
+                <span>
+                  {tx({
+                    vi: `Sĩ số lớp (tạo Số 01 → Số ${String(numberCount).padStart(2, '0')})`,
+                    en: `Class size (No. 01 → No. ${String(numberCount).padStart(2, '0')})`,
+                    zh: `班级人数（生成 01 号 → ${String(numberCount).padStart(2, '0')} 号）`,
+                  })}
+                </span>
                 <span className="px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 font-black">
-                  {numberCount} em
+                  {numberCount} {tx({ vi: 'em', en: 'students', zh: '人' })}
                 </span>
               </div>
               <input
@@ -414,7 +542,7 @@ export const MinigameHubPanel: React.FC<MinigameHubPanelProps> = ({
                         : 'bg-slate-50 text-ink-700 border-slate-200 hover:bg-indigo-50'
                     }`}
                   >
-                    {presetN} em
+                    {presetN} {tx({ vi: 'em', en: 'students', zh: '人' })}
                   </button>
                 ))}
               </div>
@@ -423,7 +551,12 @@ export const MinigameHubPanel: React.FC<MinigameHubPanelProps> = ({
                 onClick={handleApplyNumbers}
                 className="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold"
               >
-                🔢 Nạp nhanh Số thứ tự (1 → {numberCount})
+                🔢{' '}
+                {tx({
+                  vi: `Nạp nhanh Số thứ tự (1 → ${numberCount})`,
+                  en: `Generate Numbers (1 → ${numberCount})`,
+                  zh: `快速生成序号名单 (1 → ${numberCount})`,
+                })}
               </button>
             </div>
           )}
@@ -434,7 +567,11 @@ export const MinigameHubPanel: React.FC<MinigameHubPanelProps> = ({
                 rows={4}
                 value={pasteText}
                 onChange={(e) => setPasteText(e.target.value)}
-                placeholder={'Dán danh sách mỗi dòng 1 sinh viên...\nVD:\n22110001 - Nguyễn Minh Anh\n22110002 - Trần Hoàng Bảo'}
+                placeholder={tx({
+                  vi: 'Dán danh sách mỗi dòng 1 sinh viên...\nVD:\n22110001 - Nguyễn Minh Anh\n22110002 - Trần Hoàng Bảo',
+                  en: 'Paste one student per line...\nExample:\n22110001 - Nguyen Minh Anh\n22110002 - Tran Hoang Bao',
+                  zh: '每行粘贴一名学生...\n示例：\n22110001 - 张伟\n22110002 - 李娜',
+                })}
                 className="w-full p-2.5 rounded-xl border border-slate-200 bg-white text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500"
               />
               <button
@@ -442,7 +579,7 @@ export const MinigameHubPanel: React.FC<MinigameHubPanelProps> = ({
                 onClick={handleApplyPaste}
                 className="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold"
               >
-                Nạp danh sách từ Text
+                {tx({ vi: 'Nạp danh sách từ Text', en: 'Load Roster from Text', zh: '导入文本名单' })}
               </button>
             </div>
           )}
@@ -462,9 +599,19 @@ export const MinigameHubPanel: React.FC<MinigameHubPanelProps> = ({
                 className="w-full py-6 rounded-xl border-2 border-dashed border-indigo-300 bg-white hover:bg-indigo-50/40 text-indigo-700 text-xs font-bold flex flex-col items-center gap-1.5 transition"
               >
                 <Upload className="w-5 h-5" />
-                <span>Chọn file Excel (.xlsx, .xls, .csv)</span>
+                <span>
+                  {tx({
+                    vi: 'Chọn file Excel (.xlsx, .xls, .csv)',
+                    en: 'Choose Excel / CSV file (.xlsx, .xls, .csv)',
+                    zh: '选择 Excel / CSV 文件 (.xlsx, .xls, .csv)',
+                  })}
+                </span>
                 <span className="text-[11px] font-normal text-ink-500">
-                  Hỗ trợ cột Họ tên, Họ + Tên, MSSV, Giới tính
+                  {tx({
+                    vi: 'Hỗ trợ cột Họ tên, Họ + Tên, MSSV, Giới tính',
+                    en: 'Supports Name, First/Last Name, Student ID & Gender columns',
+                    zh: '自动识别姓名、学号与性别列',
+                  })}
                 </span>
               </button>
             </div>
@@ -475,13 +622,17 @@ export const MinigameHubPanel: React.FC<MinigameHubPanelProps> = ({
               {isPublicPage ? (
                 <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-2">
                   <p className="font-semibold">
-                    Đăng nhập tài khoản Giảng viên để nạp danh sách trực tiếp từ các Đề thi / Lớp học của bạn.
+                    {tx({
+                      vi: 'Đăng nhập tài khoản Giảng viên để nạp danh sách trực tiếp từ các Đề thi / Lớp học của bạn.',
+                      en: 'Sign in with your Instructor account to load student rosters directly from your exams.',
+                      zh: '登录教师账号即可直接从您的试卷或班级导入学生名单。',
+                    })}
                   </p>
                   <Link
                     to="/admin"
                     className="inline-block px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-bold"
                   >
-                    Đăng nhập Giảng viên →
+                    {tx({ vi: 'Đăng nhập Giảng viên →', en: 'Instructor Sign In →', zh: '前往教师登录 →' })}
                   </Link>
                 </div>
               ) : (
@@ -492,7 +643,9 @@ export const MinigameHubPanel: React.FC<MinigameHubPanelProps> = ({
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold"
                   >
                     {exams.length === 0 ? (
-                      <option value="">Chưa có đề thi nào</option>
+                      <option value="">
+                        {tx({ vi: 'Chưa có đề thi nào', en: 'No exams available', zh: '暂无试卷' })}
+                      </option>
                     ) : (
                       exams.map((ex) => (
                         <option key={ex.id} value={ex.id}>
@@ -507,7 +660,12 @@ export const MinigameHubPanel: React.FC<MinigameHubPanelProps> = ({
                     onClick={handleApplyExam}
                     className="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 disabled:opacity-40"
                   >
-                    <FileSpreadsheet className="w-4 h-4" /> Nạp danh sách từ Đề thi này
+                    <FileSpreadsheet className="w-4 h-4" />{' '}
+                    {tx({
+                      vi: 'Nạp danh sách từ Đề thi này',
+                      en: 'Load Roster from Selected Exam',
+                      zh: '从所选试卷导入名单',
+                    })}
                   </button>
                 </>
               )}
@@ -520,7 +678,7 @@ export const MinigameHubPanel: React.FC<MinigameHubPanelProps> = ({
               type="text"
               value={presetNameInput}
               onChange={(e) => setPresetNameInput(e.target.value)}
-              placeholder="Tên lớp / preset..."
+              placeholder={tx({ vi: 'Tên lớp / preset...', en: 'Class / preset name...', zh: '班级 / 名单名称...' })}
               className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold"
             />
             <button
@@ -528,11 +686,17 @@ export const MinigameHubPanel: React.FC<MinigameHubPanelProps> = ({
               onClick={() => {
                 const next = savePresetToStore(store, presetNameInput);
                 setStore(next);
-                notify(`Đã lưu preset "${next.activePresetName}".`);
+                notify(
+                  tx({
+                    vi: `Đã lưu preset "${next.activePresetName}".`,
+                    en: `Saved preset "${next.activePresetName}".`,
+                    zh: `已保存名单预设“${next.activePresetName}”。`,
+                  }),
+                );
               }}
               className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold flex items-center gap-1 shrink-0"
             >
-              <BookmarkPlus className="w-3.5 h-3.5" /> Lưu lớp
+              <BookmarkPlus className="w-3.5 h-3.5" /> {tx({ vi: 'Lưu lớp', en: 'Save Class', zh: '保存名单' })}
             </button>
           </div>
 
@@ -548,7 +712,13 @@ export const MinigameHubPanel: React.FC<MinigameHubPanelProps> = ({
                     onClick={() => {
                       setPresetNameInput(p.name);
                       updateStore({ ...store, activePresetName: p.name, students: p.students });
-                      notify(`Đã mở lớp "${p.name}".`);
+                      notify(
+                        tx({
+                          vi: `Đã mở lớp "${p.name}".`,
+                          en: `Loaded preset "${p.name}".`,
+                          zh: `已加载名单“${p.name}”。`,
+                        }),
+                      );
                     }}
                     className="text-indigo-700 hover:underline flex items-center gap-1"
                   >
@@ -564,7 +734,7 @@ export const MinigameHubPanel: React.FC<MinigameHubPanelProps> = ({
                       updateStore(next);
                     }}
                     className="text-rose-500 hover:text-rose-700"
-                    title="Xóa preset"
+                    title={tx({ vi: 'Xóa preset', en: 'Delete preset', zh: '删除预设' })}
                   >
                     <Trash2 className="w-3 h-3" />
                   </button>
@@ -584,7 +754,8 @@ export const MinigameHubPanel: React.FC<MinigameHubPanelProps> = ({
         <div className="lg:col-span-7 bg-slate-50 border border-slate-200 rounded-2xl p-4 flex flex-col gap-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="text-sm font-extrabold text-ink-900">
-              Danh sách đang dùng: <span className="text-indigo-700">{store.activePresetName}</span>
+              {tx({ vi: 'Danh sách đang dùng:', en: 'Active roster:', zh: '当前使用名单：' })}{' '}
+              <span className="text-indigo-700">{store.activePresetName}</span>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <label className="text-xs font-bold flex items-center gap-1.5 bg-white px-2.5 py-1.5 rounded-lg border border-slate-200 cursor-pointer">
@@ -594,7 +765,7 @@ export const MinigameHubPanel: React.FC<MinigameHubPanelProps> = ({
                   onChange={(e) => updateStore({ ...store, excludeCalled: e.target.checked })}
                   className="accent-indigo-600"
                 />
-                Không gọi trùng
+                {tx({ vi: 'Không gọi trùng', en: 'No repeats', zh: '不重复点名' })}
               </label>
               <button
                 type="button"
@@ -604,9 +775,13 @@ export const MinigameHubPanel: React.FC<MinigameHubPanelProps> = ({
                     ? 'bg-rose-50 border-rose-300 text-rose-700 hover:bg-rose-100'
                     : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'
                 }`}
-                title="Thiết lập riêng cho giáo viên: chỉ định sẵn học sinh sẽ được gọi ở các lượt tiếp theo"
+                title={tx({
+                  vi: 'Thiết lập riêng cho giáo viên: chỉ định sẵn học sinh sẽ được gọi ở các lượt tiếp theo',
+                  en: 'Instructor-only setup: discreetly queue students to be called next',
+                  zh: '教师私密设置：预先指定接下来轮次将抽中的学生',
+                })}
               >
-                🎯 Chỉ định
+                🎯 {tx({ vi: 'Chỉ định', en: 'Queue Pick', zh: '预设队列' })}
                 {store.secretTargetEnabled && (store.secretTargetIds?.length ?? 0) > 0 && (
                   <span className="px-1.5 py-0.2 rounded-full bg-rose-600 text-white text-[10px] font-black">
                     {store.secretTargetIds?.length}
@@ -623,7 +798,7 @@ export const MinigameHubPanel: React.FC<MinigameHubPanelProps> = ({
                 }
                 className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold hover:bg-slate-100 flex items-center gap-1"
               >
-                <RotateCcw className="w-3.5 h-3.5" /> Reset lượt
+                <RotateCcw className="w-3.5 h-3.5" /> {tx({ vi: 'Reset lượt', en: 'Reset Round', zh: '重置轮次' })}
               </button>
               <button
                 type="button"
@@ -632,7 +807,7 @@ export const MinigameHubPanel: React.FC<MinigameHubPanelProps> = ({
                 }
                 className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1"
               >
-                <Download className="w-3.5 h-3.5" /> Xuất Excel
+                <Download className="w-3.5 h-3.5" /> {tx({ vi: 'Xuất Excel', en: 'Export Excel', zh: '导出 Excel' })}
               </button>
             </div>
           </div>
@@ -649,12 +824,20 @@ export const MinigameHubPanel: React.FC<MinigameHubPanelProps> = ({
                   className="accent-rose-600 w-3.5 h-3.5"
                 />
                 <span>
-                  Áp dụng chỉ định sẵn ({store.secretTargetIds?.length ?? 0} em trong hàng đợi)
+                  {tx({
+                    vi: `Áp dụng chỉ định sẵn (${store.secretTargetIds?.length ?? 0} em trong hàng đợi)`,
+                    en: `Apply queued picks (${store.secretTargetIds?.length ?? 0} queued)`,
+                    zh: `启用预设名单（队列中 ${store.secretTargetIds?.length ?? 0} 人）`,
+                  })}
                 </span>
               </label>
               <div className="flex items-center gap-2">
                 <span className="text-[11px] text-amber-800 hidden sm:inline">
-                  Bấm nút 🎯 cạnh tên học sinh để xếp thứ tự gọi (tự áp dụng cho mọi game).
+                  {tx({
+                    vi: 'Bấm nút 🎯 cạnh tên học sinh để xếp thứ tự gọi (tự áp dụng cho mọi game).',
+                    en: 'Click 🎯 next to a student to queue call order across all games.',
+                    zh: '点击学生姓名旁的 🎯 即可排定抽选顺序（通用所有小游戏）。',
+                  })}
                 </span>
                 {(store.secretTargetIds?.length ?? 0) > 0 && (
                   <button
@@ -664,7 +847,7 @@ export const MinigameHubPanel: React.FC<MinigameHubPanelProps> = ({
                     }
                     className="px-2 py-1 rounded-md bg-white border border-rose-200 text-rose-600 font-bold text-[11px] hover:bg-rose-50"
                   >
-                    Bỏ chọn hết
+                    {tx({ vi: 'Bỏ chọn hết', en: 'Clear All', zh: '全部清空' })}
                   </button>
                 )}
                 <button
@@ -672,7 +855,7 @@ export const MinigameHubPanel: React.FC<MinigameHubPanelProps> = ({
                   onClick={() => setSecretPanelOpen(false)}
                   className="px-2 py-1 rounded-md bg-white border border-amber-200 text-amber-900 font-bold text-[11px] hover:bg-amber-100"
                 >
-                  Ẩn kín
+                  {tx({ vi: 'Ẩn kín', en: 'Hide Panel', zh: '隐蔽收起' })}
                 </button>
               </div>
             </div>
@@ -714,7 +897,11 @@ export const MinigameHubPanel: React.FC<MinigameHubPanelProps> = ({
                           ? 'bg-rose-600 border-rose-600 text-white shadow-xs'
                           : 'bg-white border-amber-300 text-amber-700 hover:bg-amber-50'
                       }`}
-                      title="Bấm để thêm/bỏ học sinh khỏi danh sách chỉ định sẵn"
+                      title={tx({
+                        vi: 'Bấm để thêm/bỏ học sinh khỏi danh sách chỉ định sẵn',
+                        en: 'Click to add/remove student from queued picks',
+                        zh: '点击将学生加入/移出预设队列',
+                      })}
                     >
                       {(store.secretTargetIds ?? []).includes(s.id)
                         ? `🎯 #${(store.secretTargetIds ?? []).indexOf(s.id) + 1}`
@@ -743,15 +930,19 @@ export const MinigameHubPanel: React.FC<MinigameHubPanelProps> = ({
                           ? 'bg-sky-50 border-sky-200 text-sky-700 hover:bg-sky-100'
                           : 'bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100'
                     }`}
-                    title="Bấm để đổi nhanh giới tính nhân vật (Nam / Nữ) trong các game hoạt hình"
+                    title={tx({
+                      vi: 'Bấm để đổi nhanh giới tính nhân vật (Nam / Nữ) trong các game hoạt hình',
+                      en: 'Toggle character gender (Male / Female) for animated games',
+                      zh: '快速切换动画游戏中的角色性别（男 / 女）',
+                    })}
                   >
                     {(s.gender ?? '').trim().toLowerCase() === 'nữ' ||
                     (s.gender ?? '').trim().toLowerCase() === 'nu' ||
                     (s.gender ?? '').trim().toLowerCase() === 'female'
-                      ? '♀ Nữ'
+                      ? tx({ vi: '♀ Nữ', en: '♀ Female', zh: '♀ 女' })
                       : (s.gender ?? '').trim().toLowerCase() === 'nam' ||
                           (s.gender ?? '').trim().toLowerCase() === 'male'
-                        ? '♂ Nam'
+                        ? tx({ vi: '♂ Nam', en: '♂ Male', zh: '♂ 男' })
                         : '♂/♀'}
                   </button>
                   <button
@@ -766,7 +957,9 @@ export const MinigameHubPanel: React.FC<MinigameHubPanelProps> = ({
                     }
                     className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 font-bold"
                   >
-                    {s.called ? 'Khôi phục' : 'Đã gọi'}
+                    {s.called
+                      ? tx({ vi: 'Khôi phục', en: 'Restore', zh: '恢复' })
+                      : tx({ vi: 'Đã gọi', en: 'Called', zh: '已点' })}
                   </button>
                 </div>
               </div>
@@ -775,7 +968,7 @@ export const MinigameHubPanel: React.FC<MinigameHubPanelProps> = ({
         </div>
       </div>
 
-      {/* Section B: 36-Game Library with 5-Category Filter */}
+      {/* Section B: Game Library with Category Filter */}
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap gap-1.5">
@@ -791,7 +984,7 @@ export const MinigameHubPanel: React.FC<MinigameHubPanelProps> = ({
                 }`}
               >
                 <span>{c.icon}</span>
-                <span>{c.label}</span>
+                <span>{getLocalizedMinigameCategoryLabel(c.id)}</span>
               </button>
             ))}
           </div>
@@ -802,7 +995,11 @@ export const MinigameHubPanel: React.FC<MinigameHubPanelProps> = ({
               type="text"
               value={gameSearch}
               onChange={(e) => setGameSearch(e.target.value)}
-              placeholder="Tìm tên trò chơi..."
+              placeholder={tx({
+                vi: 'Tìm tên trò chơi...',
+                en: 'Search minigames...',
+                zh: '搜索小游戏名称...',
+              })}
               className="w-full pl-9 pr-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500"
             />
           </div>
@@ -812,6 +1009,9 @@ export const MinigameHubPanel: React.FC<MinigameHubPanelProps> = ({
           {filteredGames.map((g) => {
             const thumbSrc =
               CUSTOM_MINIGAME_THUMBS[g.id] ?? `/assets/minigames/${g.id}/bg.jpg`;
+            const gameName = getLocalizedMinigameName(g.id, g.name);
+            const gameDesc = getLocalizedMinigameDescription(g.id, g.description);
+            const gameBadge = getLocalizedMinigameBadge(g.badge);
             return (
               <div
                 key={g.id}
@@ -829,7 +1029,7 @@ export const MinigameHubPanel: React.FC<MinigameHubPanelProps> = ({
                     {thumbSrc && (
                       <img
                         src={thumbSrc}
-                        alt={g.name}
+                        alt={gameName}
                         loading="lazy"
                         onError={(e) => {
                           e.currentTarget.style.display = 'none';
@@ -848,13 +1048,19 @@ export const MinigameHubPanel: React.FC<MinigameHubPanelProps> = ({
                           : 'bg-slate-800/85 text-slate-200'
                       }`}
                     >
-                      {g.ready ? g.badge || '3D Mới' : `Sắp ra mắt (${g.badge})`}
+                      {g.ready
+                        ? gameBadge || tx({ vi: '3D Mới', en: 'New 3D', zh: '3D 上新' })
+                        : tx({
+                            vi: `Sắp ra mắt (${gameBadge ?? ''})`,
+                            en: `Coming soon (${gameBadge ?? ''})`,
+                            zh: `即将上线 (${gameBadge ?? ''})`,
+                          })}
                     </span>
                   </div>
 
                   <div className="p-3.5 pb-2 space-y-1">
-                    <div className="font-extrabold text-sm text-ink-900 leading-snug">{g.name}</div>
-                    <p className="text-xs text-ink-500 leading-relaxed line-clamp-2">{g.description}</p>
+                    <div className="font-extrabold text-sm text-ink-900 leading-snug">{gameName}</div>
+                    <p className="text-xs text-ink-500 leading-relaxed line-clamp-2">{gameDesc}</p>
                   </div>
                 </div>
 
@@ -868,7 +1074,8 @@ export const MinigameHubPanel: React.FC<MinigameHubPanelProps> = ({
                       }
                       className="w-full py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm"
                     >
-                      <Sparkles className="w-3.5 h-3.5" /> Mở Sân khấu Game
+                      <Sparkles className="w-3.5 h-3.5" />{' '}
+                      {tx({ vi: 'Mở Sân khấu Game', en: 'Launch Stage', zh: '打开游戏舞台' })}
                       <ExternalLink className="w-3 h-3 opacity-80" />
                     </Link>
                   ) : (
@@ -877,7 +1084,11 @@ export const MinigameHubPanel: React.FC<MinigameHubPanelProps> = ({
                       disabled
                       className="w-full py-2 rounded-xl bg-slate-200 text-slate-500 text-xs font-bold cursor-not-allowed"
                     >
-                      Đang phát triển ({g.badge})
+                      {tx({
+                        vi: `Đang phát triển (${gameBadge ?? ''})`,
+                        en: `In development (${gameBadge ?? ''})`,
+                        zh: `开发中 (${gameBadge ?? ''})`,
+                      })}
                     </button>
                   )}
                 </div>

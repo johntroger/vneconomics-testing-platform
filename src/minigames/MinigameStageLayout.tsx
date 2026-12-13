@@ -17,7 +17,9 @@ import {
 } from 'lucide-react';
 import { ConfettiBurst } from '../components/game/ConfettiBurst';
 import { GameAvatarBadge } from '../components/game/GameAvatarBadge';
+import { LanguageSwitcher } from '../components/common/LanguageSwitcher';
 import { useExamPlatform } from '../context/ExamContext';
+import { useTranslation } from '../i18n';
 import { getStoredAdminToken } from '../services/apiClient';
 import { deleteClassPointEntry, recordClassPoints } from '../services/classPointsApi';
 import type { AddPointsEntryInput } from '../types/classPoints';
@@ -35,6 +37,7 @@ import {
 } from '../utils/gameAudio';
 import { MinigameErrorBoundary } from './MinigameErrorBoundary';
 import { PointAwardModal } from './PointAwardModal';
+import { getLocalizedMinigameName } from './minigameI18n';
 import { MINIGAME_REGISTRY } from './registry';
 import {
   cryptoRandomInt,
@@ -127,6 +130,7 @@ function speakStudentNames(name: string, lang: VoiceLangMode): void {
 }
 
 export const MinigameStageLayout: React.FC = () => {
+  const { tx } = useTranslation();
   const { gameId } = useParams<{ gameId: string }>();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -262,13 +266,14 @@ export const MinigameStageLayout: React.FC = () => {
     );
     const remainingSecretIds = (store.secretTargetIds ?? []).filter((id) => !pickedIds.has(id));
     const nowIso = new Date().toISOString();
+    const pluginDisplayName = getLocalizedMinigameName(plugin.id, plugin.name);
     const newEntries = pickedList.map((student, idx) => ({
       id: `hist_${Date.now().toString(36)}_${idx}`,
       studentId: student.id,
       studentName: student.name,
       studentCode: student.studentCode,
       gameId: plugin.id,
-      gameName: plugin.name,
+      gameName: pluginDisplayName,
       bonusAwarded: 0,
       status: 'PICKED' as const,
       at: nowIso,
@@ -370,17 +375,32 @@ export const MinigameStageLayout: React.FC = () => {
       if (res.ok && res.data) {
         lastServerEntryIdsRef.current = res.data.entries.map((e) => e.id);
         setSyncError(null);
-        setSyncNotice(`☁️ Đã lưu vào Sổ Lớp (${res.data.addedCount} lượt)`);
+        setSyncNotice(
+          tx({
+            vi: `☁️ Đã lưu vào Sổ Lớp (${res.data.addedCount} lượt)`,
+            en: `☁️ Saved to Class Gradebook (${res.data.addedCount} entries)`,
+            zh: `☁️ 已同步至班级成绩册（新增 ${res.data.addedCount} 条）`,
+          }),
+        );
         window.setTimeout(() => setSyncNotice(''), 2600);
       } else {
         const msg =
           res.status === 401 || res.status === 403
-            ? 'Phiên tài khoản chính đã hết hạn — hãy đăng nhập lại ở trang Giảng viên để lưu điểm vào Sổ Lớp.'
-            : res.error || 'Mất kết nối máy chủ khi lưu điểm vào Sổ Lớp.';
+            ? tx({
+                vi: 'Phiên tài khoản chính đã hết hạn — hãy đăng nhập lại ở trang Giảng viên để lưu điểm vào Sổ Lớp.',
+                en: 'Official instructor session expired — please sign in again in the Instructor Portal to save points.',
+                zh: '正式教师登录状态已过期——请前往教师后台重新登录以保存班级积分。',
+              })
+            : res.error ||
+              tx({
+                vi: 'Mất kết nối máy chủ khi lưu điểm vào Sổ Lớp.',
+                en: 'Lost server connection while saving points to the Class Gradebook.',
+                zh: '保存积分到班级成绩册时服务器连接中断。',
+              });
         setSyncError({ message: msg, classId, pendingEntries: entries });
       }
     },
-    [],
+    [tx],
   );
 
   const handleApplyPoints = (
@@ -416,7 +436,13 @@ export const MinigameStageLayout: React.FC = () => {
         lastServerEntryIdsRef.current = [];
         if (idsToDelete.length > 0) {
           void Promise.all(idsToDelete.map((eid) => deleteClassPointEntry(eid))).then(() => {
-            setSyncNotice('↩️ Đã hoàn tác trên Sổ Lớp');
+            setSyncNotice(
+              tx({
+                vi: '↩️ Đã hoàn tác trên Sổ Lớp',
+                en: '↩️ Undone in Class Gradebook',
+                zh: '↩️ 已在班级成绩册中撤销',
+              }),
+            );
             window.setTimeout(() => setSyncNotice(''), 2400);
           });
         }
@@ -428,10 +454,14 @@ export const MinigameStageLayout: React.FC = () => {
           studentName: stu.name,
           pointType,
           points: pts,
-          reason: reason || (pointType === 'REWARD' ? 'Cộng điểm Minigame' : 'Trừ điểm Minigame'),
+          reason:
+            reason ||
+            (pointType === 'REWARD'
+              ? tx({ vi: 'Cộng điểm Minigame', en: 'Minigame Bonus', zh: '小游戏加分' })
+              : tx({ vi: 'Trừ điểm Minigame', en: 'Minigame Penalty', zh: '小游戏扣分' })),
           sourceType: 'MINIGAME',
           sourceId: plugin.id,
-          sourceTitle: plugin.name,
+          sourceTitle: getLocalizedMinigameName(plugin.id, plugin.name),
         }));
         void pushPointsToServer(activeClassId, entries);
       }
@@ -467,7 +497,14 @@ export const MinigameStageLayout: React.FC = () => {
       renderedExpected = `${val} ${q.numericalUnit ?? ''}`.trim();
     } else if (q.type === 'TRUE_FALSE' && q.trueFalseItems) {
       renderedExpected = q.trueFalseItems
-        .map((it, idx) => `${idx + 1}. ${interpolateText(it.statement, vars)} → ${it.answer ? 'ĐÚNG' : 'SAI'}`)
+        .map(
+          (it, idx) =>
+            `${idx + 1}. ${interpolateText(it.statement, vars)} → ${
+              it.answer
+                ? tx({ vi: 'ĐÚNG', en: 'TRUE', zh: '正确' })
+                : tx({ vi: 'SAI', en: 'FALSE', zh: '错误' })
+            }`,
+        )
         .join(' | ');
     } else if (q.sampleAnswer) {
       renderedExpected = interpolateText(q.sampleAnswer, vars);
@@ -477,6 +514,7 @@ export const MinigameStageLayout: React.FC = () => {
   };
 
   const GameComponent = plugin.component;
+  const localizedPluginName = getLocalizedMinigameName(plugin.id, plugin.name);
 
   return (
     <div className={`min-h-screen flex flex-col transition-colors duration-300 ${THEME_CLASSES[theme]}`}>
@@ -492,14 +530,14 @@ export const MinigameStageLayout: React.FC = () => {
               onClick={() => void pushPointsToServer(syncError.classId, syncError.pendingEntries)}
               className="px-3 py-1 rounded-lg bg-white text-rose-700 font-extrabold hover:bg-rose-50"
             >
-              Thử lưu lại
+              {tx({ vi: 'Thử lưu lại', en: 'Retry Save', zh: '重新保存' })}
             </button>
             <button
               type="button"
               onClick={() => setSyncError(null)}
               className="px-2 py-1 rounded-lg bg-rose-700 hover:bg-rose-800"
             >
-              Đóng
+              {tx({ vi: 'Đóng', en: 'Dismiss', zh: '关闭' })}
             </button>
           </div>
         </div>
@@ -509,23 +547,35 @@ export const MinigameStageLayout: React.FC = () => {
           <Link
             to={backUrl}
             className="p-2 rounded-xl bg-white/10 hover:bg-white/20 transition shrink-0 flex items-center gap-1.5 text-xs font-bold"
-            title="Quay về Danh sách Minigame"
+            title={tx({
+              vi: 'Quay về Danh sách Minigame',
+              en: 'Back to Minigame Hub',
+              zh: '返回小游戏大厅',
+            })}
           >
             <ArrowLeft className="w-4 h-4" />
-            <span className="hidden sm:inline">Danh sách Game</span>
+            <span className="hidden sm:inline">
+              {tx({ vi: 'Danh sách Game', en: 'All Games', zh: '游戏列表' })}
+            </span>
           </Link>
           <div className="min-w-0">
             <div className="text-[11px] font-bold uppercase tracking-wider opacity-85 flex items-center gap-2 flex-wrap">
               <span className="truncate">
-                {store.activePresetName} • Còn {availableStudents.length}/{store.students.length} học sinh
+                {store.activePresetName} •{' '}
+                {tx({
+                  vi: `Còn ${availableStudents.length}/${store.students.length} học sinh`,
+                  en: `${availableStudents.length}/${store.students.length} remaining`,
+                  zh: `剩余 ${availableStudents.length}/${store.students.length} 人`,
+                })}
               </span>
               {store.activeFixedClassId ? (
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/25 border border-emerald-400/50 text-emerald-200 normal-case">
-                  🏫 Đang tích điểm: {store.activeFixedClassTitle || store.activePresetName}
+                  🏫 {tx({ vi: 'Đang tích điểm:', en: 'Tracking:', zh: '计分中：' })}{' '}
+                  {store.activeFixedClassTitle || store.activePresetName}
                 </span>
               ) : (
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/10 border border-white/15 opacity-80 normal-case">
-                  🎮 Chơi tự do
+                  🎮 {tx({ vi: 'Chơi tự do', en: 'Free Play', zh: '自由模式' })}
                 </span>
               )}
               {syncNotice && (
@@ -542,10 +592,14 @@ export const MinigameStageLayout: React.FC = () => {
                   setSwitcherQuery('');
                 }}
                 className="font-black text-base sm:text-lg flex items-center gap-1.5 hover:text-amber-300 transition text-left"
-                title="Bấm để đổi nhanh sang trò chơi khác (giữ nguyên danh sách & lịch sử)"
+                title={tx({
+                  vi: 'Bấm để đổi nhanh sang trò chơi khác (giữ nguyên danh sách & lịch sử)',
+                  en: 'Switch to another game immediately (keeps current roster & history)',
+                  zh: '点击快速切换其他小游戏（保留当前名单与记录）',
+                })}
               >
                 <span>{plugin.icon}</span>
-                <span className="truncate max-w-[210px] sm:max-w-[280px]">{plugin.name}</span>
+                <span className="truncate max-w-[210px] sm:max-w-[280px]">{localizedPluginName}</span>
                 <ChevronDown className="w-4 h-4 opacity-75 shrink-0" />
               </button>
 
@@ -563,17 +617,22 @@ export const MinigameStageLayout: React.FC = () => {
                         autoFocus
                         value={switcherQuery}
                         onChange={(e) => setSwitcherQuery(e.target.value)}
-                        placeholder="Đổi nhanh game (giữ nguyên lớp)..."
+                        placeholder={tx({
+                          vi: 'Đổi nhanh game (giữ nguyên lớp)...',
+                          en: 'Switch game (keeps roster)...',
+                          zh: '快速切换游戏（保留班级）...',
+                        })}
                         className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-white/10 border border-white/15 text-xs font-semibold text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-400"
                       />
                     </div>
                     <div className="max-h-72 overflow-y-auto space-y-1 pr-0.5">
-                      {MINIGAME_REGISTRY.filter(
-                        (g) =>
-                          g.ready &&
-                          (!switcherQuery.trim() ||
-                            g.name.toLowerCase().includes(switcherQuery.trim().toLowerCase())),
-                      ).map((g) => (
+                      {MINIGAME_REGISTRY.filter((g) => {
+                        if (!g.ready) return false;
+                        const q = switcherQuery.trim().toLowerCase();
+                        if (!q) return true;
+                        const locName = getLocalizedMinigameName(g.id, g.name).toLowerCase();
+                        return locName.includes(q) || g.name.toLowerCase().includes(q);
+                      }).map((g) => (
                         <button
                           key={g.id}
                           type="button"
@@ -591,9 +650,13 @@ export const MinigameStageLayout: React.FC = () => {
                           }`}
                         >
                           <span className="text-base">{g.icon}</span>
-                          <span className="truncate flex-1">{g.name}</span>
+                          <span className="truncate flex-1">
+                            {getLocalizedMinigameName(g.id, g.name)}
+                          </span>
                           {g.id === plugin.id && (
-                            <span className="text-[10px] font-black uppercase">Đang mở</span>
+                            <span className="text-[10px] font-black uppercase">
+                              {tx({ vi: 'Đang mở', en: 'Active', zh: '当前' })}
+                            </span>
                           )}
                         </button>
                       ))}
@@ -606,6 +669,8 @@ export const MinigameStageLayout: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <LanguageSwitcher variant="dark" />
+
           <label className="px-3 py-1.5 rounded-xl bg-white/10 text-xs font-bold flex items-center gap-1.5 cursor-pointer">
             <input
               type="checkbox"
@@ -613,32 +678,44 @@ export const MinigameStageLayout: React.FC = () => {
               onChange={(e) => updateStore({ ...store, excludeCalled: e.target.checked })}
               className="accent-amber-400"
             />
-            Không gọi trùng
+            {tx({ vi: 'Không gọi trùng', en: 'No repeats', zh: '不重复' })}
           </label>
 
           <button
             type="button"
             onClick={handleResetCalls}
             className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold flex items-center gap-1"
-            title="Khôi phục toàn bộ danh sách chưa gọi"
+            title={tx({
+              vi: 'Khôi phục toàn bộ danh sách chưa gọi',
+              en: 'Reset all students to uncalled',
+              zh: '重置全部学生为未点状态',
+            })}
           >
-            <RotateCcw className="w-3.5 h-3.5" /> Reset
+            <RotateCcw className="w-3.5 h-3.5" /> {tx({ vi: 'Reset', en: 'Reset', zh: '重置' })}
           </button>
 
           {plugin.category === 'VIETNAM' && (
             <div
               className="flex items-center gap-1 rounded-xl bg-amber-400/15 border border-amber-300/40 px-2.5 py-1"
-              title="Tất cả sinh viên đều tham gia chơi — chọn số lượng bạn được gọi lên bảng mỗi lượt"
+              title={tx({
+                vi: 'Tất cả sinh viên đều tham gia chơi — chọn số lượng bạn được gọi lên bảng mỗi lượt',
+                en: 'Everyone joins — set how many students are called per round',
+                zh: '全班共同参与——设置每轮上台学生人数',
+              })}
             >
               <span className="text-[11px] font-black text-amber-200 whitespace-nowrap mr-0.5">
-                🎯 Chọn lên bảng:
+                🎯 {tx({ vi: 'Chọn lên bảng:', en: 'Pick:', zh: '抽取：' })}
               </span>
               <button
                 type="button"
                 onClick={() => setPickCount(pickCount - 1)}
                 disabled={pickCount <= 1}
                 className="w-6 h-6 rounded-lg bg-white/15 hover:bg-white/25 disabled:opacity-35 font-black text-xs flex items-center justify-center transition"
-                aria-label="Giảm số sinh viên chọn lên bảng"
+                aria-label={tx({
+                  vi: 'Giảm số sinh viên chọn lên bảng',
+                  en: 'Decrease pick count',
+                  zh: '减少抽取人数',
+                })}
               >
                 −
               </button>
@@ -652,28 +729,46 @@ export const MinigameStageLayout: React.FC = () => {
                   if (!Number.isNaN(val)) setPickCount(val);
                 }}
                 className="w-10 text-center bg-black/35 border border-white/20 rounded-lg py-0.5 text-xs font-black text-amber-200 focus:outline-none focus:border-amber-400"
-                aria-label="Số lượng sinh viên chọn lên bảng mỗi lượt"
+                aria-label={tx({
+                  vi: 'Số lượng sinh viên chọn lên bảng mỗi lượt',
+                  en: 'Students called per round',
+                  zh: '每轮抽取学生数',
+                })}
               />
               <button
                 type="button"
                 onClick={() => setPickCount(pickCount + 1)}
                 disabled={pickCount >= maxPickAllowed}
                 className="w-6 h-6 rounded-lg bg-white/15 hover:bg-white/25 disabled:opacity-35 font-black text-xs flex items-center justify-center transition"
-                aria-label="Tăng số sinh viên chọn lên bảng"
+                aria-label={tx({
+                  vi: 'Tăng số sinh viên chọn lên bảng',
+                  en: 'Increase pick count',
+                  zh: '增加抽取人数',
+                })}
               >
                 +
               </button>
-              <span className="text-[11px] font-bold text-amber-100/80 ml-0.5">bạn</span>
+              <span className="text-[11px] font-bold text-amber-100/80 ml-0.5">
+                {tx({ vi: 'bạn', en: 'stu.', zh: '人' })}
+              </span>
             </div>
           )}
 
           <div
             className="flex items-center rounded-xl bg-black/25 p-1 gap-1 border border-white/10"
             role="group"
-            aria-label="Chọn tốc độ trò chơi"
+            aria-label={tx({ vi: 'Chọn tốc độ trò chơi', en: 'Select game pace', zh: '选择游戏节奏' })}
           >
             {(['TURBO', 'FAST', 'NORMAL', 'EPIC'] as const).map((mode) => {
               const active = paceMode === mode;
+              const paceTitle =
+                mode === 'TURBO'
+                  ? tx({ vi: 'Siêu tốc (~3s)', en: 'Turbo (~3s)', zh: '极速 (~3秒)' })
+                  : mode === 'FAST'
+                    ? tx({ vi: 'Nhanh (~9s)', en: 'Fast (~9s)', zh: '快速 (~9秒)' })
+                    : mode === 'NORMAL'
+                      ? tx({ vi: 'Chuẩn (~17s)', en: 'Normal (~17s)', zh: '标准 (~17秒)' })
+                      : tx({ vi: 'Hồi hộp (~26s)', en: 'Epic (~26s)', zh: '悬念 (~26秒)' });
               return (
                 <button
                   key={mode}
@@ -686,7 +781,7 @@ export const MinigameStageLayout: React.FC = () => {
                         : 'bg-amber-400 text-slate-950 shadow'
                       : 'text-white/75 hover:text-white hover:bg-white/10'
                   }`}
-                  title={PACE_META[mode].label}
+                  title={paceTitle}
                 >
                   {PACE_META[mode].shortLabel}
                 </button>
@@ -702,7 +797,11 @@ export const MinigameStageLayout: React.FC = () => {
                 ? 'bg-cyan-400 text-slate-950 shadow-lg shadow-cyan-500/25'
                 : 'bg-white/10 hover:bg-white/20'
             }`}
-            title="Chuyển đổi chế độ đồ họa WebGL 3D / 2D nhẹ"
+            title={tx({
+              vi: 'Chuyển đổi chế độ đồ họa WebGL 3D / 2D nhẹ',
+              en: 'Switch WebGL 3D / lightweight 2D rendering',
+              zh: '切换 WebGL 3D / 轻量 2D 画面模式',
+            })}
           >
             {render3D ? '🧊 3D' : '🖼️ 2D'}
           </button>
@@ -713,10 +812,14 @@ export const MinigameStageLayout: React.FC = () => {
               setTheme((t) => (t === 'NEON' ? 'SUNNY' : t === 'SUNNY' ? 'GOLD' : 'NEON'))
             }
             className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold flex items-center gap-1"
-            title="Đổi giao diện sân khấu"
+            title={tx({ vi: 'Đổi giao diện sân khấu', en: 'Switch stage theme', zh: '切换舞台主题' })}
           >
             <Palette className="w-3.5 h-3.5" />
-            {theme === 'NEON' ? 'Đêm Gala' : theme === 'SUNNY' ? 'Sáng' : 'VNE Gold'}
+            {theme === 'NEON'
+              ? tx({ vi: 'Đêm Gala', en: 'Neon Gala', zh: '暗夜霓虹' })
+              : theme === 'SUNNY'
+                ? tx({ vi: 'Sáng', en: 'Sunny Day', zh: '晴朗白天' })
+                : 'VNE Gold'}
           </button>
 
           <button
@@ -727,9 +830,16 @@ export const MinigameStageLayout: React.FC = () => {
                 ? 'bg-gradient-to-r from-fuchsia-500 to-rose-500 text-white shadow-lg shadow-fuchsia-500/25'
                 : 'bg-white/10 hover:bg-white/20'
             }`}
-            title="Bật chế độ Lật kèo: giả vờ gọi 1 bạn rồi bất ngờ đổi sang người thật!"
+            title={tx({
+              vi: 'Bật chế độ Lật kèo: giả vờ gọi 1 bạn rồi bất ngờ đổi sang người thật!',
+              en: 'Plot Twist mode: fake-out reveal before flipping to the real winner!',
+              zh: '开启神反转模式：先假抽一位同学再突然反转为真实人选！',
+            })}
           >
-            🎭 {plotTwistEnabled ? 'Lật kèo: Bật' : 'Lật kèo'}
+            🎭{' '}
+            {plotTwistEnabled
+              ? tx({ vi: 'Lật kèo: Bật', en: 'Twist: ON', zh: '反转：开' })
+              : tx({ vi: 'Lật kèo', en: 'Plot Twist', zh: '神反转' })}
           </button>
 
           <div className="flex items-center rounded-xl bg-white/10 border border-white/10 overflow-hidden">
@@ -741,9 +851,18 @@ export const MinigameStageLayout: React.FC = () => {
               className={`px-2.5 py-1.5 text-xs font-bold transition ${
                 voiceMode !== 'OFF' ? 'bg-amber-400 text-slate-950 font-black' : 'hover:bg-white/10'
               }`}
-              title="Đọc to tên sinh viên: Tắt → Tiếng Việt → Tiếng Anh"
+              title={tx({
+                vi: 'Đọc to tên sinh viên: Tắt → Tiếng Việt → Tiếng Anh',
+                en: 'Announce winner name aloud: Off → VI → EN',
+                zh: '语音播报中选姓名：关闭 → 越语 → 英语',
+              })}
             >
-              🗣️ {voiceMode === 'OFF' ? 'Đọc: Tắt' : voiceMode === 'VI' ? 'Đọc: Việt' : 'Đọc: EN'}
+              🗣️{' '}
+              {voiceMode === 'OFF'
+                ? tx({ vi: 'Đọc: Tắt', en: 'Voice: Off', zh: '播报：关' })
+                : voiceMode === 'VI'
+                  ? tx({ vi: 'Đọc: Việt', en: 'Voice: VI', zh: '播报：越' })
+                  : tx({ vi: 'Đọc: EN', en: 'Voice: EN', zh: '播报：英' })}
             </button>
             <button
               type="button"
@@ -756,9 +875,13 @@ export const MinigameStageLayout: React.FC = () => {
                 );
               }}
               className="px-2 py-1.5 text-[11px] font-bold hover:bg-white/20 border-l border-white/15"
-              title="Bấm thử âm thanh & giọng đọc loa lớp học"
+              title={tx({
+                vi: 'Bấm thử âm thanh & giọng đọc loa lớp học',
+                en: 'Test classroom speaker & voice output',
+                zh: '测试教室音响与语音播报',
+              })}
             >
-              Thử
+              {tx({ vi: 'Thử', en: 'Test', zh: '试音' })}
             </button>
           </div>
 
@@ -769,7 +892,11 @@ export const MinigameStageLayout: React.FC = () => {
               setMuted((m) => !m);
             }}
             className="p-2 rounded-xl bg-white/10 hover:bg-white/20"
-            title={muted ? 'Bật âm (M)' : 'Tắt âm (M)'}
+            title={
+              muted
+                ? tx({ vi: 'Bật âm (M)', en: 'Unmute (M)', zh: '取消静音 (M)' })
+                : tx({ vi: 'Tắt âm (M)', en: 'Mute (M)', zh: '静音 (M)' })
+            }
           >
             {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
           </button>
@@ -788,7 +915,7 @@ export const MinigameStageLayout: React.FC = () => {
             type="button"
             onClick={toggleFullscreen}
             className="p-2 rounded-xl bg-white/10 hover:bg-white/20"
-            title="Toàn màn hình (F)"
+            title={tx({ vi: 'Toàn màn hình (F)', en: 'Fullscreen (F)', zh: '全屏 (F)' })}
           >
             {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
           </button>
@@ -801,7 +928,11 @@ export const MinigameStageLayout: React.FC = () => {
           <Suspense
             fallback={
               <div className="flex-1 flex items-center justify-center font-bold text-lg">
-                Đang tải trò chơi {plugin.name}...
+                {tx({
+                  vi: `Đang tải trò chơi ${localizedPluginName}...`,
+                  en: `Loading ${localizedPluginName}...`,
+                  zh: `正在加载游戏 ${localizedPluginName}...`,
+                })}
               </div>
             }
           >
@@ -842,10 +973,22 @@ export const MinigameStageLayout: React.FC = () => {
           >
             <div className="text-sm font-black uppercase tracking-[0.18em] text-amber-300">
               {twistOverlay.stage === 'FAKE'
-                ? '🎉 Xin chúc mừng bạn được chọn!'
+                ? tx({
+                    vi: '🎉 Xin chúc mừng bạn được chọn!',
+                    en: '🎉 Congratulations to our pick!',
+                    zh: '🎉 恭喜本轮中选同学！',
+                  })
                 : twistOverlay.stage === 'WAIT'
-                  ? '😱 Ơ… KHOAN ĐÃ! NHẦM NGƯỜI RỒI!'
-                  : '🎭 KHÔNG PHẢI BẠN NÀY! NGƯỜI THẬT SỰ LÀ…'}
+                  ? tx({
+                      vi: '😱 Ơ… KHOAN ĐÃ! NHẦM NGƯỜI RỒI!',
+                      en: '😱 WAIT A SECOND! WRONG PERSON!',
+                      zh: '😱 等等……好像搞错人了！',
+                    })
+                  : tx({
+                      vi: '🎭 KHÔNG PHẢI BẠN NÀY! NGƯỜI THẬT SỰ LÀ…',
+                      en: '🎭 NOT THEM! THE REAL PICK IS…',
+                      zh: '🎭 不是这位！真正中选的是……',
+                    })}
             </div>
             <div
               className="font-black leading-tight text-white"
@@ -871,11 +1014,27 @@ export const MinigameStageLayout: React.FC = () => {
             <div className="text-xs font-black uppercase tracking-[0.2em] text-amber-300">
               {wasTwistedReveal
                 ? winners.length > 1
-                  ? `🎭 LẬT KÈO! ${winners.length} người được gọi thật sự là:`
-                  : '🎭 LẬT KÈO! Người được gọi thật sự là:'
+                  ? tx({
+                      vi: `🎭 LẬT KÈO! ${winners.length} người được gọi thật sự là:`,
+                      en: `🎭 PLOT TWIST! The ${winners.length} real picks are:`,
+                      zh: `🎭 神反转！真正中选的 ${winners.length} 位同学是：`,
+                    })
+                  : tx({
+                      vi: '🎭 LẬT KÈO! Người được gọi thật sự là:',
+                      en: '🎭 PLOT TWIST! The real pick is:',
+                      zh: '🎭 神反转！真正中选的是：',
+                    })
                 : winners.length > 1
-                  ? `🎉 Xin chúc mừng ${winners.length} bạn được chọn lên bảng!`
-                  : '🎉 Xin chúc mừng bạn được chọn!'}
+                  ? tx({
+                      vi: `🎉 Xin chúc mừng ${winners.length} bạn được chọn lên bảng!`,
+                      en: `🎉 Congratulations to our ${winners.length} spotlight students!`,
+                      zh: `🎉 恭喜以下 ${winners.length} 位同学受邀上台！`,
+                    })
+                  : tx({
+                      vi: '🎉 Xin chúc mừng bạn được chọn!',
+                      en: '🎉 Congratulations! You have been picked!',
+                      zh: '🎉 恭喜你被抽中！',
+                    })}
             </div>
 
             {winners.length === 1 ? (
@@ -924,9 +1083,13 @@ export const MinigameStageLayout: React.FC = () => {
                       type="button"
                       onClick={() => handleMarkWinnerAbsent(w)}
                       className="px-2.5 py-1.5 rounded-lg bg-rose-500/25 hover:bg-rose-500/45 border border-rose-400/40 text-rose-100 text-[11px] font-bold shrink-0"
-                      title="Đánh dấu vắng cho sinh viên này"
+                      title={tx({
+                        vi: 'Đánh dấu vắng cho sinh viên này',
+                        en: 'Mark this student absent',
+                        zh: '将该学生标记为缺勤',
+                      })}
                     >
-                      Vắng
+                      {tx({ vi: 'Vắng', en: 'Absent', zh: '缺勤' })}
                     </button>
                   </div>
                 ))}
@@ -945,7 +1108,7 @@ export const MinigameStageLayout: React.FC = () => {
                         className="px-3 py-2 rounded-xl bg-white/10 border border-white/20 text-xs font-bold text-white"
                       >
                         <option value="" className="text-slate-900">
-                          Tất cả học phần
+                          {tx({ vi: 'Tất cả học phần', en: 'All Courses', zh: '全部课程' })}
                         </option>
                         {courses.map((c) => (
                           <option key={c.id} value={c.id} className="text-slate-900">
@@ -959,14 +1122,23 @@ export const MinigameStageLayout: React.FC = () => {
                       onClick={handleOpenBankQuestion}
                       className="px-4 py-2 rounded-xl bg-indigo-500/30 hover:bg-indigo-500/50 border border-indigo-400/50 text-indigo-100 font-bold text-xs flex items-center gap-1.5"
                     >
-                      <BookOpen className="w-4 h-4" /> Mở câu hỏi Ngân hàng đề
+                      <BookOpen className="w-4 h-4" />{' '}
+                      {tx({
+                        vi: 'Mở câu hỏi Ngân hàng đề',
+                        en: 'Draw Question Bank Item',
+                        zh: '抽取题库随堂提问',
+                      })}
                     </button>
                   </div>
                 ) : (
                   <div className="bg-white/10 border border-white/20 rounded-2xl p-4 space-y-3">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[11px] font-black uppercase tracking-wider text-amber-300">
-                        Câu hỏi phỏng vấn nhanh
+                        {tx({
+                          vi: 'Câu hỏi phỏng vấn nhanh',
+                          en: 'Quick Oral Question',
+                          zh: '随堂快速提问',
+                        })}
                       </span>
                       <div className="flex items-center gap-2">
                         <button
@@ -974,7 +1146,7 @@ export const MinigameStageLayout: React.FC = () => {
                           onClick={handleOpenBankQuestion}
                           className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25"
                         >
-                          Đổi câu khác
+                          {tx({ vi: 'Đổi câu khác', en: 'Next Question', zh: '换一题' })}
                         </button>
                         <button
                           type="button"
@@ -982,7 +1154,9 @@ export const MinigameStageLayout: React.FC = () => {
                           className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-amber-400 text-slate-950 flex items-center gap-1"
                         >
                           <Eye className="w-3.5 h-3.5" />
-                          {revealAnswer ? 'Ẩn đáp án' : 'Hiện đáp án'}
+                          {revealAnswer
+                            ? tx({ vi: 'Ẩn đáp án', en: 'Hide Answer', zh: '隐藏答案' })
+                            : tx({ vi: 'Hiện đáp án', en: 'Show Answer', zh: '显示答案' })}
                         </button>
                       </div>
                     </div>
@@ -1013,7 +1187,8 @@ export const MinigameStageLayout: React.FC = () => {
 
                     {revealAnswer && pickedQuestion.renderedExpected && (
                       <div className="p-2.5 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-xs font-bold">
-                        Đáp án: {pickedQuestion.renderedExpected}
+                        {tx({ vi: 'Đáp án:', en: 'Answer:', zh: '参考答案：' })}{' '}
+                        {pickedQuestion.renderedExpected}
                       </div>
                     )}
                   </div>
@@ -1027,7 +1202,7 @@ export const MinigameStageLayout: React.FC = () => {
                 onClick={() => setPointModalOpen(true)}
                 className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-rose-500 via-pink-500 to-orange-500 hover:brightness-110 text-white font-black text-sm shadow-lg shadow-rose-500/30 flex items-center gap-1.5 transition active:scale-95"
               >
-                🌸 Cộng điểm
+                🌸 {tx({ vi: 'Cộng điểm', en: 'Award Points', zh: '奖惩加分' })}
               </button>
               {winners.length === 1 && (
                 <button
@@ -1035,7 +1210,12 @@ export const MinigameStageLayout: React.FC = () => {
                   onClick={() => handleMarkWinnerAbsent(winners[0])}
                   className="px-4 py-2.5 rounded-xl bg-rose-500/25 border border-rose-400/40 hover:bg-rose-500/40 text-rose-100 font-bold text-sm flex items-center gap-1.5"
                 >
-                  <UserX className="w-4 h-4" /> Vắng (Quay lại)
+                  <UserX className="w-4 h-4" />{' '}
+                  {tx({
+                    vi: 'Vắng (Quay lại)',
+                    en: 'Absent (Re-pick)',
+                    zh: '缺勤（重抽）',
+                  })}
                 </button>
               )}
               <button
@@ -1046,7 +1226,11 @@ export const MinigameStageLayout: React.FC = () => {
                 }}
                 className="px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm"
               >
-                Đóng &amp; Tiếp tục
+                {tx({
+                  vi: 'Đóng & Tiếp tục',
+                  en: 'Close & Continue',
+                  zh: '关闭并继续',
+                })}
               </button>
             </div>
           </div>

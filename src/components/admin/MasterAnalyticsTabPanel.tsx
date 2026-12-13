@@ -13,6 +13,7 @@ import {
   Users,
 } from 'lucide-react';
 import { apiRequestDetailed } from '../../services/apiClient';
+import { useTranslation } from '../../i18n';
 
 interface ProviderStat {
   auth_provider: string;
@@ -70,6 +71,7 @@ const CATEGORY_BADGE: Record<FeatureAdoptionItem['category'], string> = {
 };
 
 export const MasterAnalyticsTabPanel: React.FC = () => {
+  const { intlLocale, tx } = useTranslation();
   const [data, setData] = useState<MasterStatsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -85,10 +87,17 @@ export const MasterAnalyticsTabPanel: React.FC = () => {
     if (res.ok && res.data?.ok) {
       setData(res.data);
     } else {
-      setError(res.error || 'Không thể tải dữ liệu thống kê hệ thống.');
+      setError(
+        res.error ||
+          tx({
+            vi: 'Không thể tải dữ liệu thống kê hệ thống.',
+            en: 'Failed to load platform analytics data.',
+            zh: '无法加载系统统计数据。',
+          }),
+      );
     }
     setLoading(false);
-  }, []);
+  }, [tx]);
 
   useEffect(() => {
     void fetchStats();
@@ -118,11 +127,23 @@ export const MasterAnalyticsTabPanel: React.FC = () => {
     return data.features.reduce((sum, f) => sum + (f.studentInteractions || 0), 0);
   }, [data]);
 
+  const getCategoryLabel = (cat: FeatureAdoptionItem['category']): string => {
+    if (cat === 'Khảo thí') return tx({ vi: 'Khảo thí', en: 'Testing', zh: '考试测评' });
+    if (cat === 'Lớp học') return tx({ vi: 'Lớp học', en: 'Classroom', zh: '课堂管理' });
+    return tx({ vi: 'Tương tác', en: 'Interactive', zh: '实时互动' });
+  };
+
   if (loading && !data) {
     return (
       <div className="bg-white rounded-2xl border border-slate-200 p-10 flex flex-col items-center justify-center gap-3 text-ink-500">
         <Loader2 className="w-6 h-6 animate-spin text-brand-600" />
-        <p className="text-sm font-medium">Đang tổng hợp số liệu ẩn danh từ hệ thống...</p>
+        <p className="text-sm font-medium">
+          {tx({
+            vi: 'Đang tổng hợp số liệu ẩn danh từ hệ thống...',
+            en: 'Aggregating anonymized platform metrics...',
+            zh: '正在汇总平台匿名统计数据...',
+          })}
+        </p>
       </div>
     );
   }
@@ -138,7 +159,7 @@ export const MasterAnalyticsTabPanel: React.FC = () => {
             onClick={() => void fetchStats()}
             className="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-bold hover:bg-rose-700"
           >
-            Thử lại
+            {tx({ vi: 'Thử lại', en: 'Retry', zh: '重试' })}
           </button>
         </div>
       </div>
@@ -157,11 +178,19 @@ export const MasterAnalyticsTabPanel: React.FC = () => {
           </div>
           <div>
             <h2 className="text-base sm:text-lg font-extrabold text-ink-900">
-              Thống kê Nền tảng (Master Admin)
+              {tx({
+                vi: 'Thống kê Nền tảng (Master Admin)',
+                en: 'Platform Analytics (Master Admin)',
+                zh: '平台统计数据（超级管理员）',
+              })}
             </h2>
             <p className="text-xs text-ink-500">
-              Số liệu tổng hợp ẩn danh từ cơ sở dữ liệu thật (loại trừ tài khoản Demo &amp; Ẩn danh).
-              Cập nhật lúc {new Date(data.generatedAt).toLocaleString('vi-VN')}.
+              {tx({
+                vi: 'Số liệu tổng hợp ẩn danh từ cơ sở dữ liệu thật (loại trừ tài khoản Demo & Ẩn danh). Cập nhật lúc',
+                en: 'Anonymized live database metrics (excluding Demo & Anonymous accounts). Updated',
+                zh: '基于真实数据库的匿名统计（不含演示与匿名账号）。更新时间：',
+              })}{' '}
+              {new Date(data.generatedAt).toLocaleString(intlLocale)}.
             </p>
           </div>
         </div>
@@ -174,7 +203,7 @@ export const MasterAnalyticsTabPanel: React.FC = () => {
             className="h-9 px-3 rounded-xl border border-slate-200 bg-white text-ink-700 text-xs font-bold flex items-center gap-1.5 hover:bg-slate-50"
           >
             <ExternalLink className="w-3.5 h-3.5 text-brand-600" />
-            <span>Mở Google Analytics 4</span>
+            <span>{tx({ vi: 'Mở Google Analytics 4', en: 'Open GA4', zh: '打开 Google Analytics 4' })}</span>
           </a>
           <button
             type="button"
@@ -183,7 +212,7 @@ export const MasterAnalyticsTabPanel: React.FC = () => {
             className="h-9 px-3 rounded-xl bg-brand-600 text-white text-xs font-bold flex items-center gap-1.5 hover:bg-brand-700 disabled:opacity-60"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-            <span>Làm mới</span>
+            <span>{tx({ vi: 'Làm mới', en: 'Refresh', zh: '刷新' })}</span>
           </button>
         </div>
       </div>
@@ -192,18 +221,26 @@ export const MasterAnalyticsTabPanel: React.FC = () => {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
         <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-1.5">
           <div className="flex items-center justify-between text-ink-500">
-            <span className="text-xs font-bold uppercase tracking-wider">Tổng Giảng viên</span>
+            <span className="text-xs font-bold uppercase tracking-wider">
+              {tx({ vi: 'Tổng Giảng viên', en: 'Total Instructors', zh: '教师总数' })}
+            </span>
             <Users className="w-4 h-4 text-brand-600" />
           </div>
           <div className="text-2xl font-extrabold text-ink-900">{data.totalInstructors}</div>
           <p className="text-xs text-ink-500">
-            +{data.new7d} trong 7 ngày · +{data.new30d} trong 30 ngày
+            {tx({
+              vi: `+${data.new7d} trong 7 ngày · +${data.new30d} trong 30 ngày`,
+              en: `+${data.new7d} in 7d · +${data.new30d} in 30d`,
+              zh: `7天内 +${data.new7d} · 30天内 +${data.new30d}`,
+            })}
           </p>
         </div>
 
         <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-1.5">
           <div className="flex items-center justify-between text-ink-500">
-            <span className="text-xs font-bold uppercase tracking-wider">GV Đã Kích hoạt</span>
+            <span className="text-xs font-bold uppercase tracking-wider">
+              {tx({ vi: 'GV Đã Kích hoạt', en: 'Activated Accounts', zh: '已激活教师' })}
+            </span>
             <UserCheck className="w-4 h-4 text-emerald-600" />
           </div>
           <div className="flex items-baseline gap-2">
@@ -214,28 +251,44 @@ export const MasterAnalyticsTabPanel: React.FC = () => {
               {data.activationRate}%
             </span>
           </div>
-          <p className="text-xs text-ink-500">Đã tạo ít nhất 1 dữ liệu thật trên hệ thống</p>
+          <p className="text-xs text-ink-500">
+            {tx({
+              vi: 'Đã tạo ít nhất 1 dữ liệu thật trên hệ thống',
+              en: 'Created at least 1 real record on the platform',
+              zh: '已在系统内创建至少 1 项真实教学数据',
+            })}
+          </p>
         </div>
 
         <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-1.5">
           <div className="flex items-center justify-between text-ink-500">
-            <span className="text-xs font-bold uppercase tracking-wider">Hoạt động gần đây</span>
+            <span className="text-xs font-bold uppercase tracking-wider">
+              {tx({ vi: 'Hoạt động gần đây', en: 'Recent Active', zh: '近期活跃' })}
+            </span>
             <Activity className="w-4 h-4 text-amber-600" />
           </div>
           <div className="text-2xl font-extrabold text-ink-900">
             {data.active7d}{' '}
             <span className="text-sm font-semibold text-ink-500">/ {data.active30d}</span>
           </div>
-          <p className="text-xs text-ink-500">Đăng nhập trong 7 ngày / 30 ngày qua</p>
+          <p className="text-xs text-ink-500">
+            {tx({
+              vi: 'Đăng nhập trong 7 ngày / 30 ngày qua',
+              en: 'Signed in over past 7d / 30d',
+              zh: '近 7 天 / 近 30 天登录人数',
+            })}
+          </p>
         </div>
 
         <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-1.5">
           <div className="flex items-center justify-between text-ink-500">
-            <span className="text-xs font-bold uppercase tracking-wider">Tương tác Sinh viên</span>
+            <span className="text-xs font-bold uppercase tracking-wider">
+              {tx({ vi: 'Tương tác Sinh viên', en: 'Student Interactions', zh: '学生互动总量' })}
+            </span>
             <TrendingUp className="w-4 h-4 text-violet-600" />
           </div>
           <div className="text-2xl font-extrabold text-ink-900">
-            {totalStudentInteractions.toLocaleString('vi-VN')}
+            {totalStudentInteractions.toLocaleString(intlLocale)}
           </div>
           <div className="flex flex-wrap gap-1 pt-0.5">
             {data.byProvider.map((p) => (
@@ -243,7 +296,12 @@ export const MasterAnalyticsTabPanel: React.FC = () => {
                 key={p.auth_provider}
                 className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-ink-600"
               >
-                {PROVIDER_LABELS[p.auth_provider] ?? p.auth_provider}: {p.n}
+                {p.auth_provider === 'LOCAL'
+                  ? tx({ vi: 'Email / Mật khẩu', en: 'Email / Password', zh: '邮箱 / 密码' })
+                  : p.auth_provider === 'LOCAL+GOOGLE'
+                    ? tx({ vi: 'Email + Google', en: 'Email + Google', zh: '邮箱 + Google' })
+                    : PROVIDER_LABELS[p.auth_provider] ?? p.auth_provider}
+                : {p.n}
               </span>
             ))}
           </div>
@@ -258,20 +316,28 @@ export const MasterAnalyticsTabPanel: React.FC = () => {
             <div>
               <h3 className="text-sm font-extrabold text-ink-900 flex items-center gap-1.5">
                 <BarChart3 className="w-4 h-4 text-brand-600" />
-                Xu hướng 8 tuần gần nhất
+                {tx({
+                  vi: 'Xu hướng 8 tuần gần nhất',
+                  en: 'Last 8 Weeks Trend',
+                  zh: '近 8 周增长趋势',
+                })}
               </h3>
               <p className="text-xs text-ink-500">
-                Số giảng viên đăng ký mới và số lượt hoạt động (đăng nhập gần nhất theo tuần)
+                {tx({
+                  vi: 'Số giảng viên đăng ký mới và số lượt hoạt động (đăng nhập gần nhất theo tuần)',
+                  en: 'Weekly new instructor registrations vs. recent active logins',
+                  zh: '每周新增教师注册人数与活跃登录人数趋势',
+                })}
               </p>
             </div>
             <div className="flex items-center gap-3 text-[11px] font-semibold">
               <span className="flex items-center gap-1 text-brand-700">
                 <span className="w-2.5 h-2.5 rounded-sm bg-brand-600 inline-block" />
-                Đăng ký mới
+                {tx({ vi: 'Đăng ký mới', en: 'New Signups', zh: '新注册' })}
               </span>
               <span className="flex items-center gap-1 text-emerald-700">
                 <span className="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block" />
-                Hoạt động
+                {tx({ vi: 'Hoạt động', en: 'Active', zh: '活跃' })}
               </span>
             </div>
           </div>
@@ -284,7 +350,11 @@ export const MasterAnalyticsTabPanel: React.FC = () => {
                 <div
                   key={wk.weekStart}
                   className="flex flex-col items-center justify-end h-full gap-1.5"
-                  title={`Tuần ${wk.label}: ${wk.registrations} đăng ký, ${wk.activeLogins} hoạt động`}
+                  title={tx({
+                    vi: `Tuần ${wk.label}: ${wk.registrations} đăng ký, ${wk.activeLogins} hoạt động`,
+                    en: `Week ${wk.label}: ${wk.registrations} signups, ${wk.activeLogins} active`,
+                    zh: `第 ${wk.label} 周：${wk.registrations} 新增注册，${wk.activeLogins} 活跃`,
+                  })}
                 >
                   <div className="w-full flex items-end justify-center gap-1 flex-1">
                     <div
@@ -306,9 +376,19 @@ export const MasterAnalyticsTabPanel: React.FC = () => {
         {/* Activation Funnel */}
         <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-3">
           <div>
-            <h3 className="text-sm font-extrabold text-ink-900">Phễu Kích hoạt (Khảo thí)</h3>
+            <h3 className="text-sm font-extrabold text-ink-900">
+              {tx({
+                vi: 'Phễu Kích hoạt (Khảo thí)',
+                en: 'Activation Funnel (Testing)',
+                zh: '教师激活漏斗（测评模块）',
+              })}
+            </h3>
             <p className="text-xs text-ink-500">
-              Tỷ lệ giảng viên đi hết quy trình tạo đề và tổ chức thi thật
+              {tx({
+                vi: 'Tỷ lệ giảng viên đi hết quy trình tạo đề và tổ chức thi thật',
+                en: 'Share of instructors completing exam authoring through live hosting',
+                zh: '完成出卷到正式开考全流程的教师占比',
+              })}
             </p>
           </div>
           <div className="space-y-2.5">
@@ -324,7 +404,7 @@ export const MasterAnalyticsTabPanel: React.FC = () => {
                       {idx + 1}. {step.step}
                     </span>
                     <span className="font-extrabold text-ink-900">
-                      {step.count} GV ({pct}%)
+                      {step.count} {tx({ vi: 'GV', en: 'instr.', zh: '人' })} ({pct}%)
                     </span>
                   </div>
                   <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
@@ -345,11 +425,18 @@ export const MasterAnalyticsTabPanel: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h3 className="text-sm font-extrabold text-ink-900">
-              Mức độ sử dụng từng Tính năng (xếp hạng theo số Giảng viên)
+              {tx({
+                vi: 'Mức độ sử dụng từng Tính năng (xếp hạng theo số Giảng viên)',
+                en: 'Feature Adoption Matrix (Ranked by Instructors)',
+                zh: '各功能模块使用率排行（按教师使用人数）',
+              })}
             </h3>
             <p className="text-xs text-ink-500">
-              Giúp nhận diện tính năng cốt lõi được dùng nhiều và tính năng ít người chạm tới để cải
-              tiến UX.
+              {tx({
+                vi: 'Giúp nhận diện tính năng cốt lõi được dùng nhiều và tính năng ít người chạm tới để cải tiến UX.',
+                en: 'Highlights core adopted features vs. under-discovered tools to guide UX improvements.',
+                zh: '识别高频核心功能与低触达功能，持续优化教师使用体验。',
+              })}
             </p>
           </div>
           <div className="flex items-center gap-1.5 flex-wrap">
@@ -365,7 +452,7 @@ export const MasterAnalyticsTabPanel: React.FC = () => {
                     : 'bg-white text-ink-600 border-slate-200 hover:bg-slate-50'
                 }`}
               >
-                {cat === 'ALL' ? 'Tất cả' : cat}
+                {cat === 'ALL' ? tx({ vi: 'Tất cả', en: 'All', zh: '全部' }) : getCategoryLabel(cat)}
               </button>
             ))}
           </div>
@@ -375,11 +462,17 @@ export const MasterAnalyticsTabPanel: React.FC = () => {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-slate-200 text-[11px] font-extrabold text-ink-500 uppercase tracking-wider">
-                <th className="py-2.5 pr-3">Tính năng</th>
-                <th className="py-2.5 px-3">Nhóm</th>
-                <th className="py-2.5 px-3 w-56">Số GV sử dụng</th>
-                <th className="py-2.5 px-3 text-right">Tổng bản ghi / phiên</th>
-                <th className="py-2.5 pl-3 text-right">Lượt SV tham gia</th>
+                <th className="py-2.5 pr-3">{tx({ vi: 'Tính năng', en: 'Feature', zh: '功能模块' })}</th>
+                <th className="py-2.5 px-3">{tx({ vi: 'Nhóm', en: 'Category', zh: '分组' })}</th>
+                <th className="py-2.5 px-3 w-56">
+                  {tx({ vi: 'Số GV sử dụng', en: 'Instructors', zh: '使用教师数' })}
+                </th>
+                <th className="py-2.5 px-3 text-right">
+                  {tx({ vi: 'Tổng bản ghi / phiên', en: 'Records / Sessions', zh: '总记录 / 场次' })}
+                </th>
+                <th className="py-2.5 pl-3 text-right">
+                  {tx({ vi: 'Lượt SV tham gia', en: 'Student Joins', zh: '学生参与人次' })}
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-xs">
@@ -390,7 +483,7 @@ export const MasterAnalyticsTabPanel: React.FC = () => {
                     <span
                       className={`inline-block px-2 py-0.5 rounded-full border text-[11px] font-bold ${CATEGORY_BADGE[f.category]}`}
                     >
-                      {f.category}
+                      {getCategoryLabel(f.category)}
                     </span>
                   </td>
                   <td className="py-2.5 px-3">
@@ -410,11 +503,11 @@ export const MasterAnalyticsTabPanel: React.FC = () => {
                     </div>
                   </td>
                   <td className="py-2.5 px-3 text-right font-semibold text-ink-700">
-                    {f.totalItems.toLocaleString('vi-VN')}
+                    {f.totalItems.toLocaleString(intlLocale)}
                   </td>
                   <td className="py-2.5 pl-3 text-right font-semibold text-ink-700">
                     {f.studentInteractions > 0
-                      ? f.studentInteractions.toLocaleString('vi-VN')
+                      ? f.studentInteractions.toLocaleString(intlLocale)
                       : '—'}
                   </td>
                 </tr>
@@ -426,13 +519,18 @@ export const MasterAnalyticsTabPanel: React.FC = () => {
 
       {/* GA4 Complement Notice */}
       <div className="bg-slate-50 rounded-2xl border border-slate-200 p-4 text-xs text-ink-600 leading-relaxed">
-        <span className="font-extrabold text-ink-800">Kết hợp Google Analytics 4 (G-2FQ1BPXC1L): </span>
-        Hệ thống đã tự động gắn <code className="px-1 py-0.5 bg-white rounded border">user_role</code>{' '}
-        (OFFICIAL / DEMO / MASTER_ADMIN) và bắn sự kiện{' '}
-        <code className="px-1 py-0.5 bg-white rounded border">admin_tab_view</code> mỗi khi giảng viên
-        chuyển tab. Với các tính năng chạy thuần trình duyệt như <strong>53 Minigame</strong> (
-        <code className="px-1 py-0.5 bg-white rounded border">/minigame/:id</code>), hãy xem trên GA4
-        để biết game nào được mở nhiều nhất.
+        <span className="font-extrabold text-ink-800">
+          {tx({
+            vi: 'Kết hợp Google Analytics 4 (G-2FQ1BPXC1L): ',
+            en: 'Google Analytics 4 Integration (G-2FQ1BPXC1L): ',
+            zh: '结合 Google Analytics 4 (G-2FQ1BPXC1L)：',
+          })}
+        </span>
+        {tx({
+          vi: 'Hệ thống tự động gắn user_role (OFFICIAL / DEMO / MASTER_ADMIN) và bắn sự kiện admin_tab_view mỗi khi giảng viên chuyển tab. Với các tính năng chạy thuần trình duyệt như 53 Minigame (/minigame/:id), hãy xem trên GA4 để biết game nào được mở nhiều nhất.',
+          en: 'The app automatically tracks user_role (OFFICIAL / DEMO / MASTER_ADMIN) and fires admin_tab_view on every tab switch. For browser-local tools like the 53 Minigames (/minigame/:id), check GA4 to see the most played games.',
+          zh: '系统自动标记 user_role（OFFICIAL / DEMO / MASTER_ADMIN）并在切换标签时上报 admin_tab_view 事件。对于纯前端运行的 53 款小游戏 (/minigame/:id)，可在 GA4 中查看热门度排行。',
+        })}
       </div>
     </div>
   );

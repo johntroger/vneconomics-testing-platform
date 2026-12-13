@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Check, Pencil, Plus, RotateCcw, Trash2, Undo2, X } from 'lucide-react';
 import { GameAvatarBadge } from '../components/game/GameAvatarBadge';
+import { useTranslation } from '../i18n';
 import { playCatchSound, playWheelTick } from '../utils/gameAudio';
 import {
   DEFAULT_POINT_CRITERIA,
@@ -31,6 +32,54 @@ interface UndoAction {
   summary: string;
 }
 
+const DEFAULT_CRITERIA_I18N: Record<string, { vi: string; en: string; zh: string }> = {
+  r_active: {
+    vi: 'Phát biểu tích cực / Giơ tay',
+    en: 'Active participation / Raised hand',
+    zh: '积极发言 / 举手互动',
+  },
+  r_correct: {
+    vi: 'Trả lời đúng câu hỏi',
+    en: 'Correct answer',
+    zh: '正确回答问题',
+  },
+  r_good: {
+    vi: 'Tác phong tốt / Hỗ trợ bạn',
+    en: 'Great conduct / Peer support',
+    zh: '表现优秀 / 帮助同学',
+  },
+  r_homework: {
+    vi: 'Hoàn thành tốt bài tập',
+    en: 'Strong assignment work',
+    zh: '高质量完成作业',
+  },
+  r_excellent: {
+    vi: 'Trả lời xuất sắc / Giải bài hay',
+    en: 'Outstanding answer / Insight',
+    zh: '精彩解答 / 思路独到',
+  },
+  r_mvp: {
+    vi: 'Xuất sắc nhất tiết học',
+    en: 'Class MVP of the session',
+    zh: '本堂课最佳表现 MVP',
+  },
+  p_focus: {
+    vi: 'Chưa tập trung / Nói chuyện riêng',
+    en: 'Distracted / Side talking',
+    zh: '注意力不集中 / 私下交谈',
+  },
+  p_prep: {
+    vi: 'Chưa chuẩn bị bài / Quên tài liệu',
+    en: 'Unprepared / Missing materials',
+    zh: '未充分预习 / 忘带学习资料',
+  },
+  p_rule: {
+    vi: 'Vi phạm nội quy lớp học',
+    en: 'Classroom rule violation',
+    zh: '违反课堂纪律',
+  },
+};
+
 export const PointAwardModal: React.FC<PointAwardModalProps> = ({
   targets,
   allStudents,
@@ -38,6 +87,7 @@ export const PointAwardModal: React.FC<PointAwardModalProps> = ({
   onApplyPoints,
   onClose,
 }) => {
+  const { tx } = useTranslation();
   const [tab, setTab] = useState<'REWARD' | 'PENALTY'>('REWARD');
   const [criteria, setCriteria] = useState<PointCriterion[]>(() => readPointCriteria());
   const [selectedTargetId, setSelectedTargetId] = useState<string>(
@@ -81,13 +131,22 @@ export const PointAwardModal: React.FC<PointAwardModalProps> = ({
     return () => window.clearTimeout(id);
   }, [toastMsg]);
 
+  const getCriterionLabel = (c: PointCriterion): string => {
+    const def = DEFAULT_CRITERIA_I18N[c.id];
+    if (def && !c.custom && c.label === def.vi) {
+      return tx(def);
+    }
+    return c.label;
+  };
+
   const handleAward = (criterion: PointCriterion) => {
     if (activeStudents.length === 0) return;
     const ids = activeStudents.map((s) => s.id);
     const deltaBonus = criterion.type === 'REWARD' ? criterion.points : 0;
     const deltaPenalty = criterion.type === 'PENALTY' ? criterion.points : 0;
+    const displayLabel = getCriterionLabel(criterion);
 
-    onApplyPoints(ids, deltaBonus, deltaPenalty, criterion.label);
+    onApplyPoints(ids, deltaBonus, deltaPenalty, displayLabel);
 
     if (!muted) {
       if (criterion.type === 'REWARD') playCatchSound();
@@ -96,12 +155,24 @@ export const PointAwardModal: React.FC<PointAwardModalProps> = ({
 
     const who =
       activeStudents.length > 1
-        ? `${activeStudents.length} bạn`
+        ? tx({
+            vi: `${activeStudents.length} bạn`,
+            en: `${activeStudents.length} students`,
+            zh: `${activeStudents.length} 位同学`,
+          })
         : activeStudents[0].name;
     const summary =
       criterion.type === 'REWARD'
-        ? `🌸 Đã thưởng +${criterion.points} điểm cho ${who} (${criterion.label})`
-        : `⚡ Đã trừ -${criterion.points} điểm với ${who} (${criterion.label})`;
+        ? tx({
+            vi: `🌸 Đã thưởng +${criterion.points} điểm cho ${who} (${displayLabel})`,
+            en: `🌸 Awarded +${criterion.points} pts to ${who} (${displayLabel})`,
+            zh: `🌸 已为 ${who} 加 +${criterion.points} 分（${displayLabel}）`,
+          })
+        : tx({
+            vi: `⚡ Đã trừ -${criterion.points} điểm với ${who} (${displayLabel})`,
+            en: `⚡ Deducted -${criterion.points} pts from ${who} (${displayLabel})`,
+            zh: `⚡ 已扣除 ${who} -${criterion.points} 分（${displayLabel}）`,
+          });
 
     setToastMsg(summary);
     setLastUndo({ studentIds: ids, deltaBonus, deltaPenalty, summary });
@@ -115,9 +186,15 @@ export const PointAwardModal: React.FC<PointAwardModalProps> = ({
       lastUndo.studentIds,
       -lastUndo.deltaBonus,
       -lastUndo.deltaPenalty,
-      'Hoàn tác điểm',
+      tx({ vi: 'Hoàn tác điểm', en: 'Undo points', zh: '撤销积分' }),
     );
-    setToastMsg('↩️ Đã hoàn tác thao tác cộng/trừ điểm vừa rồi!');
+    setToastMsg(
+      tx({
+        vi: '↩️ Đã hoàn tác thao tác cộng/trừ điểm vừa rồi!',
+        en: '↩️ Undid the previous point adjustment!',
+        zh: '↩️ 已撤销刚才的加减分操作！',
+      }),
+    );
     setLastUndo(null);
   };
 
@@ -151,7 +228,7 @@ export const PointAwardModal: React.FC<PointAwardModalProps> = ({
 
   const handleStartEdit = (c: PointCriterion) => {
     setEditingId(c.id);
-    setEditLabel(c.label);
+    setEditLabel(getCriterionLabel(c));
     setEditPoints(c.points);
     setShowAddForm(false);
   };
@@ -163,12 +240,18 @@ export const PointAwardModal: React.FC<PointAwardModalProps> = ({
     const pts = Math.max(0.5, Math.min(100, Number(editPoints) || 1));
     if (!clean) return;
     const next = criteria.map((c) =>
-      c.id === editingId ? { ...c, label: clean, points: pts } : c,
+      c.id === editingId ? { ...c, label: clean, points: pts, custom: true } : c,
     );
     setCriteria(next);
     writePointCriteria(next);
     setEditingId(null);
-    setToastMsg(`✏️ Đã cập nhật tiêu chí "${clean}" (${tab === 'REWARD' ? '+' : '-'}${pts} điểm)!`);
+    setToastMsg(
+      tx({
+        vi: `✏️ Đã cập nhật tiêu chí "${clean}" (${tab === 'REWARD' ? '+' : '-'}${pts} điểm)!`,
+        en: `✏️ Updated "${clean}" (${tab === 'REWARD' ? '+' : '-'}${pts} pts)!`,
+        zh: `✏️ 已更新评分项“${clean}”（${tab === 'REWARD' ? '+' : '-'}${pts} 分）！`,
+      }),
+    );
   };
 
   const handleQuickAward = (e: React.FormEvent) => {
@@ -179,7 +262,10 @@ export const PointAwardModal: React.FC<PointAwardModalProps> = ({
       id: 'quick',
       type: tab,
       points: pts,
-      label: tab === 'REWARD' ? 'Thưởng nhanh' : 'Trừ điểm nhanh',
+      label:
+        tab === 'REWARD'
+          ? tx({ vi: 'Thưởng nhanh', en: 'Quick Bonus', zh: '快速加分' })
+          : tx({ vi: 'Trừ điểm nhanh', en: 'Quick Penalty', zh: '快速扣分' }),
       icon: tab === 'REWARD' ? '🌸' : '⚡',
     });
   };
@@ -187,7 +273,13 @@ export const PointAwardModal: React.FC<PointAwardModalProps> = ({
   const handleResetDefaultCriteria = () => {
     setCriteria(DEFAULT_POINT_CRITERIA);
     writePointCriteria(DEFAULT_POINT_CRITERIA);
-    setToastMsg('Đã khôi phục bộ tiêu chí mặc định!');
+    setToastMsg(
+      tx({
+        vi: 'Đã khôi phục bộ tiêu chí mặc định!',
+        en: 'Default point criteria restored!',
+        zh: '已恢复默认积分标准！',
+      }),
+    );
   };
 
   if (!primaryStudent) return null;
@@ -210,7 +302,11 @@ export const PointAwardModal: React.FC<PointAwardModalProps> = ({
           <div className="flex items-center gap-2 min-w-0">
             <span className="text-xl">🌸</span>
             <h3 className="font-black text-base sm:text-lg text-slate-800 truncate">
-              Cộng / Trừ Điểm Lớp Học
+              {tx({
+                vi: 'Cộng / Trừ Điểm Lớp Học',
+                en: 'Award / Deduct Class Points',
+                zh: '课堂积分奖惩',
+              })}
             </h3>
           </div>
 
@@ -221,7 +317,7 @@ export const PointAwardModal: React.FC<PointAwardModalProps> = ({
                 onClick={handleUndo}
                 className="px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-xs flex items-center gap-1 transition"
               >
-                <Undo2 className="w-3.5 h-3.5" /> Hoàn tác
+                <Undo2 className="w-3.5 h-3.5" /> {tx({ vi: 'Hoàn tác', en: 'Undo', zh: '撤销' })}
               </button>
             )}
             <button
@@ -229,13 +325,13 @@ export const PointAwardModal: React.FC<PointAwardModalProps> = ({
               onClick={onClose}
               className="px-4 py-1.5 rounded-xl bg-gradient-to-r from-rose-500 to-orange-500 hover:brightness-110 text-white font-black text-xs sm:text-sm flex items-center gap-1 shadow transition"
             >
-              <Check className="w-4 h-4" /> Hoàn tất
+              <Check className="w-4 h-4" /> {tx({ vi: 'Hoàn tất', en: 'Done', zh: '完成' })}
             </button>
             <button
               type="button"
               onClick={onClose}
               className="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600"
-              aria-label="Đóng"
+              aria-label={tx({ vi: 'Đóng', en: 'Close', zh: '关闭' })}
             >
               <X className="w-4 h-4" />
             </button>
@@ -265,7 +361,11 @@ export const PointAwardModal: React.FC<PointAwardModalProps> = ({
                       : 'bg-white text-slate-700 border border-slate-200 hover:bg-sky-50'
                   }`}
                 >
-                  Cả {liveTargets.length} bạn
+                  {tx({
+                    vi: `Cả ${liveTargets.length} bạn`,
+                    en: `All ${liveTargets.length}`,
+                    zh: `全部 ${liveTargets.length} 人`,
+                  })}
                 </button>
                 {liveTargets.map((st) => (
                   <button
@@ -287,12 +387,16 @@ export const PointAwardModal: React.FC<PointAwardModalProps> = ({
             <div className="text-center">
               <div className="font-black text-lg sm:text-xl uppercase tracking-wide text-slate-900">
                 {selectedTargetId === 'ALL' && liveTargets.length > 1
-                  ? `NHÓM ${liveTargets.length} SINH VIÊN`
+                  ? tx({
+                      vi: `NHÓM ${liveTargets.length} SINH VIÊN`,
+                      en: `GROUP OF ${liveTargets.length} STUDENTS`,
+                      zh: `${liveTargets.length} 人小组`,
+                    })
                   : primaryStudent.name}
               </div>
               {selectedTargetId !== 'ALL' && primaryStudent.studentCode && (
                 <div className="text-xs font-mono font-bold text-slate-500 mt-0.5">
-                  MSSV: {primaryStudent.studentCode}
+                  {tx({ vi: 'MSSV:', en: 'ID:', zh: '学号：' })} {primaryStudent.studentCode}
                 </div>
               )}
             </div>
@@ -303,7 +407,7 @@ export const PointAwardModal: React.FC<PointAwardModalProps> = ({
                 className={`absolute -left-7 top-1 w-12 h-12 rounded-full bg-gradient-to-br from-rose-500 to-red-600 text-white font-black text-base flex items-center justify-center shadow-lg border-2 border-white transition-transform duration-300 ${
                   pulseBadge === 'REWARD' ? 'scale-125' : 'scale-100'
                 }`}
-                title="Tổng điểm thưởng"
+                title={tx({ vi: 'Tổng điểm thưởng', en: 'Total bonus points', zh: '总加分' })}
               >
                 {totalRewardDisplay}
               </div>
@@ -314,7 +418,7 @@ export const PointAwardModal: React.FC<PointAwardModalProps> = ({
                 className={`absolute -right-7 top-1 w-12 h-12 rounded-full bg-gradient-to-br from-violet-600 to-purple-800 text-white font-black text-base flex items-center justify-center shadow-lg border-2 border-white transition-transform duration-300 ${
                   pulseBadge === 'PENALTY' ? 'scale-125' : 'scale-100'
                 }`}
-                title="Tổng điểm trừ"
+                title={tx({ vi: 'Tổng điểm trừ', en: 'Total penalty points', zh: '总扣分' })}
               >
                 {totalPenaltyDisplay}
               </div>
@@ -322,11 +426,15 @@ export const PointAwardModal: React.FC<PointAwardModalProps> = ({
 
             <div className="w-full grid grid-cols-2 gap-2 text-center text-xs">
               <div className="rounded-xl bg-rose-100/80 border border-rose-200 py-1.5 px-2">
-                <div className="text-[10px] font-bold text-rose-700 uppercase">Điểm thưởng</div>
+                <div className="text-[10px] font-bold text-rose-700 uppercase">
+                  {tx({ vi: 'Điểm thưởng', en: 'Bonus Pts', zh: '加分总计' })}
+                </div>
                 <div className="font-black text-base text-rose-600">+{totalRewardDisplay}</div>
               </div>
               <div className="rounded-xl bg-violet-100/80 border border-violet-200 py-1.5 px-2">
-                <div className="text-[10px] font-bold text-violet-700 uppercase">Điểm trừ</div>
+                <div className="text-[10px] font-bold text-violet-700 uppercase">
+                  {tx({ vi: 'Điểm trừ', en: 'Penalty Pts', zh: '扣分总计' })}
+                </div>
                 <div className="font-black text-base text-violet-700">-{totalPenaltyDisplay}</div>
               </div>
             </div>
@@ -350,7 +458,7 @@ export const PointAwardModal: React.FC<PointAwardModalProps> = ({
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  🌸 ĐIỂM THƯỞNG
+                  🌸 {tx({ vi: 'ĐIỂM THƯỞNG', en: 'BONUS POINTS', zh: '奖励加分' })}
                 </button>
                 <button
                   type="button"
@@ -365,7 +473,7 @@ export const PointAwardModal: React.FC<PointAwardModalProps> = ({
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  ⚡ ĐIỂM TRỪ
+                  ⚡ {tx({ vi: 'ĐIỂM TRỪ', en: 'PENALTIES', zh: '纪律扣分' })}
                 </button>
               </div>
 
@@ -380,16 +488,27 @@ export const PointAwardModal: React.FC<PointAwardModalProps> = ({
                     ? 'bg-amber-400 border-amber-500 text-slate-950 shadow'
                     : 'bg-white border-slate-200 text-slate-700 hover:border-amber-400 hover:bg-amber-50'
                 }`}
-                title="Bật để chỉnh sửa mức điểm, tên tiêu chí hoặc xóa thẻ"
+                title={tx({
+                  vi: 'Bật để chỉnh sửa mức điểm, tên tiêu chí hoặc xóa thẻ',
+                  en: 'Toggle edit mode to customize labels, points, or delete cards',
+                  zh: '开启编辑模式以修改分值、名称或删除评分项',
+                })}
               >
                 <Pencil className="w-3.5 h-3.5" />
-                {editMode ? 'Xong chỉnh sửa' : 'Sửa mức điểm'}
+                {editMode
+                  ? tx({ vi: 'Xong chỉnh sửa', en: 'Done Editing', zh: '完成编辑' })
+                  : tx({ vi: 'Sửa mức điểm', en: 'Edit Criteria', zh: '编辑分值' })}
               </button>
             </div>
 
             {editMode && (
               <div className="px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 text-xs font-bold">
-                ✏️ Đang ở chế độ chỉnh sửa: Bấm vào bất kỳ thẻ nào bên dưới để đổi tên &amp; số điểm, hoặc bấm biểu tượng thùng rác để xóa.
+                ✏️{' '}
+                {tx({
+                  vi: 'Đang ở chế độ chỉnh sửa: Bấm vào bất kỳ thẻ nào bên dưới để đổi tên & số điểm, hoặc bấm biểu tượng thùng rác để xóa.',
+                  en: 'Edit mode active: click any card below to change its label & points, or click the trash icon to delete.',
+                  zh: '当前为编辑模式：点击下方任意卡片修改名称与分值，或点击垃圾桶图标删除。',
+                })}
               </div>
             )}
 
@@ -422,7 +541,7 @@ export const PointAwardModal: React.FC<PointAwardModalProps> = ({
                         </span>
                       </div>
                       <span className="text-xs font-extrabold text-slate-800 leading-snug line-clamp-2">
-                        {c.label}
+                        {getCriterionLabel(c)}
                       </span>
                     </button>
 
@@ -439,7 +558,11 @@ export const PointAwardModal: React.FC<PointAwardModalProps> = ({
                           handleStartEdit(c);
                         }}
                         className="p-1 rounded-lg bg-white/95 border border-slate-200 text-slate-600 hover:text-amber-600 shadow-sm"
-                        title="Sửa tên & mức điểm thẻ này"
+                        title={tx({
+                          vi: 'Sửa tên & mức điểm thẻ này',
+                          en: 'Edit label & points',
+                          zh: '编辑名称与分值',
+                        })}
                       >
                         <Pencil className="w-3 h-3" />
                       </button>
@@ -450,7 +573,7 @@ export const PointAwardModal: React.FC<PointAwardModalProps> = ({
                           handleDeleteCriterion(c.id);
                         }}
                         className="p-1 rounded-lg bg-white/95 border border-slate-200 text-slate-500 hover:text-rose-600 shadow-sm"
-                        title="Xóa thẻ này"
+                        title={tx({ vi: 'Xóa thẻ này', en: 'Delete card', zh: '删除此项' })}
                       >
                         <Trash2 className="w-3 h-3" />
                       </button>
@@ -470,7 +593,9 @@ export const PointAwardModal: React.FC<PointAwardModalProps> = ({
                   className="rounded-2xl border-2 border-dashed border-slate-300 hover:border-sky-400 hover:bg-sky-50/50 p-3.5 flex flex-col items-center justify-center gap-1.5 text-slate-500 hover:text-sky-700 transition min-h-[110px]"
                 >
                   <Plus className="w-6 h-6" />
-                  <span className="text-xs font-bold">Thêm tiêu chí</span>
+                  <span className="text-xs font-bold">
+                    {tx({ vi: 'Thêm tiêu chí', en: 'Add Criterion', zh: '新增评分项' })}
+                  </span>
                 </button>
               )}
             </div>
@@ -481,7 +606,9 @@ export const PointAwardModal: React.FC<PointAwardModalProps> = ({
                 onSubmit={handleSaveEdit}
                 className="rounded-2xl bg-amber-50 border-2 border-amber-300 p-3 flex flex-wrap items-center gap-2"
               >
-                <span className="text-xs font-black text-amber-900">✏️ Sửa thẻ:</span>
+                <span className="text-xs font-black text-amber-900">
+                  ✏️ {tx({ vi: 'Sửa thẻ:', en: 'Edit card:', zh: '编辑卡片：' })}
+                </span>
                 <input
                   type="text"
                   value={editLabel}
@@ -502,20 +629,22 @@ export const PointAwardModal: React.FC<PointAwardModalProps> = ({
                     onChange={(e) => setEditPoints(Number(e.target.value))}
                     className="w-16 px-2 py-1.5 rounded-xl bg-white border border-amber-300 text-xs font-black text-center"
                   />
-                  <span className="text-xs font-bold text-slate-500">điểm</span>
+                  <span className="text-xs font-bold text-slate-500">
+                    {tx({ vi: 'điểm', en: 'pts', zh: '分' })}
+                  </span>
                 </div>
                 <button
                   type="submit"
                   className="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black"
                 >
-                  Lưu thay đổi
+                  {tx({ vi: 'Lưu thay đổi', en: 'Save Changes', zh: '保存更改' })}
                 </button>
                 <button
                   type="button"
                   onClick={() => setEditingId(null)}
                   className="px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-bold"
                 >
-                  Hủy
+                  {tx({ vi: 'Hủy', en: 'Cancel', zh: '取消' })}
                 </button>
               </form>
             )}
@@ -526,7 +655,17 @@ export const PointAwardModal: React.FC<PointAwardModalProps> = ({
               className="rounded-2xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2"
             >
               <span className="text-xs font-extrabold text-slate-700">
-                {tab === 'REWARD' ? '⚡ Cộng điểm tùy ý:' : '⚡ Trừ điểm tùy ý:'}
+                {tab === 'REWARD'
+                  ? tx({
+                      vi: '⚡ Cộng điểm tùy ý:',
+                      en: '⚡ Quick custom bonus:',
+                      zh: '⚡ 自定义加分：',
+                    })
+                  : tx({
+                      vi: '⚡ Trừ điểm tùy ý:',
+                      en: '⚡ Quick custom penalty:',
+                      zh: '⚡ 自定义扣分：',
+                    })}
               </span>
               <div className="flex items-center gap-2">
                 <input
@@ -537,7 +676,11 @@ export const PointAwardModal: React.FC<PointAwardModalProps> = ({
                   value={quickPoints}
                   onChange={(e) => setQuickPoints(e.target.value)}
                   className="w-20 px-2.5 py-1.5 rounded-xl bg-white border border-slate-300 text-xs font-black text-center focus:outline-none focus:border-sky-500"
-                  aria-label="Nhập số điểm tùy ý"
+                  aria-label={tx({
+                    vi: 'Nhập số điểm tùy ý',
+                    en: 'Enter custom point value',
+                    zh: '输入自定义分值',
+                  })}
                 />
                 <button
                   type="submit"
@@ -547,7 +690,17 @@ export const PointAwardModal: React.FC<PointAwardModalProps> = ({
                       : 'bg-violet-600 hover:bg-violet-500'
                   }`}
                 >
-                  {tab === 'REWARD' ? `+ Cộng ${quickPoints || 0} điểm` : `- Trừ ${quickPoints || 0} điểm`}
+                  {tab === 'REWARD'
+                    ? tx({
+                        vi: `+ Cộng ${quickPoints || 0} điểm`,
+                        en: `+ Add ${quickPoints || 0} pts`,
+                        zh: `+ 加 ${quickPoints || 0} 分`,
+                      })
+                    : tx({
+                        vi: `- Trừ ${quickPoints || 0} điểm`,
+                        en: `- Deduct ${quickPoints || 0} pts`,
+                        zh: `- 扣 ${quickPoints || 0} 分`,
+                      })}
                 </button>
               </div>
             </form>
@@ -564,8 +717,16 @@ export const PointAwardModal: React.FC<PointAwardModalProps> = ({
                   onChange={(e) => setNewLabel(e.target.value)}
                   placeholder={
                     tab === 'REWARD'
-                      ? 'Tên tiêu chí thưởng (vd: Trình bày nhóm tốt)'
-                      : 'Tên tiêu chí trừ (vd: Đi học trễ)'
+                      ? tx({
+                          vi: 'Tên tiêu chí thưởng (vd: Trình bày nhóm tốt)',
+                          en: 'Bonus label (e.g. Strong team presentation)',
+                          zh: '加分原因（如：小组汇报表现优异）',
+                        })
+                      : tx({
+                          vi: 'Tên tiêu chí trừ (vd: Đi học trễ)',
+                          en: 'Penalty label (e.g. Late to class)',
+                          zh: '扣分原因（如：上课迟到）',
+                        })
                   }
                   className="flex-1 min-w-[180px] px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-xs font-semibold focus:outline-none focus:border-sky-500"
                   required
@@ -582,33 +743,45 @@ export const PointAwardModal: React.FC<PointAwardModalProps> = ({
                     onChange={(e) => setNewPoints(Number(e.target.value))}
                     className="w-16 px-2 py-1.5 rounded-xl bg-white border border-slate-300 text-xs font-black text-center"
                   />
-                  <span className="text-xs font-bold text-slate-500">điểm</span>
+                  <span className="text-xs font-bold text-slate-500">
+                    {tx({ vi: 'điểm', en: 'pts', zh: '分' })}
+                  </span>
                 </div>
                 <button
                   type="submit"
                   className="px-3.5 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-black"
                 >
-                  Lưu
+                  {tx({ vi: 'Lưu', en: 'Save', zh: '保存' })}
                 </button>
                 <button
                   type="button"
                   onClick={() => setShowAddForm(false)}
                   className="px-2.5 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold"
                 >
-                  Hủy
+                  {tx({ vi: 'Hủy', en: 'Cancel', zh: '取消' })}
                 </button>
               </form>
             )}
 
             <div className="flex items-center justify-between text-[11px] text-slate-400 pt-1">
-              <span>Điểm được tự động lưu và xuất đầy đủ trong file Excel lớp học.</span>
+              <span>
+                {tx({
+                  vi: 'Điểm được tự động lưu và xuất đầy đủ trong file Excel lớp học.',
+                  en: 'Points are saved automatically and included in Excel exports.',
+                  zh: '积分自动保存并完整包含于班级 Excel 导出报表。',
+                })}
+              </span>
               <button
                 type="button"
                 onClick={handleResetDefaultCriteria}
                 className="flex items-center gap-1 hover:text-slate-600 font-semibold"
-                title="Khôi phục bộ tiêu chí mặc định"
+                title={tx({
+                  vi: 'Khôi phục bộ tiêu chí mặc định',
+                  en: 'Restore default point criteria',
+                  zh: '恢复默认评分项',
+                })}
               >
-                <RotateCcw className="w-3 h-3" /> Mặc định
+                <RotateCcw className="w-3 h-3" /> {tx({ vi: 'Mặc định', en: 'Defaults', zh: '默认项' })}
               </button>
             </div>
           </div>

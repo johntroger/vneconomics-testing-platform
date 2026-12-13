@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Crosshair, RefreshCw } from 'lucide-react';
+import { useTranslation } from '../../i18n';
 import { cryptoShuffle } from '../rosterStorage';
 import { useMinigameStageSettings } from '../stageContext';
 import type { RosterStudent } from '../types';
@@ -30,6 +31,7 @@ export const AimTargetEngine: React.FC<AimTargetEngineProps> = ({
   projectileSprite,
   onPickStudent,
 }) => {
+  const { tx } = useTranslation();
   const { paceMode } = useMinigameStageSettings();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const angleRef = useRef(0);
@@ -214,13 +216,18 @@ export const AimTargetEngine: React.FC<AimTargetEngineProps> = ({
               onClick={() => setSampleSeed((s) => s + 1)}
               className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-slate-950/50 border border-white/20 text-white hover:bg-slate-950/70 disabled:opacity-40"
             >
-              <RefreshCw className="w-3.5 h-3.5" /> Đổi nhóm 24 người trên bia
+              <RefreshCw className="w-3.5 h-3.5" />{' '}
+              {tx({
+                vi: 'Đổi nhóm 24 người trên bia',
+                en: 'Shuffle 24-student target',
+                zh: '更换靶盘 24 位同学',
+              })}
             </button>
           )}
         </div>
 
         <div className="relative z-10 px-5 py-2 rounded-2xl bg-slate-950/60 backdrop-blur-md border border-amber-300/60 text-amber-200 font-black text-base min-w-[240px] text-center shadow-lg">
-          🎯 Đang nhắm: {aimName || '—'}
+          🎯 {tx({ vi: 'Đang nhắm:', en: 'Aiming:', zh: '瞄准目标：' })} {aimName || '—'}
         </div>
 
         <div className="relative z-10 flex items-center justify-center pt-4">
@@ -232,7 +239,7 @@ export const AimTargetEngine: React.FC<AimTargetEngineProps> = ({
             {hasProjectile ? (
               <img
                 src={projectileSprite}
-                alt="Phi tiêu"
+                alt={tx({ vi: 'Phi tiêu', en: 'Dart', zh: '飞镖' })}
                 onError={() => setImgFailed((p) => ({ ...p, projectile: true }))}
                 className="w-20 h-20 object-contain -rotate-90 drop-shadow-[0_10px_18px_rgba(0,0,0,0.7)] select-none"
               />
@@ -254,7 +261,7 @@ export const AimTargetEngine: React.FC<AimTargetEngineProps> = ({
           className="relative z-10 px-10 py-4 rounded-2xl bg-gradient-to-r from-rose-500 to-amber-500 hover:from-rose-400 hover:to-amber-400 text-white font-black text-xl shadow-xl flex items-center gap-2.5 transition active:scale-95 disabled:opacity-40"
         >
           <Crosshair className="w-6 h-6" />
-          {firing ? 'Đang phóng...' : actionLabel}
+          {firing ? tx({ vi: 'Đang phóng...', en: 'Firing...', zh: '发射中...' }) : actionLabel}
         </button>
       </div>
     </div>

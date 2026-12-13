@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
+import { useTranslation } from '../../i18n';
 import { playBalloonPop, playDrumroll, unlockGameAudio } from '../../utils/gameAudio';
 import { cryptoShuffle } from '../rosterStorage';
 import { useMinigameStageSettings } from '../stageContext';
@@ -34,6 +35,7 @@ export const GridPickEngine: React.FC<GridPickEngineProps> = ({
   floating = false,
   onPickStudent,
 }) => {
+  const { tx } = useTranslation();
   const { paceMode } = useMinigameStageSettings();
   const [shuffleKey, setShuffleKey] = useState(0);
   const [openedIds, setOpenedIds] = useState<Record<string, boolean>>({});
@@ -128,7 +130,9 @@ export const GridPickEngine: React.FC<GridPickEngineProps> = ({
             </div>
           </div>
           <div className="text-2xl font-black text-amber-300 tracking-wider animate-pulse drop-shadow">
-            {smashEffect ? 'CHUẨN BỊ NỔ...' : 'ĐANG MỞ KẾT QUẢ...'}
+            {smashEffect
+              ? tx({ vi: 'CHUẨN BỊ NỔ...', en: 'ABOUT TO POP...', zh: '即将爆开...' })
+              : tx({ vi: 'ĐANG MỞ KẾT QUẢ...', en: 'REVEALING PICK...', zh: '正在揭晓结果...' })}
           </div>
         </div>
       )}
@@ -164,7 +168,11 @@ export const GridPickEngine: React.FC<GridPickEngineProps> = ({
                 {title}
               </h2>
               <p className="text-xs text-white/80">
-                Chạm vào một ô bất kỳ để mở tên học sinh ngẫu nhiên ({cards.length} ô đang hiển thị)
+                {tx({
+                  vi: `Chạm vào một ô bất kỳ để mở tên học sinh ngẫu nhiên (${cards.length} ô đang hiển thị)`,
+                  en: `Tap any tile to reveal a random student (${cards.length} tiles shown)`,
+                  zh: `点击任意格子随机翻开一名学生（当前显示 ${cards.length} 格）`,
+                })}
               </p>
             </div>
           </div>
@@ -174,13 +182,14 @@ export const GridPickEngine: React.FC<GridPickEngineProps> = ({
             onClick={() => setShuffleKey((k) => k + 1)}
             className="px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-xs font-bold flex items-center gap-1.5 backdrop-blur-xs transition"
           >
-            <RefreshCw className="w-3.5 h-3.5" /> Xáo trộn lại bảng
+            <RefreshCw className="w-3.5 h-3.5" />{' '}
+            {tx({ vi: 'Xáo trộn lại bảng', en: 'Shuffle Board', zh: '重新洗牌' })}
           </button>
         </div>
 
         {cards.length === 0 ? (
           <div className="relative z-10 flex-1 flex items-center justify-center font-bold text-white/85 py-12">
-            Chưa có học sinh khả dụng.
+            {tx({ vi: 'Chưa có học sinh khả dụng.', en: 'No available students.', zh: '暂无可选学生。' })}
           </div>
         ) : (
           <div className="relative z-10 grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3 sm:gap-4 flex-1 content-center py-1">
@@ -218,7 +227,7 @@ export const GridPickEngine: React.FC<GridPickEngineProps> = ({
                       hasOpenedSprite ? (
                         <img
                           src={openedSprite}
-                          alt="Đã mở"
+                          alt={tx({ vi: 'Đã mở', en: 'Opened', zh: '已翻开' })}
                           onError={() => setImgFailed((p) => ({ ...p, opened: true }))}
                           className="w-16 h-16 sm:w-20 sm:h-20 object-contain drop-shadow-[0_6px_12px_rgba(0,0,0,0.45)] select-none pointer-events-none"
                         />
@@ -228,7 +237,11 @@ export const GridPickEngine: React.FC<GridPickEngineProps> = ({
                     ) : hasClosedSprite ? (
                       <img
                         src={itemSprite}
-                        alt={`Ô ${idx + 1}`}
+                        alt={tx({
+                          vi: `Ô ${idx + 1}`,
+                          en: `Tile ${idx + 1}`,
+                          zh: `格子 ${idx + 1}`,
+                        })}
                         onError={() => setImgFailed((p) => ({ ...p, closed: true }))}
                         className="w-[74%] h-[74%] object-contain drop-shadow-[0_10px_14px_rgba(0,0,0,0.45)] group-hover:scale-110 transition-transform duration-300 select-none pointer-events-none"
                       />
