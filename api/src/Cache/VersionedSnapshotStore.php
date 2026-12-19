@@ -1,0 +1,94 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * VNEconomics Testing Platform - 2-File Versioned Snapshot Store
+ *
+ * Modular cache layer supporting O(1) zero-decode unchanged polling checks:
+ *   - <jsonPath>.ver (<=16 bytes): monotonic version stamp
+ *   - <jsonPath>: pre-serialized JSON payload streamed directly on cache hit
+ *
+ * Designed so future scale upgrades (>2,000 CCU) can swap the storage driver
+ * to APCu / Redis inside this single module without changing endpoint code.
+ */
+
+if (!function_exists('atomicWriteFile')) {
+    function atomicWriteFile(string $path, string $content): bool
+    {
+        $dir = dirname($path);
+        $tmp = $dir . DIRECTORY_SEPARATOR . '.' . basename($path) . '.' . bin2hex(random_bytes(4)) . '.tmp';
+        if (@file_put_contents($tmp, $content, LOCK_EX) === false) {
+            return @file_put_contents($path, $content, LOCK_EX) !== false;
+        }
+        if (@rename($tmp, $path)) {
+            return true;
+        }
+        @unlink($tmp);
+        return @file_put_contents($path, $content, LOCK_EX) !== false;
+    }
+}
+
+function writeVersionedSnapshot(string $jsonPath, int $version, string $jsonPayload): void
+{
+    atomicWriteFile($jsonPath, $jsonPayload);
+    atomicWriteFile($jsonPath . '.ver', (string) $version);
+}
+
+function readVersionedSnapshotVersion(string $jsonPath): int
+{
+    $verPath = $jsonPath . '.ver';
+    if (!is_file($verPath)) {
+        return 0;
+    }
+    $raw = @file_get_contents($verPath);
+    return is_string($raw) ? (int) trim($raw) : 0;
+}
+
+function invalidateVersionedSnapshot(string $jsonPath): void
+{
+    @unlink($jsonPath . '.ver');
+    @unlink($jsonPath);
+}
+
+function lobbySnapshotPath(string $examId, ?string $shiftId = null): string
+{
+    $key = md5($examId . '|' . ($shiftId ?? ''));
+    return rtrim(sys_get_temp_dir(), '/\\') . DIRECTORY_SEPARATOR . 'vne_lobby_' . $key . '.json';
+}
+
+function invalidateLobbySnapshot(string $examId, ?string $shiftId = null): void
+{
+    if ($examId === '') {
+        return;
+    }
+    if ($shiftId !== null && $shiftId !== '') {
+        invalidateVersionedSnapshot(lobbySnapshotPath($examId, $shiftId));
+    }
+    invalidateVersionedSnapshot(lobbySnapshotPath($examId, null));
+}
+
+function proctorLiveVersionFile(): string
+{
+    return rtrim(sys_get_temp_dir(), '/\\') . DIRECTORY_SEPARATOR . 'vne_proctor_live.ver';
+}
+
+function getProctorLiveVersion(): int
+{
+    $file = proctorLiveVersionFile();
+    if (!is_file($file)) {
+        return 0;
+    }
+    $raw = @file_get_contents($file);
+    return is_string($raw) ? (int) trim($raw) : 0;
+}
+
+function bumpProctorLiveVersion(): int
+{
+    $next = (int) round(microtime(true) * 1000);
+    $prev = getProctorLiveVersion();
+    if ($next <= $prev) {
+        $next = $prev + 1;
+    }
+    atomicWriteFile(proctorLiveVersionFile(), (string) $next);
+    return $next;
+}
