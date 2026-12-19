@@ -7,6 +7,7 @@ import {
   BookOpen,
   CheckCircle2,
   ChevronDown,
+  Coffee,
   Compass,
   ExternalLink,
   Gamepad2,
@@ -561,27 +562,54 @@ export const HomePortalPage: React.FC = () => {
       {/* Top Header spanning full viewport width */}
       <header className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-3 sm:px-6 lg:px-8 pt-[max(0.875rem,env(safe-area-inset-top))] sm:pt-[max(1rem,env(safe-area-inset-top))] pb-3 sm:pb-3.5">
         <div className="w-full flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3">
-          <div className="flex items-center justify-between gap-2.5 sm:gap-3 min-w-0">
-            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center p-1 shadow-sm shrink-0 overflow-hidden">
-                <img src="/logo.png" alt="VNEconomics Logo" className="w-full h-full object-contain" />
+          <div className="flex flex-col items-start gap-2 min-w-0">
+            <div className="flex items-center justify-between gap-2.5 sm:gap-3 w-full sm:w-auto min-w-0">
+              <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center p-1 shadow-sm shrink-0 overflow-hidden">
+                  <img src="/logo.png" alt="VNEconomics Logo" className="w-full h-full object-contain" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-sm font-extrabold text-ink-900 leading-none truncate">
+                    VNEconomics Testing
+                  </p>
+                  <p className="text-[11px] text-ink-500 mt-1 truncate">
+                    {tx({
+                      vi: 'Khảo thí Trực tuyến Mobile-First',
+                      en: 'Mobile-First Online Assessment',
+                      zh: '移动优先在线考试系统',
+                    })}
+                  </p>
+                </div>
               </div>
-              <div className="min-w-0">
-                <p className="text-sm font-extrabold text-ink-900 leading-none truncate">
-                  VNEconomics Testing
-                </p>
-                <p className="text-[11px] text-ink-500 mt-1 truncate">
-                  {tx({
-                    vi: 'Khảo thí Trực tuyến Mobile-First',
-                    en: 'Mobile-First Online Assessment',
-                    zh: '移动优先在线考试系统',
-                  })}
-                </p>
+              <div className="sm:hidden shrink-0">
+                <LanguageSwitcher variant="compact" />
               </div>
             </div>
-            <div className="sm:hidden shrink-0">
-              <LanguageSwitcher variant="compact" />
-            </div>
+            <a
+              href="https://ko-fi.com/N0X82CP8UB"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={tx({
+                vi: 'Mời tôi cà phê trên Ko-fi',
+                en: 'Buy Me a Coffee at ko-fi.com',
+                zh: '在 Ko-fi 上请我喝杯咖啡',
+              })}
+              title={tx({
+                vi: 'Ủng hộ dự án qua Ko-fi',
+                en: 'Support this project on Ko-fi',
+                zh: '通过 Ko-fi 支持本项目',
+              })}
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-[#29ABE0] hover:bg-[#1e96c8] active:scale-[0.98] text-white text-[11px] sm:text-xs font-bold shadow-xs transition whitespace-nowrap"
+            >
+              <Coffee className="w-3.5 h-3.5 shrink-0" />
+              <span>
+                {tx({
+                  vi: 'Mời tôi cà phê',
+                  en: 'Buy Me a Coffee',
+                  zh: '请我喝杯咖啡',
+                })}
+              </span>
+            </a>
           </div>
           <nav className="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2 w-full sm:w-auto sm:justify-end shrink-0">
             <div className="hidden sm:block">
