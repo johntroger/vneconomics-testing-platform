@@ -1066,7 +1066,7 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
         ]);
         } catch (Throwable $e) {
             error_log('[VNE_ATTEMPT_START_ERR] ' . $e->getMessage());
-            jsonError('Lỗi khởi tạo bài thi: ' . $e->getMessage(), 500);
+            jsonError('Lỗi khởi tạo bài thi. Vui lòng thử lại sau giây lát.', 500);
         }
     }
 

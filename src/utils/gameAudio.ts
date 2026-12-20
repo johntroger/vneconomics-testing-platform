@@ -6,7 +6,7 @@ let musicTimer: number | null = null;
 let currentTrack: 'NONE' | 'LOBBY' | 'COUNTDOWN' | 'CHASE' | 'FOLK' | 'DRAGON' | 'TENSE_LOBBY' | 'TENSE_ACTIVE' = 'NONE';
 let stepIndex = 0;
 
-function getAudioCtx(): AudioContext | null {
+export function getAudioCtx(): AudioContext | null {
   if (typeof window === 'undefined') return null;
   const Ctx =
     window.AudioContext ||

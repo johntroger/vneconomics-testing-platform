@@ -52,12 +52,15 @@ import { PollResultChart } from '../components/poll/PollResultChart';
 import { LanguageSwitcher } from '../components/common/LanguageSwitcher';
 import { useTranslation } from '../i18n';
 import { getStoredAdminToken } from '../services/apiClient';
+import { getAudioCtx } from '../utils/gameAudio';
 
 function playSoftPopChime(): void {
   try {
-    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    if (ctx.state === 'suspended') {
+      void ctx.resume().catch(() => {});
+    }
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = 'sine';
@@ -69,9 +72,6 @@ function playSoftPopChime(): void {
     gain.connect(ctx.destination);
     osc.start();
     osc.stop(ctx.currentTime + 0.15);
-    window.setTimeout(() => {
-      ctx.close().catch(() => {});
-    }, 250);
   } catch {
     // Ignore audio blocked errors
   }

@@ -28,10 +28,42 @@ if (!function_exists('atomicWriteFile')) {
     }
 }
 
+function maybeCleanupStaleTempFiles(): void
+{
+    try {
+        if (random_int(1, 500) !== 1) {
+            return;
+        }
+    } catch (Throwable) {
+        return;
+    }
+    $dir = rtrim(sys_get_temp_dir(), '/\\');
+    $patterns = ['vne_rl_*.json', 'vne_game_pstate_*.json', 'vne_lobby_*.json', 'vne_game_poll_*.json'];
+    $cutoff = time() - 172800; // 48 hours
+    $deleted = 0;
+    foreach ($patterns as $pat) {
+        $files = @glob($dir . DIRECTORY_SEPARATOR . $pat);
+        if (!is_array($files)) {
+            continue;
+        }
+        foreach ($files as $f) {
+            if ($deleted >= 200) {
+                return;
+            }
+            $mt = @filemtime($f);
+            if ($mt !== false && $mt < $cutoff) {
+                @unlink($f);
+                $deleted++;
+            }
+        }
+    }
+}
+
 function writeVersionedSnapshot(string $jsonPath, int $version, string $jsonPayload): void
 {
     atomicWriteFile($jsonPath, $jsonPayload);
     atomicWriteFile($jsonPath . '.ver', (string) $version);
+    maybeCleanupStaleTempFiles();
 }
 
 function readVersionedSnapshotVersion(string $jsonPath): int

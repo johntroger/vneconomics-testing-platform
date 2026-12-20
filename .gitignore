@@ -3,6 +3,8 @@ dist
 .env
 .env.*
 api/config.php
+.exam_config.php
+api/.exam_config.php
 api/data/
 api/.data/
 uploads/
