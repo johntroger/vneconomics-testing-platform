@@ -67,14 +67,18 @@ function invalidateLobbySnapshot(string $examId, ?string $shiftId = null): void
     invalidateVersionedSnapshot(lobbySnapshotPath($examId, null));
 }
 
-function proctorLiveVersionFile(): string
+function proctorLiveVersionFile(string $scope = 'global'): string
 {
-    return rtrim(sys_get_temp_dir(), '/\\') . DIRECTORY_SEPARATOR . 'vne_proctor_live.ver';
+    $safe = preg_replace('/[^a-zA-Z0-9_-]/', '_', $scope) ?: 'global';
+    if ($safe === 'global') {
+        return rtrim(sys_get_temp_dir(), '/\\') . DIRECTORY_SEPARATOR . 'vne_proctor_live.ver';
+    }
+    return rtrim(sys_get_temp_dir(), '/\\') . DIRECTORY_SEPARATOR . 'vne_proctor_live_' . substr(md5($safe), 0, 16) . '.ver';
 }
 
-function getProctorLiveVersion(): int
+function getProctorLiveVersion(string $scope = 'global'): int
 {
-    $file = proctorLiveVersionFile();
+    $file = proctorLiveVersionFile($scope);
     if (!is_file($file)) {
         return 0;
     }
@@ -82,13 +86,19 @@ function getProctorLiveVersion(): int
     return is_string($raw) ? (int) trim($raw) : 0;
 }
 
-function bumpProctorLiveVersion(): int
+function bumpProctorLiveVersion(string $examId = '', string $ownerId = ''): int
 {
     $next = (int) round(microtime(true) * 1000);
-    $prev = getProctorLiveVersion();
-    if ($next <= $prev) {
-        $next = $prev + 1;
+    $prevGlobal = getProctorLiveVersion('global');
+    if ($next <= $prevGlobal) {
+        $next = $prevGlobal + 1;
     }
-    atomicWriteFile(proctorLiveVersionFile(), (string) $next);
+    atomicWriteFile(proctorLiveVersionFile('global'), (string) $next);
+    if ($examId !== '') {
+        atomicWriteFile(proctorLiveVersionFile('exam_' . $examId), (string) $next);
+    }
+    if ($ownerId !== '') {
+        atomicWriteFile(proctorLiveVersionFile('owner_' . $ownerId), (string) $next);
+    }
     return $next;
 }

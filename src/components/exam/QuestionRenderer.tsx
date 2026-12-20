@@ -24,7 +24,7 @@ interface QuestionRendererProps {
   ) => void;
 }
 
-export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
+const QuestionRendererInner: React.FC<QuestionRendererProps> = ({
   question,
   snapshot,
   value,
@@ -488,3 +488,5 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
     </div>
   );
 };
+
+export const QuestionRenderer = React.memo(QuestionRendererInner);

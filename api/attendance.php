@@ -844,6 +844,11 @@ if ($action === 'toggle_session_status') {
 if ($action === 'delete_session') {
     $body = readJsonBody();
     $sid = trim((string) ($body['sessionId'] ?? ''));
+    $chk = $pdo->prepare('SELECT id FROM attendance_sessions WHERE id = :id AND owner_id = :oid LIMIT 1');
+    $chk->execute([':id' => $sid, ':oid' => $ownerId]);
+    if (!$chk->fetch()) {
+        jsonError('Không tìm thấy buổi điểm danh hoặc bạn không có quyền xóa.', 404);
+    }
     $pdo->prepare('DELETE FROM attendance_records WHERE session_id = :sid')->execute([':sid' => $sid]);
     $pdo->prepare('DELETE FROM attendance_sessions WHERE id = :id AND owner_id = :oid')->execute([':id' => $sid, ':oid' => $ownerId]);
     jsonResponse(['ok' => true]);

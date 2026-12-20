@@ -19,6 +19,76 @@ function base64UrlDecode(string $data): string|false
 }
 
 const ADMIN_TOKEN_TTL_SECONDS = 2592000; // 30 days
+const ATTEMPT_TOKEN_TTL_SECONDS = 86400; // 24 hours
+
+function issueAttemptToken(string $attemptId, string $deviceToken = '', int $ttlSeconds = ATTEMPT_TOKEN_TTL_SECONDS): string
+{
+    $cfg = getAppConfig();
+    $secret = (string) $cfg['hmac_secret'];
+    $now = time();
+    $payload = [
+        'sub' => 'vne_attempt',
+        'aid' => $attemptId,
+        'dth' => $deviceToken !== '' ? substr(hash('sha256', $deviceToken), 0, 16) : '',
+        'iat' => $now,
+        'exp' => $now + $ttlSeconds,
+    ];
+    $payloadB64 = base64UrlEncode((string) json_encode($payload, JSON_UNESCAPED_UNICODE));
+    $sig = hash_hmac('sha256', $payloadB64, $secret, true);
+    return $payloadB64 . '.' . base64UrlEncode($sig);
+}
+
+function extractAttemptToken(?array $body = null): ?string
+{
+    $hdr = $_SERVER['HTTP_X_ATTEMPT_TOKEN'] ?? '';
+    if (is_string($hdr) && trim($hdr) !== '') {
+        return trim($hdr);
+    }
+    if (is_array($body) && !empty($body['attemptToken'])) {
+        return trim((string) $body['attemptToken']);
+    }
+    if (!empty($_GET['attemptToken'])) {
+        return trim((string) $_GET['attemptToken']);
+    }
+    return null;
+}
+
+function verifyAttemptToken(?string $token, string $expectedAttemptId): bool
+{
+    if ($token === null || $token === '' || !str_contains($token, '.') || $expectedAttemptId === '') {
+        return false;
+    }
+    [$payloadB64, $sigB64] = explode('.', $token, 2);
+    $cfg = getAppConfig();
+    $secret = (string) $cfg['hmac_secret'];
+    $expectedSig = base64UrlEncode(hash_hmac('sha256', $payloadB64, $secret, true));
+    if (!hash_equals($expectedSig, $sigB64)) {
+        return false;
+    }
+    $payloadJson = base64UrlDecode($payloadB64);
+    if ($payloadJson === false) {
+        return false;
+    }
+    $payload = json_decode($payloadJson, true);
+    if (!is_array($payload)) {
+        return false;
+    }
+    if (($payload['sub'] ?? '') !== 'vne_attempt') {
+        return false;
+    }
+    if ((int) ($payload['exp'] ?? 0) < time()) {
+        return false;
+    }
+    return hash_equals((string) ($payload['aid'] ?? ''), $expectedAttemptId);
+}
+
+function requireAttemptToken(string $attemptId, ?array $body = null): void
+{
+    $token = extractAttemptToken($body);
+    if (!verifyAttemptToken($token, $attemptId)) {
+        jsonError('Phiên làm bài không hợp lệ hoặc đã hết hạn. Vui lòng đăng nhập lại phòng thi.', 401);
+    }
+}
 
 function issueAdminToken(array $claims = [], int $ttlSeconds = ADMIN_TOKEN_TTL_SECONDS): string
 {

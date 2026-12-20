@@ -29,7 +29,7 @@ export default defineConfig({
               return 'vendor-three';
             }
           }
-          if (id.includes('src/data/')) {
+          if (id.includes('src/data/seedEconomicsData')) {
             return 'exam-seed-data';
           }
         },

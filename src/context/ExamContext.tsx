@@ -18,6 +18,7 @@ import {
   ADMIN_TOKEN_KEY,
   apiRequest,
   apiRequestDetailed,
+  buildAttemptAuthHeaders,
   clearStoredAdminToken,
   getOrCreateBrowserId,
   getOrCreateDeviceToken,
@@ -26,6 +27,7 @@ import {
   readLocalDemoMailerQuota,
   saveLocalDemoMailerQuota,
   setStoredAdminToken,
+  setStoredAttemptToken,
   STORAGE_KEY,
   SYNC_CHANNEL_NAME,
 } from '../services/apiClient';
@@ -123,6 +125,7 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
         heartbeatQueueRef.current.delete(key);
         return apiRequest('/api/attempts.php?action=heartbeat', {
           method: 'POST',
+          headers: buildAttemptAuthHeaders(entry.attemptId),
           body: entry.body,
         });
       }),
@@ -858,6 +861,7 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
             minorBlurCount?: number;
             totalAwaySeconds?: number;
             lockedAt?: string | null;
+            attemptToken?: string;
             lockedWaitSeconds?: number;
             bonusSeconds?: number;
             unlockRequestNote?: string | null;
@@ -913,6 +917,9 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
               }
             }
             const resolvedAttemptId = payload.attemptId ?? clientAttemptId;
+            if (payload.attemptToken) {
+              setStoredAttemptToken(resolvedAttemptId, payload.attemptToken);
+            }
             const effectiveShiftId = payload.shiftId ?? resolvedRoomShiftId ?? undefined;
 
             if (payload.alreadySubmitted) {
@@ -1325,6 +1332,7 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
       if (backendConnected) {
         await apiRequest('/api/proctor.php?action=set_avatar', {
           method: 'POST',
+          headers: buildAttemptAuthHeaders(attemptId),
           body: JSON.stringify({ attemptId, avatarId: cleanAvatar }),
         });
       }
@@ -1409,6 +1417,7 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
           error?: string;
         }>('/api/attempts.php?action=begin', {
           method: 'POST',
+          headers: buildAttemptAuthHeaders(attemptId),
           body: JSON.stringify({ attemptId }),
         });
 
@@ -1516,6 +1525,7 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
           heartbeatQueueRef.current.delete(key);
           void apiRequestDetailed('/api/attempts.php?action=heartbeat', {
             method: 'POST',
+            headers: buildAttemptAuthHeaders(attemptId),
             body,
           }).then((res) => {
             setSyncStatus(res.ok ? 'SAVED' : 'OFFLINE');
@@ -1640,6 +1650,7 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
       if (backendConnected) {
         void apiRequest('/api/proctor.php?action=log', {
           method: 'POST',
+          headers: buildAttemptAuthHeaders(attemptId),
           body: JSON.stringify({ attemptId, ...event }),
         });
       }
@@ -1661,6 +1672,7 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
       if (backendConnected) {
         void apiRequest('/api/proctor.php?action=unlock_note', {
           method: 'POST',
+          headers: buildAttemptAuthHeaders(attemptId),
           body: JSON.stringify({ attemptId, note }),
         });
       }
@@ -1701,6 +1713,7 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
       if (backendConnected) {
         void apiRequest('/api/proctor.php?action=rescue_pin', {
           method: 'POST',
+          headers: buildAttemptAuthHeaders(attemptId),
           body: JSON.stringify({ attemptId, pin }),
         });
       }
@@ -1757,6 +1770,7 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
           }>;
         }>('/api/attempts.php?action=submit', {
           method: 'POST',
+          headers: buildAttemptAuthHeaders(current.id),
           body: JSON.stringify({
             ...localScored,
             attemptId: current.id,
@@ -1933,6 +1947,7 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
           }`,
           {
             method: 'GET',
+            headers: buildAttemptAuthHeaders(activePollAttemptId),
           },
         );
 
@@ -2186,6 +2201,7 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
       if (backendConnected) {
         void apiRequest('/api/attempts.php?action=correct_email', {
           method: 'POST',
+          headers: buildAttemptAuthHeaders(attemptId),
           body: JSON.stringify({ attemptId, newEmail: cleanEmail }),
         });
       }

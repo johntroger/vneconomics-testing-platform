@@ -107,6 +107,84 @@ function getQuestionTypeBadge(
   return q.type;
 }
 
+function useHostRemainingMs(
+  questionEndsAtMs: number,
+  isPaused: boolean,
+  pausedRemainingMs: number | undefined,
+  clockOffsetRef: React.MutableRefObject<number>,
+  active: boolean,
+): number {
+  const [remMs, setRemMs] = useState(() =>
+    isPaused
+      ? Math.max(0, pausedRemainingMs ?? 0)
+      : Math.max(0, questionEndsAtMs - (Date.now() + clockOffsetRef.current)),
+  );
+  useEffect(() => {
+    const compute = () =>
+      isPaused
+        ? Math.max(0, pausedRemainingMs ?? 0)
+        : Math.max(0, questionEndsAtMs - (Date.now() + clockOffsetRef.current));
+    setRemMs(compute());
+    if (!active || isPaused) return;
+    const tick = window.setInterval(() => {
+      if (document.hidden) return;
+      setRemMs(compute());
+    }, 150);
+    return () => window.clearInterval(tick);
+  }, [questionEndsAtMs, isPaused, pausedRemainingMs, clockOffsetRef, active]);
+  return remMs;
+}
+
+const HostIntroCountdown: React.FC<{
+  questionEndsAtMs: number;
+  isPaused: boolean;
+  pausedRemainingMs?: number;
+  clockOffsetRef: React.MutableRefObject<number>;
+}> = React.memo(({ questionEndsAtMs, isPaused, pausedRemainingMs, clockOffsetRef }) => {
+  const remMs = useHostRemainingMs(questionEndsAtMs, isPaused, pausedRemainingMs, clockOffsetRef, true);
+  return <div className="text-6xl font-black text-amber-400 mt-4">{Math.ceil(remMs / 1000)}</div>;
+});
+
+const HostTimerBadge: React.FC<{
+  active: boolean;
+  questionEndsAtMs: number;
+  isPaused: boolean;
+  pausedRemainingMs?: number;
+  clockOffsetRef: React.MutableRefObject<number>;
+}> = React.memo(({ active, questionEndsAtMs, isPaused, pausedRemainingMs, clockOffsetRef }) => {
+  const remMs = useHostRemainingMs(questionEndsAtMs, isPaused, pausedRemainingMs, clockOffsetRef, active);
+  return <>{active ? Math.ceil(remMs / 1000) : '0'}</>;
+});
+
+const HostTimerProgressBar: React.FC<{
+  active: boolean;
+  totalTimeMs: number;
+  questionEndsAtMs: number;
+  isPaused: boolean;
+  pausedRemainingMs?: number;
+  clockOffsetRef: React.MutableRefObject<number>;
+}> = React.memo(({ active, totalTimeMs, questionEndsAtMs, isPaused, pausedRemainingMs, clockOffsetRef }) => {
+  const remMs = useHostRemainingMs(questionEndsAtMs, isPaused, pausedRemainingMs, clockOffsetRef, active);
+  const remainingSec = Math.ceil(remMs / 1000);
+  const progressPct = Math.max(0, Math.min(100, (remMs / totalTimeMs) * 100));
+  return (
+    <div
+      className={`h-full transition-all duration-150 ${
+        isPaused
+          ? 'bg-amber-400'
+          : remainingSec <= 5
+            ? 'bg-rose-500'
+            : remainingSec <= 10
+              ? 'bg-amber-400'
+              : 'bg-emerald-400'
+      }`}
+      style={{
+        width: `${active ? progressPct : 0}%`,
+      }}
+    />
+  );
+});
+
 export const GameHostPage: React.FC = () => {
   const { sessionId } = useParams<{ sessionId: string }>();
   const navigate = useNavigate();
@@ -125,7 +203,6 @@ export const GameHostPage: React.FC = () => {
   const [floatingRx, setFloatingRx] = useState<Array<{ id: string; e: string; left: number }>>([]);
   const seenRxIdsRef = useRef<Set<string>>(new Set());
   const prevPlayerCountRef = useRef<number>(0);
-  const [nowMs, setNowMs] = useState(Date.now());
   const clockOffsetRef = useRef(0);
   const lastVersionRef = useRef<number>(-1);
   const lastCountsRef = useRef<string>('');
@@ -375,7 +452,6 @@ export const GameHostPage: React.FC = () => {
   useEffect(() => {
     const tick = window.setInterval(() => {
       const syncedNow = Date.now() + clockOffsetRef.current;
-      setNowMs(syncedNow);
 
       if (!view || advancingRef.current || !sessionId) return;
       const { state, questionEndsAtMs, isPaused } = view.session;
@@ -653,11 +729,6 @@ export const GameHostPage: React.FC = () => {
     1000,
     session.questionEndsAtMs - session.questionStartedAtMs,
   );
-  const remainingMs = session.isPaused
-    ? Math.max(0, session.pausedRemainingMs ?? 0)
-    : Math.max(0, session.questionEndsAtMs - nowMs);
-  const remainingSec = Math.ceil(remainingMs / 1000);
-  const progressPct = Math.max(0, Math.min(100, (remainingMs / totalTimeMs) * 100));
 
   return (
     <div className="min-h-screen bg-slate-950 text-white flex flex-col relative overflow-hidden">
@@ -949,7 +1020,12 @@ export const GameHostPage: React.FC = () => {
             <h2 className="text-3xl sm:text-5xl font-black leading-tight max-w-4xl whitespace-pre-line">
               {currentQuestion.content}
             </h2>
-            <div className="text-6xl font-black text-amber-400 mt-4">{remainingSec}</div>
+            <HostIntroCountdown
+              questionEndsAtMs={session.questionEndsAtMs}
+              isPaused={Boolean(session.isPaused)}
+              pausedRemainingMs={session.pausedRemainingMs}
+              clockOffsetRef={clockOffsetRef}
+            />
           </div>
         )}
 
@@ -965,7 +1041,13 @@ export const GameHostPage: React.FC = () => {
                       : 'bg-slate-800 border-slate-700 text-white'
                   }`}
                 >
-                  {session.state === 'QUESTION_ACTIVE' ? remainingSec : '0'}
+                  <HostTimerBadge
+                    active={session.state === 'QUESTION_ACTIVE'}
+                    questionEndsAtMs={session.questionEndsAtMs}
+                    isPaused={Boolean(session.isPaused)}
+                    pausedRemainingMs={session.pausedRemainingMs}
+                    clockOffsetRef={clockOffsetRef}
+                  />
                 </div>
 
                 <div className="flex-1 min-w-[200px] space-y-2">
@@ -989,19 +1071,13 @@ export const GameHostPage: React.FC = () => {
                     </span>
                   </div>
                   <div className="h-3.5 w-full rounded-full bg-slate-800 overflow-hidden">
-                    <div
-                      className={`h-full transition-all duration-150 ${
-                        session.isPaused
-                          ? 'bg-amber-400'
-                          : remainingSec <= 5
-                            ? 'bg-rose-500'
-                            : remainingSec <= 10
-                              ? 'bg-amber-400'
-                              : 'bg-emerald-400'
-                      }`}
-                      style={{
-                        width: `${session.state === 'QUESTION_ACTIVE' ? progressPct : 0}%`,
-                      }}
+                    <HostTimerProgressBar
+                      active={session.state === 'QUESTION_ACTIVE'}
+                      totalTimeMs={totalTimeMs}
+                      questionEndsAtMs={session.questionEndsAtMs}
+                      isPaused={Boolean(session.isPaused)}
+                      pausedRemainingMs={session.pausedRemainingMs}
+                      clockOffsetRef={clockOffsetRef}
                     />
                   </div>
                 </div>

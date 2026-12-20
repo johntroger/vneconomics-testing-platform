@@ -74,6 +74,63 @@ function getQuestionTypeBadge(
   return q.type;
 }
 
+function useSyncedRemainingMs(
+  questionEndsAtMs: number,
+  isPaused: boolean,
+  pausedRemainingMs: number | undefined,
+  clockOffsetRef: React.MutableRefObject<number>,
+  active: boolean,
+): number {
+  const [remMs, setRemMs] = useState(() =>
+    isPaused
+      ? Math.max(0, pausedRemainingMs ?? 0)
+      : Math.max(0, questionEndsAtMs - (Date.now() + clockOffsetRef.current)),
+  );
+  useEffect(() => {
+    const compute = () =>
+      isPaused
+        ? Math.max(0, pausedRemainingMs ?? 0)
+        : Math.max(0, questionEndsAtMs - (Date.now() + clockOffsetRef.current));
+    setRemMs(compute());
+    if (!active || isPaused) return;
+    const tick = window.setInterval(() => {
+      if (document.hidden) return;
+      setRemMs(compute());
+    }, 200);
+    return () => window.clearInterval(tick);
+  }, [questionEndsAtMs, isPaused, pausedRemainingMs, clockOffsetRef, active]);
+  return remMs;
+}
+
+const PlayerIntroCountdown: React.FC<{
+  questionEndsAtMs: number;
+  isPaused: boolean;
+  pausedRemainingMs?: number;
+  clockOffsetRef: React.MutableRefObject<number>;
+}> = React.memo(({ questionEndsAtMs, isPaused, pausedRemainingMs, clockOffsetRef }) => {
+  const remMs = useSyncedRemainingMs(questionEndsAtMs, isPaused, pausedRemainingMs, clockOffsetRef, true);
+  return <div className="text-6xl font-black text-amber-400">{Math.ceil(remMs / 1000)}</div>;
+});
+
+const PlayerActiveTimerText: React.FC<{
+  questionEndsAtMs: number;
+  isPaused: boolean;
+  pausedRemainingMs?: number;
+  clockOffsetRef: React.MutableRefObject<number>;
+}> = React.memo(({ questionEndsAtMs, isPaused, pausedRemainingMs, clockOffsetRef }) => {
+  const remMs = useSyncedRemainingMs(questionEndsAtMs, isPaused, pausedRemainingMs, clockOffsetRef, true);
+  const remainingSec = Math.ceil(remMs / 1000);
+  return (
+    <span
+      className={`text-base font-black ${
+        isPaused ? 'text-amber-300' : remainingSec <= 5 ? 'text-rose-400' : 'text-amber-300'
+      }`}
+    >
+      {isPaused ? `⏸ ${remainingSec}s` : `${remainingSec}s`}
+    </span>
+  );
+});
+
 export const GamePlayPage: React.FC = () => {
   const { sessionId } = useParams<{ sessionId: string }>();
   const { intlLocale, tx } = useTranslation();
@@ -96,12 +153,17 @@ export const GamePlayPage: React.FC = () => {
   const [usingFifty, setUsingFifty] = useState(false);
   const [muted, setMuted] = useState(false);
   const [rxCooldown, setRxCooldown] = useState(false);
-  const [nowMs, setNowMs] = useState(Date.now());
   const lastSoundKeyRef = useRef('');
 
   const clockOffsetRef = useRef(0);
   const lastVersionRef = useRef<number>(-1);
   const lastQIndexRef = useRef<number>(-1);
+  const gamePinRef = useRef<string>('');
+  const sessionStateRef = useRef<string>('');
+  const submittedLocalRef = useRef<boolean>(false);
+  gamePinRef.current = view?.session.gamePin ?? '';
+  sessionStateRef.current = view?.session.state ?? '';
+  submittedLocalRef.current = submittedLocal;
 
   const loadPlayerView = useCallback(async () => {
     if (!sessionId || !playerId) {
@@ -170,13 +232,13 @@ export const GamePlayPage: React.FC = () => {
 
     const scheduleNext = () => {
       if (cancelled) return;
-      const state = view?.session.state;
+      const state = sessionStateRef.current;
       const baseMs =
-        state === 'QUESTION_ACTIVE' ? (submittedLocal ? 1200 : 1600) : 900;
+        state === 'QUESTION_ACTIVE' ? (submittedLocalRef.current ? 1200 : 1600) : 900;
       const jitter = Math.floor(Math.random() * 300) - 150;
       timer = window.setTimeout(async () => {
-        if (view?.session.gamePin) {
-          const poll = await pollGameStatus(view.session.gamePin);
+        if (!document.hidden && gamePinRef.current) {
+          const poll = await pollGameStatus(gamePinRef.current);
           if (poll) {
             clockOffsetRef.current = poll.now - Date.now();
             if (poll.v !== lastVersionRef.current) {
@@ -195,21 +257,7 @@ export const GamePlayPage: React.FC = () => {
       unsubRealtime();
       window.clearTimeout(timer);
     };
-  }, [
-    sessionId,
-    playerId,
-    view?.session.gamePin,
-    view?.session.state,
-    submittedLocal,
-    loadPlayerView,
-  ]);
-
-  useEffect(() => {
-    const tick = window.setInterval(() => {
-      setNowMs(Date.now() + clockOffsetRef.current);
-    }, 200);
-    return () => window.clearInterval(tick);
-  }, []);
+  }, [sessionId, playerId, loadPlayerView]);
 
   useEffect(() => {
     if (!view || muted) return;
@@ -335,10 +383,6 @@ export const GamePlayPage: React.FC = () => {
   }
 
   const { session, player, question, myAnswer } = view;
-  const remainingMs = session.isPaused
-    ? Math.max(0, session.pausedRemainingMs ?? 0)
-    : Math.max(0, session.questionEndsAtMs - nowMs);
-  const remainingSec = Math.ceil(remainingMs / 1000);
   const rankDelta = player.prevRank > 0 && player.rank > 0 ? player.prevRank - player.rank : 0;
   const canUseFiftyFifty =
     !submittedLocal &&
@@ -464,7 +508,12 @@ export const GamePlayPage: React.FC = () => {
                 {tx({ vi: '★ x2 ĐIỂM', en: '★ DOUBLE POINTS', zh: '★ 双倍积分' })}
               </span>
             )}
-            <div className="text-6xl font-black text-amber-400">{remainingSec}</div>
+            <PlayerIntroCountdown
+              questionEndsAtMs={session.questionEndsAtMs}
+              isPaused={Boolean(session.isPaused)}
+              pausedRemainingMs={session.pausedRemainingMs}
+              clockOffsetRef={clockOffsetRef}
+            />
             <p className="text-slate-400 text-sm">
               {tx({
                 vi: 'Chuẩn bị chọn đáp án...',
@@ -487,17 +536,12 @@ export const GamePlayPage: React.FC = () => {
                   </span>
                 )}
               </span>
-              <span
-                className={`text-base font-black ${
-                  session.isPaused
-                    ? 'text-amber-300'
-                    : remainingSec <= 5
-                      ? 'text-rose-400'
-                      : 'text-amber-300'
-                }`}
-              >
-                {session.isPaused ? `⏸ ${remainingSec}s` : `${remainingSec}s`}
-              </span>
+              <PlayerActiveTimerText
+                questionEndsAtMs={session.questionEndsAtMs}
+                isPaused={Boolean(session.isPaused)}
+                pausedRemainingMs={session.pausedRemainingMs}
+                clockOffsetRef={clockOffsetRef}
+              />
             </div>
 
             {session.isPaused && (

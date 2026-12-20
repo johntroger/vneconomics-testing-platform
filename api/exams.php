@@ -486,6 +486,10 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
     }
 
     if ($action === 'reset_demo') {
+        $role = (string) ($auth['role'] ?? 'DEMO');
+        if ($role === 'OFFICIAL' && (string) ($auth['instructorId'] ?? '') !== 'MASTER_ADMIN') {
+            requireOfficialInstructor();
+        }
         require_once __DIR__ . '/seed_demo.php';
         seedDefaultEconomicsData($pdo, true);
         $scoped = fetchScopedData($pdo, $auth);
@@ -777,6 +781,9 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
         if (!$src) {
             jsonError('Không tìm thấy kỳ thi nguồn để nhân bản.', 404);
         }
+        if ($actorId !== 'MASTER_ADMIN' && (string) ($src['owner_id'] ?? '') !== $actorId) {
+            jsonError('Không có quyền nhân bản đề thi của giảng viên khác.', 403);
+        }
 
         $newId = generateId('exm');
         $newPin = (string) random_int(100000, 999999);
@@ -848,11 +855,24 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
 
     if ($action === 'regrade_rubric') {
         enforceLoadGuardForFeature('HEAVY_REGRADE');
+        $official = requireOfficialInstructor();
+        $actorId = (string) $official['instructorId'];
+        $isMaster = ($actorId === 'MASTER_ADMIN');
         $questionId = trim((string) ($body['questionId'] ?? ''));
         $rubric = $body['gradingRubric'] ?? null;
         $sampleAnswer = $body['sampleAnswer'] ?? null;
         if ($questionId === '' || !is_array($rubric)) {
             jsonError('Thiếu questionId hoặc gradingRubric.', 400);
+        }
+
+        $qOwnStmt = $pdo->prepare('SELECT owner_id FROM questions WHERE id = :id LIMIT 1');
+        $qOwnStmt->execute([':id' => $questionId]);
+        $qOwner = $qOwnStmt->fetchColumn();
+        if ($qOwner === false) {
+            jsonError('Không tìm thấy câu hỏi.', 404);
+        }
+        if (!$isMaster && (string) $qOwner !== $actorId) {
+            jsonError('Không có quyền sửa barem chấm câu hỏi của giảng viên khác.', 403);
         }
 
         $pdo->beginTransaction();

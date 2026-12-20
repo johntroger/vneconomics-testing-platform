@@ -56,7 +56,31 @@ export function splitMathSegments(input: string): Segment[] {
   return segments.length > 0 ? segments : [{ kind: 'text', value: input }];
 }
 
-export const MathText: React.FC<MathTextProps> = ({ text, className = '' }) => {
+const KATEX_CACHE_MAX = 500;
+const katexHtmlCache = new Map<string, string>();
+
+function renderKatexCached(value: string, display: boolean): string {
+  const key = `${display ? 'D' : 'I'}:${value}`;
+  const cached = katexHtmlCache.get(key);
+  if (cached !== undefined) {
+    return cached;
+  }
+  const html = katex.renderToString(value, {
+    displayMode: display,
+    throwOnError: false,
+    strict: false,
+  });
+  if (katexHtmlCache.size >= KATEX_CACHE_MAX) {
+    const firstKey = katexHtmlCache.keys().next().value;
+    if (firstKey !== undefined) {
+      katexHtmlCache.delete(firstKey);
+    }
+  }
+  katexHtmlCache.set(key, html);
+  return html;
+}
+
+const MathTextInner: React.FC<MathTextProps> = ({ text, className = '' }) => {
   const segments = useMemo(() => splitMathSegments(text), [text]);
 
   if (segments.length === 1 && segments[0].kind === 'text') {
@@ -69,11 +93,7 @@ export const MathText: React.FC<MathTextProps> = ({ text, className = '' }) => {
         if (seg.kind === 'text') {
           return <React.Fragment key={idx}>{seg.value}</React.Fragment>;
         }
-        const html = katex.renderToString(seg.value, {
-          displayMode: seg.display,
-          throwOnError: false,
-          strict: false,
-        });
+        const html = renderKatexCached(seg.value, seg.display);
         return (
           <span
             key={idx}
@@ -85,3 +105,5 @@ export const MathText: React.FC<MathTextProps> = ({ text, className = '' }) => {
     </span>
   );
 };
+
+export const MathText = React.memo(MathTextInner);

@@ -1953,43 +1953,68 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
             jsonError('Người chơi không tồn tại hoặc đã bị mời ra khỏi phòng.', 403);
         }
 
-        $questions = json_decode((string) $session['questions_snapshot_json'], true) ?: [];
-        $curIdx = (int) $session['current_q_index'];
-        $curQ = $questions[$curIdx] ?? null;
+        $stateVersion = (int) $session['state_version'];
         $state = (string) $session['state'];
+        $curIdx = (int) $session['current_q_index'];
         $reveal = in_array($state, ['QUESTION_RESULT', 'LEADERBOARD', 'ENDED'], true);
+
+        // Cache shared question + ranked leaderboard snapshot per (sessionId, stateVersion)
+        // Eliminates O(N^2) getRankedPlayers() DB storm on 300-500 concurrent student transitions
+        $snapFile = rtrim(sys_get_temp_dir(), '/\\') . DIRECTORY_SEPARATOR . 'vne_game_pstate_' . md5($sid . '|' . $stateVersion) . '.json';
+        $sharedSnap = null;
+        if (is_file($snapFile) && (time() - (int) @filemtime($snapFile)) <= 120) {
+            $rawSnap = @file_get_contents($snapFile);
+            $decSnap = is_string($rawSnap) ? json_decode($rawSnap, true) : null;
+            if (is_array($decSnap) && (int) ($decSnap['v'] ?? -1) === $stateVersion) {
+                $sharedSnap = $decSnap;
+            }
+        }
+        if ($sharedSnap === null) {
+            $questions = json_decode((string) $session['questions_snapshot_json'], true) ?: [];
+            $curQ = $questions[$curIdx] ?? null;
+            $ranked = getRankedPlayers($pdo, $sid);
+            $rankMap = [];
+            foreach ($ranked as $i => $rp) {
+                $rankMap[$rp['id']] = [
+                    'rank' => (int) $rp['rank'],
+                    'gap' => $i > 0 ? max(0, (int) $ranked[$i - 1]['score'] - (int) $rp['score']) : 0,
+                ];
+            }
+            $teamNames = json_decode((string) ($session['team_names_json'] ?? '[]'), true);
+            if (!is_array($teamNames)) {
+                $teamNames = [];
+            }
+            $gameMode = (string) ($session['game_mode'] ?? 'CLASSIC');
+            $teamRankMap = [];
+            if ($gameMode === 'TEAM') {
+                foreach (getTeamStandings($ranked, $teamNames) as $tl) {
+                    $teamRankMap[(string) $tl['teamName']] = (int) $tl['rank'];
+                }
+            }
+            $sharedSnap = [
+                'v' => $stateVersion,
+                'totalQ' => count($questions),
+                'question' => $curQ ? sanitizeQuestionForPlayer($curQ, (bool) $session['show_question_on_player'], $reveal) : null,
+                'rankMap' => $rankMap,
+                'totalPlayers' => count($ranked),
+                'teamNames' => $teamNames,
+                'gameMode' => $gameMode,
+                'teamRankMap' => $teamRankMap,
+            ];
+            atomicWriteFile($snapFile, (string) json_encode($sharedSnap, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        }
 
         $ansStmt = $pdo->prepare('SELECT * FROM game_answers WHERE session_id = :sid AND player_id = :pid AND question_index = :qi LIMIT 1');
         $ansStmt->execute([':sid' => $sid, ':pid' => $pid, ':qi' => $curIdx]);
         $myAns = $ansStmt->fetch();
 
-        $ranked = getRankedPlayers($pdo, $sid);
-        $myRank = 0;
-        $gapToAbove = 0;
-        foreach ($ranked as $i => $rp) {
-            if ($rp['id'] === $pid) {
-                $myRank = $rp['rank'];
-                if ($i > 0) {
-                    $gapToAbove = max(0, $ranked[$i - 1]['score'] - $rp['score']);
-                }
-                break;
-            }
-        }
-
-        $teamNames = json_decode((string) ($session['team_names_json'] ?? '[]'), true);
-        if (!is_array($teamNames)) {
-            $teamNames = [];
-        }
-        $gameMode = (string) ($session['game_mode'] ?? 'CLASSIC');
-        $teamLeaderboard = $gameMode === 'TEAM' ? getTeamStandings($ranked, $teamNames) : [];
+        $myRankInfo = $sharedSnap['rankMap'][$pid] ?? ['rank' => 0, 'gap' => 0];
+        $myRank = (int) ($myRankInfo['rank'] ?? 0);
+        $gapToAbove = (int) ($myRankInfo['gap'] ?? 0);
+        $teamNames = $sharedSnap['teamNames'];
+        $gameMode = (string) $sharedSnap['gameMode'];
         $myTeamName = (string) ($player['team_name'] ?? '');
-        $myTeamRank = 0;
-        foreach ($teamLeaderboard as $tl) {
-            if ($tl['teamName'] === $myTeamName) {
-                $myTeamRank = (int) $tl['rank'];
-                break;
-            }
-        }
+        $myTeamRank = (int) ($sharedSnap['teamRankMap'][$myTeamName] ?? 0);
 
         jsonResponse([
             'ok' => true,
@@ -2008,10 +2033,10 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
                 'doubleFinalQuestion' => (bool) $session['double_final_question'],
                 'state' => $state,
                 'currentQIndex' => $curIdx,
-                'totalQuestions' => count($questions),
+                'totalQuestions' => (int) $sharedSnap['totalQ'],
                 'questionStartedAtMs' => (int) $session['question_started_at_ms'],
                 'questionEndsAtMs' => (int) $session['question_ends_at_ms'],
-                'stateVersion' => (int) $session['state_version'],
+                'stateVersion' => $stateVersion,
                 'serverNowMs' => gameNowMs(),
             ],
             'player' => [
@@ -2029,9 +2054,9 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
                 'gapToAbove' => $gapToAbove,
                 'streak' => (int) $player['streak'],
                 'correctCount' => (int) $player['correct_count'],
-                'totalPlayers' => count($ranked),
+                'totalPlayers' => (int) $sharedSnap['totalPlayers'],
             ],
-            'question' => $curQ ? sanitizeQuestionForPlayer($curQ, (bool) $session['show_question_on_player'], $reveal) : null,
+            'question' => $sharedSnap['question'],
             'myAnswer' => $myAns ? [
                 'answerPayload' => json_decode((string) $myAns['answer_payload_json'], true),
                 'isCorrect' => (bool) $myAns['is_correct'],

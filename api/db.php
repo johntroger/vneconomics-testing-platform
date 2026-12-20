@@ -34,7 +34,7 @@ function getAppConfig(): array
             'username' => '',
             'password' => '',
         ],
-        'admin_passcodes' => ['vne2026', '8888'],
+        'admin_passcodes' => ['vne2026'],
         'hmac_secret' => hash('sha256', __DIR__ . '|vneconomics-testing-platform-default-secret'),
         'cors_origins' => [
             'https://staging-store.vneconomics.com',
@@ -97,6 +97,10 @@ function getAppConfig(): array
         $merged['admin_passcodes'] = $passcodes;
     }
 
+    if (($merged['db_driver'] ?? 'sqlite') === 'mysql' && empty($loaded['hmac_secret'])) {
+        error_log('[VNE_SECURITY_WARN] hmac_secret is not configured in config.php; set a strong random secret in production.');
+    }
+
     $cached = $merged;
     return $cached;
 }
@@ -116,7 +120,7 @@ function applyCorsHeaders(): void
     }
 
     header('Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE, OPTIONS');
-    header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Admin-Token, X-Poll-Host-Key, X-Discussion-Host-Key, X-Requested-With');
+    header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Admin-Token, X-Attempt-Token, X-Poll-Host-Key, X-Discussion-Host-Key, X-Requested-With');
     header('Access-Control-Max-Age: 3600');
 
     if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'OPTIONS') {

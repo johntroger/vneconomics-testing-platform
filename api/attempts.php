@@ -280,8 +280,15 @@ function buildAssignedQuestionsPhp(array $exam, array $courseQuestions, string $
     return $assigned;
 }
 
-function finalizeAndGradeAttempt(PDO $pdo, string $attemptId, bool $forcedByRejectOrSweep = false, ?array $clientAnswers = null, ?array $clientViolations = null): array
-{
+function finalizeAndGradeAttempt(
+    PDO $pdo,
+    string $attemptId,
+    bool $forcedByRejectOrSweep = false,
+    ?array $clientAnswers = null,
+    ?array $clientViolations = null,
+    ?array $preloadedExamRow = null,
+    ?array $preloadedQMap = null
+): array {
     $stmt = $pdo->prepare('SELECT * FROM exam_attempts WHERE id = :id LIMIT 1');
     $stmt->execute([':id' => $attemptId]);
     $attRow = $stmt->fetch();
@@ -289,18 +296,40 @@ function finalizeAndGradeAttempt(PDO $pdo, string $attemptId, bool $forcedByReje
         throw new RuntimeException('Không tìm thấy bài làm.');
     }
 
-    $examStmt = $pdo->prepare('SELECT * FROM exams WHERE id = :id LIMIT 1');
-    $examStmt->execute([':id' => $attRow['exam_id']]);
-    $examRow = $examStmt->fetch();
+    if ($preloadedExamRow !== null) {
+        $examRow = $preloadedExamRow;
+    } else {
+        $examStmt = $pdo->prepare('SELECT * FROM exams WHERE id = :id LIMIT 1');
+        $examStmt->execute([':id' => $attRow['exam_id']]);
+        $examRow = $examStmt->fetch();
+    }
     $exam = $examRow ? formatExamRow($examRow, false) : ['title' => 'Bài kiểm tra', 'emailDeliveryMode' => 'IMMEDIATE', 'status' => 'OPEN'];
 
     $assigned = decodeJsonSafe($attRow['assigned_questions_json'] ?? null, []);
     $qMap = [];
-    if ($examRow) {
-        $qStmt = $pdo->prepare('SELECT * FROM questions WHERE course_id = :cid');
-        $qStmt->execute([':cid' => $examRow['course_id']]);
-        foreach ($qStmt->fetchAll() as $qr) {
-            $qMap[(string) $qr['id']] = formatQuestionRow($qr, false);
+    if ($preloadedQMap !== null) {
+        $qMap = $preloadedQMap;
+    } elseif ($examRow && is_array($assigned) && count($assigned) > 0) {
+        $assignedIds = [];
+        foreach ($assigned as $slot) {
+            $sqid = trim((string) ($slot['questionId'] ?? ''));
+            if ($sqid !== '') {
+                $assignedIds[$sqid] = $sqid;
+            }
+        }
+        $idList = array_values($assignedIds);
+        if (count($idList) > 0) {
+            foreach (array_chunk($idList, 200) as $idChunk) {
+                $ph = implode(',', array_fill(0, count($idChunk), '?'));
+                $qStmt = $pdo->prepare(
+                    "SELECT id, course_id, owner_id, chapter_category, difficulty, type, content, options_json, correct_option_ids_json, true_false_items_json, blank_slots_json, numerical_template, numerical_params_json, numerical_formula, numerical_unit, sample_answer, grading_rubric_json, points, max_chars, is_dynamic_formula, created_at
+                     FROM questions WHERE id IN ($ph)"
+                );
+                $qStmt->execute($idChunk);
+                foreach ($qStmt->fetchAll() as $qr) {
+                    $qMap[(string) $qr['id']] = formatQuestionRow($qr, false);
+                }
+            }
         }
     }
 
@@ -390,25 +419,14 @@ function finalizeAndGradeAttempt(PDO $pdo, string $attemptId, bool $forcedByReje
         $q = $qMap[$qid] ?? null;
         if ($q !== null) {
             $graded = gradeAnyQuestionPhp($q, $payload, $seedVars, $maxPts);
-        } elseif ($clientAns !== null) {
-            $graded = [
-                'isCorrect' => $clientAns['isCorrect'] ?? false,
-                'maxPoints' => $maxPts,
-                'earnedPoints' => (float) ($clientAns['earnedPoints'] ?? 0),
-                'gradingStatus' => (string) ($clientAns['gradingStatus'] ?? 'AUTO'),
-                'gradingFeedback' => (string) ($clientAns['gradingFeedback'] ?? ''),
-                'rubricBreakdown' => $clientAns['rubricBreakdown'] ?? null,
-                'matchedHighlights' => $clientAns['matchedHighlights'] ?? null,
-                'blockedHighlights' => $clientAns['blockedHighlights'] ?? null,
-                'honeypotTriggered' => !empty($clientAns['honeypotTriggered']),
-            ];
         } else {
+            // Security: Never trust client-supplied earnedPoints/isCorrect when question is missing in DB
             $graded = [
                 'isCorrect' => false,
                 'maxPoints' => $maxPts,
                 'earnedPoints' => 0.0,
                 'gradingStatus' => 'AUTO',
-                'gradingFeedback' => 'Chưa trả lời',
+                'gradingFeedback' => 'Câu hỏi không còn tồn tại trong ngân hàng đề',
                 'honeypotTriggered' => false,
             ];
         }
@@ -875,6 +893,7 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
                     'attemptsUsed' => $submittedCount,
                     'maxAttempts' => $maxHomeworkAttempts,
                     'attemptId' => $existing['id'],
+                    'attemptToken' => issueAttemptToken((string) $existing['id'], $deviceToken),
                     'examId' => $exam['id'],
                     'shiftId' => !empty($existing['shift_id']) ? (string) $existing['shift_id'] : $resolvedShiftId,
                     'exam' => formatExamRow($examRow, true),
@@ -967,6 +986,7 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
                 'ok' => true,
                 'resumed' => true,
                 'attemptId' => $existing['id'],
+                'attemptToken' => issueAttemptToken((string) $existing['id'], $deviceToken),
                 'shiftId' => !empty($existing['shift_id']) ? (string) $existing['shift_id'] : $resolvedShiftId,
                 'exam' => formatExamRow($examRow, true),
                 'assignedQuestions' => $assigned,
@@ -1002,8 +1022,8 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
         foreach ($assigned as $aSlot) {
             $maxTotal += (float) ($aSlot['maxPoints'] ?? 0);
         }
-        $attemptId = trim((string) ($body['id'] ?? '')) ?: generateId('att');
-        $startedAt = trim((string) ($body['startedAt'] ?? '')) ?: nowIso();
+        $attemptId = generateId('att');
+        $startedAt = nowIso();
 
         $initialDevices = appendLoginDevicePhp(null, $deviceToken, $deviceLabel, $locationLat, $locationLng);
         $ins = $pdo->prepare(
@@ -1032,11 +1052,12 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
         ]);
 
         invalidateLobbySnapshot((string) $exam['id'], $resolvedShiftId);
-        bumpProctorLiveVersion();
+        bumpProctorLiveVersion((string) $exam['id'], (string) ($examRow['owner_id'] ?? ''));
         jsonResponse([
             'ok' => true,
             'resumed' => false,
             'attemptId' => $attemptId,
+            'attemptToken' => issueAttemptToken($attemptId, $deviceToken),
             'shiftId' => $resolvedShiftId,
             'exam' => formatExamRow($examRow, true),
             'assignedQuestions' => $assigned,
@@ -1054,6 +1075,7 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
         if ($attemptId === '') {
             jsonError('Thiếu attemptId.', 400);
         }
+        requireAttemptToken($attemptId, $body);
 
         $stmt = $pdo->prepare(
             'SELECT a.id, a.status, a.leave_count, a.minor_blur_count, a.total_away_seconds, a.started_at,
@@ -1108,6 +1130,7 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
         if ($attemptId === '') {
             jsonError('Thiếu attemptId.', 400);
         }
+        requireAttemptToken($attemptId, $body);
         $hasIndex = isset($body['currentQuestionIndex']);
         $hasQuestion = isset($body['questionId']);
         $startedTx = false;
@@ -1152,7 +1175,10 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
             }
             throw $txErr;
         }
-        bumpProctorLiveVersion();
+        $scopeStmt = $pdo->prepare('SELECT a.exam_id, e.owner_id FROM exam_attempts a JOIN exams e ON e.id = a.exam_id WHERE a.id = :id LIMIT 1');
+        $scopeStmt->execute([':id' => $attemptId]);
+        $scopeRow = $scopeStmt->fetch();
+        bumpProctorLiveVersion((string) ($scopeRow['exam_id'] ?? ''), (string) ($scopeRow['owner_id'] ?? ''));
         jsonResponse(['ok' => true, 'savedAt' => nowIso()]);
     }
 
@@ -1162,34 +1188,16 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
         if ($attemptId === '') {
             jsonError('Thiếu attemptId.', 400);
         }
+        requireAttemptToken($attemptId, $body);
 
-        // Ensure attempt exists if submitted from hybrid offline client directly
-        $chk = $pdo->prepare('SELECT status, email_sent_status FROM exam_attempts WHERE id = :id LIMIT 1');
+        // Security: Attempts must originate from action=start; reject fabricated submissions
+        $chk = $pdo->prepare('SELECT a.status, a.email_sent_status, a.exam_id, e.owner_id FROM exam_attempts a JOIN exams e ON e.id = a.exam_id WHERE a.id = :id LIMIT 1');
         $chk->execute([':id' => $attemptId]);
         $existingAtt = $chk->fetch();
-        $alreadySentEmail = $existingAtt && in_array($existingAtt['email_sent_status'] ?? '', ['SENT', 'RECEIPT_SENT'], true);
-        if (!$existingAtt && !empty($body['examId'])) {
-            $pdo->prepare(
-                'INSERT INTO exam_attempts (id, exam_id, student_code, student_name, student_email, class_name, device_token, assigned_questions_json, status, leave_count, minor_blur_count, total_away_seconds, integrity_score, max_total_score, started_at)
-                 VALUES (:id, :eid, :sc, :sn, :se, :cn, :dt, :aq, :st, :lc, :mb, :tas, :intg, :mts, :sa)'
-            )->execute([
-                ':id' => $attemptId,
-                ':eid' => (string) $body['examId'],
-                ':sc' => (string) ($body['studentCode'] ?? 'SV'),
-                ':sn' => (string) ($body['studentName'] ?? 'Sinh viên'),
-                ':se' => (string) ($body['studentEmail'] ?? ''),
-                ':cn' => (string) ($body['className'] ?? ''),
-                ':dt' => (string) ($body['deviceToken'] ?? ''),
-                ':aq' => json_encode($body['assignedQuestions'] ?? [], JSON_UNESCAPED_UNICODE),
-                ':st' => 'IN_PROGRESS',
-                ':lc' => (int) ($body['leaveCount'] ?? 0),
-                ':mb' => (int) ($body['minorBlurCount'] ?? 0),
-                ':tas' => (int) ($body['totalAwaySeconds'] ?? 0),
-                ':intg' => (int) ($body['integrityScore'] ?? 100),
-                ':mts' => (float) ($body['maxTotalScore'] ?? 10),
-                ':sa' => (string) ($body['startedAt'] ?? nowIso()),
-            ]);
+        if (!$existingAtt) {
+            jsonError('Không tìm thấy bài thi hợp lệ trên hệ thống.', 404);
         }
+        $alreadySentEmail = in_array($existingAtt['email_sent_status'] ?? '', ['SENT', 'RECEIPT_SENT'], true);
 
         $result = finalizeAndGradeAttempt(
             $pdo,
@@ -1199,7 +1207,7 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
             is_array($body['violations'] ?? null) ? $body['violations'] : null
         );
         invalidateLobbySnapshot((string) ($result['exam']['id'] ?? ''), !empty($result['attempt']['shiftId']) ? (string) $result['attempt']['shiftId'] : null);
-        bumpProctorLiveVersion();
+        bumpProctorLiveVersion((string) ($existingAtt['exam_id'] ?? ''), (string) ($existingAtt['owner_id'] ?? ''));
 
         // Return immediate HTTP response to student, then flush SMTP email cleanly if FastCGI supports it
         $payloadOut = json_encode(
@@ -1232,6 +1240,10 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
     if ($action === 'correct_email') {
         $attemptId = trim((string) ($body['attemptId'] ?? ''));
         $newEmail = strtolower(trim((string) ($body['newEmail'] ?? '')));
+        if ($attemptId === '') {
+            jsonError('Thiếu attemptId.', 400);
+        }
+        requireAttemptToken($attemptId, $body);
         if (!filter_var($newEmail, FILTER_VALIDATE_EMAIL)) {
             jsonError('Địa chỉ email mới không hợp lệ.', 400);
         }
@@ -1265,7 +1277,8 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
     }
 
     if ($action === 'sweep') {
-        $auth = requireAdminAuth();
+        $auth = requireOfficialInstructor();
+        $actorId = (string) ($auth['instructorId'] ?? '');
         $examId = trim((string) ($body['examId'] ?? ''));
         $shiftId = trim((string) ($body['shiftId'] ?? ''));
         $examStmt = $pdo->prepare('SELECT * FROM exams WHERE id = :id LIMIT 1');
@@ -1274,13 +1287,19 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
         if (!$examRow) {
             jsonError('Không tìm thấy kỳ thi.', 404);
         }
-        $isDemoContext = (($auth['role'] ?? 'DEMO') !== 'OFFICIAL') || isDemoExamRecord($examRow);
+        if ($actorId !== 'MASTER_ADMIN' && (string) ($examRow['owner_id'] ?? '') !== $actorId) {
+            jsonError('Không có quyền thu bài kỳ thi của giảng viên khác.', 403);
+        }
+        $isDemoContext = isDemoExamRecord($examRow);
 
         $shiftRow = null;
         if ($shiftId !== '') {
-            $sGet = $pdo->prepare('SELECT * FROM exam_shifts WHERE id = :sid LIMIT 1');
-            $sGet->execute([':sid' => $shiftId]);
+            $sGet = $pdo->prepare('SELECT * FROM exam_shifts WHERE id = :sid AND exam_id = :eid LIMIT 1');
+            $sGet->execute([':sid' => $shiftId, ':eid' => $examId]);
             $shiftRow = $sGet->fetch() ?: null;
+            if (!$shiftRow) {
+                jsonError('Không tìm thấy ca thi thuộc đề thi này.', 404);
+            }
             $pdo->prepare("UPDATE exam_shifts SET status = 'CLOSED' WHERE id = :sid")->execute([':sid' => $shiftId]);
             $openStmt = $pdo->prepare("SELECT id FROM exam_attempts WHERE shift_id = :sid AND status IN ('IN_PROGRESS', 'PAUSED', 'LOCKED')");
             $openStmt->execute([':sid' => $shiftId]);
@@ -1292,9 +1311,22 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
         }
         $openIds = $openStmt->fetchAll(PDO::FETCH_COLUMN);
 
+        // Preload course question map once (without base64 image_url) to eliminate N full-table scans
+        $preloadedQMap = [];
+        if (count($openIds) > 0 && !empty($examRow['course_id'])) {
+            $pqStmt = $pdo->prepare(
+                'SELECT id, course_id, owner_id, chapter_category, difficulty, type, content, options_json, correct_option_ids_json, true_false_items_json, blank_slots_json, numerical_template, numerical_params_json, numerical_formula, numerical_unit, sample_answer, grading_rubric_json, points, max_chars, is_dynamic_formula, created_at
+                 FROM questions WHERE course_id = :cid'
+            );
+            $pqStmt->execute([':cid' => $examRow['course_id']]);
+            foreach ($pqStmt->fetchAll() as $qr) {
+                $preloadedQMap[(string) $qr['id']] = formatQuestionRow($qr, false);
+            }
+        }
+
         $emailPayloads = [];
         foreach ($openIds as $aid) {
-            $res = finalizeAndGradeAttempt($pdo, (string) $aid, true);
+            $res = finalizeAndGradeAttempt($pdo, (string) $aid, true, null, null, $examRow, $preloadedQMap);
             $email = (string) ($res['attempt']['studentEmail'] ?? '');
             if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL)) {
                 $emailPayloads[] = [
@@ -1317,9 +1349,16 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
 
         $instEmail = trim((string) ($examRow['instructor_email'] ?? ''));
         invalidateLobbySnapshot($examId, $shiftId !== '' ? $shiftId : null);
-        bumpProctorLiveVersion();
+        bumpProctorLiveVersion($examId, (string) ($examRow['owner_id'] ?? ''));
 
-        // Flush HTTP response immediately before slow batch SMTP sending (prevents 504 timeout at 300+ students)
+        // Enqueue all emails to email_queue first (<100ms), then return HTTP immediately
+        if (!$isDemoContext) {
+            foreach ($emailPayloads as $ep) {
+                enqueueAndSendEmail($pdo, $ep['email'], $ep['subject'], $ep['html'], 'STUDENT_SCORE', 'Thu bài tự động (Sweeper)', null, null, false);
+            }
+        }
+
+        // Flush HTTP response immediately before Gmail SMTP drain (prevents 504 timeout at 300+ students)
         if (!headers_sent()) {
             header('Content-Type: application/json; charset=utf-8');
         }
@@ -1348,10 +1387,7 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
         $reportExamMeta['room_pin'] = $reportPin;
 
         if (!$isDemoContext) {
-            foreach ($emailPayloads as $ep) {
-                enqueueAndSendEmail($pdo, $ep['email'], $ep['subject'], $ep['html'], 'STUDENT_SCORE', 'Thu bài tự động (Sweeper)', null, null, true);
-            }
-
+            // Send instructor CSV report first so lecturer gets it promptly via Gmail SMTP
             if ($instEmail !== '' && filter_var($instEmail, FILTER_VALIDATE_EMAIL)) {
                 $csv = buildInstructorCsvAttachment($reportExamMeta, $allAttempts, $pdo);
                 $csvFile = 'bao_cao_' . preg_replace('/[^a-zA-Z0-9_-]/', '', $reportPin) . '_' . date('Ymd_Hi') . '.csv';
@@ -1378,6 +1414,16 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
                         ->execute([':rs' => $statusVal, ':ra' => $nowVal, ':id' => $examId]);
                 }
             }
+
+            // Drain queued student emails in bounded batches (respects Gmail SMTP rate limits & avoids worker hang)
+            $cfg = getAppConfig();
+            if (empty($cfg['email_queue_worker_enabled']) && count($emailPayloads) > 0) {
+                $maxPerSweep = 25;
+                $pending = min($maxPerSweep, count($emailPayloads));
+                if (function_exists('processEmailQueueBatch')) {
+                    processEmailQueueBatch($pdo, $pending);
+                }
+            }
         } elseif ($instEmail !== '' && filter_var($instEmail, FILTER_VALIDATE_EMAIL)) {
             $nowVal = nowIso();
             if ($shiftId !== '') {
@@ -1391,8 +1437,9 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
         exit;
     }
 
-    if ($action === 'import_omr_attempt' && $method === 'POST') {
-        requireAdmin($pdo);
+    if ($action === 'import_omr_attempt' && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+        $official = requireOfficialInstructor();
+        $actorId = (string) ($official['instructorId'] ?? '');
         $examId = trim((string) ($body['examId'] ?? ''));
         $studentCode = trim((string) ($body['studentCode'] ?? ''));
         $studentName = trim((string) ($body['studentName'] ?? ''));
@@ -1403,10 +1450,14 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
             jsonError('Thiếu examId, studentCode hoặc danh sách câu trả lời OMR.', 400);
         }
 
-        $examStmt = $pdo->prepare('SELECT id, title FROM exams WHERE id = :id LIMIT 1');
+        $examStmt = $pdo->prepare('SELECT id, title, owner_id FROM exams WHERE id = :id LIMIT 1');
         $examStmt->execute([':id' => $examId]);
-        if (!$examStmt->fetch()) {
+        $omrExam = $examStmt->fetch();
+        if (!$omrExam) {
             jsonError('Không tìm thấy đề thi.', 404);
+        }
+        if ($actorId !== 'MASTER_ADMIN' && (string) ($omrExam['owner_id'] ?? '') !== $actorId) {
+            jsonError('Không có quyền nhập phiếu OMR vào đề thi của giảng viên khác.', 403);
         }
 
         $correctCount = 0;
@@ -1467,7 +1518,8 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
             ]);
         }
 
-        jsonOk([
+        jsonResponse([
+            'ok' => true,
             'attemptId' => $attemptId,
             'studentCode' => $studentCode,
             'examCode' => $examCode,

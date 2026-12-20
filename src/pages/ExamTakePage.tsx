@@ -43,6 +43,76 @@ function formatClock(totalSeconds: number): string {
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
+interface ExamCountdownBadgeProps {
+  activeAttemptId?: string;
+  attemptStartedAt?: string;
+  examDurationMinutes?: number;
+  attemptBonusSeconds: number;
+  serverClockOffsetMs: number;
+  onExpire: () => void;
+}
+
+const ExamCountdownBadge: React.FC<ExamCountdownBadgeProps> = React.memo(
+  ({
+    activeAttemptId,
+    attemptStartedAt,
+    examDurationMinutes,
+    attemptBonusSeconds,
+    serverClockOffsetMs,
+    onExpire,
+  }) => {
+    const [remainingSeconds, setRemainingSeconds] = useState(900);
+    const onExpireRef = useRef(onExpire);
+    onExpireRef.current = onExpire;
+
+    useEffect(() => {
+      if (!activeAttemptId || !attemptStartedAt || !examDurationMinutes) return;
+      const startedMs = new Date(attemptStartedAt).getTime();
+      const totalAllowedMs = (examDurationMinutes * 60 + attemptBonusSeconds) * 1000;
+      const computeLeft = () => {
+        const nowServerMs = Date.now() + serverClockOffsetMs;
+        return Math.max(0, Math.floor((startedMs + totalAllowedMs - nowServerMs) / 1000));
+      };
+
+      const initialLeft = computeLeft();
+      setRemainingSeconds(initialLeft);
+      if (initialLeft <= 0) {
+        onExpireRef.current();
+        return;
+      }
+
+      const id = window.setInterval(() => {
+        const left = computeLeft();
+        setRemainingSeconds(left);
+        if (left <= 0) {
+          window.clearInterval(id);
+          onExpireRef.current();
+        }
+      }, 1000);
+      return () => window.clearInterval(id);
+    }, [
+      activeAttemptId,
+      attemptStartedAt,
+      examDurationMinutes,
+      attemptBonusSeconds,
+      serverClockOffsetMs,
+    ]);
+
+    return (
+      <div
+        className={`px-2 sm:px-2.5 py-1 rounded-lg font-mono text-xs sm:text-sm font-bold flex items-center gap-1 shrink-0 whitespace-nowrap ${
+          remainingSeconds < 300
+            ? 'bg-rose-100 text-rose-700 animate-pulse'
+            : 'bg-brand-50 text-brand-700'
+        }`}
+      >
+        <Clock className="w-3.5 h-3.5 shrink-0" />
+        {formatClock(remainingSeconds)}
+      </div>
+    );
+  },
+);
+
 export const ExamTakePage: React.FC = () => {
   const { examId } = useParams<{ examId: string }>();
   const [searchParams] = useSearchParams();
@@ -83,7 +153,6 @@ export const ExamTakePage: React.FC = () => {
   const [confirmSubmitOpen, setConfirmSubmitOpen] = useState(false);
   const [pausedModal, setPausedModal] = useState(false);
   const [pauseReason, setPauseReason] = useState('');
-  const [remainingSeconds, setRemainingSeconds] = useState(900);
   const [oneWaySeconds, setOneWaySeconds] = useState(exam?.perQuestionSeconds ?? 60);
   const [timeExpiredSyncing, setTimeExpiredSyncing] = useState(false);
 
@@ -123,62 +192,27 @@ export const ExamTakePage: React.FC = () => {
   const oneWayMode = exam?.oneWayMode ?? false;
   const perQuestionSeconds = exam?.perQuestionSeconds ?? 0;
 
+  const jitterTimerRef = useRef<number | null>(null);
   useEffect(() => {
     autoSubmittedRef.current = false;
+    return () => {
+      if (jitterTimerRef.current !== null) {
+        window.clearTimeout(jitterTimerRef.current);
+        jitterTimerRef.current = null;
+      }
+    };
   }, [activeAttemptId]);
 
-  // Global countdown with bonusSeconds compensation (depends on stable primitives only)
-  useEffect(() => {
-    if (!activeAttemptId || !attemptStartedAt || !examDurationMinutes) return;
-    const startedMs = new Date(attemptStartedAt).getTime();
-    const totalAllowedMs =
-      (examDurationMinutes * 60 + attemptBonusSeconds) * 1000;
-    const computeLeft = () => {
-      const nowServerMs = Date.now() + serverClockOffsetMs;
-      return Math.max(0, Math.floor((startedMs + totalAllowedMs - nowServerMs) / 1000));
-    };
-
-    const initialLeft = computeLeft();
-    setRemainingSeconds(initialLeft);
-    let jitterTimerId: number | null = null;
-
-    const triggerFairAutoSubmit = (maxJitterMs: number) => {
-      if (autoSubmittedRef.current) return;
-      autoSubmittedRef.current = true;
-      setTimeExpiredSyncing(true);
-      const jitterMs = 300 + Math.floor(Math.random() * maxJitterMs);
-      jitterTimerId = window.setTimeout(() => {
-        void submitAttempt(activeAttemptId, true);
-      }, jitterMs);
-    };
-
-    if (initialLeft <= 0 && !autoSubmittedRef.current) {
-      triggerFairAutoSubmit(1500);
-      return () => {
-        if (jitterTimerId !== null) window.clearTimeout(jitterTimerId);
-      };
-    }
-
-    const id = window.setInterval(() => {
-      const left = computeLeft();
-      setRemainingSeconds(left);
-      if (left <= 0 && !autoSubmittedRef.current) {
-        window.clearInterval(id);
-        triggerFairAutoSubmit(4200);
-      }
-    }, 1000);
-    return () => {
-      window.clearInterval(id);
-      if (jitterTimerId !== null) window.clearTimeout(jitterTimerId);
-    };
-  }, [
-    attemptBonusSeconds,
-    activeAttemptId,
-    attemptStartedAt,
-    examDurationMinutes,
-    serverClockOffsetMs,
-    submitAttempt,
-  ]);
+  const triggerFairAutoSubmit = useCallback(() => {
+    if (!activeAttemptId || autoSubmittedRef.current) return;
+    autoSubmittedRef.current = true;
+    setTimeExpiredSyncing(true);
+    const jitterMs = 300 + Math.floor(Math.random() * 4200);
+    if (jitterTimerRef.current !== null) window.clearTimeout(jitterTimerRef.current);
+    jitterTimerRef.current = window.setTimeout(() => {
+      void submitAttempt(activeAttemptId, true);
+    }, jitterMs);
+  }, [activeAttemptId, submitAttempt]);
 
   const currentIndex = Math.min(
     attempt?.currentQuestionIndex ?? 0,
@@ -397,16 +431,14 @@ export const ExamTakePage: React.FC = () => {
       <header className="safe-top shrink-0 bg-white border-b border-slate-200 z-30">
         <div className="min-h-[52px] py-1.5 px-2.5 sm:px-4 flex items-center justify-between gap-1.5">
           <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
-            <div
-              className={`px-2 sm:px-2.5 py-1 rounded-lg font-mono text-xs sm:text-sm font-bold flex items-center gap-1 shrink-0 whitespace-nowrap ${
-                remainingSeconds < 300
-                  ? 'bg-rose-100 text-rose-700 animate-pulse'
-                  : 'bg-brand-50 text-brand-700'
-              }`}
-            >
-              <Clock className="w-3.5 h-3.5 shrink-0" />
-              {formatClock(remainingSeconds)}
-            </div>
+            <ExamCountdownBadge
+              activeAttemptId={activeAttemptId}
+              attemptStartedAt={attemptStartedAt}
+              examDurationMinutes={examDurationMinutes}
+              attemptBonusSeconds={attemptBonusSeconds}
+              serverClockOffsetMs={serverClockOffsetMs}
+              onExpire={triggerFairAutoSubmit}
+            />
             <span className="text-xs font-mono font-bold text-ink-800 shrink-0 whitespace-nowrap">
               {currentIndex + 1}/{attempt.assignedQuestions.length}
             </span>

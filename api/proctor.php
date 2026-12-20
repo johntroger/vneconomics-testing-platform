@@ -13,16 +13,37 @@ require_once __DIR__ . '/attempts.php';
 
 if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) === __FILE__) {
     applyCorsHeaders();
-    $pdo = getDb();
     $action = $_GET['action'] ?? '';
     $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
     $body = $method === 'GET' ? [] : readJsonBody();
+
+    // Fast zero-DB short-circuit for unchanged proctor live polls
+    if ($action === 'live') {
+        $auth = requireAdminAuth();
+        $authRole = (string) ($auth['role'] ?? 'DEMO');
+        $authActorId = (string) ($auth['instructorId'] ?? 'DEMO_INSTRUCTOR');
+        $examId = trim((string) ($_GET['examId'] ?? ''));
+        $versionScope = $examId !== ''
+            ? ('exam_' . $examId)
+            : (($authRole === 'OFFICIAL' && $authActorId === 'MASTER_ADMIN') ? 'global' : ('owner_' . ($authRole !== 'OFFICIAL' ? 'SYSTEM_DEMO' : $authActorId)));
+        $sinceVersion = isset($_GET['sinceVersion']) ? (int) $_GET['sinceVersion'] : 0;
+        $curLiveVer = getProctorLiveVersion($versionScope);
+        if ($curLiveVer === 0) {
+            $curLiveVer = bumpProctorLiveVersion($examId, $authRole !== 'OFFICIAL' ? 'SYSTEM_DEMO' : ($authActorId === 'MASTER_ADMIN' ? '' : $authActorId));
+        }
+        if ($sinceVersion > 0 && $sinceVersion === $curLiveVer) {
+            jsonResponse(['ok' => true, 'unchanged' => true, 'stateVersion' => $curLiveVer]);
+        }
+    }
+
+    $pdo = getDb();
 
     if ($action === 'poll') {
         $attemptId = trim((string) ($_GET['attemptId'] ?? ''));
         if ($attemptId === '') {
             jsonError('Thiếu attemptId.', 400);
         }
+        requireAttemptToken($attemptId);
 
         $stmt = $pdo->prepare(
             'SELECT a.exam_id, a.shift_id, a.login_devices_json,
@@ -93,7 +114,7 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
                         $av = preg_replace('/[^a-zA-Z0-9_-]/', '', (string) $devs[0]['avatarId']);
                     }
                     $peersOut[] = [
-                        'id' => (string) $pr['id'],
+                        'id' => substr(hash('sha256', (string) $pr['id']), 0, 12),
                         'code' => (string) $pr['student_code'],
                         'name' => (string) $pr['student_name'],
                         'cls' => (string) ($pr['class_name'] ?? ''),
@@ -121,6 +142,7 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
         if ($attemptId === '') {
             jsonError('Thiếu attemptId.', 400);
         }
+        requireAttemptToken($attemptId, $body);
 
         $attStmt = $pdo->prepare('SELECT a.*, e.max_leave_count, e.max_away_seconds FROM exam_attempts a JOIN exams e ON e.id = a.exam_id WHERE a.id = :id LIMIT 1');
         $attStmt->execute([':id' => $attemptId]);
@@ -190,6 +212,7 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
         if ($attemptId === '') {
             jsonError('Thiếu attemptId.', 400);
         }
+        requireAttemptToken($attemptId, $body);
         $pdo->prepare('UPDATE exam_attempts SET unlock_request_note = :note WHERE id = :id')
             ->execute([':note' => mb_substr($note, 0, 500, 'UTF-8'), ':id' => $attemptId]);
         bumpProctorLiveVersion();
@@ -202,6 +225,7 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
         if ($attemptId === '' || $pin === '') {
             jsonError('Thiếu attemptId hoặc mã PIN giải cứu.', 400);
         }
+        requireAttemptToken($attemptId, $body);
 
         $stmt = $pdo->prepare(
             'SELECT a.*, e.unlock_pin AS exam_unlock_pin, s.unlock_pin AS shift_unlock_pin, e.max_leave_count
@@ -240,6 +264,7 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
         if ($attemptId === '' || $avatarId === '' || strlen($avatarId) > 24) {
             jsonError('Thiếu attemptId hoặc avatarId không hợp lệ.', 400);
         }
+        requireAttemptToken($attemptId, $body);
 
         $stmt = $pdo->prepare('SELECT exam_id, shift_id, login_devices_json FROM exam_attempts WHERE id = :id LIMIT 1');
         $stmt->execute([':id' => $attemptId]);
@@ -277,29 +302,20 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
     $authActorId = (string) ($auth['instructorId'] ?? 'DEMO_INSTRUCTOR');
 
     if ($action === 'live') {
-        $sinceVersion = isset($_GET['sinceVersion']) ? (int) $_GET['sinceVersion'] : 0;
-        $curLiveVer = getProctorLiveVersion();
-        if ($curLiveVer === 0) {
-            $curLiveVer = bumpProctorLiveVersion();
-        }
-        if ($sinceVersion > 0 && $sinceVersion === $curLiveVer) {
-            jsonResponse(['ok' => true, 'unchanged' => true, 'stateVersion' => $curLiveVer]);
-        }
-
-        $examId = trim((string) ($_GET['examId'] ?? ''));
+        $proctorColumns = 'a.id, a.exam_id, a.shift_id, a.student_code, a.student_name, a.student_email, a.class_name, a.device_token, a.device_label, a.location_lat, a.location_lng, a.location_accuracy, a.login_devices_json, a.status, a.current_question_index, a.flagged_question_ids_json, a.leave_count, a.extra_leave_allowance, a.minor_blur_count, a.total_away_seconds, a.locked_at, a.locked_wait_seconds, a.bonus_seconds, a.unlock_request_note, a.integrity_score, a.ai_flag, a.ai_flag_reason, a.auto_score, a.essay_score, a.total_score, a.max_total_score, a.scale10_score, a.email_sent_status, a.email_sent_at, a.email_edit_count, a.started_at, a.submitted_at';
         $scopeWhere = $authRole !== 'OFFICIAL'
             ? "e.owner_id = 'SYSTEM_DEMO'"
             : ($authActorId === 'MASTER_ADMIN' ? '1=1' : 'e.owner_id = :uid');
 
         if ($examId !== '') {
-            $stmt = $pdo->prepare("SELECT a.* FROM exam_attempts a JOIN exams e ON e.id = a.exam_id WHERE a.exam_id = :eid AND ($scopeWhere) ORDER BY a.started_at DESC");
+            $stmt = $pdo->prepare("SELECT $proctorColumns FROM exam_attempts a JOIN exams e ON e.id = a.exam_id WHERE a.exam_id = :eid AND ($scopeWhere) ORDER BY a.started_at DESC");
             $params = [':eid' => $examId];
             if ($authRole === 'OFFICIAL' && $authActorId !== 'MASTER_ADMIN') {
                 $params[':uid'] = $authActorId;
             }
             $stmt->execute($params);
         } else {
-            $stmt = $pdo->prepare("SELECT a.* FROM exam_attempts a JOIN exams e ON e.id = a.exam_id WHERE ($scopeWhere) ORDER BY a.started_at DESC LIMIT 1000");
+            $stmt = $pdo->prepare("SELECT $proctorColumns FROM exam_attempts a JOIN exams e ON e.id = a.exam_id WHERE ($scopeWhere) ORDER BY a.started_at DESC LIMIT 1000");
             $params = [];
             if ($authRole === 'OFFICIAL' && $authActorId !== 'MASTER_ADMIN') {
                 $params[':uid'] = $authActorId;
@@ -349,7 +365,7 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
                 'locationLng' => isset($r['location_lng']) && $r['location_lng'] !== null ? (float) $r['location_lng'] : null,
                 'locationAccuracy' => isset($r['location_accuracy']) && $r['location_accuracy'] !== null ? (float) $r['location_accuracy'] : null,
                 'loginDevices' => decodeJsonSafe($r['login_devices_json'] ?? null, []),
-                'assignedQuestions' => decodeJsonSafe($r['assigned_questions_json'] ?? null, []),
+                'assignedQuestions' => isset($r['assigned_questions_json']) ? decodeJsonSafe($r['assigned_questions_json'], []) : [],
                 'answers' => count($ansMap) > 0 ? $ansMap : new stdClass(),
                 'status' => $r['status'],
                 'currentQuestionIndex' => (int) $r['current_question_index'],
@@ -383,6 +399,8 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
     }
 
     if ($action === 'decision') {
+        $official = requireOfficialInstructor();
+        $officialId = (string) ($official['instructorId'] ?? '');
         $attemptId = trim((string) ($body['attemptId'] ?? ''));
         $decision = strtoupper(trim((string) ($body['decision'] ?? '')));
         $extraSeconds = max(0, (int) ($body['extraSeconds'] ?? 0));
@@ -391,17 +409,20 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
             jsonError('Quyết định không hợp lệ.', 400);
         }
 
-        $stmt = $pdo->prepare('SELECT a.*, e.max_leave_count FROM exam_attempts a JOIN exams e ON e.id = a.exam_id WHERE a.id = :id LIMIT 1');
+        $stmt = $pdo->prepare('SELECT a.*, e.max_leave_count, e.owner_id AS exam_owner_id FROM exam_attempts a JOIN exams e ON e.id = a.exam_id WHERE a.id = :id LIMIT 1');
         $stmt->execute([':id' => $attemptId]);
         $att = $stmt->fetch();
         if (!$att) {
             jsonError('Không tìm thấy bài thi.', 404);
         }
+        if ($officialId !== 'MASTER_ADMIN' && (string) ($att['exam_owner_id'] ?? '') !== $officialId) {
+            jsonError('Không có quyền xử lý bài thi của giảng viên khác.', 403);
+        }
 
         if ($decision === 'REJECT') {
             $res = finalizeAndGradeAttempt($pdo, $attemptId, true);
             invalidateLobbySnapshot((string) ($att['exam_id'] ?? ''), !empty($att['shift_id']) ? (string) $att['shift_id'] : null);
-            bumpProctorLiveVersion();
+            bumpProctorLiveVersion((string) ($att['exam_id'] ?? ''), (string) ($att['exam_owner_id'] ?? ''));
             jsonResponse(['ok' => true, 'decision' => 'REJECT', 'attempt' => $res['attempt']]);
         }
 
@@ -412,39 +433,72 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
         $pdo->prepare("UPDATE exam_attempts SET status='IN_PROGRESS', locked_at=NULL, locked_wait_seconds=locked_wait_seconds+:wd, bonus_seconds=bonus_seconds+:bd, extra_leave_allowance=:ea WHERE id=:id")
             ->execute([':wd' => $waitDelta, ':bd' => $bonusDelta, ':ea' => $newAllow, ':id' => $attemptId]);
 
-        bumpProctorLiveVersion();
+        bumpProctorLiveVersion((string) ($att['exam_id'] ?? ''), (string) ($att['exam_owner_id'] ?? ''));
         jsonResponse(['ok' => true, 'decision' => $decision, 'bonusAdded' => $bonusDelta, 'extraLeaveAllowance' => $newAllow]);
     }
 
     if ($action === 'reset_device') {
+        $official = requireOfficialInstructor();
+        $officialId = (string) ($official['instructorId'] ?? '');
         $attemptId = trim((string) ($body['attemptId'] ?? ''));
         if ($attemptId === '') {
             jsonError('Thiếu attemptId.', 400);
         }
+        $ownStmt = $pdo->prepare('SELECT a.exam_id, e.owner_id FROM exam_attempts a JOIN exams e ON e.id = a.exam_id WHERE a.id = :id LIMIT 1');
+        $ownStmt->execute([':id' => $attemptId]);
+        $own = $ownStmt->fetch();
+        if (!$own) {
+            jsonError('Không tìm thấy bài thi.', 404);
+        }
+        if ($officialId !== 'MASTER_ADMIN' && (string) ($own['owner_id'] ?? '') !== $officialId) {
+            jsonError('Không có quyền reset thiết bị của giảng viên khác.', 403);
+        }
         $pdo->prepare("UPDATE exam_attempts SET device_token = '' WHERE id = :id")->execute([':id' => $attemptId]);
-        bumpProctorLiveVersion();
+        bumpProctorLiveVersion((string) ($own['exam_id'] ?? ''), (string) ($own['owner_id'] ?? ''));
         jsonResponse(['ok' => true]);
     }
 
     if ($action === 'bonus_time') {
+        $official = requireOfficialInstructor();
+        $officialId = (string) ($official['instructorId'] ?? '');
         $attemptId = trim((string) ($body['attemptId'] ?? ''));
         $extraSeconds = max(1, (int) ($body['extraSeconds'] ?? 60));
         if ($attemptId === '') {
             jsonError('Thiếu attemptId.', 400);
         }
+        $ownStmt = $pdo->prepare('SELECT a.exam_id, e.owner_id FROM exam_attempts a JOIN exams e ON e.id = a.exam_id WHERE a.id = :id LIMIT 1');
+        $ownStmt->execute([':id' => $attemptId]);
+        $own = $ownStmt->fetch();
+        if (!$own) {
+            jsonError('Không tìm thấy bài thi.', 404);
+        }
+        if ($officialId !== 'MASTER_ADMIN' && (string) ($own['owner_id'] ?? '') !== $officialId) {
+            jsonError('Không có quyền cộng giờ cho bài thi của giảng viên khác.', 403);
+        }
         $pdo->prepare('UPDATE exam_attempts SET bonus_seconds = bonus_seconds + :bs WHERE id = :id')
             ->execute([':bs' => $extraSeconds, ':id' => $attemptId]);
-        bumpProctorLiveVersion();
+        bumpProctorLiveVersion((string) ($own['exam_id'] ?? ''), (string) ($own['owner_id'] ?? ''));
         jsonResponse(['ok' => true, 'addedSeconds' => $extraSeconds]);
     }
 
     if ($action === 'override_essay') {
+        $official = requireOfficialInstructor();
+        $officialId = (string) ($official['instructorId'] ?? '');
         $attemptId = trim((string) ($body['attemptId'] ?? ''));
         $questionId = trim((string) ($body['questionId'] ?? ''));
         $newScore = (float) ($body['newScore'] ?? 0);
         $note = trim((string) ($body['note'] ?? ''));
         if ($attemptId === '' || $questionId === '') {
             jsonError('Thiếu attemptId hoặc questionId.', 400);
+        }
+        $ownStmt = $pdo->prepare('SELECT a.exam_id, e.owner_id FROM exam_attempts a JOIN exams e ON e.id = a.exam_id WHERE a.id = :id LIMIT 1');
+        $ownStmt->execute([':id' => $attemptId]);
+        $own = $ownStmt->fetch();
+        if (!$own) {
+            jsonError('Không tìm thấy bài thi.', 404);
+        }
+        if ($officialId !== 'MASTER_ADMIN' && (string) ($own['owner_id'] ?? '') !== $officialId) {
+            jsonError('Không có quyền chấm sửa điểm bài thi của giảng viên khác.', 403);
         }
 
         $ansStmt = $pdo->prepare('SELECT id, max_points FROM attempt_answers WHERE attempt_id = :aid AND question_id = :qid LIMIT 1');
@@ -501,17 +555,22 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
     }
 
     if ($action === 'resend_email') {
+        $official = requireOfficialInstructor();
+        $officialId = (string) ($official['instructorId'] ?? '');
         $attemptId = trim((string) ($body['attemptId'] ?? ''));
         $editedEmail = strtolower(trim((string) ($body['editedEmail'] ?? '')));
         if ($attemptId === '') {
             jsonError('Thiếu attemptId.', 400);
         }
 
-        $stmt = $pdo->prepare('SELECT * FROM exam_attempts WHERE id = :id LIMIT 1');
+        $stmt = $pdo->prepare('SELECT a.*, e.owner_id AS exam_owner_id FROM exam_attempts a JOIN exams e ON e.id = a.exam_id WHERE a.id = :id LIMIT 1');
         $stmt->execute([':id' => $attemptId]);
         $att = $stmt->fetch();
         if (!$att) {
             jsonError('Không tìm thấy bài thi.', 404);
+        }
+        if ($officialId !== 'MASTER_ADMIN' && (string) ($att['exam_owner_id'] ?? '') !== $officialId) {
+            jsonError('Không có quyền gửi lại email bài thi của giảng viên khác.', 403);
         }
 
         $targetEmail = $editedEmail !== '' ? $editedEmail : strtolower(trim((string) ($att['student_email'] ?? '')));

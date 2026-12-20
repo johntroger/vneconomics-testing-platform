@@ -79,6 +79,31 @@ export function clearStoredAdminToken(): void {
   }
 }
 
+const ATTEMPT_TOKEN_PREFIX = 'vne_att_tok_';
+
+export function getStoredAttemptToken(attemptId: string): string | null {
+  if (typeof window === 'undefined' || !attemptId) return null;
+  try {
+    return localStorage.getItem(`${ATTEMPT_TOKEN_PREFIX}${attemptId}`);
+  } catch {
+    return null;
+  }
+}
+
+export function setStoredAttemptToken(attemptId: string, token: string): void {
+  if (typeof window === 'undefined' || !attemptId || !token) return;
+  try {
+    localStorage.setItem(`${ATTEMPT_TOKEN_PREFIX}${attemptId}`, token);
+  } catch {
+    // ignore
+  }
+}
+
+export function buildAttemptAuthHeaders(attemptId: string): Record<string, string> {
+  const token = getStoredAttemptToken(attemptId);
+  return token ? { 'X-Attempt-Token': token } : {};
+}
+
 const DEFAULT_REMOTE_API_ORIGIN = 'https://staging-store.vneconomics.com';
 
 /**
