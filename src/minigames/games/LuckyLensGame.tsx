@@ -63,6 +63,14 @@ export const LuckyLensGame: React.FC<MinigameProps> = ({ muted }) => {
   const { courses, questions } = useExamPlatform();
   const isInstructor = Boolean(getStoredAdminToken());
 
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
   // Mode & Config
   const [mode, setMode] = useState<LensMode>('SINGLE');
   const [scanSeconds, setScanSeconds] = useState<number>(DEFAULT_SEC_BY_PACE[paceMode]);
@@ -836,7 +844,10 @@ export const LuckyLensGame: React.FC<MinigameProps> = ({ muted }) => {
         };
 
         const [stream] = await Promise.all([openStreamWithFallback(), initFaceDetector()]);
-
+        if (!mountedRef.current) {
+          stream.getTracks().forEach((t) => t.stop());
+          return;
+        }
         streamRef.current = stream;
 
         // Enumerate video input devices after permission is granted

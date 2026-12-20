@@ -226,21 +226,45 @@ export function saveLocalDemoMailerQuota(recipient: string): void {
   }
 }
 
-export async function pingPhpApi(): Promise<boolean> {
-  try {
-    const controller = new AbortController();
-    const timer = window.setTimeout(() => controller.abort(), 1200);
-    const res = await fetch(resolveApiUrl('/api/exams.php?action=health'), {
-      method: 'GET',
-      signal: controller.signal,
-    });
-    window.clearTimeout(timer);
-    if (!res.ok) return false;
-    const ct = res.headers.get('content-type') ?? '';
-    return ct.includes('application/json');
-  } catch {
-    return false;
+let _phpPingCache: { ok: boolean; expiresAt: number } | null = null;
+let _phpPingInFlight: Promise<boolean> | null = null;
+
+export async function pingPhpApi(forceRefresh = false): Promise<boolean> {
+  const now = Date.now();
+  if (!forceRefresh && _phpPingCache && now < _phpPingCache.expiresAt) {
+    return _phpPingCache.ok;
   }
+  if (_phpPingInFlight) {
+    return _phpPingInFlight;
+  }
+
+  _phpPingInFlight = (async () => {
+    let ok = false;
+    try {
+      const controller = new AbortController();
+      const timer = window.setTimeout(() => controller.abort(), 3500);
+      const res = await fetch(resolveApiUrl('/api/exams.php?action=health'), {
+        method: 'GET',
+        signal: controller.signal,
+      });
+      window.clearTimeout(timer);
+      if (res.ok) {
+        const ct = res.headers.get('content-type') ?? '';
+        ok = ct.includes('application/json');
+      }
+    } catch {
+      ok = false;
+    } finally {
+      _phpPingCache = {
+        ok,
+        expiresAt: Date.now() + (ok ? 60_000 : 12_000),
+      };
+      _phpPingInFlight = null;
+    }
+    return ok;
+  })();
+
+  return _phpPingInFlight;
 }
 
 export interface ApiDetailedResponse<T> {

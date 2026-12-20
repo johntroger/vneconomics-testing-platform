@@ -89,12 +89,8 @@ interface LocalGameRecord {
   answers: LocalAnswerRecord[];
 }
 
-let phpAvailableCache: boolean | null = null;
-
 async function isPhpGameAvailable(): Promise<boolean> {
-  if (phpAvailableCache !== null) return phpAvailableCache;
-  phpAvailableCache = await pingPhpApi();
-  return phpAvailableCache;
+  return pingPhpApi();
 }
 
 export function getSavedGameHostKeys(): Record<string, string> {

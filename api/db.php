@@ -170,18 +170,34 @@ function generateId(string $prefix = 'id'): string
 
 function getClientIpAddress(): string
 {
-    $candidates = [
-        $_SERVER['HTTP_CF_CONNECTING_IP'] ?? '',
-        explode(',', (string) ($_SERVER['HTTP_X_FORWARDED_FOR'] ?? ''))[0] ?? '',
-        $_SERVER['REMOTE_ADDR'] ?? '',
-    ];
-    foreach ($candidates as $raw) {
-        $ip = trim((string) $raw);
-        if ($ip !== '' && filter_var($ip, FILTER_VALIDATE_IP)) {
-            return substr($ip, 0, 64);
+    $remote = trim((string) ($_SERVER['REMOTE_ADDR'] ?? ''));
+    $remoteValid = ($remote !== '' && filter_var($remote, FILTER_VALIDATE_IP));
+
+    // Only trust forwarding headers when the direct peer is a trusted local/private reverse proxy
+    $trustProxyHeaders = false;
+    if ($remoteValid) {
+        $isPrivateOrLoopback = filter_var(
+            $remote,
+            FILTER_VALIDATE_IP,
+            FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE
+        ) === false;
+        $trustProxyHeaders = $isPrivateOrLoopback;
+    }
+
+    if ($trustProxyHeaders) {
+        $candidates = [
+            $_SERVER['HTTP_CF_CONNECTING_IP'] ?? '',
+            explode(',', (string) ($_SERVER['HTTP_X_FORWARDED_FOR'] ?? ''))[0] ?? '',
+        ];
+        foreach ($candidates as $raw) {
+            $ip = trim((string) $raw);
+            if ($ip !== '' && filter_var($ip, FILTER_VALIDATE_IP)) {
+                return substr($ip, 0, 64);
+            }
         }
     }
-    return '0.0.0.0';
+
+    return $remoteValid ? substr($remote, 0, 64) : '0.0.0.0';
 }
 
 /**

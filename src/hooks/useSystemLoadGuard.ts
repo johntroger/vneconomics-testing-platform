@@ -13,21 +13,35 @@ export function useSystemLoadGuard(enabled: boolean) {
   const [countdownSec, setCountdownSec] = useState(0);
   const [checking, setChecking] = useState(false);
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (isBackground = false) => {
     if (!enabled) return;
-    setChecking(true);
+    if (!isBackground) setChecking(true);
     try {
       const next = await fetchSystemLoadStatus();
       if (next) {
-        setStatus(next);
+        setStatus((prev) => {
+          const sameLocked =
+            prev.lockedFeatures.length === next.lockedFeatures.length &&
+            prev.lockedFeatures.every((f, i) => f === next.lockedFeatures[i]);
+          if (
+            prev.level === next.level &&
+            prev.loadPercent === next.loadPercent &&
+            prev.retryAfterSec === next.retryAfterSec &&
+            prev.message === next.message &&
+            sameLocked
+          ) {
+            return prev;
+          }
+          return next;
+        });
         if (next.level === 'HIGH' || next.level === 'CRITICAL') {
           setCountdownSec((prev) => (prev > 0 ? prev : Math.max(15, next.retryAfterSec || 30)));
         } else {
-          setCountdownSec(0);
+          setCountdownSec((prev) => (prev === 0 ? prev : 0));
         }
       }
     } finally {
-      setChecking(false);
+      if (!isBackground) setChecking(false);
     }
   }, [enabled]);
 
@@ -96,10 +110,10 @@ export function useSystemLoadGuard(enabled: boolean) {
   // Poll /api/load_status.php every 20s while tab is visible
   useEffect(() => {
     if (!enabled) return;
-    void refresh();
+    void refresh(true);
     const id = window.setInterval(() => {
       if (typeof document !== 'undefined' && document.hidden) return;
-      void refresh();
+      void refresh(true);
     }, 20000);
     return () => window.clearInterval(id);
   }, [enabled, refresh]);
@@ -110,7 +124,7 @@ export function useSystemLoadGuard(enabled: boolean) {
     const timer = window.setTimeout(() => {
       setCountdownSec((prev) => {
         if (prev <= 1) {
-          void refresh();
+          void refresh(true);
           return 0;
         }
         return prev - 1;

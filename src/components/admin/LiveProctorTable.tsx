@@ -221,48 +221,60 @@ export const LiveProctorTable: React.FC<LiveProctorTableProps> = ({
     () => new Set(examAttempts.map((a) => a.studentCode.trim().toUpperCase())),
     [examAttempts],
   );
-  const absentRosterStudents = rosterEntries.filter(
-    (entry) => !joinedCodeSet.has(entry.studentCode.trim().toUpperCase()),
+  const absentRosterStudents = useMemo(
+    () =>
+      rosterEntries.filter(
+        (entry) => !joinedCodeSet.has(entry.studentCode.trim().toUpperCase()),
+      ),
+    [rosterEntries, joinedCodeSet],
   );
-  const classOptions = Array.from(
-    new Set(examAttempts.map((a) => a.className.trim()).filter(Boolean)),
-  ).sort((a, b) => a.localeCompare(b, intlLocale));
+  const classOptions = useMemo(
+    () =>
+      Array.from(
+        new Set(examAttempts.map((a) => a.className.trim()).filter(Boolean)),
+      ).sort((a, b) => a.localeCompare(b, intlLocale)),
+    [examAttempts, intlLocale],
+  );
 
   const normalizedSearch = searchQuery.trim().toLowerCase();
-  const filteredAttemptsRaw = examAttempts.filter((a) => {
-    if (filterMode === 'IN_PROGRESS' && a.status !== 'IN_PROGRESS' && a.status !== 'LOCKED') {
-      return false;
-    }
-    if (filterMode === 'LOCKED' && a.status !== 'LOCKED') {
-      return false;
-    }
-    if (
-      filterMode === 'SUBMITTED' &&
-      a.status !== 'SUBMITTED' &&
-      a.status !== 'AUTO_SUBMITTED'
-    ) {
-      return false;
-    }
-    if (
-      filterMode === 'ALERTS' &&
-      !isMultiDeviceAttempt(a) &&
-      (distanceByAttemptId.get(a.id) ?? 0) <= FAR_LOCATION_METERS &&
-      !a.aiFlag
-    ) {
-      return false;
-    }
-    if (classFilter !== 'ALL' && a.className.trim() !== classFilter) {
-      return false;
-    }
-    if (!normalizedSearch) return true;
-    return (
-      a.studentCode.toLowerCase().includes(normalizedSearch) ||
-      a.studentName.toLowerCase().includes(normalizedSearch) ||
-      a.className.toLowerCase().includes(normalizedSearch)
-    );
-  });
+  const filteredAttemptsRaw = useMemo(
+    () =>
+      examAttempts.filter((a) => {
+        if (filterMode === 'IN_PROGRESS' && a.status !== 'IN_PROGRESS' && a.status !== 'LOCKED') {
+          return false;
+        }
+        if (filterMode === 'LOCKED' && a.status !== 'LOCKED') {
+          return false;
+        }
+        if (
+          filterMode === 'SUBMITTED' &&
+          a.status !== 'SUBMITTED' &&
+          a.status !== 'AUTO_SUBMITTED'
+        ) {
+          return false;
+        }
+        if (
+          filterMode === 'ALERTS' &&
+          !isMultiDeviceAttempt(a) &&
+          (distanceByAttemptId.get(a.id) ?? 0) <= FAR_LOCATION_METERS &&
+          !a.aiFlag
+        ) {
+          return false;
+        }
+        if (classFilter !== 'ALL' && a.className.trim() !== classFilter) {
+          return false;
+        }
+        if (!normalizedSearch) return true;
+        return (
+          a.studentCode.toLowerCase().includes(normalizedSearch) ||
+          a.studentName.toLowerCase().includes(normalizedSearch) ||
+          a.className.toLowerCase().includes(normalizedSearch)
+        );
+      }),
+    [examAttempts, filterMode, distanceByAttemptId, classFilter, normalizedSearch],
+  );
 
-  const filteredAttempts = (() => {
+  const filteredAttempts = useMemo(() => {
     if (sortBy === 'CODE') {
       return [...filteredAttemptsRaw].sort((a, b) =>
         a.studentCode.localeCompare(b.studentCode, intlLocale),
@@ -280,7 +292,7 @@ export const LiveProctorTable: React.FC<LiveProctorTableProps> = ({
       );
     }
     return filteredAttemptsRaw;
-  })();
+  }, [filteredAttemptsRaw, sortBy, intlLocale]);
 
   const { pageItems: pagedAttempts, safePage } = paginateSlice(
     filteredAttempts,
@@ -288,11 +300,15 @@ export const LiveProctorTable: React.FC<LiveProctorTableProps> = ({
     pageSize,
   );
 
-  const filteredAbsentRoster = absentRosterStudents.filter((st) =>
-    !normalizedSearch
-      ? true
-      : st.studentCode.toLowerCase().includes(normalizedSearch) ||
-        `${st.lastName} ${st.firstName}`.toLowerCase().includes(normalizedSearch),
+  const filteredAbsentRoster = useMemo(
+    () =>
+      absentRosterStudents.filter((st) =>
+        !normalizedSearch
+          ? true
+          : st.studentCode.toLowerCase().includes(normalizedSearch) ||
+            `${st.lastName} ${st.firstName}`.toLowerCase().includes(normalizedSearch),
+      ),
+    [absentRosterStudents, normalizedSearch],
   );
   const { pageItems: pagedAbsentRoster, safePage: safeAbsentPage } = paginateSlice(
     filteredAbsentRoster,
@@ -301,11 +317,15 @@ export const LiveProctorTable: React.FC<LiveProctorTableProps> = ({
   );
 
   const normalizedRosterSearch = rosterSearch.trim().toLowerCase();
-  const filteredRosterList = rosterEntries.filter((st) =>
-    !normalizedRosterSearch
-      ? true
-      : st.studentCode.toLowerCase().includes(normalizedRosterSearch) ||
-        `${st.lastName} ${st.firstName}`.toLowerCase().includes(normalizedRosterSearch),
+  const filteredRosterList = useMemo(
+    () =>
+      rosterEntries.filter((st) =>
+        !normalizedRosterSearch
+          ? true
+          : st.studentCode.toLowerCase().includes(normalizedRosterSearch) ||
+            `${st.lastName} ${st.firstName}`.toLowerCase().includes(normalizedRosterSearch),
+      ),
+    [rosterEntries, normalizedRosterSearch],
   );
   const { pageItems: pagedRosterList, safePage: safeRosterPage } = paginateSlice(
     filteredRosterList,

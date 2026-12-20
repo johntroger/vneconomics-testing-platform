@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -104,24 +104,46 @@ export const PollVotePage: React.FC = () => {
 
   const activePin = snapshot?.session.pollPin ?? '';
   const activeSessionId = snapshot?.session.id ?? '';
+  const lastPollVerRef = useRef<number>(0);
+  lastPollVerRef.current = snapshot?.session.stateVersion ?? 0;
+
   useEffect(() => {
     if (!activePin) return;
     let inFlight = false;
+    let timer = 0;
+    let cancelled = false;
+    let errorStreak = 0;
+
     const sync = async () => {
       if (inFlight || (typeof document !== 'undefined' && document.hidden)) return;
       inFlight = true;
       try {
-        const live = await pollLiveByPin(activePin);
-        if (live) {
-          setSnapshot(live);
+        const live = await pollLiveByPin(activePin, lastPollVerRef.current || undefined);
+        if (!live) {
+          errorStreak = Math.min(errorStreak + 1, 4);
+        } else {
+          errorStreak = 0;
+          if (!live.unchanged) {
+            lastPollVerRef.current = live.session.stateVersion ?? 0;
+            setSnapshot(live);
+          }
         }
       } finally {
         inFlight = false;
       }
     };
-    const timer = window.setInterval(() => {
-      void sync();
-    }, 1500);
+
+    const scheduleNext = () => {
+      if (cancelled) return;
+      const baseMs = 3500 * Math.pow(1.6, errorStreak);
+      const jitter = Math.floor(Math.random() * 500);
+      timer = window.setTimeout(async () => {
+        await sync();
+        scheduleNext();
+      }, Math.min(20000, baseMs + jitter));
+    };
+
+    scheduleNext();
     const onVisibility = () => {
       if (typeof document !== 'undefined' && !document.hidden) {
         void sync();
@@ -137,7 +159,8 @@ export const PollVotePage: React.FC = () => {
       void sync();
     });
     return () => {
-      window.clearInterval(timer);
+      cancelled = true;
+      window.clearTimeout(timer);
       document.removeEventListener('visibilitychange', onVisibility);
       unsub();
       unsubRealtime();

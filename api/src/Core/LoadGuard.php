@@ -113,7 +113,7 @@ function recordLoadGuardHit(int $weight = 1): float
 
     $fp = @fopen($file, 'c+');
     if ($fp) {
-        if (@flock($fp, LOCK_EX)) {
+        if (@flock($fp, LOCK_EX | LOCK_NB)) {
             $raw = stream_get_contents($fp);
             $buckets = is_string($raw) && $raw !== '' ? json_decode($raw, true) : null;
             if (!is_array($buckets)) {
@@ -138,6 +138,9 @@ function recordLoadGuardHit(int $weight = 1): float
             fwrite($fp, (string) json_encode($pruned));
             fflush($fp);
             @flock($fp, LOCK_UN);
+        } else {
+            @fclose($fp);
+            return readCurrentRollingRps();
         }
         @fclose($fp);
     }

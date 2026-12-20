@@ -57,12 +57,8 @@ interface LocalPollRecord {
   reactions?: PollReaction[];
 }
 
-let phpAvailableCache: boolean | null = null;
-
 async function isPhpPollAvailable(): Promise<boolean> {
-  if (phpAvailableCache !== null) return phpAvailableCache;
-  phpAvailableCache = await pingPhpApi();
-  return phpAvailableCache;
+  return pingPhpApi();
 }
 
 export function getSavedPollHostKeys(): Record<string, string> {
@@ -558,16 +554,23 @@ export async function fetchPollHostView(
   return { ok: true, data: buildLocalSnapshot(poll, true) };
 }
 
-export async function pollLiveByPin(pin: string): Promise<PollLiveSnapshot | null> {
+export async function pollLiveByPin(
+  pin: string,
+  sinceVersion?: number,
+): Promise<(PollLiveSnapshot & { unchanged?: false }) | { unchanged: true; stateVersion: number } | null> {
   const cleanPin = pin.replace(/\D/g, '');
   if (!cleanPin) return null;
   if (await isPhpPollAvailable()) {
-    const res = await apiRequestDetailed<PollLiveSnapshot>(
-      `/api/poll.php?action=poll_live&pin=${encodeURIComponent(cleanPin)}`,
-      { method: 'GET' },
-    );
+    const qs = new URLSearchParams({ action: 'poll_live', pin: cleanPin });
+    if (sinceVersion && sinceVersion > 0) qs.set('sinceVersion', String(sinceVersion));
+    const res = await apiRequestDetailed<
+      PollLiveSnapshot & { unchanged?: boolean; stateVersion?: number }
+    >(`/api/poll.php?${qs.toString()}`, { method: 'GET' });
     if (res.reachedJson && res.ok && res.data) {
-      return res.data;
+      if (res.data.unchanged) {
+        return { unchanged: true, stateVersion: res.data.stateVersion ?? sinceVersion ?? 0 };
+      }
+      return res.data as PollLiveSnapshot & { unchanged?: false };
     }
     if (res.reachedJson && !res.ok) return null;
   }
@@ -576,7 +579,11 @@ export async function pollLiveByPin(pin: string): Promise<PollLiveSnapshot | nul
   const found = Object.values(polls).find(
     (p) => p.pollPin === cleanPin && p.status !== 'DELETED',
   );
-  return found ? buildLocalSnapshot(found, false) : null;
+  if (!found) return null;
+  if (sinceVersion && found.stateVersion === sinceVersion) {
+    return { unchanged: true, stateVersion: found.stateVersion };
+  }
+  return buildLocalSnapshot(found, false) as PollLiveSnapshot & { unchanged?: false };
 }
 
 export async function lookupPollPin(pin: string): Promise<{

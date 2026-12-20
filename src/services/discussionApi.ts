@@ -1,6 +1,7 @@
 import {
   apiRequestDetailed,
   getOrCreateDeviceToken,
+  getStoredAdminToken,
   pingPhpApi,
 } from './apiClient.ts';
 import { tx } from '../i18n/i18nService.ts';
@@ -68,7 +69,6 @@ export interface SavedDiscussionStudentProfile {
   groupName: string;
 }
 
-let phpAvailableCache: boolean | null = null;
 let cachedMyDeviceHash = '';
 
 export async function initMyDiscussionDeviceHash(): Promise<string> {
@@ -101,9 +101,7 @@ export function getCachedMyDeviceHash(): string {
 }
 
 async function isPhpDiscussionAvailable(): Promise<boolean> {
-  if (phpAvailableCache !== null) return phpAvailableCache;
-  phpAvailableCache = await pingPhpApi();
-  return phpAvailableCache;
+  return pingPhpApi();
 }
 
 export function getSavedDiscussionStudentProfile(): SavedDiscussionStudentProfile {
@@ -716,9 +714,7 @@ export async function fetchDiscussionBoardByPin(
   if (await isPhpDiscussionAvailable()) {
     const savedKeys = getSavedDiscussionHostKeys();
     const hintKey = options.boardIdHint ? savedKeys[options.boardIdHint] : '';
-    const hasAdminToken = Boolean(
-      typeof window !== 'undefined' && sessionStorage.getItem('vne_admin_bearer_token'),
-    );
+    const hasAdminToken = Boolean(getStoredAdminToken());
 
     if (options.preferHost && (hasAdminToken || hintKey)) {
       const qs = new URLSearchParams({ action: 'host_board', pin: cleanPin });
@@ -789,7 +785,7 @@ export async function fetchDiscussionBoardByPin(
   }
   const hasHost =
     Boolean(getSavedDiscussionHostKey(found.board.id)) ||
-    Boolean(sessionStorage.getItem('vne_admin_bearer_token'));
+    Boolean(getStoredAdminToken());
   if (options.sinceVersion && found.board.stateVersion === options.sinceVersion) {
     return { ok: true, unchanged: true };
   }
@@ -991,7 +987,7 @@ export async function createDiscussionPost(
 
   const isHost =
     Boolean(getSavedDiscussionHostKey(rec.board.id)) ||
-    Boolean(sessionStorage.getItem('vne_admin_bearer_token'));
+    Boolean(getStoredAdminToken());
   if (!isHost && rec.board.isLocked) {
     return {
       ok: false,

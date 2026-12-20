@@ -38,6 +38,7 @@ import {
   fetchPollHostView,
   submitPollVote,
   subscribeLocalPollUpdates,
+  subscribePollRealtime,
   updatePollState,
 } from '../services/pollApi';
 import type {
@@ -107,6 +108,7 @@ export const PollHostPage: React.FC = () => {
     }
   }, [sessionId]);
 
+  const activePollPin = snapshot?.session.pollPin ?? '';
   useEffect(() => {
     let inFlight = false;
     const tick = async () => {
@@ -121,7 +123,7 @@ export const PollHostPage: React.FC = () => {
     void tick();
     const timer = window.setInterval(() => {
       void tick();
-    }, 1500);
+    }, 2500);
     const onVisibility = () => {
       if (typeof document !== 'undefined' && !document.hidden) {
         void tick();
@@ -133,12 +135,18 @@ export const PollHostPage: React.FC = () => {
         void refresh();
       }
     });
+    const unsubRealtime = activePollPin
+      ? subscribePollRealtime(activePollPin, () => {
+          void refresh();
+        })
+      : () => {};
     return () => {
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisibility);
       unsub();
+      unsubRealtime();
     };
-  }, [refresh, sessionId]);
+  }, [refresh, sessionId, activePollPin]);
 
   // Sound chime when new vote arrives
   const totalVotesCurrent = snapshot?.totalVotesCurrent ?? 0;

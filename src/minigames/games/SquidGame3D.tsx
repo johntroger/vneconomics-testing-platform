@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
+import { disposeThreeScene } from '../utils/disposeThreeScene';
 import { Play, RotateCcw, Sparkles } from 'lucide-react';
 import { ConfettiBurst } from '../../components/game/ConfettiBurst';
 import {
@@ -710,7 +711,7 @@ export const SquidGame3D: React.FC<MinigameProps> = ({
     return () => {
       cancelAnimationFrame(rafId);
       window.removeEventListener('resize', onResize);
-      renderer.dispose();
+      disposeThreeScene(scene, renderer);
     };
   }, [activeStudents]);
 

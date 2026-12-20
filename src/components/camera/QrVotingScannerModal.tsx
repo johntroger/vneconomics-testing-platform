@@ -64,6 +64,13 @@ export const QrVotingScannerModal: React.FC<QrVotingScannerModalProps> = ({
   const overlayCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const scratchCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
   const timerRef = useRef<number | null>(null);
 
   const rosterNames = useMemo(
@@ -173,6 +180,10 @@ export const QrVotingScannerModal: React.FC<QrVotingScannerModalProps> = ({
           height: { ideal: 720 },
         },
       });
+      if (!mountedRef.current) {
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
       streamRef.current = stream;
       if (videoRef.current) {
         videoRef.current.srcObject = stream;

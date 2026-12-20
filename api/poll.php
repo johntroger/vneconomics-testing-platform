@@ -45,10 +45,11 @@ function sanitizePollThemeId(mixed $raw): string
     return in_array($val, $valid, true) ? $val : 'aurora-midnight';
 }
 
-// Fast file-cache path before DB connection
+// Fast file-cache path before DB connection (supports O(1) sinceVersion unchanged check)
 if (($_GET['action'] ?? '') === 'poll_live' && empty($_GET['includeHidden'])) {
     applyCorsHeaders();
     $pin = preg_replace('/[^0-9]/', '', (string) ($_GET['pin'] ?? ''));
+    $sinceVersion = isset($_GET['sinceVersion']) ? (int) $_GET['sinceVersion'] : 0;
     if ($pin !== '') {
         $cacheFile = pollCachePath($pin);
         if (is_file($cacheFile)) {
@@ -56,9 +57,15 @@ if (($_GET['action'] ?? '') === 'poll_live' && empty($_GET['includeHidden'])) {
             if (is_string($raw) && $raw !== '') {
                 $decoded = json_decode($raw, true);
                 if (is_array($decoded)) {
-                    $decoded['reactions'] = readRecentPollReactions($pin);
+                    $curVer = (int) ($decoded['session']['stateVersion'] ?? ($decoded['stateVersion'] ?? 0));
+                    $rx = readRecentPollReactions($pin);
                     header('Content-Type: application/json; charset=utf-8');
                     header('Cache-Control: no-store, no-cache, must-revalidate');
+                    if ($sinceVersion > 0 && $curVer > 0 && $sinceVersion === $curVer && count($rx) === 0) {
+                        echo json_encode(['ok' => true, 'unchanged' => true, 'stateVersion' => $curVer], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                        exit;
+                    }
+                    $decoded['reactions'] = $rx;
                     echo json_encode($decoded, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
                     exit;
                 }

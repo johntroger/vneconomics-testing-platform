@@ -465,8 +465,11 @@ export const MagicHandGame: React.FC<MinigameProps> = ({
     setFistHoldProgress(0);
   }, []);
 
+  const cameraMountedRef = useRef(true);
   useEffect(() => {
+    cameraMountedRef.current = true;
     return () => {
+      cameraMountedRef.current = false;
       stopCamera();
       if (spinTimeoutRef.current !== null) window.clearTimeout(spinTimeoutRef.current);
       if (handLandmarkerRef.current) {
@@ -488,10 +491,19 @@ export const MagicHandGame: React.FC<MinigameProps> = ({
         video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' },
         audio: false,
       });
+      if (!cameraMountedRef.current) {
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
       streamRef.current = stream;
 
       if (!handLandmarkerRef.current) {
         const vision = await FilesetResolver.forVisionTasks('/mediapipe/wasm');
+        if (!cameraMountedRef.current) {
+          stream.getTracks().forEach((t) => t.stop());
+          streamRef.current = null;
+          return;
+        }
         try {
           handLandmarkerRef.current = await HandLandmarker.createFromOptions(vision, {
             baseOptions: { modelAssetPath: HAND_MODEL_URL, delegate: 'GPU' },
@@ -504,6 +516,17 @@ export const MagicHandGame: React.FC<MinigameProps> = ({
             runningMode: 'VIDEO',
             numHands: 1,
           });
+        }
+        if (!cameraMountedRef.current) {
+          try {
+            handLandmarkerRef.current?.close();
+          } catch {
+            // Ignore
+          }
+          handLandmarkerRef.current = null;
+          stream.getTracks().forEach((t) => t.stop());
+          streamRef.current = null;
+          return;
         }
       }
 

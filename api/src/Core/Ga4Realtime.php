@@ -116,11 +116,23 @@ function fetchGa4RealtimeActiveUsers(): ?array
     }
     $cfg = ga4Config();
     $cacheFile = ga4CacheFile();
+    $staleData = null;
     if (is_file($cacheFile)) {
         $c = json_decode((string) @file_get_contents($cacheFile), true);
-        if (is_array($c) && isset($c['fetchedAt']) && (time() - (int) $c['fetchedAt']) < $cfg['cache_seconds']) {
-            return $c['data'] ?? null;
+        if (is_array($c)) {
+            $staleData = $c['data'] ?? null;
+            if (isset($c['fetchedAt']) && (time() - (int) $c['fetchedAt']) < $cfg['cache_seconds']) {
+                return $staleData;
+            }
         }
+    }
+
+    // Stale-while-revalidate singleflight lock prevents thundering herd on Google OAuth/GA4 API
+    $lockFile = $cacheFile . '.lock';
+    $lockFp = @fopen($lockFile, 'c+');
+    if ($lockFp && !@flock($lockFp, LOCK_EX | LOCK_NB)) {
+        @fclose($lockFp);
+        return $staleData;
     }
 
     $data = null;
@@ -156,5 +168,9 @@ function fetchGa4RealtimeActiveUsers(): ?array
 
     // Cache result (even a failure) so GA4 quota (and page latency) is never hammered
     atomicWriteFile($cacheFile, (string) json_encode(['fetchedAt' => time(), 'data' => $data]));
+    if ($lockFp) {
+        @flock($lockFp, LOCK_UN);
+        @fclose($lockFp);
+    }
     return $data;
 }

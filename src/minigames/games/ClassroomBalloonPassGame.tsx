@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
+import { disposeThreeScene } from '../utils/disposeThreeScene';
 import {
   Eye,
   EyeOff,
@@ -622,7 +623,7 @@ export const ClassroomBalloonPassGame: React.FC<MinigameProps> = ({
     return () => {
       cancelAnimationFrame(rafId);
       window.removeEventListener('resize', onResize);
-      renderer.dispose();
+      disposeThreeScene(scene, renderer);
     };
   }, [seats, onPickStudent]);
 
