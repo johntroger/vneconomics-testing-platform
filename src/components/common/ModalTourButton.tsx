@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { Compass } from 'lucide-react';
+import { useExamPlatform } from '../../context/ExamContext';
 import { useTranslation } from '../../i18n';
 import {
   type GuidedTourStep,
@@ -32,6 +33,8 @@ export const ModalTourButton: React.FC<ModalTourButtonProps> = ({
   label,
   variant = 'light',
 }) => {
+  const { instructorUser } = useExamPlatform();
+  const isOfficialInstructor = instructorUser?.role === 'OFFICIAL';
   const { tx } = useTranslation();
   const resolvedLabel = label ?? tx({ vi: 'Tour', en: 'Tour', zh: '导览' });
   const cancelRef = useRef<(() => void) | null>(null);
@@ -47,7 +50,7 @@ export const ModalTourButton: React.FC<ModalTourButtonProps> = ({
   };
 
   useEffect(() => {
-    if (!autoStartOnce) return;
+    if (!autoStartOnce || isOfficialInstructor) return;
     if (hasSeenGuidedTour(tourId)) return;
     const timer = window.setTimeout(() => {
       cancelRef.current = runGuidedTourWhenReady(tourId, stepsRef.current, {
@@ -58,7 +61,7 @@ export const ModalTourButton: React.FC<ModalTourButtonProps> = ({
     return () => {
       window.clearTimeout(timer);
     };
-  }, [autoStartOnce, tourId]);
+  }, [autoStartOnce, isOfficialInstructor, tourId]);
 
   useEffect(() => {
     return () => {

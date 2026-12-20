@@ -775,7 +775,7 @@ export const AdminDashboardPage: React.FC = () => {
   };
 
   useEffect(() => {
-    if (!isAdminAuthenticated) return;
+    if (!isAdminAuthenticated || !isDemoMode) return;
     if (hasSeenGuidedTour(ADMIN_OVERVIEW_TOUR_ID)) return;
     const timer = window.setTimeout(() => {
       runGuidedTour(ADMIN_OVERVIEW_TOUR_ID, buildAdminOverviewTourSteps(), {
@@ -785,7 +785,7 @@ export const AdminDashboardPage: React.FC = () => {
     return () => {
       window.clearTimeout(timer);
     };
-  }, [isAdminAuthenticated]);
+  }, [isAdminAuthenticated, isDemoMode]);
 
   useEffect(() => {
     return () => {

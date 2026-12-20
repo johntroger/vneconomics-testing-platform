@@ -201,7 +201,7 @@ function requestStudentLocation(
 export const HomePortalPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { exams, courses, attempts, startOrResumeAttempt } = useExamPlatform();
+  const { exams, courses, attempts, instructorUser, startOrResumeAttempt } = useExamPlatform();
   const { lang, t, tx } = useTranslation();
 
   useEffect(() => {
@@ -241,6 +241,7 @@ export const HomePortalPage: React.FC = () => {
   };
 
   useEffect(() => {
+    if (instructorUser?.role === 'OFFICIAL') return;
     if (hasSeenGuidedTour(HOME_PORTAL_TOUR_ID)) return;
     const timer = window.setTimeout(() => {
       runGuidedTour(HOME_PORTAL_TOUR_ID, buildHomePortalTourSteps(), {
@@ -250,7 +251,7 @@ export const HomePortalPage: React.FC = () => {
     return () => {
       window.clearTimeout(timer);
     };
-  }, []);
+  }, [instructorUser?.role]);
 
   useEffect(() => {
     return () => {
