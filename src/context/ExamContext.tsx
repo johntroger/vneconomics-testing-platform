@@ -418,6 +418,12 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
       if (typeof document !== 'undefined' && document.hidden) {
         return;
       }
+      if (typeof window !== 'undefined') {
+        const p = window.location.pathname;
+        if (!p.startsWith('/admin') && !p.startsWith('/exam')) {
+          return;
+        }
+      }
       tickCount += 1;
       void pullAdminState(tickCount % 12 === 0);
     }, 5000);
@@ -1955,18 +1961,32 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
         const { s, b, x, w, e, sa, peers } = res.data;
 
         if (Array.isArray(peers)) {
-          setLobbyPeers(
-            peers.map((p) => ({
-              id: p.id,
+          const nextPeers = peers.map((p) => ({
+            id: p.id,
+            studentCode: p.code,
+            studentName: p.name,
+            className: p.cls ?? '',
+            avatarId: resolveAttemptAvatarId({
               studentCode: p.code,
-              studentName: p.name,
-              className: p.cls ?? '',
-              avatarId: resolveAttemptAvatarId({
-                studentCode: p.code,
-                avatarId: p.av || undefined,
-              }),
-            })),
-          );
+              avatarId: p.av || undefined,
+            }),
+          }));
+          setLobbyPeers((prev) => {
+            if (
+              prev.length === nextPeers.length &&
+              prev.every(
+                (item, i) =>
+                  item.id === nextPeers[i].id &&
+                  item.studentCode === nextPeers[i].studentCode &&
+                  item.studentName === nextPeers[i].studentName &&
+                  item.className === nextPeers[i].className &&
+                  item.avatarId === nextPeers[i].avatarId,
+              )
+            ) {
+              return prev;
+            }
+            return nextPeers;
+          });
         }
 
         if (s === 'AUTO_SUBMITTED' || s === 'SUBMITTED' || e === 'CLOSED') {
