@@ -12,7 +12,6 @@ import {
   ExternalLink,
   Gamepad2,
   Globe,
-  GraduationCap,
   Leaf,
   Lock,
   Mail,
@@ -650,17 +649,6 @@ export const HomePortalPage: React.FC = () => {
               <span className="hidden sm:inline">{t('nav.attendQr')}</span>
               <span className="sm:hidden truncate">
                 {tx({ vi: 'Điểm danh', en: 'Check-in', zh: '签到' })}
-              </span>
-            </Link>
-            <Link
-              to="/tra-cuu"
-              data-tour="home-btn-passport"
-              className="text-[11px] sm:text-xs font-bold px-2 sm:px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 flex items-center justify-center gap-1 sm:gap-1.5 transition whitespace-nowrap"
-            >
-              <GraduationCap className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
-              <span className="hidden sm:inline">{t('nav.passport')}</span>
-              <span className="sm:hidden truncate">
-                {tx({ vi: 'Tra cứu', en: 'Scores', zh: '查分' })}
               </span>
             </Link>
             <Link

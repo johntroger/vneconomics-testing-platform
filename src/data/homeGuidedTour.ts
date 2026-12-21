@@ -67,21 +67,6 @@ export function buildHomePortalTourSteps(): GuidedTourStep[] {
       align: 'center',
     },
     {
-      selector: '[data-tour="home-btn-passport"]',
-      title: tx({
-        vi: '3. Tra cứu điểm',
-        en: '3. Grade Lookup',
-        zh: '3. 成绩查询',
-      }),
-      description: tx({
-        vi: 'Sinh viên chỉ cần nhập MSSV để tự xem lại toàn bộ điểm kiểm tra, số buổi đi học/vắng mặt và điểm cộng phát biểu của mình.',
-        en: 'Enter your Student ID to view all your exam scores, attendance history, and class participation bonus points.',
-        zh: '只需输入学号即可查看所有考试成绩、出勤/缺勤记录以及课堂加分明细。',
-      }),
-      side: 'bottom',
-      align: 'center',
-    },
-    {
       selector: '[data-tour="home-btn-kahoot"]',
       title: tx({
         vi: '4. Kahoot Live',
