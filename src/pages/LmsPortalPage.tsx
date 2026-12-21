@@ -44,6 +44,7 @@ import { MathText } from '../components/common/MathText';
 import { LmsFlashcardDeck } from '../components/lms/LmsFlashcardDeck';
 import { LmsPracticeQuizPlayer } from '../components/lms/LmsPracticeQuizPlayer';
 import { LmsStudentAuthGate } from '../components/lms/LmsStudentAuthGate';
+import { H5pStandalonePlayer } from '../components/lms/H5pStandalonePlayer';
 import { useTranslation } from '../i18n';
 import {
   clearStoredStudentSession,
@@ -1379,12 +1380,29 @@ export const LmsPortalPage: React.FC = () => {
                       );
                     })()}
 
-                    {/* H5P INTERACTIVE viewer (https://h5p.org/) */}
+                    {/* H5P INTERACTIVE viewer (Hybrid: Cloudflare R2 Standalone or External Embed) */}
                     {selectedItem.itemType === 'H5P' && (() => {
+                      const isStandalone = selectedItem.config?.h5pMode === 'STANDALONE';
                       const h5p = parseH5pEmbedUrl(selectedItem.externalUrl);
                       return (
                         <div className="space-y-4">
-                          {h5p.isValid ? (
+                          {isStandalone && selectedItem.externalUrl ? (
+                            <H5pStandalonePlayer
+                              h5pFolderUrl={selectedItem.externalUrl}
+                              onXApiEvent={({ completed, score, maxScore }) => {
+                                void saveStudentProgress({
+                                  classId: activeClassView.lmsClass.id,
+                                  itemId: selectedItem.id,
+                                  status: completed ? 'COMPLETED' : 'IN_PROGRESS',
+                                  score,
+                                  maxScore: maxScore ?? (selectedItem.config?.maxPoints ?? null),
+                                  incrementAttempt: completed,
+                                }).then((saved) => {
+                                  if (saved) upsertLocalProgress(saved);
+                                });
+                              }}
+                            />
+                          ) : h5p.isValid ? (
                             <div className="rounded-2xl overflow-hidden border border-cyan-200 bg-white shadow-sm">
                               <div className="px-4 py-2 bg-cyan-50 border-b border-cyan-200 flex items-center justify-between gap-2 text-xs">
                                 <span className="font-extrabold text-cyan-900 flex items-center gap-1.5">

@@ -72,6 +72,10 @@ export interface LmsItemConfig {
   maxPoints?: number;
   /** Assignment submission hint (e.g., Google Docs / Drive / Canva link) */
   submissionHint?: string;
+  /** H5P delivery mode: external iframe embed vs self-hosted .h5p folder (R2/local) */
+  h5pMode?: 'EMBED' | 'STANDALONE';
+  h5pStorage?: 'CLOUDFLARE_R2' | 'LOCAL';
+  h5pBytes?: number;
 }
 
 export interface LmsClass {

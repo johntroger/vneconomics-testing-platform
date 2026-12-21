@@ -13,10 +13,61 @@ declare(strict_types=1);
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/admin_auth.php';
 require_once __DIR__ . '/media.php';
+require_once __DIR__ . '/r2_storage.php';
 
 applyCorsHeaders();
 
 const LMS_STUDENT_TOKEN_TTL = 2592000; // 30 days
+const LMS_H5P_MAX_ZIP_BYTES = 26214400; // 25 MB
+const LMS_H5P_MAX_FILES = 800;
+const LMS_H5P_MAX_UNCOMPRESSED_BYTES = 83886080; // 80 MB
+
+function lmsGetInstructorPlan(PDO $pdo, array $auth): string
+{
+    if (isMasterAdminUser($auth)) {
+        return 'PREMIUM';
+    }
+    $id = (string) ($auth['instructorId'] ?? '');
+    if ($id === '' || $id === 'DEMO_INSTRUCTOR') {
+        return 'FREE';
+    }
+    try {
+        $stmt = $pdo->prepare('SELECT plan FROM instructors WHERE id = ? LIMIT 1');
+        $stmt->execute([$id]);
+        $val = strtoupper(trim((string) ($stmt->fetchColumn() ?: 'FREE')));
+        return $val === 'PREMIUM' ? 'PREMIUM' : 'FREE';
+    } catch (Throwable) {
+        return 'FREE';
+    }
+}
+
+function lmsIsSafeH5pEntry(string $entryName): bool
+{
+    if ($entryName === '' || str_contains($entryName, "\0")) {
+        return false;
+    }
+    if (str_contains($entryName, '\\') || str_starts_with($entryName, '/')) {
+        return false;
+    }
+    $parts = explode('/', $entryName);
+    foreach ($parts as $p) {
+        if ($p === '..' || $p === '.') {
+            return false;
+        }
+    }
+    $ext = strtolower(pathinfo($entryName, PATHINFO_EXTENSION));
+    if ($ext === '') {
+        return false;
+    }
+    $allowed = [
+        'json', 'js', 'mjs', 'css',
+        'png', 'jpg', 'jpeg', 'webp', 'gif', 'svg',
+        'woff', 'woff2', 'ttf', 'otf', 'eot',
+        'mp3', 'wav', 'ogg', 'mp4', 'webm',
+        'pdf', 'txt', 'vtt', 'srt',
+    ];
+    return in_array($ext, $allowed, true);
+}
 
 function lmsNowIso(): string
 {
@@ -549,6 +600,9 @@ try {
 
     if (in_array($action, [
         'instructor_classes',
+        'lms_storage_status',
+        'set_instructor_plan',
+        'upload_h5p',
         'create_class',
         'update_class',
         'delete_class',
@@ -568,6 +622,164 @@ try {
     ], true)) {
         $auth = requireAdminAuth();
         $ownerId = (string) ($auth['instructorId'] ?? 'DEMO_INSTRUCTOR');
+
+        if ($action === 'lms_storage_status') {
+            $plan = lmsGetInstructorPlan($pdo, $auth);
+            jsonResponse([
+                'ok' => true,
+                'plan' => $plan,
+                'isMasterAdmin' => isMasterAdminUser($auth),
+                'r2Configured' => isR2Configured(),
+                'maxH5pMb' => 25,
+            ]);
+        }
+
+        if ($action === 'set_instructor_plan' && $method === 'POST') {
+            if (!isMasterAdminUser($auth)) {
+                jsonError('Chỉ Master Admin mới có quyền nâng/hạ gói Premium cho giảng viên.', 403);
+            }
+            $body = readJsonBody();
+            $targetEmail = strtolower(trim((string) ($body['email'] ?? '')));
+            $targetId = trim((string) ($body['instructorId'] ?? ''));
+            $plan = strtoupper(trim((string) ($body['plan'] ?? 'FREE'))) === 'PREMIUM' ? 'PREMIUM' : 'FREE';
+            if ($targetId !== '') {
+                $stmt = $pdo->prepare('UPDATE instructors SET plan = ? WHERE id = ?');
+                $stmt->execute([$plan, $targetId]);
+            } elseif ($targetEmail !== '') {
+                $stmt = $pdo->prepare('UPDATE instructors SET plan = ? WHERE LOWER(email) = ?');
+                $stmt->execute([$plan, $targetEmail]);
+            } else {
+                jsonError('Thiếu email hoặc instructorId.', 400);
+            }
+            jsonResponse(['ok' => true, 'plan' => $plan]);
+        }
+
+        if ($action === 'upload_h5p' && $method === 'POST') {
+            $plan = lmsGetInstructorPlan($pdo, $auth);
+            if ($plan !== 'PREMIUM') {
+                jsonError('Tính năng tải trực tiếp file .h5p chỉ dành cho tài khoản Premium để giúp giảm tải cho website. Tài khoản miễn phí vui lòng dán link/iframe H5P.', 403);
+            }
+            if (!class_exists('ZipArchive')) {
+                jsonError('Máy chủ PHP chưa bật extension ZipArchive để giải nén gói .h5p.', 500);
+            }
+            if (empty($_FILES['file']) || !is_array($_FILES['file'])) {
+                jsonError('Không tìm thấy tệp .h5p tải lên.', 400);
+            }
+            $file = $_FILES['file'];
+            if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+                jsonError('Tải tệp thất bại (mã lỗi ' . (int) $file['error'] . ').', 400);
+            }
+            $size = (int) ($file['size'] ?? 0);
+            if ($size <= 0 || $size > LMS_H5P_MAX_ZIP_BYTES) {
+                jsonError('Dung lượng gói .h5p vượt quá giới hạn 25 MB.', 400);
+            }
+            $origName = basename((string) ($file['name'] ?? 'content.h5p'));
+            if (strtolower(pathinfo($origName, PATHINFO_EXTENSION)) !== 'h5p') {
+                jsonError('Chỉ chấp nhận định dạng tệp .h5p hợp lệ.', 400);
+            }
+
+            $zip = new ZipArchive();
+            if ($zip->open((string) $file['tmp_name']) !== true) {
+                jsonError('Không thể mở gói .h5p (tệp có thể bị hỏng).', 400);
+            }
+
+            // Pre-validate archive structure & security rules
+            $hasH5pJson = false;
+            $validEntries = [];
+            $totalUncompressed = 0;
+            for ($i = 0; $i < $zip->numFiles; $i++) {
+                $stat = $zip->statIndex($i);
+                if (!is_array($stat)) {
+                    continue;
+                }
+                $name = (string) ($stat['name'] ?? '');
+                if ($name === '' || str_ends_with($name, '/')) {
+                    continue;
+                }
+                if (strtolower($name) === 'h5p.json') {
+                    $hasH5pJson = true;
+                }
+                if (!lmsIsSafeH5pEntry($name)) {
+                    continue; // Skip unsafe / unsupported file types safely
+                }
+                $entrySize = max(0, (int) ($stat['size'] ?? 0));
+                $totalUncompressed += $entrySize;
+                if ($totalUncompressed > LMS_H5P_MAX_UNCOMPRESSED_BYTES) {
+                    $zip->close();
+                    jsonError('Gói .h5p sau giải nén vượt quá giới hạn 80 MB.', 400);
+                }
+                $validEntries[] = $name;
+                if (count($validEntries) > LMS_H5P_MAX_FILES) {
+                    $zip->close();
+                    jsonError('Gói .h5p chứa quá nhiều tệp con (tối đa 800 tệp).', 400);
+                }
+            }
+
+            if (!$hasH5pJson || count($validEntries) === 0) {
+                $zip->close();
+                jsonError('Tệp không đúng cấu trúc gói H5P (thiếu h5p.json).', 400);
+            }
+
+            $packageId = bin2hex(random_bytes(8));
+            $ownerHash = substr(hash('sha256', $ownerId), 0, 10);
+            $useR2 = isR2Configured();
+
+            if ($useR2) {
+                $r2Cfg = getR2Config();
+                $prefix = "h5p/{$ownerHash}/{$packageId}";
+                foreach ($validEntries as $relPath) {
+                    $bytes = $zip->getFromName($relPath);
+                    if ($bytes === false) {
+                        continue;
+                    }
+                    $ct = r2GuessContentType($relPath);
+                    $up = r2PutObject("{$prefix}/{$relPath}", $bytes, $ct);
+                    if (empty($up['ok'])) {
+                        $zip->close();
+                        jsonError((string) ($up['error'] ?? 'Lỗi tải tệp H5P lên Cloudflare R2.'), 502);
+                    }
+                }
+                $zip->close();
+                jsonResponse([
+                    'ok' => true,
+                    'storage' => 'CLOUDFLARE_R2',
+                    'h5pUrl' => $r2Cfg['public_base_url'] . '/' . $prefix,
+                    'packageId' => $packageId,
+                    'fileCount' => count($validEntries),
+                    'totalBytes' => $totalUncompressed,
+                ]);
+            }
+
+            // Local fallback inside /uploads/h5p/<packageId>/ (PHP execution disabled via .htaccess)
+            $uploadsRoot = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'uploads';
+            $targetRoot = $uploadsRoot . DIRECTORY_SEPARATOR . 'h5p' . DIRECTORY_SEPARATOR . $packageId;
+            if (!is_dir($targetRoot) && !@mkdir($targetRoot, 0755, true) && !is_dir($targetRoot)) {
+                $zip->close();
+                jsonError('Máy chủ không thể tạo thư mục lưu gói H5P.', 500);
+            }
+            ensureUploadsSecurityHtaccess($uploadsRoot);
+            foreach ($validEntries as $relPath) {
+                $bytes = $zip->getFromName($relPath);
+                if ($bytes === false) {
+                    continue;
+                }
+                $dest = $targetRoot . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relPath);
+                $destDir = dirname($dest);
+                if (!is_dir($destDir)) {
+                    @mkdir($destDir, 0755, true);
+                }
+                @file_put_contents($dest, $bytes);
+            }
+            $zip->close();
+            jsonResponse([
+                'ok' => true,
+                'storage' => 'LOCAL',
+                'h5pUrl' => '/uploads/h5p/' . $packageId,
+                'packageId' => $packageId,
+                'fileCount' => count($validEntries),
+                'totalBytes' => $totalUncompressed,
+            ]);
+        }
 
         if ($action === 'instructor_classes') {
             if (isMasterAdminUser($auth)) {

@@ -1923,5 +1923,15 @@ function ensureLmsSchema(PDO $pdo, string $driver): void
         $pdo->exec($sql);
     }
 
+    // Idempotent column migration: Instructor plan tier (FREE | PREMIUM) for LMS .h5p uploads
+    try {
+        $planAlter = $driver === 'mysql'
+            ? "ALTER TABLE instructors ADD COLUMN plan VARCHAR(16) NOT NULL DEFAULT 'FREE'"
+            : "ALTER TABLE instructors ADD COLUMN plan TEXT NOT NULL DEFAULT 'FREE'";
+        $pdo->exec($planAlter);
+    } catch (Throwable) {
+        // Column already exists
+    }
+
     $checked = true;
 }

@@ -1,8 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookOpen,
   Calendar,
   ClipboardCheck,
+  Crown,
   ExternalLink,
   FileText,
   Layers,
@@ -14,6 +15,7 @@ import {
   Puzzle,
   Sparkles,
   Trash2,
+  Upload,
   Video,
   X,
 } from 'lucide-react';
@@ -32,9 +34,16 @@ import type {
 import {
   convertQuestionsToFlashcards,
   convertQuestionsToPracticeSnapshot,
+  formatFileSize,
   parseH5pEmbedUrl,
   parseVideoEmbedUrl,
 } from '../../utils/lmsHelpers';
+import {
+  fetchLmsStorageStatus,
+  instructorUploadH5p,
+  type LmsStorageStatus,
+} from '../../services/lmsApi';
+import { H5pStandalonePlayer } from './H5pStandalonePlayer';
 
 interface LmsItemEditorModalProps {
   classId: string;
@@ -158,6 +167,45 @@ export const LmsItemEditorModal: React.FC<LmsItemEditorModalProps> = ({
   const [submissionHint, setSubmissionHint] = useState(
     initialItem?.config?.submissionHint || '',
   );
+
+  // H5P Hybrid Mode (EMBED link vs STANDALONE .h5p upload for Premium)
+  const h5pFileInputRef = useRef<HTMLInputElement | null>(null);
+  const [h5pMode, setH5pMode] = useState<'EMBED' | 'STANDALONE'>(
+    initialItem?.config?.h5pMode || 'EMBED',
+  );
+  const [h5pStorage, setH5pStorage] = useState<'CLOUDFLARE_R2' | 'LOCAL' | undefined>(
+    initialItem?.config?.h5pStorage,
+  );
+  const [h5pBytes, setH5pBytes] = useState<number>(initialItem?.config?.h5pBytes || 0);
+  const [h5pUploading, setH5pUploading] = useState(false);
+  const [storageStatus, setStorageStatus] = useState<LmsStorageStatus | null>(null);
+
+  useEffect(() => {
+    if (itemType === 'H5P' && !storageStatus) {
+      void fetchLmsStorageStatus().then((st) => setStorageStatus(st));
+    }
+  }, [itemType, storageStatus]);
+
+  const handleUploadH5pFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setError('');
+    setH5pUploading(true);
+    const res = await instructorUploadH5p(file);
+    setH5pUploading(false);
+    if (res.ok) {
+      setExternalUrl(res.h5pUrl);
+      setH5pMode('STANDALONE');
+      setH5pStorage(res.storage);
+      setH5pBytes(res.totalBytes);
+      if (!title.trim()) {
+        setTitle(file.name.replace(/\.h5p$/i, ''));
+      }
+    } else {
+      setError(res.error);
+    }
+    e.target.value = '';
+  };
 
   // Bank import controls
   const [importCourseId, setImportCourseId] = useState(defaultCourseId || courses[0]?.id || '');
@@ -283,15 +331,32 @@ export const LmsItemEditorModal: React.FC<LmsItemEditorModalProps> = ({
       config.maxPoints = maxPoints;
       config.submissionHint = submissionHint.trim();
     } else if (itemType === 'H5P') {
-      if (!h5pPreview.isValid) {
-        setError(
-          tx({
-            vi: 'Vui lòng dán link H5P hoặc mã <iframe> hợp lệ (https://...).',
-            en: 'Please paste a valid H5P URL or <iframe> embed code (https://...).',
-            zh: '请粘贴有效的 H5P 链接或 <iframe> 嵌入代码（https://...）。',
-          }),
-        );
-        return;
+      if (h5pMode === 'STANDALONE') {
+        if (!externalUrl.trim()) {
+          setError(
+            tx({
+              vi: 'Vui lòng tải lên gói .h5p trước khi lưu.',
+              en: 'Please upload an .h5p package before saving.',
+              zh: '请先上传 .h5p 内容包再保存。',
+            }),
+          );
+          return;
+        }
+        config.h5pMode = 'STANDALONE';
+        if (h5pStorage) config.h5pStorage = h5pStorage;
+        if (h5pBytes > 0) config.h5pBytes = h5pBytes;
+      } else {
+        if (!h5pPreview.isValid) {
+          setError(
+            tx({
+              vi: 'Vui lòng dán link H5P hoặc mã <iframe> hợp lệ (https://...).',
+              en: 'Please paste a valid H5P URL or <iframe> embed code (https://...).',
+              zh: '请粘贴有效的 H5P 链接或 <iframe> 嵌入代码（https://...）。',
+            }),
+          );
+          return;
+        }
+        config.h5pMode = 'EMBED';
       }
       config.maxPoints = maxPoints;
     } else if (itemType === 'EXAM_LINK') {
@@ -319,7 +384,8 @@ export const LmsItemEditorModal: React.FC<LmsItemEditorModalProps> = ({
         fileName: '',
         fileSize: 0,
         fileMime: '',
-        externalUrl: itemType === 'H5P' ? h5pPreview.embedUrl : externalUrl.trim(),
+        externalUrl:
+          itemType === 'H5P' && h5pMode === 'EMBED' ? h5pPreview.embedUrl : externalUrl.trim(),
         config,
         estimatedMinutes,
         isPublished,
@@ -816,16 +882,16 @@ export const LmsItemEditorModal: React.FC<LmsItemEditorModalProps> = ({
             </div>
           )}
 
-          {/* H5P INTERACTIVE fields (https://h5p.org/ embed) */}
+          {/* H5P INTERACTIVE fields (Hybrid: Free Link Embed / Premium .h5p Upload to R2) */}
           {itemType === 'H5P' && (
             <div className="p-4 rounded-xl bg-cyan-50/70 border border-cyan-200 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-extrabold text-cyan-950 flex items-center gap-1.5">
                   <Puzzle className="w-4 h-4 text-cyan-600" />
                   {tx({
-                    vi: 'Nhúng nội dung tương tác H5P (link hoặc mã <iframe>)',
-                    en: 'Embed H5P Interactive Content (URL or <iframe> code)',
-                    zh: '嵌入 H5P 互动内容（链接或 <iframe> 代码）',
+                    vi: 'Nội dung tương tác H5P',
+                    en: 'H5P Interactive Content',
+                    zh: 'H5P 互动内容',
                   })}
                 </span>
                 <a
@@ -838,31 +904,114 @@ export const LmsItemEditorModal: React.FC<LmsItemEditorModalProps> = ({
                   h5p.org
                 </a>
               </div>
-              <textarea
-                rows={2}
-                value={externalUrl}
-                onChange={(e) => setExternalUrl(e.target.value)}
-                placeholder={'https://h5p.org/h5p/embed/617  hoặc  <iframe src="https://..."></iframe>'}
-                className="w-full px-3 py-2 rounded-lg border border-cyan-200 bg-white text-xs font-mono"
-              />
-              <p className="text-[11px] text-cyan-900/80 leading-relaxed">
-                {tx({
-                  vi: 'Hỗ trợ: Interactive Video, Course Presentation, Drag & Drop, Accordion, Branching Scenario, Image Hotspots, Memory Game, Timeline từ h5p.org, h5p.com, Moodle hoặc Lumi. Điểm & trạng thái hoàn thành xAPI sẽ tự động đồng bộ nếu gói H5P hỗ trợ.',
-                  en: 'Supports Interactive Video, Course Presentation, Drag & Drop, Accordion, Branching Scenario, Image Hotspots, Memory Game, and Timeline from h5p.org, h5p.com, Moodle, or Lumi. xAPI completion and scores auto-sync when emitted.',
-                  zh: '支持来自 h5p.org、h5p.com、Moodle 或 Lumi 的互动视频、课件演示、拖拽题、手风琴、分支情景、图片热点、时间线等互动内容，并自动接收 xAPI 完成状态与成绩。',
-                })}
-              </p>
-              {h5pPreview.isValid && (
-                <div className="rounded-xl overflow-hidden border border-cyan-300 bg-white">
-                  <iframe
-                    src={h5pPreview.embedUrl}
-                    title="H5P Preview"
-                    className="w-full h-[360px]"
-                    allowFullScreen
-                    allow="geolocation *; microphone *; camera *; midi *; encrypted-media *"
+
+              {/* Mode toggle: Free Embed vs Premium .h5p Upload */}
+              <div className="grid grid-cols-2 p-1 rounded-xl bg-white border border-cyan-200 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setH5pMode('EMBED')}
+                  className={`py-1.5 rounded-lg font-extrabold transition ${
+                    h5pMode === 'EMBED' ? 'bg-cyan-600 text-white shadow-xs' : 'text-ink-600'
+                  }`}
+                >
+                  {tx({ vi: 'Dán Link / <iframe> (Free)', en: 'Link / <iframe> (Free)', zh: '链接 / <iframe>（免费）' })}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setH5pMode('STANDALONE')}
+                  className={`py-1.5 rounded-lg font-extrabold transition inline-flex items-center justify-center gap-1 ${
+                    h5pMode === 'STANDALONE' ? 'bg-amber-500 text-white shadow-xs' : 'text-amber-700'
+                  }`}
+                >
+                  <Crown className="w-3.5 h-3.5" />
+                  {tx({ vi: 'Upload .h5p (Premium)', en: 'Upload .h5p (PRO)', zh: '上传 .h5p（专业版）' })}
+                </button>
+              </div>
+
+              {h5pMode === 'EMBED' ? (
+                <>
+                  <textarea
+                    rows={2}
+                    value={externalUrl}
+                    onChange={(e) => setExternalUrl(e.target.value)}
+                    placeholder={'https://h5p.org/h5p/embed/617  hoặc  <iframe src="https://..."></iframe>'}
+                    className="w-full px-3 py-2 rounded-lg border border-cyan-200 bg-white text-xs font-mono"
                   />
+                  {h5pPreview.isValid && (
+                    <div className="rounded-xl overflow-hidden border border-cyan-300 bg-white">
+                      <iframe
+                        src={h5pPreview.embedUrl}
+                        title="H5P Preview"
+                        className="w-full h-[320px]"
+                        allowFullScreen
+                        allow="geolocation *; microphone *; camera *; midi *; encrypted-media *"
+                      />
+                    </div>
+                  )}
+                </>
+              ) : storageStatus?.plan === 'PREMIUM' ? (
+                <div className="p-4 rounded-xl bg-white border border-amber-200 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="text-xs font-bold text-ink-800 flex items-center gap-2">
+                      <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-extrabold">
+                        PRO
+                      </span>
+                      <span>
+                        {storageStatus.r2Configured
+                          ? tx({ vi: 'Lưu trữ: Cloudflare R2 CDN (0đ băng thông)', en: 'Storage: Cloudflare R2 CDN (Zero egress)', zh: '存储：Cloudflare R2 CDN' })
+                          : tx({ vi: 'Lưu trữ: Máy chủ cục bộ (chưa gắn R2)', en: 'Storage: Local server fallback', zh: '存储：本地服务器备用' })}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={h5pUploading}
+                      onClick={() => h5pFileInputRef.current?.click()}
+                      className="px-3.5 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold inline-flex items-center gap-1.5 disabled:opacity-60"
+                    >
+                      {h5pUploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
+                      {h5pUploading
+                        ? tx({ vi: 'Đang giải nén & tải lên...', en: 'Extracting & uploading...', zh: '解压上传中...' })
+                        : tx({ vi: 'Chọn file .h5p (tối đa 25MB)', en: 'Choose .h5p (max 25MB)', zh: '选择 .h5p（最大 25MB）' })}
+                    </button>
+                    <input
+                      ref={h5pFileInputRef}
+                      type="file"
+                      accept=".h5p"
+                      className="hidden"
+                      onChange={handleUploadH5pFile}
+                    />
+                  </div>
+                  {externalUrl && h5pMode === 'STANDALONE' && (
+                    <div className="space-y-2">
+                      <div className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-2 rounded-lg truncate">
+                        ✓ {externalUrl} {h5pBytes > 0 ? `(${formatFileSize(h5pBytes)})` : ''}
+                      </div>
+                      <H5pStandalonePlayer h5pFolderUrl={externalUrl} />
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 flex items-start gap-3">
+                  <Lock className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+                  <div className="text-xs text-amber-900 space-y-1">
+                    <div className="font-extrabold">
+                      {tx({
+                        vi: 'Tính năng upload trực tiếp file .h5p dành riêng cho tài khoản Premium',
+                        en: 'Direct .h5p upload is available for Premium accounts only',
+                        zh: '直接上传 .h5p 文件仅限高级版 (Premium) 账号',
+                      })}
+                    </div>
+                    <p className="leading-relaxed">
+                      {tx({
+                        vi: 'Để giảm tải cho máy chủ, tài khoản miễn phí vui lòng tạo H5P trên h5p.org / Lumi rồi chuyển sang tab "Dán Link / <iframe>". Liên hệ quản trị viên để nâng cấp gói Premium (lưu trữ tốc độ cao trên Cloudflare R2).',
+                        en: 'To keep the server lightweight, free accounts should host H5P on h5p.org / Lumi and use the "Link / <iframe>" tab. Contact the administrator to upgrade to Premium (Cloudflare R2 CDN storage).',
+                        zh: '为减轻服务器负载，免费账号请使用“链接 / <iframe>”标签页。如需升级至 Cloudflare R2 高速存储，请联系管理员开通专业版。',
+                      })}
+                    </p>
+                  </div>
                 </div>
               )}
+
               <textarea
                 rows={2}
                 value={contentText}

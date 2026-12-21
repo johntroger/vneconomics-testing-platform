@@ -50,9 +50,19 @@ return [
     // Default instructor email for aggregate CSV reports
     'default_instructor_email' => 'giangvien@vneconomics.com',
 
-    // Google OAuth 2.0 Web Client ID (for "Đăng nhập bằng Google" on /admin)
+    // Google OAuth 2.0 Web Client ID (for "Đăng nhập bằng Google" on /admin and /lms)
     // Get from Google Cloud Console -> APIs & Services -> Credentials -> OAuth 2.0 Client IDs
     'google_client_id' => '',
+
+    // Optional: Cloudflare R2 object storage for Premium .h5p packages (zero egress fee)
+    // 'cloudflare_r2' => [
+    //     'enabled' => true,
+    //     'account_id' => 'YOUR_CLOUDFLARE_ACCOUNT_ID',
+    //     'access_key_id' => 'YOUR_R2_ACCESS_KEY_ID',
+    //     'secret_access_key' => 'YOUR_R2_SECRET_ACCESS_KEY',
+    //     'bucket' => 'vneconomics-lms',
+    //     'public_base_url' => 'https://cdn.vneconomics.com', // or https://pub-xxxx.r2.dev
+    // ],
 
     // SMTP configuration (native TLS/SSL socket client in mailer.php, falls back to mail())
     'smtp' => [

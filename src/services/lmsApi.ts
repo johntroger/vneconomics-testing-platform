@@ -1,4 +1,4 @@
-import { apiRequestDetailed, getStoredAdminToken } from './apiClient.ts';
+import { apiRequestDetailed, getStoredAdminToken, resolveApiUrl } from './apiClient.ts';
 import type {
   LmsAnnouncement,
   LmsClass,
@@ -1085,6 +1085,72 @@ export async function instructorDeleteItem(classId: string, itemId: string): Pro
     return true;
   }
   return false;
+}
+
+export interface LmsStorageStatus {
+  plan: 'FREE' | 'PREMIUM';
+  isMasterAdmin: boolean;
+  r2Configured: boolean;
+  maxH5pMb: number;
+}
+
+export async function fetchLmsStorageStatus(): Promise<LmsStorageStatus> {
+  const res = await apiRequestDetailed<Partial<LmsStorageStatus> & { ok?: boolean }>(
+    '/api/lms.php?action=lms_storage_status',
+    { headers: buildAdminHeaders() },
+  );
+  if (res.ok && res.data?.ok) {
+    return {
+      plan: res.data.plan === 'PREMIUM' ? 'PREMIUM' : 'FREE',
+      isMasterAdmin: Boolean(res.data.isMasterAdmin),
+      r2Configured: Boolean(res.data.r2Configured),
+      maxH5pMb: res.data.maxH5pMb || 25,
+    };
+  }
+  return {
+    plan: 'FREE',
+    isMasterAdmin: false,
+    r2Configured: false,
+    maxH5pMb: 25,
+  };
+}
+
+export async function instructorUploadH5p(
+  file: File,
+): Promise<
+  | {
+      ok: true;
+      storage: 'CLOUDFLARE_R2' | 'LOCAL';
+      h5pUrl: string;
+      packageId: string;
+      fileCount: number;
+      totalBytes: number;
+    }
+  | { ok: false; error: string }
+> {
+  const form = new FormData();
+  form.append('file', file);
+  try {
+    const resp = await fetch(resolveApiUrl('/api/lms.php?action=upload_h5p'), {
+      method: 'POST',
+      headers: buildAdminHeaders(),
+      body: form,
+    });
+    const data = await resp.json().catch(() => null);
+    if (resp.ok && data?.ok && data.h5pUrl) {
+      return {
+        ok: true,
+        storage: data.storage === 'CLOUDFLARE_R2' ? 'CLOUDFLARE_R2' : 'LOCAL',
+        h5pUrl: String(data.h5pUrl),
+        packageId: String(data.packageId || ''),
+        fileCount: Number(data.fileCount || 0),
+        totalBytes: Number(data.totalBytes || 0),
+      };
+    }
+    return { ok: false, error: data?.error || 'Không thể tải gói .h5p lên.' };
+  } catch {
+    return { ok: false, error: 'Lỗi kết nối máy chủ khi tải gói .h5p.' };
+  }
 }
 
 export async function instructorSaveAnnouncement(input: {
