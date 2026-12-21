@@ -73,6 +73,11 @@ const GroupDiscussionPage = lazy(() =>
     default: m.GroupDiscussionPage,
   })),
 );
+const LmsPortalPage = lazy(() =>
+  import('./pages/LmsPortalPage').then((m) => ({
+    default: m.LmsPortalPage,
+  })),
+);
 const FounderPage = lazy(() =>
   import('./pages/FounderPage').then((m) => ({
     default: m.FounderPage,
@@ -137,6 +142,9 @@ export const App: React.FC = () => {
             <Route path="/peer/:pin" element={<PeerReviewPage />} />
             <Route path="/thao-luan-nhom" element={<GroupDiscussionPage />} />
             <Route path="/thao-luan-nhom/:pin" element={<GroupDiscussionPage />} />
+            <Route path="/lms" element={<LmsPortalPage />} />
+            <Route path="/lms/:joinCode" element={<LmsPortalPage />} />
+            <Route path="/on-tap" element={<Navigate to="/lms" replace />} />
             <Route path="/tra-cuu" element={<StudentPassportPage />} />
             <Route path="/passport" element={<Navigate to="/tra-cuu" replace />} />
             <Route path="/huong-dan" element={<InstructorGuidePage />} />

@@ -11,7 +11,8 @@ export type AdminTabId =
   | 'ATTENDANCE'
   | 'GRADEBOOK'
   | 'PEER_REVIEW'
-  | 'GROUP_DISCUSSION';
+  | 'GROUP_DISCUSSION'
+  | 'LMS';
 
 export interface AdminTabGuideSpec {
   id: AdminTabId;
@@ -34,9 +35,19 @@ export interface GuideReleaseNote {
   highlights: string[];
 }
 
-export const GUIDE_VERSION = '2026.12.03';
+export const GUIDE_VERSION = '2026.12.21';
 
 export const GUIDE_RELEASE_NOTES: GuideReleaseNote[] = [
+  {
+    date: '21/12/2026',
+    title: 'Ra mắt mục 12. LMS & Cổng Ôn tập Sinh viên (/lms)',
+    highlights: [
+      'Bổ sung Tab 12 (LMS) trong Cổng Giảng viên: tạo lớp ôn tập bằng Mã lớp 6 ký tự + Mã QR chiếu máy chiếu, chia Chương/Module kiểu Canvas, tải tài liệu PDF/Slide/Office/Link Drive, nhúng Video YouTube/Vimeo, soạn bài đọc có công thức Toán KaTeX.',
+      'Tích hợp Quiz luyện tập chấm điểm ngay & Flashcards lật thẻ tự động rút 1-chạm từ Ngân hàng câu hỏi Tab 2, kèm liên kết trực tiếp sang Phòng thi Tab 3.',
+      'Mở cổng học tập độc lập /lms có ĐĂNG NHẬP RIÊNG cho sinh viên (Email/Mật khẩu, Google Sign-In hoặc Học thử Demo), tự lưu tiến độ, Sổ câu làm sai cá nhân và Hỏi đáp bài học trực tiếp với giảng viên.',
+      'Thống kê tiến độ từng sinh viên, duyệt danh sách tham gia và xuất báo cáo Excel (.xlsx) 1-chạm.',
+    ],
+  },
   {
     date: '03/12/2026',
     title: 'Cập nhật mới nhất trên hệ thống VNEconomics Teaching & Testing',
@@ -289,6 +300,29 @@ export const ADMIN_TAB_REGISTRY: AdminTabGuideSpec[] = [
       '• Thầy/cô chấm sao cho các thẻ sắc bén và bấm 1 chạm đẩy điểm cộng vào Sổ Điểm Lớp.',
     ],
   },
+  {
+    id: 'LMS',
+    stepNumber: 12,
+    guideAnchor: 'buoc-12',
+    baseLabel: '12. LMS',
+    title: 'Hệ thống Quản lý Học liệu & Lớp Ôn tập (LMS) — Cổng /lms',
+    frequency: 'Xuyên suốt học kỳ & trước các đợt kiểm tra',
+    summary:
+      'Không gian LMS kết hợp ưu điểm của Canvas (Chương/Module & theo dõi tiến độ), Google Classroom (Mã lớp 6 ký tự + Thông báo) và Khan Academy (Quiz luyện tập rút từ Tab 2, Flashcards & Sổ câu làm sai). Sinh viên đăng nhập tài khoản riêng tại /lms để học và ôn tập.',
+    actions: [
+      'Bấm vào thẻ "12. LMS" → bấm "Tạo Lớp LMS / Ôn tập mới", đặt tên lớp và chọn chế độ vào lớp (Vào ngay bằng Mã lớp hoặc Chờ duyệt).',
+      'Bấm "Chiếu QR & Mã lớp" để sinh viên quét mã vào /lms (có thể tự đăng ký bằng Email/Mật khẩu hoặc Google).',
+      'Trong mục "Nội dung & Tài liệu", thêm Chương/Module rồi bấm "+ Thêm tài liệu / bài ôn" để tải PDF/Slide, dán link Video, soạn bài đọc KaTeX, hoặc rút Quiz & Flashcards 1-chạm từ Tab 2.',
+      'Theo dõi tiến độ từng sinh viên, trả lời câu hỏi ở mục "Hỏi đáp bài học" và bấm "Xuất Excel tiến độ (.xlsx)".',
+    ],
+    exampleTitle: 'Ví dụ minh họa — Mở lớp ôn tập Giữa kỳ Kinh tế Vi mô',
+    exampleLines: [
+      '• Chương 1: Đề cương PDF + Video bài giảng 15 phút + 10 thẻ Flashcards khái niệm.',
+      '• Chương 2: Quiz luyện tập 20 câu rút từ Ngân hàng Tab 2 (tự lưu Sổ câu làm sai cho từng sinh viên).',
+      '• Sinh viên đăng nhập /lms, nhập Mã lớp 6 ký tự và tự ôn tập mọi lúc trên điện thoại hoặc laptop.',
+    ],
+    tip: 'Tài khoản Sinh viên trên /lms tách biệt hoàn toàn với tài khoản Giảng viên trên /admin nên thầy/cô có thể bấm "Xem góc SV" để kiểm tra trực tiếp mà không bị đăng xuất.',
+  },
 ];
 
 export const PRE_EXAM_CHECKLIST: string[] = [
@@ -373,6 +407,12 @@ export const STANDALONE_TOOLS: StandaloneToolLink[] = [
     audience: 'Sinh viên & Phụ huynh',
     description: 'Sinh viên nhập MSSV để xem điểm chuyên cần, điểm cộng Minigame, điểm thi và cảnh báo cấm thi.',
   },
+  {
+    path: '/lms',
+    name: 'Cổng LMS & Lớp Ôn tập Sinh viên',
+    audience: 'Sinh viên (đăng nhập tài khoản riêng)',
+    description: 'Học liệu theo Chương (PDF/Video/KaTeX), luyện Quiz rút từ Tab 2, Flashcards lật thẻ, Sổ câu làm sai và Hỏi đáp trực tiếp với giảng viên.',
+  },
 ];
 
 const ADMIN_TAB_I18N: Record<AdminTabId, { vi: string; en: string; zh: string }> = {
@@ -387,6 +427,7 @@ const ADMIN_TAB_I18N: Record<AdminTabId, { vi: string; en: string; zh: string }>
   GRADEBOOK: { vi: '9. Sổ điểm', en: '9. Gradebook', zh: '9. 成绩册' },
   PEER_REVIEW: { vi: '10. Thuyết trình nhóm', en: '10. Peer Review', zh: '10. 小组互评' },
   GROUP_DISCUSSION: { vi: '11. Thảo luận nhóm', en: '11. Discussions', zh: '11. 小组讨论' },
+  LMS: { vi: '12. LMS', en: '12. LMS', zh: '12. LMS 学习' },
 };
 
 export function getLocalizedAdminTabLabel(tabId: AdminTabId): string {

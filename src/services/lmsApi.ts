@@ -1,0 +1,1226 @@
+import { apiRequestDetailed, getStoredAdminToken, resolveApiUrl } from './apiClient.ts';
+import type {
+  LmsAnnouncement,
+  LmsClass,
+  LmsClassSummary,
+  LmsEnrollmentStatus,
+  LmsInstructorClassDetail,
+  LmsItem,
+  LmsModule,
+  LmsProgressPayload,
+  LmsProgressRecord,
+  LmsProgressStatus,
+  LmsQaPost,
+  LmsStudentClassView,
+  LmsStudentDashboardClass,
+  LmsStudentDashboardStats,
+  LmsStudentUser,
+} from '../types/lms.ts';
+
+const STUDENT_TOKEN_KEY = 'vne_lms_student_token';
+const STUDENT_PROFILE_KEY = 'vne_lms_student_profile';
+const DEMO_STORE_KEY = 'vne_lms_demo_store_v1';
+
+// ---------------------------------------------------------------------------
+// Student token storage (completely separate from instructor Bearer token)
+// ---------------------------------------------------------------------------
+
+export function getStoredStudentToken(): string | null {
+  try {
+    return localStorage.getItem(STUDENT_TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setStoredStudentSession(token: string, student: LmsStudentUser): void {
+  try {
+    localStorage.setItem(STUDENT_TOKEN_KEY, token);
+    localStorage.setItem(STUDENT_PROFILE_KEY, JSON.stringify(student));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function getStoredStudentProfile(): LmsStudentUser | null {
+  try {
+    const raw = localStorage.getItem(STUDENT_PROFILE_KEY);
+    return raw ? (JSON.parse(raw) as LmsStudentUser) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function clearStoredStudentSession(): void {
+  try {
+    localStorage.removeItem(STUDENT_TOKEN_KEY);
+    localStorage.removeItem(STUDENT_PROFILE_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+export function isDemoStudentSession(): boolean {
+  const token = getStoredStudentToken();
+  return token === 'DEMO_STUDENT_TOKEN';
+}
+
+function buildStudentHeaders(): Record<string, string> {
+  const token = getStoredStudentToken();
+  return token ? { 'X-Student-Token': token } : {};
+}
+
+function buildAdminHeaders(): Record<string, string> {
+  const token = getStoredAdminToken();
+  return token ? { Authorization: `Bearer ${token}`, 'X-Admin-Token': token } : {};
+}
+
+// ---------------------------------------------------------------------------
+// Local Demo Fallback Store (so LMS works smoothly offline or in Demo mode)
+// ---------------------------------------------------------------------------
+
+interface DemoStore {
+  classes: LmsClass[];
+  modules: LmsModule[];
+  items: LmsItem[];
+  announcements: LmsAnnouncement[];
+  qaPosts: LmsQaPost[];
+  progress: LmsProgressRecord[];
+  enrolledClassIds: string[];
+}
+
+function makeId(prefix: string): string {
+  return `${prefix}_${Math.random().toString(36).slice(2, 10)}`;
+}
+
+function makeDemoJoinCode(): string {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let out = '';
+  for (let i = 0; i < 6; i++) {
+    out += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return out;
+}
+
+function createInitialDemoStore(): DemoStore {
+  const now = new Date().toISOString();
+  const classId = 'demo_lms_eco101';
+  const mod1 = 'demo_mod_1';
+  const mod2 = 'demo_mod_2';
+  return {
+    enrolledClassIds: [classId],
+    classes: [
+      {
+        id: classId,
+        ownerId: 'DEMO_INSTRUCTOR',
+        courseId: 'ECO101',
+        title: 'Ôn tập Kinh tế Vi mô — Lớp Mẫu LMS',
+        description:
+          'Không gian học tập mẫu tích hợp Đề cương ôn tập, Công thức KaTeX, Quiz luyện tập chấm ngay và Flashcard ghi nhớ khái niệm.',
+        semester: 'HK1 2026–2027',
+        joinCode: 'VNE101',
+        coverTheme: 'ocean-indigo',
+        enrollmentMode: 'OPEN_CODE',
+        status: 'PUBLISHED',
+        allowQa: true,
+        createdAt: now,
+        updatedAt: now,
+      },
+    ],
+    modules: [
+      {
+        id: mod1,
+        classId,
+        title: 'Chương 1: Lý thuyết Cung – Cầu & Cân bằng thị trường',
+        description: 'Đọc tóm tắt công thức trọng tâm và tự kiểm tra bằng Flashcards.',
+        sortOrder: 0,
+        isPublished: true,
+        createdAt: now,
+        updatedAt: now,
+      },
+      {
+        id: mod2,
+        classId,
+        title: 'Chương 2: Độ co giãn & Bài tập luyện thi giữa kỳ',
+        description: 'Quiz luyện tập chấm điểm ngay, tự lưu danh sách câu làm sai.',
+        sortOrder: 1,
+        isPublished: true,
+        createdAt: now,
+        updatedAt: now,
+      },
+    ],
+    items: [
+      {
+        id: 'demo_item_article_1',
+        classId,
+        moduleId: mod1,
+        itemType: 'ARTICLE',
+        title: 'Tóm tắt trọng tâm: Quy luật Cung – Cầu & Điểm cân bằng',
+        summary: 'Tổng hợp ngắn gọn lý thuyết và công thức cân bằng thị trường.',
+        contentText:
+          '1. Quy luật cầu: Khi giá hàng hóa tăng (các yếu tố khác không đổi), lượng cầu giảm xuống.\n\n2. Hàm cầu & Hàm cung tuyến tính:\n$$Q_d = a - bP \\quad \\text{và} \\quad Q_s = c + dP$$\n\n3. Điều kiện cân bằng thị trường: $Q_d = Q_s$. Khi giá thị trường $P > P^*$, sẽ xảy ra dư thừa hàng hóa (thặng dư cung). Khi $P < P^*$, sẽ xảy ra thiếu hụt hàng hóa (thặng dư cầu).\n\n4. Mẹo làm bài nhanh: Luôn vẽ nhanh phác đồ trục $P$ (đứng) – $Q$ (ngang) để xác định hướng dịch chuyển đường cung và đường cầu.',
+        fileUrl: '',
+        fileName: '',
+        fileSize: 0,
+        fileMime: '',
+        externalUrl: '',
+        config: {},
+        estimatedMinutes: 8,
+        sortOrder: 0,
+        isPublished: true,
+        createdAt: now,
+        updatedAt: now,
+      },
+      {
+        id: 'demo_item_fc_1',
+        classId,
+        moduleId: mod1,
+        itemType: 'FLASHCARDS',
+        title: 'Flashcards: 4 Khái niệm cốt lõi Vi mô',
+        summary: 'Lật thẻ ghi nhớ nhanh trước giờ kiểm tra 15 phút.',
+        contentText: '',
+        fileUrl: '',
+        fileName: '',
+        fileSize: 0,
+        fileMime: '',
+        externalUrl: '',
+        config: {
+          flashcards: [
+            {
+              id: 'fc_1',
+              front: 'Chi phí cơ hội (Opportunity Cost) là gì?',
+              back: 'Là giá trị của phương án tốt nhất bị bỏ qua khi chúng ta đưa ra một lựa chọn kinh tế.',
+              hint: 'Nhớ tới sự đánh đổi (trade-off)',
+            },
+            {
+              id: 'fc_2',
+              front: 'Hệ số co giãn của cầu theo giá $E_D$ tính thế nào?',
+              back: '$E_D = \\frac{\\%\\Delta Q_d}{\\%\\Delta P}$ — Đo lường mức độ nhạy cảm của lượng cầu khi giá thay đổi 1%.',
+              hint: 'Tỷ lệ phần trăm thay đổi lượng / giá',
+            },
+            {
+              id: 'fc_3',
+              front: 'Giá trần (Price Ceiling) có hiệu lực khi đặt ở đâu?',
+              back: 'Đặt THẤP hơn giá cân bằng thị trường ($P_c < P^*$), gây ra tình trạng thiếu hụt hàng hóa.',
+            },
+            {
+              id: 'fc_4',
+              front: 'Thặng dư tiêu dùng (Consumer Surplus) là gì?',
+              back: 'Chênh lệch giữa mức giá tối đa người mua sẵn lòng trả và mức giá thực tế phải trả trên thị trường.',
+            },
+          ],
+        },
+        estimatedMinutes: 6,
+        sortOrder: 1,
+        isPublished: true,
+        createdAt: now,
+        updatedAt: now,
+      },
+      {
+        id: 'demo_item_quiz_1',
+        classId,
+        moduleId: mod2,
+        itemType: 'PRACTICE_QUIZ',
+        title: 'Quiz ôn tập: Cung – Cầu & Co giãn (4 câu)',
+        summary: 'Luyện tập không giới hạn, xem giải thích chi tiết ngay sau mỗi câu.',
+        contentText: '',
+        fileUrl: '',
+        fileName: '',
+        fileSize: 0,
+        fileMime: '',
+        externalUrl: '',
+        config: {
+          passPercent: 70,
+          shuffleQuestions: false,
+          questions: [
+            {
+              id: 'dq_1',
+              type: 'SINGLE_CHOICE',
+              content: 'Khi giá hàng hóa X tăng lên (giả định các yếu tố khác không đổi), điều gì xảy ra với lượng cầu của X?',
+              options: [
+                { id: 'a', text: 'Lượng cầu giảm xuống (trượt dọc theo đường cầu)' },
+                { id: 'b', text: 'Đường cầu dịch chuyển sang phải' },
+                { id: 'c', text: 'Lượng cầu tăng lên' },
+                { id: 'd', text: 'Không có thay đổi nào' },
+              ],
+              correctOptionIds: ['a'],
+              explanation: 'Thay đổi giá của chính hàng hóa đó chỉ gây di chuyển (trượt dọc) trên đường cầu, không làm dịch chuyển đường cầu.',
+            },
+            {
+              id: 'dq_2',
+              type: 'SINGLE_CHOICE',
+              content: 'Cho hàm cầu $Q_d = 100 - 2P$ và hàm cung $Q_s = 20 + 2P$. Giá cân bằng $P^*$ là bao nhiêu?',
+              options: [
+                { id: 'a', text: '$P^* = 10$' },
+                { id: 'b', text: '$P^* = 20$' },
+                { id: 'c', text: '$P^* = 40$' },
+                { id: 'd', text: '$P^* = 60$' },
+              ],
+              correctOptionIds: ['b'],
+              explanation: 'Đặt $100 - 2P = 20 + 2P \\Rightarrow 4P = 80 \\Rightarrow P^* = 20$.',
+            },
+            {
+              id: 'dq_3',
+              type: 'SINGLE_CHOICE',
+              content: 'Nếu $|E_D| > 1$ (cầu co giãn nhiều), để tăng tổng doanh thu ($TR$), doanh nghiệp nên:',
+              options: [
+                { id: 'a', text: 'Tăng giá bán' },
+                { id: 'b', text: 'Giảm giá bán' },
+                { id: 'c', text: 'Giữ nguyên giá bán' },
+                { id: 'd', text: 'Ngừng quảng cáo' },
+              ],
+              correctOptionIds: ['b'],
+              explanation: 'Khi cầu co giãn nhiều, giảm giá nhẹ làm lượng bán tăng mạnh hơn tỷ lệ giảm giá, nên tổng doanh thu TR tăng.',
+            },
+            {
+              id: 'dq_4',
+              type: 'FILL_IN_BLANK',
+              content: 'Khi chính phủ áp giá trần thấp hơn giá cân bằng, thị trường sẽ xuất hiện tình trạng ___ hàng hóa.',
+              sampleAnswer: 'thiếu hụt',
+              explanation: 'Ở mức giá trần thấp hơn $P^*$, lượng cầu lớn hơn lượng cung nên gây ra thiếu hụt (shortage).',
+            },
+          ],
+        },
+        estimatedMinutes: 10,
+        sortOrder: 0,
+        isPublished: true,
+        createdAt: now,
+        updatedAt: now,
+      },
+    ],
+    announcements: [
+      {
+        id: 'demo_ann_1',
+        classId,
+        authorName: 'Giảng viên Demo',
+        title: 'Chào mừng các em đến với Lớp ôn tập LMS!',
+        content:
+          'Các em hãy đọc kỹ bài Tóm tắt Chương 1, lật hết 4 Flashcards và hoàn thành Quiz ôn tập đạt trên 70% trước buổi kiểm tra giữa kỳ nhé. Nếu câu nào chưa hiểu, đặt câu hỏi ngay mục Hỏi đáp!',
+        isPinned: true,
+        createdAt: now,
+      },
+    ],
+    qaPosts: [
+      {
+        id: 'demo_qa_1',
+        classId,
+        itemId: 'demo_item_article_1',
+        parentId: '',
+        authorRole: 'STUDENT',
+        authorId: 'demo_stu',
+        authorName: 'Nguyễn Minh Anh',
+        studentCode: '22001234',
+        content: 'Thầy ơi khi nào thì đường cầu dịch chuyển sang phải, khi nào chỉ trượt dọc trên đường cầu ạ?',
+        isResolved: true,
+        isPinned: false,
+        createdAt: now,
+      },
+      {
+        id: 'demo_qa_2',
+        classId,
+        itemId: 'demo_item_article_1',
+        parentId: 'demo_qa_1',
+        authorRole: 'INSTRUCTOR',
+        authorId: 'DEMO_INSTRUCTOR',
+        authorName: 'Giảng viên Demo',
+        studentCode: 'GV',
+        content: 'Câu hỏi rất hay! Giá chính hàng hóa đó đổi -> trượt dọc. Các yếu tố ngoài giá đổi (thu nhập, thị hiếu, giá hàng thay thế...) -> dịch chuyển cả đường cầu nhé em.',
+        isResolved: false,
+        isPinned: false,
+        createdAt: now,
+      },
+    ],
+    progress: [],
+  };
+}
+
+function readDemoStore(): DemoStore {
+  try {
+    const raw = localStorage.getItem(DEMO_STORE_KEY);
+    if (raw) {
+      return JSON.parse(raw) as DemoStore;
+    }
+  } catch {
+    // fallback to seed
+  }
+  const seed = createInitialDemoStore();
+  writeDemoStore(seed);
+  return seed;
+}
+
+function writeDemoStore(store: DemoStore): void {
+  try {
+    localStorage.setItem(DEMO_STORE_KEY, JSON.stringify(store));
+  } catch {
+    // ignore quota errors
+  }
+}
+
+export function loginAsDemoStudent(): LmsStudentUser {
+  const student: LmsStudentUser = {
+    id: 'demo_student_01',
+    email: 'sinhvien.demo@vneconomics.com',
+    studentCode: 'SV2026001',
+    fullName: 'Sinh viên Học thử (Demo)',
+    className: 'K26-ECO1',
+    authProvider: 'DEMO',
+    createdAt: new Date().toISOString(),
+  };
+  setStoredStudentSession('DEMO_STUDENT_TOKEN', student);
+  // Ensure demo store is initialized
+  readDemoStore();
+  return student;
+}
+
+// ---------------------------------------------------------------------------
+// Student Auth API
+// ---------------------------------------------------------------------------
+
+export async function fetchLmsStudentAuthConfig(): Promise<{ googleClientId: string }> {
+  const res = await apiRequestDetailed<{ ok?: boolean; googleClientId?: string }>(
+    '/api/lms.php?action=student_auth_config',
+  );
+  return { googleClientId: res.ok && res.data?.googleClientId ? res.data.googleClientId : '' };
+}
+
+export async function studentRegister(input: {
+  fullName: string;
+  studentCode: string;
+  className?: string;
+  email: string;
+  password: string;
+}): Promise<{ ok: true; student: LmsStudentUser } | { ok: false; error: string }> {
+  const res = await apiRequestDetailed<{ ok?: boolean; token?: string; student?: LmsStudentUser; error?: string }>(
+    '/api/lms.php?action=student_register',
+    { method: 'POST', body: JSON.stringify(input) },
+  );
+  if (res.ok && res.data?.token && res.data.student) {
+    setStoredStudentSession(res.data.token, res.data.student);
+    return { ok: true, student: res.data.student };
+  }
+  return { ok: false, error: res.error || 'Không thể đăng ký tài khoản sinh viên.' };
+}
+
+export async function studentLogin(input: {
+  email: string;
+  password: string;
+}): Promise<{ ok: true; student: LmsStudentUser } | { ok: false; error: string }> {
+  const res = await apiRequestDetailed<{ ok?: boolean; token?: string; student?: LmsStudentUser; error?: string }>(
+    '/api/lms.php?action=student_login',
+    { method: 'POST', body: JSON.stringify(input) },
+  );
+  if (res.ok && res.data?.token && res.data.student) {
+    setStoredStudentSession(res.data.token, res.data.student);
+    return { ok: true, student: res.data.student };
+  }
+  return { ok: false, error: res.error || 'Email hoặc mật khẩu không chính xác.' };
+}
+
+export async function studentGoogleLogin(
+  credential: string,
+): Promise<{ ok: true; student: LmsStudentUser } | { ok: false; error: string }> {
+  const res = await apiRequestDetailed<{ ok?: boolean; token?: string; student?: LmsStudentUser; error?: string }>(
+    '/api/lms.php?action=student_google_login',
+    { method: 'POST', body: JSON.stringify({ credential }) },
+  );
+  if (res.ok && res.data?.token && res.data.student) {
+    setStoredStudentSession(res.data.token, res.data.student);
+    return { ok: true, student: res.data.student };
+  }
+  return { ok: false, error: res.error || 'Đăng nhập Google thất bại.' };
+}
+
+export async function fetchStudentMe(): Promise<LmsStudentUser | null> {
+  const token = getStoredStudentToken();
+  if (!token) return null;
+  if (token === 'DEMO_STUDENT_TOKEN') {
+    return getStoredStudentProfile();
+  }
+  const res = await apiRequestDetailed<{ ok?: boolean; student?: LmsStudentUser }>(
+    '/api/lms.php?action=student_me',
+    { headers: buildStudentHeaders() },
+  );
+  if (res.ok && res.data?.student) {
+    setStoredStudentSession(token, res.data.student);
+    return res.data.student;
+  }
+  if (res.status === 401) {
+    clearStoredStudentSession();
+    return null;
+  }
+  return getStoredStudentProfile();
+}
+
+export async function studentUpdateProfile(input: {
+  fullName: string;
+  studentCode: string;
+  className: string;
+}): Promise<{ ok: true; student: LmsStudentUser } | { ok: false; error: string }> {
+  if (isDemoStudentSession()) {
+    const cur = getStoredStudentProfile();
+    if (!cur) return { ok: false, error: 'Chưa đăng nhập.' };
+    const updated = { ...cur, ...input };
+    setStoredStudentSession('DEMO_STUDENT_TOKEN', updated);
+    return { ok: true, student: updated };
+  }
+  const res = await apiRequestDetailed<{ ok?: boolean; token?: string; student?: LmsStudentUser; error?: string }>(
+    '/api/lms.php?action=student_update_profile',
+    {
+      method: 'POST',
+      headers: buildStudentHeaders(),
+      body: JSON.stringify(input),
+    },
+  );
+  if (res.ok && res.data?.student && res.data.token) {
+    setStoredStudentSession(res.data.token, res.data.student);
+    return { ok: true, student: res.data.student };
+  }
+  return { ok: false, error: res.error || 'Cập nhật hồ sơ thất bại.' };
+}
+
+// ---------------------------------------------------------------------------
+// Public Class Preview
+// ---------------------------------------------------------------------------
+
+export async function lookupLmsClassByCode(
+  joinCode: string,
+): Promise<{ ok: true; lmsClass: LmsClass & { studentsCount?: number } } | { ok: false; error: string }> {
+  const clean = joinCode.trim().toUpperCase();
+  if (!clean) return { ok: false, error: 'Vui lòng nhập mã lớp.' };
+  const res = await apiRequestDetailed<{ ok?: boolean; lmsClass?: LmsClass & { studentsCount?: number }; error?: string }>(
+    `/api/lms.php?action=lookup_class&joinCode=${encodeURIComponent(clean)}`,
+  );
+  if (res.ok && res.data?.lmsClass) {
+    return { ok: true, lmsClass: res.data.lmsClass };
+  }
+  const demo = readDemoStore();
+  const found = demo.classes.find((c) => c.joinCode.toUpperCase() === clean);
+  if (found) return { ok: true, lmsClass: { ...found, studentsCount: 28 } };
+  return { ok: false, error: res.error || 'Không tìm thấy lớp ôn tập với mã này.' };
+}
+
+// ---------------------------------------------------------------------------
+// Student Learning Endpoints
+// ---------------------------------------------------------------------------
+
+export async function fetchStudentDashboard(): Promise<{
+  classes: LmsStudentDashboardClass[];
+  stats: LmsStudentDashboardStats;
+}> {
+  if (isDemoStudentSession()) {
+    const store = readDemoStore();
+    let totalCompletedAll = 0;
+    let totalItemsAll = 0;
+    const classes: LmsStudentDashboardClass[] = store.classes
+      .filter((c) => store.enrolledClassIds.includes(c.id))
+      .map((c) => {
+        const pubItems = store.items.filter((it) => it.classId === c.id && it.isPublished);
+        const completed = pubItems.filter(
+          (it) => store.progress.find((p) => p.itemId === it.id)?.status === 'COMPLETED',
+        ).length;
+        const next = pubItems.find(
+          (it) => store.progress.find((p) => p.itemId === it.id)?.status !== 'COMPLETED',
+        );
+        totalCompletedAll += completed;
+        totalItemsAll += pubItems.length;
+        return {
+          ...c,
+          enrollmentStatus: 'ACTIVE',
+          enrolledAt: c.createdAt,
+          lastAccessedAt: new Date().toISOString(),
+          totalItems: pubItems.length,
+          completedItems: completed,
+          completionPercent: pubItems.length ? Math.round((completed / pubItems.length) * 100) : 0,
+          avgQuizPercent: null,
+          nextItemTitle: next?.title || '',
+        };
+      });
+    return {
+      classes,
+      stats: {
+        enrolledCount: classes.length,
+        pendingCount: 0,
+        completedItems: totalCompletedAll,
+        totalItems: totalItemsAll,
+        overallPercent: totalItemsAll ? Math.round((totalCompletedAll / totalItemsAll) * 100) : 0,
+      },
+    };
+  }
+
+  const res = await apiRequestDetailed<{
+    ok?: boolean;
+    classes?: LmsStudentDashboardClass[];
+    stats?: LmsStudentDashboardStats;
+  }>('/api/lms.php?action=student_dashboard', { headers: buildStudentHeaders() });
+
+  if (res.ok && res.data?.classes) {
+    return {
+      classes: res.data.classes,
+      stats: res.data.stats || {
+        enrolledCount: res.data.classes.length,
+        pendingCount: 0,
+        completedItems: 0,
+        totalItems: 0,
+        overallPercent: 0,
+      },
+    };
+  }
+  return {
+    classes: [],
+    stats: { enrolledCount: 0, pendingCount: 0, completedItems: 0, totalItems: 0, overallPercent: 0 },
+  };
+}
+
+export async function studentJoinClass(
+  joinCode: string,
+): Promise<{ ok: true; status: LmsEnrollmentStatus; lmsClass: LmsClass } | { ok: false; error: string }> {
+  const clean = joinCode.trim().toUpperCase();
+  if (isDemoStudentSession()) {
+    const store = readDemoStore();
+    const found = store.classes.find((c) => c.joinCode.toUpperCase() === clean);
+    if (!found) return { ok: false, error: 'Chế độ Demo chỉ có lớp mẫu với mã VNE101.' };
+    if (!store.enrolledClassIds.includes(found.id)) {
+      store.enrolledClassIds.push(found.id);
+      writeDemoStore(store);
+    }
+    return { ok: true, status: 'ACTIVE', lmsClass: found };
+  }
+
+  const res = await apiRequestDetailed<{
+    ok?: boolean;
+    status?: LmsEnrollmentStatus;
+    lmsClass?: LmsClass;
+    error?: string;
+  }>('/api/lms.php?action=join_class', {
+    method: 'POST',
+    headers: buildStudentHeaders(),
+    body: JSON.stringify({ joinCode: clean }),
+  });
+  if (res.ok && res.data?.lmsClass) {
+    return { ok: true, status: res.data.status || 'ACTIVE', lmsClass: res.data.lmsClass };
+  }
+  return { ok: false, error: res.error || 'Không thể tham gia lớp.' };
+}
+
+export async function studentLeaveClass(classId: string): Promise<boolean> {
+  if (isDemoStudentSession()) {
+    const store = readDemoStore();
+    store.enrolledClassIds = store.enrolledClassIds.filter((id) => id !== classId);
+    writeDemoStore(store);
+    return true;
+  }
+  const res = await apiRequestDetailed('/api/lms.php?action=leave_class', {
+    method: 'POST',
+    headers: buildStudentHeaders(),
+    body: JSON.stringify({ classId }),
+  });
+  return res.ok;
+}
+
+export async function fetchStudentClassView(
+  classId: string,
+): Promise<{ ok: true; data: LmsStudentClassView } | { ok: false; error: string }> {
+  if (isDemoStudentSession()) {
+    const store = readDemoStore();
+    const cls = store.classes.find((c) => c.id === classId);
+    if (!cls) return { ok: false, error: 'Không tìm thấy lớp mẫu.' };
+    return {
+      ok: true,
+      data: {
+        lmsClass: cls,
+        modules: store.modules.filter((m) => m.classId === classId && m.isPublished).sort((a, b) => a.sortOrder - b.sortOrder),
+        items: store.items.filter((i) => i.classId === classId && i.isPublished).sort((a, b) => a.sortOrder - b.sortOrder),
+        announcements: store.announcements.filter((a) => a.classId === classId),
+        progress: store.progress.filter((p) => p.classId === classId),
+        qaPosts: store.qaPosts.filter((q) => q.classId === classId),
+      },
+    };
+  }
+
+  const res = await apiRequestDetailed<LmsStudentClassView & { ok?: boolean; error?: string }>(
+    `/api/lms.php?action=student_class_view&classId=${encodeURIComponent(classId)}`,
+    { headers: buildStudentHeaders() },
+  );
+  if (res.ok && res.data?.lmsClass) {
+    return { ok: true, data: res.data };
+  }
+  return { ok: false, error: res.error || 'Không thể tải dữ liệu lớp học.' };
+}
+
+export async function saveStudentProgress(input: {
+  classId: string;
+  itemId: string;
+  status: LmsProgressStatus;
+  score?: number | null;
+  maxScore?: number | null;
+  incrementAttempt?: boolean;
+  payload?: LmsProgressPayload;
+}): Promise<LmsProgressRecord | null> {
+  if (isDemoStudentSession()) {
+    const store = readDemoStore();
+    const now = new Date().toISOString();
+    const idx = store.progress.findIndex((p) => p.itemId === input.itemId);
+    let rec: LmsProgressRecord;
+    if (idx >= 0) {
+      const ex = store.progress[idx];
+      const nextBest =
+        input.score !== undefined && input.score !== null
+          ? ex.bestScore === null
+            ? input.score
+            : Math.max(ex.bestScore, input.score)
+          : ex.bestScore;
+      rec = {
+        ...ex,
+        status: input.status,
+        score: input.score !== undefined ? input.score : ex.score,
+        maxScore: input.maxScore !== undefined ? input.maxScore : ex.maxScore,
+        attemptsCount: ex.attemptsCount + (input.incrementAttempt ? 1 : 0),
+        bestScore: nextBest,
+        payload: input.payload || ex.payload,
+        completedAt: input.status === 'COMPLETED' ? ex.completedAt || now : ex.completedAt,
+        updatedAt: now,
+      };
+      store.progress[idx] = rec;
+    } else {
+      rec = {
+        id: makeId('demo_prg'),
+        classId: input.classId,
+        itemId: input.itemId,
+        studentId: 'demo_student_01',
+        status: input.status,
+        score: input.score ?? null,
+        maxScore: input.maxScore ?? null,
+        attemptsCount: input.incrementAttempt ? 1 : 0,
+        bestScore: input.score ?? null,
+        payload: input.payload || {},
+        completedAt: input.status === 'COMPLETED' ? now : '',
+        updatedAt: now,
+      };
+      store.progress.push(rec);
+    }
+    writeDemoStore(store);
+    return rec;
+  }
+
+  const res = await apiRequestDetailed<{ ok?: boolean; progress?: LmsProgressRecord }>(
+    '/api/lms.php?action=save_progress',
+    {
+      method: 'POST',
+      headers: buildStudentHeaders(),
+      body: JSON.stringify(input),
+    },
+  );
+  return res.ok && res.data?.progress ? res.data.progress : null;
+}
+
+export async function studentPostQa(input: {
+  classId: string;
+  itemId?: string;
+  parentId?: string;
+  content: string;
+}): Promise<{ ok: true; qaPost: LmsQaPost } | { ok: false; error: string }> {
+  if (isDemoStudentSession()) {
+    const store = readDemoStore();
+    const stu = getStoredStudentProfile();
+    const qaPost: LmsQaPost = {
+      id: makeId('demo_qa'),
+      classId: input.classId,
+      itemId: input.itemId || '',
+      parentId: input.parentId || '',
+      authorRole: 'STUDENT',
+      authorId: stu?.id || 'demo_student_01',
+      authorName: stu?.fullName || 'Sinh viên Demo',
+      studentCode: stu?.studentCode || 'SV2026001',
+      content: input.content,
+      isResolved: false,
+      isPinned: false,
+      createdAt: new Date().toISOString(),
+    };
+    store.qaPosts.push(qaPost);
+    writeDemoStore(store);
+    return { ok: true, qaPost };
+  }
+
+  const res = await apiRequestDetailed<{ ok?: boolean; qaPost?: LmsQaPost; error?: string }>(
+    '/api/lms.php?action=post_qa',
+    {
+      method: 'POST',
+      headers: buildStudentHeaders(),
+      body: JSON.stringify(input),
+    },
+  );
+  if (res.ok && res.data?.qaPost) {
+    return { ok: true, qaPost: res.data.qaPost };
+  }
+  return { ok: false, error: res.error || 'Không thể gửi câu hỏi.' };
+}
+
+// ---------------------------------------------------------------------------
+// Instructor Management API (uses Admin Bearer token, demo fallback offline)
+// ---------------------------------------------------------------------------
+
+export async function fetchInstructorLmsClasses(): Promise<{
+  classes: LmsClassSummary[];
+  isOfflineDemo: boolean;
+}> {
+  const res = await apiRequestDetailed<{ ok?: boolean; classes?: LmsClassSummary[] }>(
+    '/api/lms.php?action=instructor_classes',
+    { headers: buildAdminHeaders() },
+  );
+  if (res.ok && res.data?.classes) {
+    return { classes: res.data.classes, isOfflineDemo: false };
+  }
+  const store = readDemoStore();
+  return {
+    isOfflineDemo: true,
+    classes: store.classes.map((c) => ({
+      ...c,
+      modulesCount: store.modules.filter((m) => m.classId === c.id).length,
+      itemsCount: store.items.filter((i) => i.classId === c.id).length,
+      studentsCount: 1,
+      pendingCount: 0,
+      qaUnresolvedCount: store.qaPosts.filter((q) => q.classId === c.id && !q.parentId && !q.isResolved).length,
+    })),
+  };
+}
+
+export async function instructorCreateLmsClass(
+  input: Partial<LmsClass> & { title: string },
+): Promise<{ ok: true; lmsClass: LmsClassSummary } | { ok: false; error: string }> {
+  const res = await apiRequestDetailed<{ ok?: boolean; lmsClass?: LmsClassSummary; error?: string }>(
+    '/api/lms.php?action=create_class',
+    {
+      method: 'POST',
+      headers: buildAdminHeaders(),
+      body: JSON.stringify(input),
+    },
+  );
+  if (res.ok && res.data?.lmsClass) {
+    return { ok: true, lmsClass: res.data.lmsClass };
+  }
+  if (!res.status) {
+    // Offline local demo fallback
+    const store = readDemoStore();
+    const now = new Date().toISOString();
+    const cls: LmsClass = {
+      id: makeId('demo_lcls'),
+      ownerId: 'DEMO_INSTRUCTOR',
+      courseId: input.courseId || '',
+      title: input.title,
+      description: input.description || '',
+      semester: input.semester || '',
+      joinCode: makeDemoJoinCode(),
+      coverTheme: input.coverTheme || 'ocean-indigo',
+      enrollmentMode: input.enrollmentMode || 'OPEN_CODE',
+      status: input.status || 'PUBLISHED',
+      allowQa: input.allowQa !== false,
+      createdAt: now,
+      updatedAt: now,
+    };
+    store.classes.unshift(cls);
+    store.enrolledClassIds.push(cls.id);
+    store.modules.push({
+      id: makeId('demo_mod'),
+      classId: cls.id,
+      title: 'Chương 1: Tài liệu tổng quan & Đề cương ôn tập',
+      description: 'Thêm slide bài giảng, PDF hoặc bài quiz ôn tập vào đây.',
+      sortOrder: 0,
+      isPublished: true,
+      createdAt: now,
+      updatedAt: now,
+    });
+    writeDemoStore(store);
+    return {
+      ok: true,
+      lmsClass: {
+        ...cls,
+        modulesCount: 1,
+        itemsCount: 0,
+        studentsCount: 0,
+        pendingCount: 0,
+        qaUnresolvedCount: 0,
+      },
+    };
+  }
+  return { ok: false, error: res.error || 'Không thể tạo lớp LMS.' };
+}
+
+export async function instructorUpdateLmsClass(
+  input: Partial<LmsClass> & { id: string },
+): Promise<{ ok: true; lmsClass: LmsClass } | { ok: false; error: string }> {
+  const res = await apiRequestDetailed<{ ok?: boolean; lmsClass?: LmsClass; error?: string }>(
+    '/api/lms.php?action=update_class',
+    {
+      method: 'POST',
+      headers: buildAdminHeaders(),
+      body: JSON.stringify(input),
+    },
+  );
+  if (res.ok && res.data?.lmsClass) {
+    return { ok: true, lmsClass: res.data.lmsClass };
+  }
+  if (!res.status) {
+    const store = readDemoStore();
+    const idx = store.classes.findIndex((c) => c.id === input.id);
+    if (idx >= 0) {
+      store.classes[idx] = { ...store.classes[idx], ...input, updatedAt: new Date().toISOString() };
+      writeDemoStore(store);
+      return { ok: true, lmsClass: store.classes[idx] };
+    }
+  }
+  return { ok: false, error: res.error || 'Cập nhật lớp LMS thất bại.' };
+}
+
+export async function instructorDeleteLmsClass(classId: string): Promise<boolean> {
+  const res = await apiRequestDetailed('/api/lms.php?action=delete_class', {
+    method: 'POST',
+    headers: buildAdminHeaders(),
+    body: JSON.stringify({ classId }),
+  });
+  if (res.ok) return true;
+  if (!res.status) {
+    const store = readDemoStore();
+    store.classes = store.classes.filter((c) => c.id !== classId);
+    store.modules = store.modules.filter((m) => m.classId !== classId);
+    store.items = store.items.filter((i) => i.classId !== classId);
+    writeDemoStore(store);
+    return true;
+  }
+  return false;
+}
+
+export async function fetchInstructorLmsClassDetail(
+  classId: string,
+): Promise<{ ok: true; data: LmsInstructorClassDetail } | { ok: false; error: string }> {
+  const res = await apiRequestDetailed<LmsInstructorClassDetail & { ok?: boolean; error?: string }>(
+    `/api/lms.php?action=instructor_class_detail&classId=${encodeURIComponent(classId)}`,
+    { headers: buildAdminHeaders() },
+  );
+  if (res.ok && res.data?.lmsClass) {
+    return { ok: true, data: res.data };
+  }
+  const store = readDemoStore();
+  const cls = store.classes.find((c) => c.id === classId);
+  if (cls) {
+    const pubItems = store.items.filter((i) => i.classId === classId && i.isPublished);
+    const completed = pubItems.filter(
+      (it) => store.progress.find((p) => p.itemId === it.id)?.status === 'COMPLETED',
+    ).length;
+    return {
+      ok: true,
+      data: {
+        lmsClass: cls,
+        modules: store.modules.filter((m) => m.classId === classId).sort((a, b) => a.sortOrder - b.sortOrder),
+        items: store.items.filter((i) => i.classId === classId).sort((a, b) => a.sortOrder - b.sortOrder),
+        announcements: store.announcements.filter((a) => a.classId === classId),
+        enrollments: [
+          {
+            id: 'demo_enr_1',
+            classId,
+            studentId: 'demo_student_01',
+            email: 'sinhvien.demo@vneconomics.com',
+            studentCode: 'SV2026001',
+            fullName: 'Sinh viên Học thử (Demo)',
+            className: 'K26-ECO1',
+            status: 'ACTIVE',
+            enrolledAt: cls.createdAt,
+            lastAccessedAt: new Date().toISOString(),
+            completedItems: completed,
+            totalItems: pubItems.length,
+            completionPercent: pubItems.length ? Math.round((completed / pubItems.length) * 100) : 0,
+            avgQuizPercent: null,
+          },
+        ],
+        qaPosts: store.qaPosts.filter((q) => q.classId === classId),
+      },
+    };
+  }
+  return { ok: false, error: res.error || 'Không thể tải chi tiết lớp LMS.' };
+}
+
+export async function instructorSaveModule(
+  input: Partial<LmsModule> & { classId: string; title: string },
+): Promise<{ ok: true; module: LmsModule } | { ok: false; error: string }> {
+  const res = await apiRequestDetailed<{ ok?: boolean; module?: LmsModule; error?: string }>(
+    '/api/lms.php?action=save_module',
+    {
+      method: 'POST',
+      headers: buildAdminHeaders(),
+      body: JSON.stringify(input),
+    },
+  );
+  if (res.ok && res.data?.module) return { ok: true, module: res.data.module };
+  if (!res.status) {
+    const store = readDemoStore();
+    const now = new Date().toISOString();
+    let mod: LmsModule;
+    if (input.id) {
+      const idx = store.modules.findIndex((m) => m.id === input.id);
+      if (idx < 0) return { ok: false, error: 'Not found' };
+      mod = { ...store.modules[idx], ...input, updatedAt: now };
+      store.modules[idx] = mod;
+    } else {
+      mod = {
+        id: makeId('demo_mod'),
+        classId: input.classId,
+        title: input.title,
+        description: input.description || '',
+        sortOrder: store.modules.filter((m) => m.classId === input.classId).length,
+        isPublished: input.isPublished !== false,
+        createdAt: now,
+        updatedAt: now,
+      };
+      store.modules.push(mod);
+    }
+    writeDemoStore(store);
+    return { ok: true, module: mod };
+  }
+  return { ok: false, error: res.error || 'Không thể lưu chương.' };
+}
+
+export async function instructorDeleteModule(classId: string, moduleId: string): Promise<boolean> {
+  const res = await apiRequestDetailed('/api/lms.php?action=delete_module', {
+    method: 'POST',
+    headers: buildAdminHeaders(),
+    body: JSON.stringify({ classId, moduleId }),
+  });
+  if (res.ok) return true;
+  if (!res.status) {
+    const store = readDemoStore();
+    store.items = store.items.filter((i) => !(i.classId === classId && i.moduleId === moduleId));
+    store.modules = store.modules.filter((m) => !(m.classId === classId && m.id === moduleId));
+    writeDemoStore(store);
+    return true;
+  }
+  return false;
+}
+
+export async function instructorSaveItem(
+  input: Partial<LmsItem> & { classId: string; moduleId: string; title: string },
+): Promise<{ ok: true; item: LmsItem } | { ok: false; error: string }> {
+  const res = await apiRequestDetailed<{ ok?: boolean; item?: LmsItem; error?: string }>(
+    '/api/lms.php?action=save_item',
+    {
+      method: 'POST',
+      headers: buildAdminHeaders(),
+      body: JSON.stringify(input),
+    },
+  );
+  if (res.ok && res.data?.item) return { ok: true, item: res.data.item };
+  if (!res.status) {
+    const store = readDemoStore();
+    const now = new Date().toISOString();
+    let item: LmsItem;
+    if (input.id) {
+      const idx = store.items.findIndex((i) => i.id === input.id);
+      if (idx < 0) return { ok: false, error: 'Not found' };
+      item = { ...store.items[idx], ...input, updatedAt: now };
+      store.items[idx] = item;
+    } else {
+      item = {
+        id: makeId('demo_item'),
+        classId: input.classId,
+        moduleId: input.moduleId,
+        itemType: input.itemType || 'DOCUMENT',
+        title: input.title,
+        summary: input.summary || '',
+        contentText: input.contentText || '',
+        fileUrl: input.fileUrl || '',
+        fileName: input.fileName || '',
+        fileSize: input.fileSize || 0,
+        fileMime: input.fileMime || '',
+        externalUrl: input.externalUrl || '',
+        config: input.config || {},
+        estimatedMinutes: input.estimatedMinutes || 10,
+        sortOrder: store.items.filter((i) => i.moduleId === input.moduleId).length,
+        isPublished: input.isPublished !== false,
+        createdAt: now,
+        updatedAt: now,
+      };
+      store.items.push(item);
+    }
+    writeDemoStore(store);
+    return { ok: true, item };
+  }
+  return { ok: false, error: res.error || 'Không thể lưu tài liệu / bài ôn.' };
+}
+
+export async function instructorDeleteItem(classId: string, itemId: string): Promise<boolean> {
+  const res = await apiRequestDetailed('/api/lms.php?action=delete_item', {
+    method: 'POST',
+    headers: buildAdminHeaders(),
+    body: JSON.stringify({ classId, itemId }),
+  });
+  if (res.ok) return true;
+  if (!res.status) {
+    const store = readDemoStore();
+    store.items = store.items.filter((i) => !(i.classId === classId && i.id === itemId));
+    writeDemoStore(store);
+    return true;
+  }
+  return false;
+}
+
+export async function instructorUploadLmsMaterial(
+  file: File,
+): Promise<
+  | { ok: true; fileUrl: string; fileName: string; fileSize: number; fileMime: string }
+  | { ok: false; error: string }
+> {
+  const form = new FormData();
+  form.append('file', file);
+  try {
+    const resp = await fetch(resolveApiUrl('/api/lms.php?action=upload_material'), {
+      method: 'POST',
+      headers: buildAdminHeaders(),
+      body: form,
+    });
+    const data = await resp.json().catch(() => null);
+    if (resp.ok && data?.ok && data.fileUrl) {
+      return {
+        ok: true,
+        fileUrl: data.fileUrl,
+        fileName: data.fileName || file.name,
+        fileSize: data.fileSize || file.size,
+        fileMime: data.fileMime || file.type,
+      };
+    }
+    return { ok: false, error: data?.error || 'Tải tệp thất bại.' };
+  } catch {
+    return {
+      ok: false,
+      error: 'Không kết nối được máy chủ tải tệp. Thầy/cô có thể dán link Google Drive / PDF trực tiếp.',
+    };
+  }
+}
+
+export async function instructorSaveAnnouncement(input: {
+  classId: string;
+  title: string;
+  content: string;
+  isPinned?: boolean;
+}): Promise<{ ok: true; announcement: LmsAnnouncement } | { ok: false; error: string }> {
+  const res = await apiRequestDetailed<{ ok?: boolean; announcement?: LmsAnnouncement; error?: string }>(
+    '/api/lms.php?action=save_announcement',
+    {
+      method: 'POST',
+      headers: buildAdminHeaders(),
+      body: JSON.stringify(input),
+    },
+  );
+  if (res.ok && res.data?.announcement) return { ok: true, announcement: res.data.announcement };
+  if (!res.status) {
+    const store = readDemoStore();
+    const ann: LmsAnnouncement = {
+      id: makeId('demo_ann'),
+      classId: input.classId,
+      authorName: 'Giảng viên',
+      title: input.title,
+      content: input.content,
+      isPinned: Boolean(input.isPinned),
+      createdAt: new Date().toISOString(),
+    };
+    store.announcements.unshift(ann);
+    writeDemoStore(store);
+    return { ok: true, announcement: ann };
+  }
+  return { ok: false, error: res.error || 'Không thể đăng thông báo.' };
+}
+
+export async function instructorDeleteAnnouncement(classId: string, id: string): Promise<boolean> {
+  const res = await apiRequestDetailed('/api/lms.php?action=delete_announcement', {
+    method: 'POST',
+    headers: buildAdminHeaders(),
+    body: JSON.stringify({ classId, id }),
+  });
+  if (res.ok) return true;
+  if (!res.status) {
+    const store = readDemoStore();
+    store.announcements = store.announcements.filter((a) => a.id !== id);
+    writeDemoStore(store);
+    return true;
+  }
+  return false;
+}
+
+export async function instructorUpdateEnrollment(
+  classId: string,
+  enrollmentId: string,
+  status: LmsEnrollmentStatus,
+): Promise<boolean> {
+  const res = await apiRequestDetailed('/api/lms.php?action=update_enrollment', {
+    method: 'POST',
+    headers: buildAdminHeaders(),
+    body: JSON.stringify({ classId, enrollmentId, status }),
+  });
+  return res.ok;
+}
+
+export async function instructorReplyQa(input: {
+  classId: string;
+  parentId: string;
+  itemId: string;
+  content: string;
+}): Promise<{ ok: true; qaPost: LmsQaPost } | { ok: false; error: string }> {
+  const res = await apiRequestDetailed<{ ok?: boolean; qaPost?: LmsQaPost; error?: string }>(
+    '/api/lms.php?action=instructor_reply_qa',
+    {
+      method: 'POST',
+      headers: buildAdminHeaders(),
+      body: JSON.stringify(input),
+    },
+  );
+  if (res.ok && res.data?.qaPost) return { ok: true, qaPost: res.data.qaPost };
+  if (!res.status) {
+    const store = readDemoStore();
+    const reply: LmsQaPost = {
+      id: makeId('demo_qa'),
+      classId: input.classId,
+      itemId: input.itemId,
+      parentId: input.parentId,
+      authorRole: 'INSTRUCTOR',
+      authorId: 'DEMO_INSTRUCTOR',
+      authorName: 'Giảng viên',
+      studentCode: 'GV',
+      content: input.content,
+      isResolved: false,
+      isPinned: false,
+      createdAt: new Date().toISOString(),
+    };
+    store.qaPosts.push(reply);
+    const parent = store.qaPosts.find((q) => q.id === input.parentId);
+    if (parent) parent.isResolved = true;
+    writeDemoStore(store);
+    return { ok: true, qaPost: reply };
+  }
+  return { ok: false, error: res.error || 'Không thể gửi phản hồi.' };
+}
+
+export async function instructorToggleResolveQa(
+  classId: string,
+  id: string,
+  isResolved: boolean,
+): Promise<boolean> {
+  const res = await apiRequestDetailed('/api/lms.php?action=toggle_resolve_qa', {
+    method: 'POST',
+    headers: buildAdminHeaders(),
+    body: JSON.stringify({ classId, id, isResolved }),
+  });
+  return res.ok;
+}
+
+export async function instructorDeleteQa(classId: string, id: string): Promise<boolean> {
+  const res = await apiRequestDetailed('/api/lms.php?action=delete_qa', {
+    method: 'POST',
+    headers: buildAdminHeaders(),
+    body: JSON.stringify({ classId, id }),
+  });
+  if (res.ok) return true;
+  if (!res.status) {
+    const store = readDemoStore();
+    store.qaPosts = store.qaPosts.filter((q) => q.id !== id && q.parentId !== id);
+    writeDemoStore(store);
+    return true;
+  }
+  return false;
+}

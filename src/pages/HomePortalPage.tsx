@@ -700,6 +700,15 @@ export const HomePortalPage: React.FC = () => {
               </span>
             </Link>
             <Link
+              to="/lms"
+              data-tour="home-btn-lms"
+              className="text-[11px] sm:text-xs font-bold px-2 sm:px-3 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white flex items-center justify-center gap-1 sm:gap-1.5 transition shadow-sm whitespace-nowrap"
+            >
+              <BookOpen className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden sm:inline">{t('nav.lms')}</span>
+              <span className="sm:hidden truncate">LMS</span>
+            </Link>
+            <Link
               to="/admin"
               data-tour="home-btn-admin"
               className="text-[11px] sm:text-xs font-bold px-2 sm:px-4 py-2 rounded-xl bg-support-600 hover:bg-support-700 text-white flex items-center justify-center gap-1 sm:gap-1.5 transition shadow-sm whitespace-nowrap"

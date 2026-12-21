@@ -1644,3 +1644,284 @@ function ensureDiscussionSchema(PDO $pdo, string $driver): void
 
     $checked = true;
 }
+
+/**
+ * VNEconomics LMS & Student Review Hub Schema (MySQL 8+ & SQLite dual-compatible).
+ * 8 tables supporting Instructor Course/Class management, Modules, Typed Learning Items,
+ * Student Accounts (separate auth), Enrollments, Progress/Quiz/Flashcards, Announcements & Q&A.
+ */
+function ensureLmsSchema(PDO $pdo, string $driver): void
+{
+    static $checked = false;
+    if ($checked) {
+        return;
+    }
+
+    if ($driver === 'mysql') {
+        $statements = [
+            "CREATE TABLE IF NOT EXISTS lms_students (
+                id VARCHAR(64) PRIMARY KEY,
+                email VARCHAR(255) NOT NULL UNIQUE,
+                student_code VARCHAR(64) NOT NULL DEFAULT '',
+                full_name VARCHAR(255) NOT NULL,
+                class_name VARCHAR(128) NOT NULL DEFAULT '',
+                password_hash VARCHAR(255) NULL,
+                google_sub VARCHAR(128) NULL,
+                avatar_url TEXT NULL,
+                auth_provider VARCHAR(32) NOT NULL DEFAULT 'LOCAL',
+                status VARCHAR(32) NOT NULL DEFAULT 'ACTIVE',
+                created_at VARCHAR(40) NOT NULL,
+                last_login_at VARCHAR(40) NULL,
+                INDEX idx_lms_stu_email (email),
+                INDEX idx_lms_stu_code (student_code),
+                INDEX idx_lms_stu_google (google_sub)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+
+            "CREATE TABLE IF NOT EXISTS lms_classes (
+                id VARCHAR(64) PRIMARY KEY,
+                owner_id VARCHAR(64) NOT NULL,
+                course_id VARCHAR(64) NOT NULL DEFAULT '',
+                title VARCHAR(255) NOT NULL,
+                description TEXT NULL,
+                semester VARCHAR(64) NOT NULL DEFAULT '',
+                join_code VARCHAR(16) NOT NULL UNIQUE,
+                cover_theme VARCHAR(40) NOT NULL DEFAULT 'ocean-indigo',
+                enrollment_mode VARCHAR(24) NOT NULL DEFAULT 'OPEN_CODE',
+                status VARCHAR(24) NOT NULL DEFAULT 'PUBLISHED',
+                allow_qa TINYINT(1) NOT NULL DEFAULT 1,
+                created_at VARCHAR(40) NOT NULL,
+                updated_at VARCHAR(40) NOT NULL,
+                INDEX idx_lms_cls_owner (owner_id),
+                INDEX idx_lms_cls_code (join_code)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+
+            "CREATE TABLE IF NOT EXISTS lms_enrollments (
+                id VARCHAR(64) PRIMARY KEY,
+                class_id VARCHAR(64) NOT NULL,
+                student_id VARCHAR(64) NOT NULL,
+                status VARCHAR(24) NOT NULL DEFAULT 'ACTIVE',
+                enrolled_at VARCHAR(40) NOT NULL,
+                last_accessed_at VARCHAR(40) NULL,
+                UNIQUE KEY uq_lms_enr (class_id, student_id),
+                INDEX idx_lms_enr_student (student_id, status),
+                INDEX idx_lms_enr_class (class_id, status)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+
+            "CREATE TABLE IF NOT EXISTS lms_modules (
+                id VARCHAR(64) PRIMARY KEY,
+                class_id VARCHAR(64) NOT NULL,
+                title VARCHAR(255) NOT NULL,
+                description TEXT NULL,
+                sort_order INT NOT NULL DEFAULT 0,
+                is_published TINYINT(1) NOT NULL DEFAULT 1,
+                created_at VARCHAR(40) NOT NULL,
+                updated_at VARCHAR(40) NOT NULL,
+                INDEX idx_lms_mod_class (class_id, sort_order)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+
+            "CREATE TABLE IF NOT EXISTS lms_items (
+                id VARCHAR(64) PRIMARY KEY,
+                class_id VARCHAR(64) NOT NULL,
+                module_id VARCHAR(64) NOT NULL,
+                item_type VARCHAR(32) NOT NULL DEFAULT 'DOCUMENT',
+                title VARCHAR(255) NOT NULL,
+                summary TEXT NULL,
+                content_text LONGTEXT NULL,
+                file_url TEXT NULL,
+                file_name VARCHAR(255) NULL,
+                file_size INT NOT NULL DEFAULT 0,
+                file_mime VARCHAR(128) NULL,
+                external_url TEXT NULL,
+                config_json LONGTEXT NULL,
+                estimated_minutes INT NOT NULL DEFAULT 10,
+                sort_order INT NOT NULL DEFAULT 0,
+                is_published TINYINT(1) NOT NULL DEFAULT 1,
+                created_at VARCHAR(40) NOT NULL,
+                updated_at VARCHAR(40) NOT NULL,
+                INDEX idx_lms_item_mod (module_id, sort_order),
+                INDEX idx_lms_item_cls (class_id, sort_order)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+
+            "CREATE TABLE IF NOT EXISTS lms_progress (
+                id VARCHAR(64) PRIMARY KEY,
+                class_id VARCHAR(64) NOT NULL,
+                item_id VARCHAR(64) NOT NULL,
+                student_id VARCHAR(64) NOT NULL,
+                status VARCHAR(24) NOT NULL DEFAULT 'NOT_STARTED',
+                score DOUBLE NULL,
+                max_score DOUBLE NULL,
+                attempts_count INT NOT NULL DEFAULT 0,
+                best_score DOUBLE NULL,
+                payload_json LONGTEXT NULL,
+                completed_at VARCHAR(40) NULL,
+                updated_at VARCHAR(40) NOT NULL,
+                UNIQUE KEY uq_lms_prog (item_id, student_id),
+                INDEX idx_lms_prog_cls_stu (class_id, student_id),
+                INDEX idx_lms_prog_stu (student_id)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+
+            "CREATE TABLE IF NOT EXISTS lms_announcements (
+                id VARCHAR(64) PRIMARY KEY,
+                class_id VARCHAR(64) NOT NULL,
+                author_name VARCHAR(255) NOT NULL,
+                title VARCHAR(255) NOT NULL,
+                content LONGTEXT NOT NULL,
+                is_pinned TINYINT(1) NOT NULL DEFAULT 0,
+                created_at VARCHAR(40) NOT NULL,
+                INDEX idx_lms_ann_cls (class_id, is_pinned, created_at)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+
+            "CREATE TABLE IF NOT EXISTS lms_qa (
+                id VARCHAR(64) PRIMARY KEY,
+                class_id VARCHAR(64) NOT NULL,
+                item_id VARCHAR(64) NOT NULL DEFAULT '',
+                parent_id VARCHAR(64) NOT NULL DEFAULT '',
+                author_role VARCHAR(24) NOT NULL DEFAULT 'STUDENT',
+                author_id VARCHAR(64) NOT NULL,
+                author_name VARCHAR(255) NOT NULL,
+                student_code VARCHAR(64) NOT NULL DEFAULT '',
+                content LONGTEXT NOT NULL,
+                is_resolved TINYINT(1) NOT NULL DEFAULT 0,
+                is_pinned TINYINT(1) NOT NULL DEFAULT 0,
+                created_at VARCHAR(40) NOT NULL,
+                INDEX idx_lms_qa_cls_item (class_id, item_id),
+                INDEX idx_lms_qa_parent (parent_id)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+        ];
+    } else {
+        $statements = [
+            "CREATE TABLE IF NOT EXISTS lms_students (
+                id TEXT PRIMARY KEY,
+                email TEXT NOT NULL UNIQUE,
+                student_code TEXT NOT NULL DEFAULT '',
+                full_name TEXT NOT NULL,
+                class_name TEXT NOT NULL DEFAULT '',
+                password_hash TEXT NULL,
+                google_sub TEXT NULL,
+                avatar_url TEXT NULL,
+                auth_provider TEXT NOT NULL DEFAULT 'LOCAL',
+                status TEXT NOT NULL DEFAULT 'ACTIVE',
+                created_at TEXT NOT NULL,
+                last_login_at TEXT NULL
+            )",
+            "CREATE INDEX IF NOT EXISTS idx_lms_stu_code ON lms_students(student_code)",
+            "CREATE INDEX IF NOT EXISTS idx_lms_stu_google ON lms_students(google_sub)",
+
+            "CREATE TABLE IF NOT EXISTS lms_classes (
+                id TEXT PRIMARY KEY,
+                owner_id TEXT NOT NULL,
+                course_id TEXT NOT NULL DEFAULT '',
+                title TEXT NOT NULL,
+                description TEXT NULL,
+                semester TEXT NOT NULL DEFAULT '',
+                join_code TEXT NOT NULL UNIQUE,
+                cover_theme TEXT NOT NULL DEFAULT 'ocean-indigo',
+                enrollment_mode TEXT NOT NULL DEFAULT 'OPEN_CODE',
+                status TEXT NOT NULL DEFAULT 'PUBLISHED',
+                allow_qa INTEGER NOT NULL DEFAULT 1,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )",
+            "CREATE INDEX IF NOT EXISTS idx_lms_cls_owner ON lms_classes(owner_id)",
+
+            "CREATE TABLE IF NOT EXISTS lms_enrollments (
+                id TEXT PRIMARY KEY,
+                class_id TEXT NOT NULL,
+                student_id TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'ACTIVE',
+                enrolled_at TEXT NOT NULL,
+                last_accessed_at TEXT NULL,
+                UNIQUE(class_id, student_id)
+            )",
+            "CREATE INDEX IF NOT EXISTS idx_lms_enr_student ON lms_enrollments(student_id, status)",
+            "CREATE INDEX IF NOT EXISTS idx_lms_enr_class ON lms_enrollments(class_id, status)",
+
+            "CREATE TABLE IF NOT EXISTS lms_modules (
+                id TEXT PRIMARY KEY,
+                class_id TEXT NOT NULL,
+                title TEXT NOT NULL,
+                description TEXT NULL,
+                sort_order INTEGER NOT NULL DEFAULT 0,
+                is_published INTEGER NOT NULL DEFAULT 1,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )",
+            "CREATE INDEX IF NOT EXISTS idx_lms_mod_class ON lms_modules(class_id, sort_order)",
+
+            "CREATE TABLE IF NOT EXISTS lms_items (
+                id TEXT PRIMARY KEY,
+                class_id TEXT NOT NULL,
+                module_id TEXT NOT NULL,
+                item_type TEXT NOT NULL DEFAULT 'DOCUMENT',
+                title TEXT NOT NULL,
+                summary TEXT NULL,
+                content_text TEXT NULL,
+                file_url TEXT NULL,
+                file_name TEXT NULL,
+                file_size INTEGER NOT NULL DEFAULT 0,
+                file_mime TEXT NULL,
+                external_url TEXT NULL,
+                config_json TEXT NULL,
+                estimated_minutes INTEGER NOT NULL DEFAULT 10,
+                sort_order INTEGER NOT NULL DEFAULT 0,
+                is_published INTEGER NOT NULL DEFAULT 1,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )",
+            "CREATE INDEX IF NOT EXISTS idx_lms_item_mod ON lms_items(module_id, sort_order)",
+            "CREATE INDEX IF NOT EXISTS idx_lms_item_cls ON lms_items(class_id, sort_order)",
+
+            "CREATE TABLE IF NOT EXISTS lms_progress (
+                id TEXT PRIMARY KEY,
+                class_id TEXT NOT NULL,
+                item_id TEXT NOT NULL,
+                student_id TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'NOT_STARTED',
+                score REAL NULL,
+                max_score REAL NULL,
+                attempts_count INTEGER NOT NULL DEFAULT 0,
+                best_score REAL NULL,
+                payload_json TEXT NULL,
+                completed_at TEXT NULL,
+                updated_at TEXT NOT NULL,
+                UNIQUE(item_id, student_id)
+            )",
+            "CREATE INDEX IF NOT EXISTS idx_lms_prog_cls_stu ON lms_progress(class_id, student_id)",
+            "CREATE INDEX IF NOT EXISTS idx_lms_prog_stu ON lms_progress(student_id)",
+
+            "CREATE TABLE IF NOT EXISTS lms_announcements (
+                id TEXT PRIMARY KEY,
+                class_id TEXT NOT NULL,
+                author_name TEXT NOT NULL,
+                title TEXT NOT NULL,
+                content TEXT NOT NULL,
+                is_pinned INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL
+            )",
+            "CREATE INDEX IF NOT EXISTS idx_lms_ann_cls ON lms_announcements(class_id, is_pinned, created_at)",
+
+            "CREATE TABLE IF NOT EXISTS lms_qa (
+                id TEXT PRIMARY KEY,
+                class_id TEXT NOT NULL,
+                item_id TEXT NOT NULL DEFAULT '',
+                parent_id TEXT NOT NULL DEFAULT '',
+                author_role TEXT NOT NULL DEFAULT 'STUDENT',
+                author_id TEXT NOT NULL,
+                author_name TEXT NOT NULL,
+                student_code TEXT NOT NULL DEFAULT '',
+                content TEXT NOT NULL,
+                is_resolved INTEGER NOT NULL DEFAULT 0,
+                is_pinned INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL
+            )",
+            "CREATE INDEX IF NOT EXISTS idx_lms_qa_cls_item ON lms_qa(class_id, item_id)",
+            "CREATE INDEX IF NOT EXISTS idx_lms_qa_parent ON lms_qa(parent_id)",
+        ];
+    }
+
+    foreach ($statements as $sql) {
+        $pdo->exec($sql);
+    }
+
+    $checked = true;
+}

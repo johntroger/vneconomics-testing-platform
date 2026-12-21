@@ -45,6 +45,7 @@ export const zh: LocaleDictionary = {
     minigame: '课堂小游戏',
     quickPoll: '快速投票',
     discussion: '小组讨论',
+    lms: 'LMS 学习',
     instructorPortal: '教师端',
     guide: '使用指南',
     tour: '导览',

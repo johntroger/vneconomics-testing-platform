@@ -142,16 +142,31 @@ export function buildHomePortalTourSteps(): GuidedTourStep[] {
       align: 'center',
     },
     {
-      selector: '[data-tour="home-btn-admin"]',
+      selector: '[data-tour="home-btn-lms"]',
       title: tx({
-        vi: '8. Cổng Giảng viên (Khu vực quản trị)',
-        en: '8. Instructor Portal (Admin)',
-        zh: '8. 教师管理端',
+        vi: '8. LMS Ôn tập (Dành cho Sinh viên)',
+        en: '8. LMS Study Portal (For Students)',
+        zh: '8. LMS 学习门户（学生专用）',
       }),
       description: tx({
-        vi: 'Dành riêng cho Giảng viên: tạo học phần, soạn câu hỏi AI/Excel, tạo đề thi ma trận, chiếu QR coi thi Live, điểm danh, sổ điểm và xuất Excel.<div class="vne-tour-tip"><b>Mẹo:</b> Bên trong Cổng Giảng viên cũng có sẵn nút <b>Tour</b> hướng dẫn chi tiết từng nút của tất cả 11 Tab!</div>',
-        en: 'For Instructors only: manage courses, AI/Excel question banks, matrix exams, live proctoring, QR attendance, gradebooks, and Excel export.<div class="vne-tour-tip"><b>Tip:</b> Inside the Instructor Portal, a dedicated <b>Tour</b> menu guides you through every tab!</div>',
-        zh: '教师专用：管理课程、AI/Excel 题库、矩阵组卷、实时监考、二维码签到、成绩册与导出 Excel。<div class="vne-tour-tip"><b>提示：</b>教师端内部也配有详细的 <b>Tour</b> 导览！</div>',
+        vi: 'Cổng học liệu và ôn tập riêng biệt có <b>đăng nhập tài khoản sinh viên</b>: tải PDF/Slide, xem video bài giảng, luyện Quiz chấm điểm ngay, lật Flashcard và lưu Sổ câu làm sai.',
+        en: 'Dedicated study portal with <b>student login</b>: download PDFs/slides, watch lectures, practice auto-graded quizzes, flip flashcards, and track missed questions.',
+        zh: '配有<b>学生独立登录</b>的复习门户：下载课件 PDF、观看视频、完成即时批改测验、翻看记忆闪卡并追踪错题本。',
+      }),
+      side: 'bottom',
+      align: 'center',
+    },
+    {
+      selector: '[data-tour="home-btn-admin"]',
+      title: tx({
+        vi: '9. Cổng Giảng viên (Khu vực quản trị)',
+        en: '9. Instructor Portal (Admin)',
+        zh: '9. 教师管理端',
+      }),
+      description: tx({
+        vi: 'Dành riêng cho Giảng viên: tạo học phần, soạn câu hỏi AI/Excel, tạo đề thi ma trận, chiếu QR coi thi Live, điểm danh, sổ điểm, LMS và xuất Excel.<div class="vne-tour-tip"><b>Mẹo:</b> Bên trong Cổng Giảng viên cũng có sẵn nút <b>Tour</b> hướng dẫn chi tiết từng nút của tất cả 12 Tab!</div>',
+        en: 'For Instructors only: manage courses, AI/Excel question banks, matrix exams, live proctoring, QR attendance, gradebooks, LMS classes, and Excel export.<div class="vne-tour-tip"><b>Tip:</b> Inside the Instructor Portal, a dedicated <b>Tour</b> menu guides you through all 12 tabs!</div>',
+        zh: '教师专用：管理课程、AI/Excel 题库、矩阵组卷、实时监考、二维码签到、成绩册、LMS 班级与导出 Excel。<div class="vne-tour-tip"><b>提示：</b>教师端内部也配有覆盖全部 12 个标签页的 <b>Tour</b> 导览！</div>',
       }),
       side: 'bottom',
       align: 'end',
@@ -159,9 +174,9 @@ export function buildHomePortalTourSteps(): GuidedTourStep[] {
     {
       selector: '[data-tour="home-btn-guide"]',
       title: tx({
-        vi: '9. Sổ tay Hướng dẫn GV',
-        en: '9. Instructor Handbook',
-        zh: '9. 教师使用手册',
+        vi: '10. Sổ tay Hướng dẫn GV',
+        en: '10. Instructor Handbook',
+        zh: '10. 教师使用手册',
       }),
       description: tx({
         vi: 'Mở trang tài liệu hướng dẫn chi tiết từng bước bằng chữ và ví dụ minh họa dành cho Giảng viên.',
@@ -174,9 +189,9 @@ export function buildHomePortalTourSteps(): GuidedTourStep[] {
     {
       selector: '[data-tour="home-btn-tour"]',
       title: tx({
-        vi: '10. Nút Tour — Xem lại bất cứ lúc nào',
-        en: '10. Tour Button — Replay Anytime',
-        zh: '10. 导览按钮 — 随时重看',
+        vi: '11. Nút Tour — Xem lại bất cứ lúc nào',
+        en: '11. Tour Button — Replay Anytime',
+        zh: '11. 导览按钮 — 随时重看',
       }),
       description: tx({
         vi: 'Bất cứ khi nào quên tác dụng của nút nào trên Trang chủ, chỉ cần bấm lại nút <b>Tour</b> này để hệ thống chỉ dẫn lại.',

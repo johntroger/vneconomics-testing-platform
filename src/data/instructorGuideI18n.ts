@@ -500,12 +500,80 @@ const ADMIN_TAB_CONTENT_I18N: Record<AdminTabId, GuideTabI18nEntry> = {
       ],
     },
   },
+  LMS: {
+    title: {
+      en: 'Learning Materials & Review Classes (LMS) — /lms Portal',
+      zh: '教学资料与复习班管理系统 (LMS) — /lms 门户',
+    },
+    frequency: {
+      en: 'Throughout the semester & before exams',
+      zh: '贯穿整个学期及考前复习阶段',
+    },
+    summary: {
+      en: 'Combines Canvas-style modular curriculum and progress tracking, Google Classroom 6-character Join Codes and announcements, and Khan Academy mastery practice quizzes, flashcards, and personal wrong-answer notebooks. Students sign in separately at /lms.',
+      zh: '融合 Canvas 模块化课程与进度追踪、Google Classroom 6 位加入码与公告，以及掌控式练习测验、记忆闪卡与个人错题本。学生可在 /lms 独立登录学习。',
+    },
+    actions: {
+      en: [
+        'Click "12. LMS" and select "Create New LMS Class", set the class title, cover theme, and enrollment mode.',
+        'Click "Project QR & Code" so students scan to join at /lms using their own student account (Email/Password or Google).',
+        'Inside "Modules & Materials", add chapters and click "+ Add Item" to upload PDFs/slides, embed videos, write KaTeX notes, or import Practice Quizzes and Flashcards from Tab 2 in 1 click.',
+        'Track per-student progress, reply to lesson Q&A, and click "Export Progress (.xlsx)" anytime.',
+      ],
+      zh: [
+        '点击“12. LMS”，选择“新建 LMS 复习班”，设置班级标题、封面主题及加入方式。',
+        '点击“投影二维码”，学生即可扫码进入 /lms 并使用学生账号（邮箱或 Google）登录加入。',
+        '在“章节与资料”中添加模块，点击“+ 添加内容”上传 PDF/课件、嵌入视频、编写公式讲义，或从题库一键导入测验与闪卡。',
+        '实时查看学生学习进度、回复课程答疑，并一键导出 Excel 进度表。',
+      ],
+    },
+    exampleTitle: {
+      en: 'Example — Microeconomics Midterm Review Class',
+      zh: '示例 — 微观经济学期中复习班',
+    },
+    exampleLines: {
+      en: [
+        '• Module 1: Study Guide PDF + 15-min lecture video + 10 key-concept flashcards.',
+        '• Module 2: 20-question practice quiz imported from Tab 2 Question Bank (missed items auto-saved to each student notebook).',
+        '• Students sign in at /lms, enter the 6-char Join Code, and review anytime on phone or laptop.',
+      ],
+      zh: [
+        '• 模块 1：复习提纲 PDF + 15 分钟讲解视频 + 10 张核心概念闪卡。',
+        '• 模块 2：从标签页 2 题库导入 20 道练习题（答错题目自动进入学生错题本）。',
+        '• 学生登录 /lms 并输入 6 位加入码，即可随时在手机或电脑上复习。',
+      ],
+    },
+    tip: {
+      en: 'Student accounts on /lms are completely separate from Instructor /admin auth, so you can preview "Student View" safely without logging out.',
+      zh: '/lms 学生账号与 /admin 教师账号完全独立，教师可安心点击“学生视角”预览而不会退出后台登录。',
+    },
+  },
 };
 
 const RELEASE_NOTES_I18N: Array<{
   title: { en: string; zh: string };
   highlights: { en: string[]; zh: string[] };
 }> = [
+  {
+    title: {
+      en: 'Launched Section 12: LMS & Student Review Portal (/lms)',
+      zh: '全新上线第 12 模块：LMS 教学资料与学生复习门户 (/lms)',
+    },
+    highlights: {
+      en: [
+        'Added Tab 12 (LMS) in Instructor Portal with 6-char Join Codes, QR projection, modular curriculum, PDF/Office/Drive upload, Video embeds, and KaTeX articles.',
+        'One-click import of Practice Quizzes and Flashcards from Tab 2 Question Bank, plus direct links to Tab 3 Exam Rooms.',
+        'Dedicated Student Login at /lms (Email/Password, Google Sign-In, or Demo Student) with saved progress, Wrong-Answer Notebook, and Lesson Q&A.',
+        'Per-student completion tracking, enrollment approval, and one-click Excel (.xlsx) progress export.',
+      ],
+      zh: [
+        '教师后台新增第 12 标签页 (LMS)，支持 6 位加入码、二维码投屏、分章节课程、PDF/课件上传、视频嵌入与 KaTeX 公式讲义。',
+        '支持从标签页 2 题库一键导入练习测验与记忆闪卡，并可直达标签页 3 考场。',
+        '独立学生登录入口 /lms（支持邮箱密码、Google 登录或演示账号），自动保存学习进度、错题本与课程答疑。',
+        '支持追踪学生完成度、审核加入申请以及一键导出 Excel 进度报表。',
+      ],
+    },
+  },
   {
     title: {
       en: 'Latest Updates to VNEconomics Teaching & Testing',
@@ -618,6 +686,20 @@ const STANDALONE_TOOLS_I18N: Record<
     description: {
       en: 'Students enter their Student ID to view attendance, Minigame bonus points, exam scores, and absence bar alerts.',
       zh: '学生输入学号即可一站式查询考勤出勤率、课堂互动加分、考试成绩及缺勤禁考预警。',
+    },
+  },
+  '/lms': {
+    name: {
+      en: 'LMS & Student Review Portal',
+      zh: 'LMS 学习与复习门户',
+    },
+    audience: {
+      en: 'Students (dedicated login)',
+      zh: '学生（独立账号登录）',
+    },
+    description: {
+      en: 'Modular study materials (PDF, Video, KaTeX), auto-graded quizzes from Tab 2, flashcards, wrong-answer notebook, and Q&A.',
+      zh: '分章节学习资料（PDF、视频、公式）、题库导入练习测验、记忆闪卡、个人错题本及课程答疑。',
     },
   },
 };

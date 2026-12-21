@@ -43,6 +43,7 @@ export const vi = {
     minigame: 'Minigame',
     quickPoll: 'Quick Poll',
     discussion: 'Thảo luận nhóm',
+    lms: 'LMS Ôn tập',
     instructorPortal: 'Giảng viên',
     guide: 'Hướng dẫn',
     tour: 'Tour',

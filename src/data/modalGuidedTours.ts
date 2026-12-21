@@ -11,6 +11,8 @@ export const MODAL_TOUR_IDS = {
   ATTEND_SESSION: 'modal_attend_session',
   PEER_CREATE: 'modal_peer_create',
   DISCUSSION_CREATE: 'modal_discussion_create',
+  LMS_CLASS_MODAL: 'modal_lms_class',
+  LMS_ITEM_MODAL: 'modal_lms_item',
 } as const;
 
 interface LocalizedText {
@@ -449,6 +451,84 @@ export const PEER_CREATE_MODAL_STEPS: GuidedTourStep[] = [
       vi: 'Tạo xong, hệ thống cấp ngay <b>Mã PIN &amp; QR</b> để cả lớp quét điện thoại vào chấm điểm chéo tại cổng <code>/peer</code>.',
       en: 'Once created, the system generates a <b>PIN &amp; QR code</b> so students can scan on their phones and submit peer evaluations at <code>/peer</code>.',
       zh: '创建成功后，系统会立即生成 <b>PIN 码与二维码</b>，全班学生手机扫码即可进入 <code>/peer</code> 入口参与互评打分。',
+    },
+    side: 'top',
+    align: 'end',
+  }),
+];
+
+export const LMS_CLASS_MODAL_STEPS: GuidedTourStep[] = [
+  createDynamicStep({
+    selector: '[data-tour="lms-class-title"]',
+    title: {
+      vi: 'Bước 1: Đặt tên lớp ôn tập & Học kỳ',
+      en: 'Step 1: Set Class Title & Semester',
+      zh: '第 1 步：设置复习班名称与学期',
+    },
+    description: {
+      vi: 'Nhập tên dễ nhận biết cho sinh viên (ví dụ: Ôn tập Giữa kỳ Kinh tế Vi mô). Hệ thống sẽ tự cấp Mã lớp 6 ký tự và Mã QR riêng.',
+      en: 'Enter a clear title for students (for example: Microeconomics Midterm Review). The system automatically generates a unique 6-character Join Code and QR code.',
+      zh: '输入便于学生识别的班级名称（如：微观经济学期中复习班），系统会自动生成 6 位专属加入码和二维码。',
+    },
+    side: 'bottom',
+  }),
+  createDynamicStep({
+    selector: '[data-tour="lms-class-access"]',
+    title: {
+      vi: 'Bước 2: Chọn chế độ tham gia & Màu bìa',
+      en: 'Step 2: Choose Enrollment Mode & Cover Theme',
+      zh: '第 2 步：选择加入方式与封面主题',
+    },
+    description: {
+      vi: 'Chọn <b>Vào ngay bằng Mã lớp</b> để cả lớp tự tham gia nhanh nhất, hoặc <b>Chờ giảng viên duyệt</b> nếu cần kiểm soát chặt sĩ số.',
+      en: 'Choose <b>Open Join Code</b> for instant student entry, or <b>Instructor Approval</b> when you want to verify every learner first.',
+      zh: '选择<b>凭码直接加入</b>可让学生快速进入，或选择<b>需教师审核</b>以严格控制名单。',
+    },
+    side: 'top',
+  }),
+  createDynamicStep({
+    selector: '[data-tour="lms-class-submit"]',
+    title: {
+      vi: 'Bước 3: Lưu & Mở lớp LMS',
+      en: 'Step 3: Save & Open LMS Class',
+      zh: '第 3 步：保存并打开 LMS 班级',
+    },
+    description: {
+      vi: 'Sau khi lưu, thầy/cô có thể chiếu ngay Mã QR cho lớp quét và bắt đầu tải tài liệu, thêm bài Quiz ôn tập.',
+      en: 'Once saved, you can project the QR code immediately and start uploading documents or adding practice quizzes.',
+      zh: '保存后即可投影二维码供全班扫码加入，并开始上传资料或添加练习测验。',
+    },
+    side: 'top',
+    align: 'end',
+  }),
+];
+
+export const LMS_ITEM_MODAL_STEPS: GuidedTourStep[] = [
+  createDynamicStep({
+    selector: '[data-tour="lms-item-type"]',
+    title: {
+      vi: 'Bước 1: Chọn loại tài liệu / hoạt động ôn tập',
+      en: 'Step 1: Choose Learning Item Type',
+      zh: '第 1 步：选择学习资料或练习类型',
+    },
+    description: {
+      vi: 'Hỗ trợ 6 loại chuẩn quốc tế: <b>Tài liệu (PDF/Slide/Drive)</b>, <b>Video bài giảng</b>, <b>Bài đọc có công thức Toán</b>, <b>Quiz ôn tập (rút từ Tab 2)</b>, <b>Flashcards lật thẻ</b> và <b>Liên kết Phòng thi</b>.',
+      en: 'Supports 6 types: <b>Document (PDF/Slides/Drive)</b>, <b>Video Lecture</b>, <b>Study Article with Math</b>, <b>Practice Quiz (from Tab 2)</b>, <b>Flashcards</b>, and <b>Exam Room Link</b>.',
+      zh: '支持 6 种类型：<b>文档资料</b>、<b>视频课程</b>、<b>含公式讲义</b>、<b>练习测验（从题库导入）</b>、<b>记忆闪卡</b>及<b>考场直达链接</b>。',
+    },
+    side: 'bottom',
+  }),
+  createDynamicStep({
+    selector: '[data-tour="lms-item-submit"]',
+    title: {
+      vi: 'Bước 2: Lưu vào Chương học',
+      en: 'Step 2: Save to Module',
+      zh: '第 2 步：保存到章节模块',
+    },
+    description: {
+      vi: 'Bấm lưu để nội dung xuất hiện ngay trên cổng học tập <b>/lms</b> của sinh viên.',
+      en: 'Click save to publish this item directly to the student <b>/lms</b> learning portal.',
+      zh: '点击保存后，内容将立即显示在学生端 <b>/lms</b> 学习门户中。',
     },
     side: 'top',
     align: 'end',

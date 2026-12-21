@@ -45,6 +45,7 @@ export const en: LocaleDictionary = {
     minigame: 'Minigame',
     quickPoll: 'Quick Poll',
     discussion: 'Group Board',
+    lms: 'LMS Study',
     instructorPortal: 'Instructor',
     guide: 'Guide',
     tour: 'Tour',

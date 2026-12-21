@@ -1188,6 +1188,66 @@ export function buildAdminTabTourSteps(activeTab: AdminTabId): GuidedTourStep[] 
         },
       ];
 
+    case 'LMS':
+      return [
+        {
+          selector: '[data-tour="admin-tab-LMS"]',
+          title: tx({
+            vi: 'Tổng quan Tab 12: Hệ thống LMS & Lớp Ôn tập',
+            en: 'Tab 12 Overview: LMS & Review Classes',
+            zh: '标签页 12 概览：LMS 与复习班',
+          }),
+          description: tx({
+            vi: 'Quy trình 3 bước đơn giản: <b>Tạo Lớp LMS → Chiếu QR &amp; Mã lớp 6 ký tự cho sinh viên → Đăng tài liệu, rút Quiz/Flashcard từ Tab 2 &amp; theo dõi tiến độ</b>.',
+            en: 'A simple 3-step flow: <b>Create LMS Class → Project 6-char Join Code &amp; QR → Upload Materials, Import Quiz/Flashcards from Tab 2 &amp; Track Progress</b>.',
+            zh: '简单 3 步流程：<b>新建 LMS 班级 → 投影 6 位加入码与二维码 → 上传资料、从题库导入测验/闪卡并追踪进度</b>。',
+          }),
+          side: 'bottom',
+        },
+        {
+          selector: '[data-tour="lms-btn-create-class"]',
+          title: tx({
+            vi: 'Bước 1: Tạo Lớp LMS / Ôn tập mới',
+            en: 'Step 1: Create a New LMS Review Class',
+            zh: '第 1 步：新建 LMS 复习班',
+          }),
+          description: tx({
+            vi: 'Bấm nút này để mở lớp mới. Hệ thống tự tạo Mã lớp 6 ký tự (và Mã QR riêng) để sinh viên đăng nhập tại <b>/lms</b> và tham gia.',
+            en: 'Click here to create a class. A unique 6-character Join Code and QR code are generated automatically for students to join at <b>/lms</b>.',
+            zh: '点击此按钮新建班级，系统将自动生成专属 6 位加入码和二维码，供学生前往 <b>/lms</b> 登录加入。',
+          }),
+          side: 'bottom',
+        },
+        {
+          selector: '[data-tour="lms-btn-open-student"]',
+          title: tx({
+            vi: 'Xem thử Cổng Học tập Sinh viên (/lms)',
+            en: 'Preview the Student Portal (/lms)',
+            zh: '预览学生学习门户 (/lms)',
+          }),
+          description: tx({
+            vi: 'Bấm để mở tab mới xem giao diện dành riêng cho sinh viên (tài khoản sinh viên độc lập nên không làm mất phiên đăng nhập Giảng viên của thầy/cô).',
+            en: 'Open the student-facing learning portal in a new tab (student login is isolated, so your instructor session stays active).',
+            zh: '在新标签页预览学生端学习门户（学生登录与教师后台完全独立，不会退出当前登录状态）。',
+          }),
+          side: 'bottom',
+        },
+        {
+          selector: '[data-tour="lms-curriculum-area"]',
+          title: tx({
+            vi: 'Bước 2: Soạn Chương học, Tài liệu &amp; Quiz ôn tập',
+            en: 'Step 2: Build Modules, Materials &amp; Quizzes',
+            zh: '第 2 步：编排章节、资料与复习测验',
+          }),
+          description: tx({
+            vi: 'Chia nội dung theo từng Chương/Module rõ ràng. Hỗ trợ tải PDF/Slide/Office, dán link Video, soạn công thức KaTeX, hoặc rút <b>Quiz &amp; Flashcards</b> tự động từ Ngân hàng câu hỏi Tab 2!',
+            en: 'Organize materials into modules. Upload PDFs/slides, embed videos, write KaTeX math notes, or import <b>Quizzes &amp; Flashcards</b> directly from Tab 2!',
+            zh: '按章节清晰整理学习内容，支持上传 PDF/课件、嵌入视频、编写 KaTeX 公式，或从标签页 2 题库直接导入<b>测验与闪卡</b>！',
+          }),
+          side: 'top',
+        },
+      ];
+
     default: {
       return [
         {

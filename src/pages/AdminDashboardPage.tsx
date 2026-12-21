@@ -14,6 +14,7 @@ import {
   FileJson,
   FileSpreadsheet,
   Gamepad2,
+  GraduationCap,
   Layers,
   LogOut,
   Mail,
@@ -124,6 +125,11 @@ const DiscussionHubPanel = lazy(() =>
     default: m.DiscussionHubPanel,
   })),
 );
+const LmsInstructorPanel = lazy(() =>
+  import('../components/lms/LmsInstructorPanel').then((m) => ({
+    default: m.LmsInstructorPanel,
+  })),
+);
 const AiAuthoringModal = lazy(() =>
   import('../components/admin/AiAuthoringModal').then((m) => ({
     default: m.AiAuthoringModal,
@@ -198,7 +204,8 @@ type AdminTab =
   | 'ATTENDANCE'
   | 'GRADEBOOK'
   | 'PEER_REVIEW'
-  | 'GROUP_DISCUSSION';
+  | 'GROUP_DISCUSSION'
+  | 'LMS';
 
 const BANK_TEMPLATE_TYPE_OPTIONS: {
   type: QuestionType;
@@ -333,7 +340,8 @@ export const AdminDashboardPage: React.FC = () => {
       t === 'ATTENDANCE' ||
       t === 'GRADEBOOK' ||
       t === 'PEER_REVIEW' ||
-      t === 'GROUP_DISCUSSION'
+      t === 'GROUP_DISCUSSION' ||
+      t === 'LMS'
     ) {
       return t;
     }
@@ -1153,7 +1161,7 @@ export const AdminDashboardPage: React.FC = () => {
         {/* Navigation Tabs (synced from ADMIN_TAB_REGISTRY — 1 single row on desktop) */}
         <div
           data-tour="admin-nav-tabs"
-          className="w-full px-3 sm:px-6 lg:px-8 flex xl:grid xl:grid-cols-11 gap-1 overflow-x-auto xl:overflow-visible no-scrollbar border-t border-slate-100"
+          className="w-full px-3 sm:px-6 lg:px-8 flex xl:grid xl:grid-cols-12 gap-1 overflow-x-auto xl:overflow-visible no-scrollbar border-t border-slate-100"
         >
           {ADMIN_TAB_REGISTRY.map((spec) => {
             const iconMap: Record<AdminTabId, typeof BookOpen> = {
@@ -1168,6 +1176,7 @@ export const AdminDashboardPage: React.FC = () => {
               GRADEBOOK: Award,
               PEER_REVIEW: Presentation,
               GROUP_DISCUSSION: MessageSquare,
+              LMS: GraduationCap,
             };
             const countMap: Partial<Record<AdminTabId, number>> = {
               COURSES: courses.length,
@@ -5420,6 +5429,23 @@ export const AdminDashboardPage: React.FC = () => {
             }
           >
             <DiscussionHubPanel embeddedInAdmin />
+          </Suspense>
+        )}
+
+        {/* TAB 12: LMS & STUDENT REVIEW PORTAL */}
+        {activeTab === 'LMS' && (
+          <Suspense
+            fallback={
+              <div className="p-6 text-center text-xs text-ink-500">
+                {tx({
+                  vi: 'Đang tải Hệ thống LMS...',
+                  en: 'Loading LMS Portal...',
+                  zh: '正在加载 LMS 系统...',
+                })}
+              </div>
+            }
+          >
+            <LmsInstructorPanel selectedCourseId={selectedCourseId} />
           </Suspense>
         )}
           </>

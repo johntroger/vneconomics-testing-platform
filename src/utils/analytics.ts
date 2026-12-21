@@ -120,6 +120,11 @@ const STATIC_ROUTE_TITLES: Record<string, LocalizedText> = {
     en: 'Group Discussion — VNEconomics Testing',
     zh: '小组讨论 — VNEconomics Testing',
   },
+  '/lms': {
+    vi: 'LMS Ôn tập & Tài liệu Sinh viên — VNEconomics',
+    en: 'Student LMS & Review Portal — VNEconomics',
+    zh: 'LMS 学习与复习门户 — VNEconomics',
+  },
   '/tra-cuu': {
     vi: 'Tra cứu Điểm & Hồ sơ Sinh viên — VNEconomics Testing',
     en: 'Student Score & Profile Lookup — VNEconomics Testing',
@@ -186,6 +191,13 @@ export function resolvePageTitle(rawPath: string): string {
       vi: 'Thảo luận Nhóm — VNEconomics Testing',
       en: 'Group Discussion — VNEconomics Testing',
       zh: '小组讨论 — VNEconomics Testing',
+    });
+  }
+  if (pathname.startsWith('/lms/')) {
+    return tx({
+      vi: 'Lớp Ôn tập LMS — VNEconomics',
+      en: 'LMS Review Class — VNEconomics',
+      zh: 'LMS 复习班 — VNEconomics',
     });
   }
   if (pathname.startsWith('/game/host/')) {

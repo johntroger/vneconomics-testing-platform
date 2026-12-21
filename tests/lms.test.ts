@@ -1,0 +1,266 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  computeClassProgressStats,
+  convertQuestionsToFlashcards,
+  convertQuestionsToPracticeSnapshot,
+  formatFileSize,
+  parseDocumentPreviewUrl,
+  parseVideoEmbedUrl,
+} from '../src/utils/lmsHelpers.ts';
+import type { Question } from '../src/types/exam.ts';
+import type { LmsItem, LmsProgressRecord } from '../src/types/lms.ts';
+
+test('parseVideoEmbedUrl handles YouTube, youtu.be, shorts, Vimeo, Google Drive, and invalid URLs', () => {
+  assert.deepEqual(
+    parseVideoEmbedUrl('https://www.youtube.com/watch?v=dQw4w9WgXcQ'),
+    { provider: 'YOUTUBE', embedUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ?rel=0' },
+  );
+  assert.deepEqual(
+    parseVideoEmbedUrl('https://youtu.be/abc12345XYZ'),
+    { provider: 'YOUTUBE', embedUrl: 'https://www.youtube.com/embed/abc12345XYZ?rel=0' },
+  );
+  assert.deepEqual(
+    parseVideoEmbedUrl('https://www.youtube.com/shorts/short999AA'),
+    { provider: 'YOUTUBE', embedUrl: 'https://www.youtube.com/embed/short999AA?rel=0' },
+  );
+  assert.deepEqual(
+    parseVideoEmbedUrl('https://vimeo.com/123456789'),
+    { provider: 'VIMEO', embedUrl: 'https://player.vimeo.com/video/123456789' },
+  );
+  assert.deepEqual(
+    parseVideoEmbedUrl('https://drive.google.com/file/d/1AbCdEf_12345/view?usp=sharing'),
+    { provider: 'GOOGLE_DRIVE', embedUrl: 'https://drive.google.com/file/d/1AbCdEf_12345/preview' },
+  );
+  assert.deepEqual(parseVideoEmbedUrl('https://example.com/video'), {
+    provider: 'UNKNOWN',
+    embedUrl: '',
+  });
+});
+
+test('parseDocumentPreviewUrl selects the correct inline preview strategy', () => {
+  assert.deepEqual(
+    parseDocumentPreviewUrl('/uploads/lms/202612/abc.pdf', '', 'application/pdf'),
+    { strategy: 'PDF_EMBED', url: '/uploads/lms/202612/abc.pdf' },
+  );
+  assert.deepEqual(
+    parseDocumentPreviewUrl('/uploads/lms/202612/slide.png', '', 'image/png'),
+    { strategy: 'IMAGE', url: '/uploads/lms/202612/slide.png' },
+  );
+  assert.deepEqual(
+    parseDocumentPreviewUrl('', 'https://drive.google.com/file/d/xyz987/view'),
+    { strategy: 'GOOGLE_DRIVE_EMBED', url: 'https://drive.google.com/file/d/xyz987/preview' },
+  );
+  assert.deepEqual(
+    parseDocumentPreviewUrl('/uploads/lms/202612/notes.pptx', ''),
+    { strategy: 'OFFICE_DOWNLOAD', url: '/uploads/lms/202612/notes.pptx' },
+  );
+  assert.deepEqual(parseDocumentPreviewUrl('', 'https://example.com/doc'), {
+    strategy: 'EXTERNAL_LINK',
+    url: 'https://example.com/doc',
+  });
+});
+
+const SAMPLE_QUESTIONS: Question[] = [
+  {
+    id: 'q1',
+    courseId: 'c1',
+    chapterCategory: 'Ch1',
+    difficulty: 'EASY',
+    type: 'SINGLE_CHOICE',
+    content: 'What is scarcity?',
+    options: [
+      { id: 'a', text: 'Limited resources vs unlimited wants' },
+      { id: 'b', text: 'Unlimited resources' },
+    ],
+    correctOptionIds: ['a'],
+    explanation: 'Resources are always finite.',
+    points: 1,
+  },
+  {
+    id: 'q2',
+    courseId: 'c1',
+    chapterCategory: 'Ch1',
+    difficulty: 'MEDIUM',
+    type: 'FILL_IN_BLANK',
+    content: 'Equilibrium occurs when supply ___ demand.',
+    sampleAnswer: 'equals',
+    points: 1,
+  },
+  {
+    id: 'q3',
+    courseId: 'c1',
+    chapterCategory: 'Ch2',
+    difficulty: 'HARD',
+    type: 'ESSAY',
+    content: 'Discuss externalities.',
+    sampleAnswer: 'Market failure caused by spillover effects.',
+    points: 2,
+  },
+];
+
+test('convertQuestionsToPracticeSnapshot filters supported types and respects count', () => {
+  const snapped = convertQuestionsToPracticeSnapshot(SAMPLE_QUESTIONS, 10, false);
+  assert.equal(snapped.length, 2);
+  assert.equal(snapped[0].id, 'q1');
+  assert.deepEqual(snapped[0].correctOptionIds, ['a']);
+  assert.equal(snapped[1].id, 'q2');
+  assert.equal(snapped[1].sampleAnswer, 'equals');
+
+  const capped = convertQuestionsToPracticeSnapshot(SAMPLE_QUESTIONS, 1, true, 42);
+  assert.equal(capped.length, 1);
+});
+
+test('convertQuestionsToFlashcards maps answers and explanations cleanly', () => {
+  const cards = convertQuestionsToFlashcards(SAMPLE_QUESTIONS);
+  assert.equal(cards.length, 3);
+  assert.ok(cards[0].back.includes('Limited resources vs unlimited wants'));
+  assert.ok(cards[0].back.includes('Resources are always finite.'));
+  assert.equal(cards[1].back, 'equals');
+  assert.equal(cards[2].back, 'Market failure caused by spillover effects.');
+});
+
+test('computeClassProgressStats aggregates completion, quiz average, mastered flashcards, and wrong count', () => {
+  const items: LmsItem[] = [
+    {
+      id: 'i1',
+      classId: 'c1',
+      moduleId: 'm1',
+      itemType: 'ARTICLE',
+      title: 'Note',
+      summary: '',
+      contentText: '',
+      fileUrl: '',
+      fileName: '',
+      fileSize: 0,
+      fileMime: '',
+      externalUrl: '',
+      config: {},
+      estimatedMinutes: 5,
+      sortOrder: 0,
+      isPublished: true,
+      createdAt: '',
+      updatedAt: '',
+    },
+    {
+      id: 'i2',
+      classId: 'c1',
+      moduleId: 'm1',
+      itemType: 'PRACTICE_QUIZ',
+      title: 'Quiz',
+      summary: '',
+      contentText: '',
+      fileUrl: '',
+      fileName: '',
+      fileSize: 0,
+      fileMime: '',
+      externalUrl: '',
+      config: {},
+      estimatedMinutes: 10,
+      sortOrder: 1,
+      isPublished: true,
+      createdAt: '',
+      updatedAt: '',
+    },
+    {
+      id: 'i3',
+      classId: 'c1',
+      moduleId: 'm1',
+      itemType: 'FLASHCARDS',
+      title: 'Cards',
+      summary: '',
+      contentText: '',
+      fileUrl: '',
+      fileName: '',
+      fileSize: 0,
+      fileMime: '',
+      externalUrl: '',
+      config: {},
+      estimatedMinutes: 5,
+      sortOrder: 2,
+      isPublished: true,
+      createdAt: '',
+      updatedAt: '',
+    },
+    {
+      id: 'i4',
+      classId: 'c1',
+      moduleId: 'm1',
+      itemType: 'DOCUMENT',
+      title: 'Hidden Draft',
+      summary: '',
+      contentText: '',
+      fileUrl: '',
+      fileName: '',
+      fileSize: 0,
+      fileMime: '',
+      externalUrl: '',
+      config: {},
+      estimatedMinutes: 5,
+      sortOrder: 3,
+      isPublished: false,
+      createdAt: '',
+      updatedAt: '',
+    },
+  ];
+
+  const progressMap: Record<string, LmsProgressRecord> = {
+    i1: {
+      id: 'p1',
+      classId: 'c1',
+      itemId: 'i1',
+      studentId: 's1',
+      status: 'COMPLETED',
+      score: null,
+      maxScore: null,
+      attemptsCount: 0,
+      bestScore: null,
+      payload: {},
+      completedAt: '2026-12-21T00:00:00Z',
+      updatedAt: '',
+    },
+    i2: {
+      id: 'p2',
+      classId: 'c1',
+      itemId: 'i2',
+      studentId: 's1',
+      status: 'COMPLETED',
+      score: 4,
+      maxScore: 5,
+      attemptsCount: 1,
+      bestScore: 4,
+      payload: { wrongQuestionIds: ['q9'] },
+      completedAt: '2026-12-21T00:00:00Z',
+      updatedAt: '',
+    },
+    i3: {
+      id: 'p3',
+      classId: 'c1',
+      itemId: 'i3',
+      studentId: 's1',
+      status: 'IN_PROGRESS',
+      score: null,
+      maxScore: null,
+      attemptsCount: 0,
+      bestScore: null,
+      payload: { flashcardRatings: { f1: 'MASTERED', f2: 'HARD', f3: 'MASTERED' } },
+      completedAt: '',
+      updatedAt: '',
+    },
+  };
+
+  const stats = computeClassProgressStats(items, progressMap);
+  assert.equal(stats.totalCount, 3);
+  assert.equal(stats.completedCount, 2);
+  assert.equal(stats.completionPercent, 67);
+  assert.equal(stats.avgQuizPercent, 80);
+  assert.equal(stats.masteredFlashcards, 2);
+  assert.equal(stats.wrongQuestionsCount, 1);
+});
+
+test('formatFileSize formats bytes, KB, and MB cleanly', () => {
+  assert.equal(formatFileSize(0), '0 B');
+  assert.equal(formatFileSize(512), '512 B');
+  assert.equal(formatFileSize(2048), '2.0 KB');
+  assert.equal(formatFileSize(2 * 1024 * 1024), '2.00 MB');
+});
