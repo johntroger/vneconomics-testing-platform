@@ -55,6 +55,55 @@ export function parseVideoEmbedUrl(rawUrl: string): VideoEmbedResult {
   return { provider: 'UNKNOWN', embedUrl: '' };
 }
 
+export interface H5pEmbedResult {
+  embedUrl: string;
+  isValid: boolean;
+  provider: 'H5P_ORG' | 'H5P_COM' | 'CUSTOM_HTTPS' | 'INVALID';
+}
+
+/**
+ * Safely parse an H5P URL or raw <iframe src="..."></iframe> embed snippet
+ * (supports h5p.org/h5p/embed/<id>, h5p.org/node/<id>, h5p.com, Moodle/Lumi/WordPress H5P embeds).
+ */
+export function parseH5pEmbedUrl(rawInput: string): H5pEmbedResult {
+  const input = (rawInput || '').trim();
+  if (!input) {
+    return { embedUrl: '', isValid: false, provider: 'INVALID' };
+  }
+
+  let candidate = input;
+  // Extract src attribute if user pasted a full <iframe>...</iframe> snippet
+  const iframeSrcMatch = input.match(/<iframe[^>]*\bsrc\s*=\s*["']([^"']+)["']/i);
+  if (iframeSrcMatch && iframeSrcMatch[1]) {
+    candidate = iframeSrcMatch[1].trim();
+  }
+
+  // Only allow safe http/https URLs (block javascript:, data:, etc.)
+  if (!/^https?:\/\//i.test(candidate)) {
+    return { embedUrl: '', isValid: false, provider: 'INVALID' };
+  }
+
+  // Normalize h5p.org/node/<id> -> https://h5p.org/h5p/embed/<id>
+  const h5pNodeMatch = candidate.match(/^https?:\/\/(?:www\.)?h5p\.org\/node\/(\d+)/i);
+  if (h5pNodeMatch && h5pNodeMatch[1]) {
+    return {
+      embedUrl: `https://h5p.org/h5p/embed/${h5pNodeMatch[1]}`,
+      isValid: true,
+      provider: 'H5P_ORG',
+    };
+  }
+
+  if (/^https?:\/\/(?:www\.)?h5p\.org\//i.test(candidate)) {
+    return { embedUrl: candidate, isValid: true, provider: 'H5P_ORG' };
+  }
+
+  if (/^https?:\/\/[a-z0-9-]+\.h5p\.com\//i.test(candidate)) {
+    return { embedUrl: candidate, isValid: true, provider: 'H5P_COM' };
+  }
+
+  return { embedUrl: candidate, isValid: true, provider: 'CUSTOM_HTTPS' };
+}
+
 export type DocumentPreviewStrategy =
   | 'PDF_EMBED'
   | 'IMAGE'

@@ -10,6 +10,7 @@ import {
   getUpcomingDeadlines,
   isItemLockedByPrerequisite,
   parseDocumentPreviewUrl,
+  parseH5pEmbedUrl,
   parseVideoEmbedUrl,
 } from '../src/utils/lmsHelpers.ts';
 import type { Question } from '../src/types/exam.ts';
@@ -337,4 +338,27 @@ test('Moodle helpers: deadlines, prerequisite lock, and course badges work deter
   assert.equal(badges.find((b) => b.id === 'starter')?.earned, true);
   assert.equal(badges.find((b) => b.id === 'halfway')?.earned, true);
   assert.equal(badges.find((b) => b.id === 'completer')?.earned, false);
+});
+
+test('parseH5pEmbedUrl extracts iframe src, normalizes h5p.org node links, and blocks unsafe URLs', () => {
+  assert.deepEqual(
+    parseH5pEmbedUrl('https://h5p.org/h5p/embed/617'),
+    { embedUrl: 'https://h5p.org/h5p/embed/617', isValid: true, provider: 'H5P_ORG' },
+  );
+  assert.deepEqual(
+    parseH5pEmbedUrl('https://h5p.org/node/617'),
+    { embedUrl: 'https://h5p.org/h5p/embed/617', isValid: true, provider: 'H5P_ORG' },
+  );
+  assert.deepEqual(
+    parseH5pEmbedUrl('<iframe src="https://demo.h5p.com/content/12345/embed" width="1090" height="615"></iframe>'),
+    { embedUrl: 'https://demo.h5p.com/content/12345/embed', isValid: true, provider: 'H5P_COM' },
+  );
+  assert.deepEqual(
+    parseH5pEmbedUrl('https://moodle.university.edu/mod/hvp/embed.php?id=99'),
+    { embedUrl: 'https://moodle.university.edu/mod/hvp/embed.php?id=99', isValid: true, provider: 'CUSTOM_HTTPS' },
+  );
+  assert.deepEqual(
+    parseH5pEmbedUrl('javascript:alert(1)'),
+    { embedUrl: '', isValid: false, provider: 'INVALID' },
+  );
 });

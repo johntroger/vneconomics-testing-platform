@@ -11,6 +11,7 @@ import {
   Loader2,
   Lock,
   Plus,
+  Puzzle,
   Sparkles,
   Trash2,
   Video,
@@ -31,6 +32,7 @@ import type {
 import {
   convertQuestionsToFlashcards,
   convertQuestionsToPracticeSnapshot,
+  parseH5pEmbedUrl,
   parseVideoEmbedUrl,
 } from '../../utils/lmsHelpers';
 
@@ -89,6 +91,12 @@ const ITEM_TYPE_META: {
     label: { vi: 'Bài tập nộp Link', en: 'Assignment (Link)', zh: '作业（提交链接）' },
     Icon: ClipboardCheck,
     color: 'border-orange-500 bg-orange-50 text-orange-700',
+  },
+  {
+    type: 'H5P',
+    label: { vi: 'H5P Tương tác', en: 'H5P Interactive', zh: 'H5P 互动内容' },
+    Icon: Puzzle,
+    color: 'border-cyan-500 bg-cyan-50 text-cyan-700',
   },
   {
     type: 'EXAM_LINK',
@@ -181,6 +189,7 @@ export const LmsItemEditorModal: React.FC<LmsItemEditorModalProps> = ({
   }, [courseQuestions]);
 
   const videoPreview = useMemo(() => parseVideoEmbedUrl(externalUrl), [externalUrl]);
+  const h5pPreview = useMemo(() => parseH5pEmbedUrl(externalUrl), [externalUrl]);
 
   const handleImportQuizFromBank = () => {
     const filtered =
@@ -273,6 +282,18 @@ export const LmsItemEditorModal: React.FC<LmsItemEditorModalProps> = ({
     } else if (itemType === 'ASSIGNMENT') {
       config.maxPoints = maxPoints;
       config.submissionHint = submissionHint.trim();
+    } else if (itemType === 'H5P') {
+      if (!h5pPreview.isValid) {
+        setError(
+          tx({
+            vi: 'Vui lòng dán link H5P hoặc mã <iframe> hợp lệ (https://...).',
+            en: 'Please paste a valid H5P URL or <iframe> embed code (https://...).',
+            zh: '请粘贴有效的 H5P 链接或 <iframe> 嵌入代码（https://...）。',
+          }),
+        );
+        return;
+      }
+      config.maxPoints = maxPoints;
     } else if (itemType === 'EXAM_LINK') {
       const ex = exams.find((x) => x.id === selectedExamId);
       if (ex) {
@@ -298,7 +319,7 @@ export const LmsItemEditorModal: React.FC<LmsItemEditorModalProps> = ({
         fileName: '',
         fileSize: 0,
         fileMime: '',
-        externalUrl: externalUrl.trim(),
+        externalUrl: itemType === 'H5P' ? h5pPreview.embedUrl : externalUrl.trim(),
         config,
         estimatedMinutes,
         isPublished,
@@ -792,6 +813,67 @@ export const LmsItemEditorModal: React.FC<LmsItemEditorModalProps> = ({
                   className="px-3 py-2 rounded-lg border border-orange-200 bg-white text-xs"
                 />
               </div>
+            </div>
+          )}
+
+          {/* H5P INTERACTIVE fields (https://h5p.org/ embed) */}
+          {itemType === 'H5P' && (
+            <div className="p-4 rounded-xl bg-cyan-50/70 border border-cyan-200 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-extrabold text-cyan-950 flex items-center gap-1.5">
+                  <Puzzle className="w-4 h-4 text-cyan-600" />
+                  {tx({
+                    vi: 'Nhúng nội dung tương tác H5P (link hoặc mã <iframe>)',
+                    en: 'Embed H5P Interactive Content (URL or <iframe> code)',
+                    zh: '嵌入 H5P 互动内容（链接或 <iframe> 代码）',
+                  })}
+                </span>
+                <a
+                  href="https://h5p.org/content-types-and-applications"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-[11px] font-bold text-cyan-700 hover:underline inline-flex items-center gap-1"
+                >
+                  <ExternalLink className="w-3 h-3" />
+                  h5p.org
+                </a>
+              </div>
+              <textarea
+                rows={2}
+                value={externalUrl}
+                onChange={(e) => setExternalUrl(e.target.value)}
+                placeholder={'https://h5p.org/h5p/embed/617  hoặc  <iframe src="https://..."></iframe>'}
+                className="w-full px-3 py-2 rounded-lg border border-cyan-200 bg-white text-xs font-mono"
+              />
+              <p className="text-[11px] text-cyan-900/80 leading-relaxed">
+                {tx({
+                  vi: 'Hỗ trợ: Interactive Video, Course Presentation, Drag & Drop, Accordion, Branching Scenario, Image Hotspots, Memory Game, Timeline từ h5p.org, h5p.com, Moodle hoặc Lumi. Điểm & trạng thái hoàn thành xAPI sẽ tự động đồng bộ nếu gói H5P hỗ trợ.',
+                  en: 'Supports Interactive Video, Course Presentation, Drag & Drop, Accordion, Branching Scenario, Image Hotspots, Memory Game, and Timeline from h5p.org, h5p.com, Moodle, or Lumi. xAPI completion and scores auto-sync when emitted.',
+                  zh: '支持来自 h5p.org、h5p.com、Moodle 或 Lumi 的互动视频、课件演示、拖拽题、手风琴、分支情景、图片热点、时间线等互动内容，并自动接收 xAPI 完成状态与成绩。',
+                })}
+              </p>
+              {h5pPreview.isValid && (
+                <div className="rounded-xl overflow-hidden border border-cyan-300 bg-white">
+                  <iframe
+                    src={h5pPreview.embedUrl}
+                    title="H5P Preview"
+                    className="w-full h-[360px]"
+                    allowFullScreen
+                    allow="geolocation *; microphone *; camera *; midi *; encrypted-media *"
+                  />
+                </div>
+              )}
+              <textarea
+                rows={2}
+                value={contentText}
+                onChange={(e) => setContentText(e.target.value)}
+                placeholder={tx({
+                  vi: 'Hướng dẫn ngắn cho sinh viên (không bắt buộc)...',
+                  en: 'Optional instructions for students...',
+                  zh: '给学生的简短说明（选填）...',
+                })}
+                className="w-full px-3 py-2 rounded-lg border border-cyan-200 bg-white text-xs"
+              />
             </div>
           )}
 

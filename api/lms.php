@@ -288,7 +288,7 @@ function lmsSanitizeCoverTheme(mixed $raw): string
 
 function lmsSanitizeItemType(mixed $raw): string
 {
-    $valid = ['DOCUMENT', 'VIDEO', 'ARTICLE', 'PRACTICE_QUIZ', 'FLASHCARDS', 'ASSIGNMENT', 'EXAM_LINK'];
+    $valid = ['DOCUMENT', 'VIDEO', 'ARTICLE', 'PRACTICE_QUIZ', 'FLASHCARDS', 'ASSIGNMENT', 'H5P', 'EXAM_LINK'];
     $v = strtoupper(trim((string) ($raw ?? 'DOCUMENT')));
     return in_array($v, $valid, true) ? $v : 'DOCUMENT';
 }

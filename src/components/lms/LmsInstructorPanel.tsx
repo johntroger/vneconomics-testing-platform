@@ -29,6 +29,7 @@ import {
   MessageSquare,
   Pin,
   Plus,
+  Puzzle,
   QrCode,
   Search,
   Send,
@@ -151,6 +152,17 @@ const ACTIVITY_META: Record<
       vi: 'Giao bài tập có hạn nộp, sinh viên nộp link Drive/Docs & chấm điểm',
       en: 'Assign tasks with due dates, collect Drive/Docs links & grade',
       zh: '布置带截止日期的作业，收集链接并在线批改评分',
+    },
+  },
+  H5P: {
+    Icon: Puzzle,
+    badge: 'bg-cyan-50 text-cyan-700 border-cyan-200',
+    iconBg: 'bg-cyan-600 text-white',
+    label: { vi: 'H5P Tương tác', en: 'H5P Interactive', zh: 'H5P 互动内容' },
+    desc: {
+      vi: 'Nhúng Video tương tác, Kéo thả, Trình chiếu, Hotspots từ h5p.org',
+      en: 'Embed Interactive Video, Drag & Drop, Hotspots from h5p.org',
+      zh: '嵌入来自 h5p.org 的互动视频、拖拽题、热点图等内容',
     },
   },
   EXAM_LINK: {

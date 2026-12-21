@@ -30,6 +30,7 @@ import {
   PanelRight,
   Pin,
   Plus,
+  Puzzle,
   Search,
   Send,
   Sparkles,
@@ -74,6 +75,7 @@ import {
   getUpcomingDeadlines,
   isItemLockedByPrerequisite,
   parseDocumentPreviewUrl,
+  parseH5pEmbedUrl,
   parseVideoEmbedUrl,
 } from '../utils/lmsHelpers';
 import { runGuidedTour } from '../utils/guidedTour';
@@ -113,6 +115,11 @@ const ITEM_STYLE: Record<
     Icon: ClipboardCheck,
     iconBg: 'bg-orange-600 text-white',
     label: { vi: 'Bài tập', en: 'Assignment', zh: '作业' },
+  },
+  H5P: {
+    Icon: Puzzle,
+    iconBg: 'bg-cyan-600 text-white',
+    label: { vi: 'H5P', en: 'H5P', zh: 'H5P' },
   },
   EXAM_LINK: {
     Icon: Link2,
@@ -346,6 +353,52 @@ export const LmsPortalPage: React.FC = () => {
       setAssignNote(pr?.payload?.submissionNote || '');
     }
   }, [selectedItem?.id]);
+
+  // Load official H5P resizer script & listen for xAPI completion/score events
+  useEffect(() => {
+    if (selectedItem?.itemType !== 'H5P' || !activeClassView) return;
+    if (!document.querySelector('script[data-vne-h5p-resizer="1"]')) {
+      const script = document.createElement('script');
+      script.src = 'https://h5p.org/sites/all/modules/h5p/library/js/h5p-resizer.js';
+      script.async = true;
+      script.dataset.vneH5pResizer = '1';
+      document.head.appendChild(script);
+    }
+    const handleH5pMessage = (ev: MessageEvent) => {
+      const data = ev.data as
+        | {
+            context?: string;
+            statement?: {
+              verb?: { id?: string };
+              result?: { completion?: boolean; score?: { raw?: number; max?: number } };
+            };
+          }
+        | undefined;
+      const stmt = data?.statement;
+      if (!stmt) return;
+      const verbId = String(stmt.verb?.id || '').toLowerCase();
+      const rawScore = stmt.result?.score?.raw;
+      const maxScore = stmt.result?.score?.max;
+      const isComplete =
+        stmt.result?.completion === true ||
+        verbId.endsWith('/completed') ||
+        verbId.endsWith('/passed');
+      if (isComplete || typeof rawScore === 'number') {
+        void saveStudentProgress({
+          classId: activeClassView.lmsClass.id,
+          itemId: selectedItem.id,
+          status: isComplete ? 'COMPLETED' : 'IN_PROGRESS',
+          score: typeof rawScore === 'number' ? rawScore : null,
+          maxScore: typeof maxScore === 'number' ? maxScore : (selectedItem.config?.maxPoints ?? null),
+          incrementAttempt: isComplete,
+        }).then((saved) => {
+          if (saved) upsertLocalProgress(saved);
+        });
+      }
+    };
+    window.addEventListener('message', handleH5pMessage);
+    return () => window.removeEventListener('message', handleH5pMessage);
+  }, [selectedItem?.id, selectedItem?.itemType, activeClassView?.lmsClass.id]);
 
   const filteredDashboardClasses = useMemo(() => {
     const q = courseSearch.trim().toLowerCase();
@@ -1322,6 +1375,50 @@ export const LmsPortalPage: React.FC = () => {
                               </button>
                             </div>
                           </form>
+                        </div>
+                      );
+                    })()}
+
+                    {/* H5P INTERACTIVE viewer (https://h5p.org/) */}
+                    {selectedItem.itemType === 'H5P' && (() => {
+                      const h5p = parseH5pEmbedUrl(selectedItem.externalUrl);
+                      return (
+                        <div className="space-y-4">
+                          {h5p.isValid ? (
+                            <div className="rounded-2xl overflow-hidden border border-cyan-200 bg-white shadow-sm">
+                              <div className="px-4 py-2 bg-cyan-50 border-b border-cyan-200 flex items-center justify-between gap-2 text-xs">
+                                <span className="font-extrabold text-cyan-900 flex items-center gap-1.5">
+                                  <Puzzle className="w-3.5 h-3.5 text-cyan-600" />
+                                  {tx({ vi: 'Nội dung tương tác H5P', en: 'H5P Interactive Content', zh: 'H5P 互动内容' })}
+                                </span>
+                                <a
+                                  href={h5p.embedUrl}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="text-cyan-700 font-bold hover:underline inline-flex items-center gap-1"
+                                >
+                                  <ExternalLink className="w-3 h-3" />
+                                  {tx({ vi: 'Mở toàn màn hình', en: 'Open Fullscreen', zh: '全屏打开' })}
+                                </a>
+                              </div>
+                              <iframe
+                                src={h5p.embedUrl}
+                                title={selectedItem.title}
+                                className="w-full h-[540px]"
+                                allowFullScreen
+                                allow="geolocation *; microphone *; camera *; midi *; encrypted-media *"
+                              />
+                            </div>
+                          ) : (
+                            <div className="p-8 text-center text-xs text-ink-500 bg-slate-50 rounded-2xl">
+                              {tx({ vi: 'Chưa có đường dẫn H5P hợp lệ.', en: 'No valid H5P link attached.', zh: '暂无有效的 H5P 链接。' })}
+                            </div>
+                          )}
+                          {selectedItem.contentText && (
+                            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-sm text-ink-800 whitespace-pre-line leading-relaxed">
+                              <MathText text={selectedItem.contentText} />
+                            </div>
+                          )}
                         </div>
                       );
                     })()}

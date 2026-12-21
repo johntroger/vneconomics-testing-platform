@@ -16,6 +16,7 @@ export type LmsItemType =
   | 'PRACTICE_QUIZ'
   | 'FLASHCARDS'
   | 'ASSIGNMENT'
+  | 'H5P'
   | 'EXAM_LINK';
 export type LmsProgressStatus = 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED';
 export type LmsFlashcardRating = 'AGAIN' | 'HARD' | 'MASTERED';
