@@ -38,6 +38,17 @@
           } else {
             document.documentElement.lang = 'vi';
           }
+          var savedTheme = '';
+          try {
+            savedTheme = (localStorage.getItem('vne_testing_theme') || '').trim().toLowerCase();
+          } catch (e) {}
+          if (savedTheme === 'dark') {
+            document.documentElement.classList.add('dark');
+            document.documentElement.style.colorScheme = 'dark';
+          } else {
+            document.documentElement.classList.remove('dark');
+            document.documentElement.style.colorScheme = 'light';
+          }
         } catch (e) {}
       })();
     </script>

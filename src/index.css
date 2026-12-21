@@ -292,3 +292,248 @@
 .driver-popover.vne-driver-popover .driver-popover-next-btn:hover {
   background-color: #1d4ed8;
 }
+
+/* Global Dark Mode Palette (toggled via html.dark) */
+html.dark {
+  color-scheme: dark;
+  background-color: #0b1220;
+  color: #e2e8f0;
+}
+
+html.dark body {
+  background-color: #0b1220 !important;
+  color: #e2e8f0 !important;
+}
+
+html.dark .bg-surface-100,
+html.dark .bg-surface-200 {
+  background-color: #0f172a !important;
+}
+
+html.dark .bg-white,
+html.dark .bg-white\/95,
+html.dark .bg-white\/90,
+html.dark .bg-white\/85,
+html.dark .bg-white\/80,
+html.dark .bg-white\/70,
+html.dark .bg-surface-50 {
+  background-color: #111c2e !important;
+}
+
+html.dark .bg-slate-50,
+html.dark .bg-slate-50\/70,
+html.dark .bg-slate-50\/80,
+html.dark .bg-slate-50\/90 {
+  background-color: #162238 !important;
+}
+
+html.dark .bg-slate-100,
+html.dark .bg-slate-100\/80,
+html.dark .bg-slate-100\/90 {
+  background-color: #1e293b !important;
+}
+
+html.dark .bg-slate-200 {
+  background-color: #334155 !important;
+}
+
+/* Neutralize light page/card gradients into cohesive dark surfaces */
+html.dark .from-slate-50,
+html.dark .from-brand-50,
+html.dark .from-brand-50\/80,
+html.dark .from-brand-50\/40,
+html.dark .from-indigo-50\/90,
+html.dark .from-indigo-50\/80,
+html.dark .from-emerald-50\/90,
+html.dark .from-emerald-50\/80,
+html.dark .from-amber-50\/80,
+html.dark .from-violet-50\/80,
+html.dark .from-lime-50\/80 {
+  --tw-gradient-from: #132036 var(--tw-gradient-from-position) !important;
+  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to) !important;
+}
+
+html.dark .via-white,
+html.dark .via-surface-100 {
+  --tw-gradient-via: #0f172a var(--tw-gradient-via-position) !important;
+  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-via), var(--tw-gradient-to) !important;
+}
+
+html.dark .to-slate-100,
+html.dark .to-slate-50,
+html.dark .to-support-50,
+html.dark .to-support-50\/50,
+html.dark .to-violet-50\/80,
+html.dark .to-teal-50\/80 {
+  --tw-gradient-to: #0b1220 var(--tw-gradient-to-position) !important;
+}
+
+/* Text colors */
+html.dark .text-ink-900,
+html.dark .text-slate-900,
+html.dark .text-slate-800 {
+  color: #f1f5f9 !important;
+}
+
+html.dark .text-ink-800,
+html.dark .text-ink-700,
+html.dark .text-slate-700 {
+  color: #cbd5e1 !important;
+}
+
+html.dark .text-ink-600,
+html.dark .text-slate-600 {
+  color: #94a3b8 !important;
+}
+
+html.dark .text-ink-500,
+html.dark .text-ink-400,
+html.dark .text-slate-500,
+html.dark .text-slate-400 {
+  color: #7c93b2 !important;
+}
+
+html.dark .text-brand-900,
+html.dark .text-brand-800,
+html.dark .text-brand-700 {
+  color: #93b4f5 !important;
+}
+
+/* Soft tinted surfaces & badges */
+html.dark .bg-brand-50,
+html.dark .bg-brand-100,
+html.dark .bg-brand-100\/80 {
+  background-color: rgba(36, 86, 184, 0.22) !important;
+}
+
+html.dark .bg-support-50,
+html.dark .bg-support-100 {
+  background-color: rgba(20, 184, 166, 0.18) !important;
+}
+
+html.dark .bg-indigo-50,
+html.dark .bg-indigo-100,
+html.dark .bg-indigo-100\/80 {
+  background-color: rgba(99, 102, 241, 0.22) !important;
+}
+
+html.dark .bg-emerald-50,
+html.dark .bg-emerald-100,
+html.dark .bg-emerald-100\/80 {
+  background-color: rgba(16, 185, 129, 0.18) !important;
+}
+
+html.dark .bg-amber-50,
+html.dark .bg-amber-50\/80,
+html.dark .bg-amber-50\/90,
+html.dark .bg-amber-100 {
+  background-color: rgba(245, 158, 11, 0.18) !important;
+}
+
+html.dark .bg-rose-50,
+html.dark .bg-rose-100 {
+  background-color: rgba(244, 63, 94, 0.18) !important;
+}
+
+html.dark .bg-violet-50,
+html.dark .bg-violet-100 {
+  background-color: rgba(139, 92, 246, 0.2) !important;
+}
+
+html.dark .bg-lime-50,
+html.dark .bg-lime-100 {
+  background-color: rgba(132, 204, 22, 0.18) !important;
+}
+
+html.dark .text-indigo-700,
+html.dark .text-indigo-800 {
+  color: #a5b4fc !important;
+}
+
+html.dark .text-emerald-700,
+html.dark .text-emerald-800,
+html.dark .text-emerald-950 {
+  color: #6ee7b7 !important;
+}
+
+html.dark .text-amber-700,
+html.dark .text-amber-800,
+html.dark .text-amber-900 {
+  color: #fcd34d !important;
+}
+
+html.dark .text-rose-700,
+html.dark .text-rose-800,
+html.dark .text-rose-900 {
+  color: #fda4af !important;
+}
+
+html.dark .text-violet-700,
+html.dark .text-lime-700 {
+  color: #d8b4fe !important;
+}
+
+html.dark .text-support-600,
+html.dark .text-support-700 {
+  color: #5eead4 !important;
+}
+
+/* Borders */
+html.dark .border-slate-100,
+html.dark .border-slate-200,
+html.dark .border-slate-200\/80,
+html.dark .border-slate-200\/60,
+html.dark .border-slate-300,
+html.dark .border-surface-300 {
+  border-color: #24344d !important;
+}
+
+html.dark .border-brand-200,
+html.dark .border-brand-200\/80,
+html.dark .border-brand-200\/90,
+html.dark .border-indigo-200,
+html.dark .border-indigo-200\/80,
+html.dark .border-indigo-200\/90,
+html.dark .border-emerald-200,
+html.dark .border-emerald-200\/90,
+html.dark .border-amber-200,
+html.dark .border-amber-200\/80,
+html.dark .border-violet-200\/80,
+html.dark .border-lime-200\/80,
+html.dark .border-support-200\/90 {
+  border-color: #2c4160 !important;
+}
+
+/* Form controls */
+html.dark input:not([type='checkbox']):not([type='radio']):not([type='range']),
+html.dark select,
+html.dark textarea {
+  background-color: #0f1a2d !important;
+  color: #f1f5f9 !important;
+  border-color: #334155 !important;
+}
+
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: #64748b !important;
+}
+
+/* Driver.js Guided Tour popover in dark mode */
+html.dark .driver-popover.vne-driver-popover {
+  background-color: #111c2e !important;
+  color: #e2e8f0 !important;
+  border-color: #334155 !important;
+}
+
+html.dark .driver-popover.vne-driver-popover .driver-popover-prev-btn {
+  background-color: #1e293b !important;
+  color: #e2e8f0 !important;
+  border-color: #334155 !important;
+}
+
+/* Keep hover states readable */
+html.dark .hover\:bg-slate-50:hover,
+html.dark .hover\:bg-slate-100:hover,
+html.dark .hover\:bg-slate-200:hover {
+  background-color: #1e293b !important;
+}

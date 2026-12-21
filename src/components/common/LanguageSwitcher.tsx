@@ -1,5 +1,6 @@
 import React from 'react';
 import { useTranslation, type SupportedLanguage } from '../../i18n';
+import { ThemeToggle } from './ThemeToggle';
 
 interface LanguageSwitcherProps {
   variant?: 'light' | 'dark' | 'compact';
@@ -54,30 +55,33 @@ export const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({
   const btnPadding = variant === 'compact' ? 'px-1.5 py-0.5 text-[10px]' : 'px-2 py-1 text-[11px]';
 
   return (
-    <div
-      role="group"
-      aria-label={t('lang.switcherLabel')}
-      title={t('lang.switcherLabel')}
-      data-tour={dataTour}
-      className={`inline-flex items-center rounded-full border p-0.5 font-bold shrink-0 ${containerCls} ${className}`}
-    >
-      {LANG_OPTIONS.map((opt) => {
-        const active = lang === opt.code;
-        return (
-          <button
-            key={opt.code}
-            type="button"
-            onClick={() => setLanguage(opt.code)}
-            aria-pressed={active}
-            title={tx(opt.title)}
-            className={`inline-flex items-center justify-center rounded-full transition-colors whitespace-nowrap ${btnPadding} ${
-              active ? activeCls : inactiveCls
-            }`}
-          >
-            <span>{t(opt.labelKey)}</span>
-          </button>
-        );
-      })}
+    <div className={`inline-flex items-center gap-1.5 shrink-0 ${className}`}>
+      <div
+        role="group"
+        aria-label={t('lang.switcherLabel')}
+        title={t('lang.switcherLabel')}
+        data-tour={dataTour}
+        className={`inline-flex items-center rounded-full border p-0.5 font-bold shrink-0 ${containerCls}`}
+      >
+        {LANG_OPTIONS.map((opt) => {
+          const active = lang === opt.code;
+          return (
+            <button
+              key={opt.code}
+              type="button"
+              onClick={() => setLanguage(opt.code)}
+              aria-pressed={active}
+              title={tx(opt.title)}
+              className={`inline-flex items-center justify-center rounded-full transition-colors whitespace-nowrap ${btnPadding} ${
+                active ? activeCls : inactiveCls
+              }`}
+            >
+              <span>{t(opt.labelKey)}</span>
+            </button>
+          );
+        })}
+      </div>
+      <ThemeToggle variant={variant} />
     </div>
   );
 };
