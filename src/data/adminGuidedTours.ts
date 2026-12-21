@@ -1240,9 +1240,9 @@ export function buildAdminTabTourSteps(activeTab: AdminTabId): GuidedTourStep[] 
             zh: '第 2 步：编排章节、资料与复习测验',
           }),
           description: tx({
-            vi: 'Chia nội dung theo từng Chương/Module rõ ràng. Hỗ trợ tải PDF/Slide/Office, dán link Video, soạn công thức KaTeX, hoặc rút <b>Quiz &amp; Flashcards</b> tự động từ Ngân hàng câu hỏi Tab 2!',
-            en: 'Organize materials into modules. Upload PDFs/slides, embed videos, write KaTeX math notes, or import <b>Quizzes &amp; Flashcards</b> directly from Tab 2!',
-            zh: '按章节清晰整理学习内容，支持上传 PDF/课件、嵌入视频、编写 KaTeX 公式，或从标签页 2 题库直接导入<b>测验与闪卡</b>！',
+            vi: 'Chia nội dung theo từng Chương/Module rõ ràng. Hỗ trợ đính kèm link tài liệu (Drive/OneDrive/PDF — không up tệp trực tiếp), bài học nhúng video YouTube &amp; công thức KaTeX, hoặc rút <b>Quiz &amp; Flashcards</b> tự động từ Ngân hàng câu hỏi Tab 2!',
+            en: 'Organize materials into modules. Attach document links (Drive/OneDrive/PDF — no direct server upload), write KaTeX lessons with embedded YouTube videos, or import <b>Quizzes &amp; Flashcards</b> directly from Tab 2!',
+            zh: '按章节清晰整理学习内容，支持附加资料链接（不直接上传文件）、编写可嵌入 YouTube 视频与 KaTeX 公式的课程，或从标签页 2 题库直接导入<b>测验与闪卡</b>！',
           }),
           side: 'top',
         },

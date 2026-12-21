@@ -1,4 +1,4 @@
-import { apiRequestDetailed, getStoredAdminToken, resolveApiUrl } from './apiClient.ts';
+import { apiRequestDetailed, getStoredAdminToken } from './apiClient.ts';
 import type {
   LmsAnnouncement,
   LmsClass,
@@ -1059,39 +1059,6 @@ export async function instructorDeleteItem(classId: string, itemId: string): Pro
     return true;
   }
   return false;
-}
-
-export async function instructorUploadLmsMaterial(
-  file: File,
-): Promise<
-  | { ok: true; fileUrl: string; fileName: string; fileSize: number; fileMime: string }
-  | { ok: false; error: string }
-> {
-  const form = new FormData();
-  form.append('file', file);
-  try {
-    const resp = await fetch(resolveApiUrl('/api/lms.php?action=upload_material'), {
-      method: 'POST',
-      headers: buildAdminHeaders(),
-      body: form,
-    });
-    const data = await resp.json().catch(() => null);
-    if (resp.ok && data?.ok && data.fileUrl) {
-      return {
-        ok: true,
-        fileUrl: data.fileUrl,
-        fileName: data.fileName || file.name,
-        fileSize: data.fileSize || file.size,
-        fileMime: data.fileMime || file.type,
-      };
-    }
-    return { ok: false, error: data?.error || 'Tải tệp thất bại.' };
-  } catch {
-    return {
-      ok: false,
-      error: 'Không kết nối được máy chủ tải tệp. Thầy/cô có thể dán link Google Drive / PDF trực tiếp.',
-    };
-  }
 }
 
 export async function instructorSaveAnnouncement(input: {

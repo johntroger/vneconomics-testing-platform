@@ -700,12 +700,30 @@ export const LmsPortalPage: React.FC = () => {
                           );
                         })()}
 
-                        {/* ARTICLE viewer */}
-                        {selectedItem.itemType === 'ARTICLE' && (
-                          <div className="prose max-w-none text-sm sm:text-base text-ink-800 whitespace-pre-line leading-relaxed">
-                            <MathText text={selectedItem.contentText || ''} />
-                          </div>
-                        )}
+                        {/* ARTICLE viewer (with optional embedded YouTube/Vimeo/Drive video) */}
+                        {selectedItem.itemType === 'ARTICLE' && (() => {
+                          const v = parseVideoEmbedUrl(selectedItem.externalUrl);
+                          return (
+                            <div className="space-y-5">
+                              {v.embedUrl && (
+                                <div className="aspect-video w-full rounded-2xl overflow-hidden border border-slate-200 bg-black shadow-sm">
+                                  <iframe
+                                    src={v.embedUrl}
+                                    title={selectedItem.title}
+                                    className="w-full h-full"
+                                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                    allowFullScreen
+                                  />
+                                </div>
+                              )}
+                              {selectedItem.contentText && (
+                                <div className="prose max-w-none text-sm sm:text-base text-ink-800 whitespace-pre-line leading-relaxed">
+                                  <MathText text={selectedItem.contentText} />
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })()}
 
                         {/* PRACTICE QUIZ player */}
                         {selectedItem.itemType === 'PRACTICE_QUIZ' && (

@@ -42,7 +42,7 @@ export const GUIDE_RELEASE_NOTES: GuideReleaseNote[] = [
     date: '21/12/2026',
     title: 'Ra mắt mục 12. LMS & Cổng Ôn tập Sinh viên (/lms)',
     highlights: [
-      'Bổ sung Tab 12 (LMS) trong Cổng Giảng viên: tạo lớp ôn tập bằng Mã lớp 6 ký tự + Mã QR chiếu máy chiếu, chia Chương/Module kiểu Canvas, tải tài liệu PDF/Slide/Office/Link Drive, nhúng Video YouTube/Vimeo, soạn bài đọc có công thức Toán KaTeX.',
+      'Bổ sung Tab 12 (LMS) trong Cổng Giảng viên: tạo lớp ôn tập bằng Mã lớp 6 ký tự + Mã QR chiếu máy chiếu, chia Chương/Module kiểu Canvas, đính kèm link tài liệu (Google Drive/OneDrive/PDF — không tải tệp trực tiếp lên máy chủ), bài học có thể nhúng video YouTube và công thức Toán KaTeX.',
       'Tích hợp Quiz luyện tập chấm điểm ngay & Flashcards lật thẻ tự động rút 1-chạm từ Ngân hàng câu hỏi Tab 2, kèm liên kết trực tiếp sang Phòng thi Tab 3.',
       'Mở cổng học tập độc lập /lms có ĐĂNG NHẬP RIÊNG cho sinh viên (Email/Mật khẩu, Google Sign-In hoặc Học thử Demo), tự lưu tiến độ, Sổ câu làm sai cá nhân và Hỏi đáp bài học trực tiếp với giảng viên.',
       'Thống kê tiến độ từng sinh viên, duyệt danh sách tham gia và xuất báo cáo Excel (.xlsx) 1-chạm.',

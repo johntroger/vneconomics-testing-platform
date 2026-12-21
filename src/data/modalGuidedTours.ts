@@ -512,9 +512,9 @@ export const LMS_ITEM_MODAL_STEPS: GuidedTourStep[] = [
       zh: '第 1 步：选择学习资料或练习类型',
     },
     description: {
-      vi: 'Hỗ trợ 6 loại chuẩn quốc tế: <b>Tài liệu (PDF/Slide/Drive)</b>, <b>Video bài giảng</b>, <b>Bài đọc có công thức Toán</b>, <b>Quiz ôn tập (rút từ Tab 2)</b>, <b>Flashcards lật thẻ</b> và <b>Liên kết Phòng thi</b>.',
-      en: 'Supports 6 types: <b>Document (PDF/Slides/Drive)</b>, <b>Video Lecture</b>, <b>Study Article with Math</b>, <b>Practice Quiz (from Tab 2)</b>, <b>Flashcards</b>, and <b>Exam Room Link</b>.',
-      zh: '支持 6 种类型：<b>文档资料</b>、<b>视频课程</b>、<b>含公式讲义</b>、<b>练习测验（从题库导入）</b>、<b>记忆闪卡</b>及<b>考场直达链接</b>。',
+      vi: 'Hỗ trợ 6 loại chuẩn quốc tế: <b>Tài liệu (chỉ đính kèm link Drive/OneDrive/PDF)</b>, <b>Video bài giảng</b>, <b>Bài học có thể nhúng YouTube &amp; công thức Toán</b>, <b>Quiz ôn tập (rút từ Tab 2)</b>, <b>Flashcards lật thẻ</b> và <b>Liên kết Phòng thi</b>.',
+      en: 'Supports 6 types: <b>Document (link-only: Drive/OneDrive/PDF)</b>, <b>Video Lecture</b>, <b>Lesson with optional YouTube embed &amp; Math</b>, <b>Practice Quiz (from Tab 2)</b>, <b>Flashcards</b>, and <b>Exam Room Link</b>.',
+      zh: '支持 6 种类型：<b>文档资料（仅链接）</b>、<b>视频课程</b>、<b>可嵌入 YouTube 视频的公式讲义</b>、<b>练习测验（从题库导入）</b>、<b>记忆闪卡</b>及<b>考场直达链接</b>。',
     },
     side: 'bottom',
   }),

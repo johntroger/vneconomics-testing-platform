@@ -692,9 +692,9 @@ export const LmsInstructorPanel: React.FC<LmsInstructorPanelProps> = ({ selected
                             {modItems.length === 0 ? (
                               <div className="px-4 py-5 text-center text-xs text-ink-400">
                                 {tx({
-                                  vi: 'Chưa có tài liệu nào trong chương này. Bấm "+ Thêm tài liệu / bài ôn" để tải PDF, video, quiz hoặc flashcard.',
-                                  en: 'No items in this module yet. Click "+ Add Item" to upload PDFs, videos, quizzes, or flashcards.',
-                                  zh: '本章节暂无内容，请点击“+ 添加内容”上传 PDF、视频、测验或闪卡。',
+                                  vi: 'Chưa có tài liệu nào trong chương này. Bấm "+ Thêm tài liệu / bài ôn" để gắn link tài liệu (Drive/OneDrive/PDF), bài học nhúng video YouTube, quiz hoặc flashcard.',
+                                  en: 'No items in this module yet. Click "+ Add Item" to attach document links (Drive/OneDrive/PDF), lessons with embedded YouTube videos, quizzes, or flashcards.',
+                                  zh: '本章节暂无内容，请点击“+ 添加内容”附加资料链接、含 YouTube 视频的课程、测验或闪卡。',
                                 })}
                               </div>
                             ) : (

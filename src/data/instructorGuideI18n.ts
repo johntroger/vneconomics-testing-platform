@@ -517,13 +517,13 @@ const ADMIN_TAB_CONTENT_I18N: Record<AdminTabId, GuideTabI18nEntry> = {
       en: [
         'Click "12. LMS" and select "Create New LMS Class", set the class title, cover theme, and enrollment mode.',
         'Click "Project QR & Code" so students scan to join at /lms using their own student account (Email/Password or Google).',
-        'Inside "Modules & Materials", add chapters and click "+ Add Item" to upload PDFs/slides, embed videos, write KaTeX notes, or import Practice Quizzes and Flashcards from Tab 2 in 1 click.',
+        'Inside "Modules & Materials", add chapters and click "+ Add Item" to attach document links (Drive/OneDrive/PDF — no direct server upload), write KaTeX lessons with optional embedded YouTube videos, or import Practice Quizzes and Flashcards from Tab 2 in 1 click.',
         'Track per-student progress, reply to lesson Q&A, and click "Export Progress (.xlsx)" anytime.',
       ],
       zh: [
         '点击“12. LMS”，选择“新建 LMS 复习班”，设置班级标题、封面主题及加入方式。',
         '点击“投影二维码”，学生即可扫码进入 /lms 并使用学生账号（邮箱或 Google）登录加入。',
-        '在“章节与资料”中添加模块，点击“+ 添加内容”上传 PDF/课件、嵌入视频、编写公式讲义，或从题库一键导入测验与闪卡。',
+        '在“章节与资料”中添加模块，点击“+ 添加内容”附加资料链接（不支持直接上传文件到服务器）、编写可嵌入 YouTube 视频的公式讲义，或从题库一键导入测验与闪卡。',
         '实时查看学生学习进度、回复课程答疑，并一键导出 Excel 进度表。',
       ],
     },

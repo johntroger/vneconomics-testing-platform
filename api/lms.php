@@ -551,7 +551,6 @@ try {
         'reorder_modules',
         'save_item',
         'delete_item',
-        'upload_material',
         'save_announcement',
         'delete_announcement',
         'update_enrollment',
@@ -887,54 +886,6 @@ try {
             $pdo->prepare('DELETE FROM lms_qa WHERE class_id = ? AND item_id = ?')->execute([$classId, $itemId]);
             $pdo->prepare('DELETE FROM lms_items WHERE class_id = ? AND id = ?')->execute([$classId, $itemId]);
             jsonResponse(['ok' => true]);
-        }
-
-        if ($action === 'upload_material' && $method === 'POST') {
-            if (empty($_FILES['file']) || !is_array($_FILES['file'])) {
-                jsonError('Không tìm thấy tệp tải lên.', 400);
-            }
-            $file = $_FILES['file'];
-            if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
-                jsonError('Tải tệp thất bại (mã lỗi ' . (int) $file['error'] . ').', 400);
-            }
-            $size = (int) ($file['size'] ?? 0);
-            $maxBytes = 15 * 1024 * 1024; // 15MB
-            if ($size <= 0 || $size > $maxBytes) {
-                jsonError('Kích thước tệp vượt quá giới hạn 15MB.', 400);
-            }
-            $origName = basename((string) ($file['name'] ?? 'material'));
-            $ext = strtolower(pathinfo($origName, PATHINFO_EXTENSION));
-            $allowedExts = ['pdf', 'doc', 'docx', 'ppt', 'pptx', 'xls', 'xlsx', 'txt', 'csv', 'png', 'jpg', 'jpeg', 'webp', 'zip'];
-            if (!in_array($ext, $allowedExts, true)) {
-                jsonError('Định dạng tệp không được hỗ trợ. Chỉ chấp nhận: PDF, Office, TXT, CSV, ảnh và ZIP.', 400);
-            }
-
-            $ym = gmdate('Ym');
-            $uploadsRoot = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'uploads';
-            $targetDir = $uploadsRoot . DIRECTORY_SEPARATOR . 'lms' . DIRECTORY_SEPARATOR . $ym;
-            if (!is_dir($targetDir) && !@mkdir($targetDir, 0755, true) && !is_dir($targetDir)) {
-                jsonError('Máy chủ không thể tạo thư mục lưu trữ tệp.', 500);
-            }
-            ensureUploadsSecurityHtaccess($uploadsRoot);
-
-            $hashPrefix = substr(hash_file('sha256', (string) $file['tmp_name']) ?: bin2hex(random_bytes(8)), 0, 20);
-            $storedName = $hashPrefix . '_' . $size . '.' . $ext;
-            $fullPath = $targetDir . DIRECTORY_SEPARATOR . $storedName;
-
-            if (!is_file($fullPath)) {
-                if (!@move_uploaded_file((string) $file['tmp_name'], $fullPath)) {
-                    jsonError('Không thể lưu tệp lên máy chủ.', 500);
-                }
-            }
-
-            $mime = (string) ($file['type'] ?? 'application/octet-stream');
-            jsonResponse([
-                'ok' => true,
-                'fileUrl' => '/uploads/lms/' . $ym . '/' . $storedName,
-                'fileName' => mb_substr($origName, 0, 200),
-                'fileSize' => $size,
-                'fileMime' => mb_substr($mime, 0, 120),
-            ]);
         }
 
         if ($action === 'save_announcement' && $method === 'POST') {

@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   BookOpen,
   ExternalLink,
@@ -10,7 +10,6 @@ import {
   Plus,
   Sparkles,
   Trash2,
-  Upload,
   Video,
   X,
 } from 'lucide-react';
@@ -29,10 +28,8 @@ import type {
 import {
   convertQuestionsToFlashcards,
   convertQuestionsToPracticeSnapshot,
-  formatFileSize,
   parseVideoEmbedUrl,
 } from '../../utils/lmsHelpers';
-import { instructorUploadLmsMaterial } from '../../services/lmsApi';
 
 interface LmsItemEditorModalProps {
   classId: string;
@@ -102,17 +99,12 @@ export const LmsItemEditorModal: React.FC<LmsItemEditorModalProps> = ({
   onSave,
 }) => {
   const { tx } = useTranslation();
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [itemType, setItemType] = useState<LmsItemType>(initialItem?.itemType || 'DOCUMENT');
   const [title, setTitle] = useState(initialItem?.title || '');
   const [summary, setSummary] = useState(initialItem?.summary || '');
   const [contentText, setContentText] = useState(initialItem?.contentText || '');
-  const [fileUrl, setFileUrl] = useState(initialItem?.fileUrl || '');
-  const [fileName, setFileName] = useState(initialItem?.fileName || '');
-  const [fileSize, setFileSize] = useState(initialItem?.fileSize || 0);
-  const [fileMime, setFileMime] = useState(initialItem?.fileMime || '');
-  const [externalUrl, setExternalUrl] = useState(initialItem?.externalUrl || '');
+  const [externalUrl, setExternalUrl] = useState(initialItem?.externalUrl || initialItem?.fileUrl || '');
   const [estimatedMinutes, setEstimatedMinutes] = useState(initialItem?.estimatedMinutes || 10);
   const [isPublished, setIsPublished] = useState(initialItem ? initialItem.isPublished : true);
 
@@ -139,7 +131,6 @@ export const LmsItemEditorModal: React.FC<LmsItemEditorModalProps> = ({
   const [importChapter, setImportChapter] = useState('ALL');
   const [importCount, setImportCount] = useState(10);
 
-  const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -165,27 +156,6 @@ export const LmsItemEditorModal: React.FC<LmsItemEditorModalProps> = ({
   }, [courseQuestions]);
 
   const videoPreview = useMemo(() => parseVideoEmbedUrl(externalUrl), [externalUrl]);
-
-  const handleUploadFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setError('');
-    setUploading(true);
-    const res = await instructorUploadLmsMaterial(file);
-    setUploading(false);
-    if (res.ok) {
-      setFileUrl(res.fileUrl);
-      setFileName(res.fileName);
-      setFileSize(res.fileSize);
-      setFileMime(res.fileMime);
-      if (!title.trim()) {
-        setTitle(file.name.replace(/\.[^.]+$/, ''));
-      }
-    } else {
-      setError(res.error);
-    }
-    e.target.value = '';
-  };
 
   const handleImportQuizFromBank = () => {
     const filtered =
@@ -294,10 +264,10 @@ export const LmsItemEditorModal: React.FC<LmsItemEditorModalProps> = ({
         title: title.trim(),
         summary: summary.trim(),
         contentText,
-        fileUrl: fileUrl.trim(),
-        fileName: fileName.trim(),
-        fileSize,
-        fileMime,
+        fileUrl: '',
+        fileName: '',
+        fileSize: 0,
+        fileMime: '',
         externalUrl: externalUrl.trim(),
         config,
         estimatedMinutes,
@@ -419,72 +389,33 @@ export const LmsItemEditorModal: React.FC<LmsItemEditorModalProps> = ({
             />
           </div>
 
-          {/* DOCUMENT fields */}
+          {/* DOCUMENT fields (link-only, no direct server upload) */}
           {itemType === 'DOCUMENT' && (
-            <div className="p-4 rounded-xl bg-blue-50/60 border border-blue-200 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-bold text-blue-900">
+            <div className="p-4 rounded-xl bg-blue-50/60 border border-blue-200 space-y-2.5">
+              <div className="flex items-center gap-2 text-xs font-bold text-blue-900">
+                <Link2 className="w-4 h-4 text-blue-600 shrink-0" />
+                <span>
                   {tx({
-                    vi: 'Tải lên tệp (PDF, Word, Slide, Excel, ZIP — tối đa 15MB)',
-                    en: 'Upload file (PDF, Word, Slides, Excel, ZIP — max 15MB)',
-                    zh: '上传文件（PDF、Word、PPT、Excel、ZIP，最大 15MB）',
+                    vi: 'Đính kèm đường dẫn tài liệu (Google Drive, OneDrive, Canva, PDF trực tuyến...)',
+                    en: 'Attach document link (Google Drive, OneDrive, Canva, online PDF...)',
+                    zh: '附加资料链接（Google Drive、OneDrive、Canva、在线 PDF 等）',
                   })}
                 </span>
-                <button
-                  type="button"
-                  disabled={uploading}
-                  onClick={() => fileInputRef.current?.click()}
-                  className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1.5 disabled:opacity-60"
-                >
-                  {uploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
-                  {uploading
-                    ? tx({ vi: 'Đang tải...', en: 'Uploading...', zh: '上传中...' })
-                    : tx({ vi: 'Chọn tệp từ máy', en: 'Choose File', zh: '选择本地文件' })}
-                </button>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.csv,.png,.jpg,.jpeg,.webp,.zip"
-                  className="hidden"
-                  onChange={handleUploadFile}
-                />
               </div>
-
-              {fileUrl && (
-                <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-white border border-blue-200 text-xs">
-                  <div className="truncate font-semibold text-blue-800">
-                    📎 {fileName || fileUrl} {fileSize > 0 ? `(${formatFileSize(fileSize)})` : ''}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setFileUrl('');
-                      setFileName('');
-                      setFileSize(0);
-                    }}
-                    className="text-rose-600 hover:underline shrink-0"
-                  >
-                    {tx({ vi: 'Gỡ', en: 'Remove', zh: '移除' })}
-                  </button>
-                </div>
-              )}
-
-              <div className="space-y-1">
-                <label className="text-[11px] font-bold text-blue-900">
-                  {tx({
-                    vi: 'Hoặc dán đường dẫn Google Drive / PDF / OneDrive',
-                    en: 'Or paste a Google Drive / PDF / OneDrive link',
-                    zh: '或粘贴 Google Drive / PDF / OneDrive 链接',
-                  })}
-                </label>
-                <input
-                  type="url"
-                  value={externalUrl}
-                  onChange={(e) => setExternalUrl(e.target.value)}
-                  placeholder="https://drive.google.com/file/d/.../view"
-                  className="w-full px-3 py-2 rounded-lg border border-blue-200 bg-white text-xs"
-                />
-              </div>
+              <input
+                type="url"
+                value={externalUrl}
+                onChange={(e) => setExternalUrl(e.target.value)}
+                placeholder="https://drive.google.com/file/d/.../view"
+                className="w-full px-3 py-2 rounded-lg border border-blue-200 bg-white text-xs"
+              />
+              <p className="text-[11px] text-blue-800/85 leading-relaxed">
+                {tx({
+                  vi: 'Lưu ý: Hệ thống chỉ lưu đường dẫn chia sẻ (không tải tệp trực tiếp lên máy chủ) để website luôn nhanh và nhẹ. Vui lòng bật quyền "Ai có đường dẫn đều xem được" trên Google Drive / OneDrive.',
+                  en: 'Note: Documents are attached via shared link only (no direct file upload to the server) to keep the site fast and lightweight. Please enable "Anyone with the link can view" on Google Drive / OneDrive.',
+                  zh: '提示：为保持网站快速轻量，资料仅支持粘贴分享链接（不支持直接上传文件到服务器）。请在 Google Drive / OneDrive 中开启“获得链接的任何人可查看”。',
+                })}
+              </p>
             </div>
           )}
 
@@ -530,9 +461,38 @@ export const LmsItemEditorModal: React.FC<LmsItemEditorModalProps> = ({
             </div>
           )}
 
-          {/* ARTICLE fields */}
+          {/* ARTICLE fields (supports optional embedded YouTube/Vimeo/Drive video) */}
           {itemType === 'ARTICLE' && (
             <div className="p-4 rounded-xl bg-emerald-50/60 border border-emerald-200 space-y-3">
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-emerald-900 flex items-center gap-1.5">
+                  <Video className="w-3.5 h-3.5 text-rose-600" />
+                  {tx({
+                    vi: 'Nhúng video YouTube vào bài học (không bắt buộc)',
+                    en: 'Embed YouTube video in this lesson (optional)',
+                    zh: '在课程中嵌入 YouTube 视频（选填）',
+                  })}
+                </label>
+                <input
+                  type="url"
+                  value={externalUrl}
+                  onChange={(e) => setExternalUrl(e.target.value)}
+                  placeholder="https://www.youtube.com/watch?v=... / https://youtu.be/..."
+                  className="w-full px-3 py-2 rounded-lg border border-emerald-200 bg-white text-xs"
+                />
+                {videoPreview.embedUrl && (
+                  <div className="aspect-video w-full rounded-xl overflow-hidden border border-emerald-200 bg-black">
+                    <iframe
+                      src={videoPreview.embedUrl}
+                      title="Lesson video preview"
+                      className="w-full h-full"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      allowFullScreen
+                    />
+                  </div>
+                )}
+              </div>
+
               <label className="text-xs font-bold text-emerald-900 block">
                 {tx({
                   vi: 'Nội dung bài đọc (hỗ trợ công thức LaTeX: $...$ và $$...$$)',
