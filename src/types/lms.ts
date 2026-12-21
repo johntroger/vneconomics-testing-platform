@@ -15,6 +15,7 @@ export type LmsItemType =
   | 'ARTICLE'
   | 'PRACTICE_QUIZ'
   | 'FLASHCARDS'
+  | 'ASSIGNMENT'
   | 'EXAM_LINK';
 export type LmsProgressStatus = 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED';
 export type LmsFlashcardRating = 'AGAIN' | 'HARD' | 'MASTERED';
@@ -62,6 +63,14 @@ export interface LmsItemConfig {
   roomPin?: string;
   examTitle?: string;
   durationMinutes?: number;
+  /** Moodle-style deadline ISO date or YYYY-MM-DDTHH:mm */
+  dueDate?: string;
+  /** Moodle-style Restrict Access: requires completing another item first */
+  prerequisiteItemId?: string;
+  /** Assignment max score (default 10) */
+  maxPoints?: number;
+  /** Assignment submission hint (e.g., Google Docs / Drive / Canva link) */
+  submissionHint?: string;
 }
 
 export interface LmsClass {
@@ -125,6 +134,13 @@ export interface LmsProgressPayload {
   lastAnswers?: Record<string, string[] | Record<string, boolean> | string>;
   flashcardRatings?: Record<string, LmsFlashcardRating>;
   notes?: string;
+  /** Moodle Assignment link submission */
+  submissionUrl?: string;
+  submissionNote?: string;
+  submittedAt?: string;
+  teacherFeedback?: string;
+  gradedAt?: string;
+  gradedBy?: string;
 }
 
 export interface LmsProgressRecord {
@@ -219,7 +235,16 @@ export interface LmsInstructorClassDetail {
   items: LmsItem[];
   announcements: LmsAnnouncement[];
   enrollments: LmsEnrollmentSummary[];
+  progressList?: LmsProgressRecord[];
   qaPosts: LmsQaPost[];
+}
+
+export interface LmsBadge {
+  id: string;
+  title: { vi: string; en: string; zh: string };
+  description: { vi: string; en: string; zh: string };
+  color: string;
+  earned: boolean;
 }
 
 export interface LmsClassProgressStats {

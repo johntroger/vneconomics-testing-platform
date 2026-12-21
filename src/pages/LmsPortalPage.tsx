@@ -3,25 +3,37 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowRight,
+  Award,
   BookOpen,
+  Calendar,
   CheckCircle2,
+  ChevronDown,
+  ChevronRight,
   Circle,
+  ClipboardCheck,
   Compass,
   Download,
   ExternalLink,
   FileText,
   GraduationCap,
+  LayoutGrid,
+  LayoutList,
   Layers,
   Link2,
   ListChecks,
   Loader2,
+  Lock,
   LogOut,
   Megaphone,
   MessageSquare,
+  PanelLeft,
+  PanelRight,
   Pin,
   Plus,
+  Search,
   Send,
   Sparkles,
+  Trophy,
   User,
   Video,
   X,
@@ -57,21 +69,56 @@ import {
 } from '../types/lms';
 import {
   computeClassProgressStats,
-  formatFileSize,
+  computeCourseBadges,
+  getDeadlineStatus,
+  getUpcomingDeadlines,
+  isItemLockedByPrerequisite,
   parseDocumentPreviewUrl,
   parseVideoEmbedUrl,
 } from '../utils/lmsHelpers';
 import { runGuidedTour } from '../utils/guidedTour';
 
-type ClassSubTab = 'LEARN' | 'ANNOUNCEMENTS' | 'WRONG_BOOK' | 'QA';
+type ClassSubTab = 'COURSE' | 'GRADES' | 'ANNOUNCEMENTS' | 'WRONG_BOOK' | 'QA';
 
-const ITEM_ICON: Record<LmsItemType, typeof FileText> = {
-  DOCUMENT: FileText,
-  VIDEO: Video,
-  ARTICLE: BookOpen,
-  PRACTICE_QUIZ: ListChecks,
-  FLASHCARDS: Layers,
-  EXAM_LINK: Link2,
+const ITEM_STYLE: Record<
+  LmsItemType,
+  { Icon: typeof FileText; iconBg: string; label: { vi: string; en: string; zh: string } }
+> = {
+  DOCUMENT: {
+    Icon: FileText,
+    iconBg: 'bg-blue-600 text-white',
+    label: { vi: 'Tài liệu', en: 'Document', zh: '文档' },
+  },
+  VIDEO: {
+    Icon: Video,
+    iconBg: 'bg-rose-600 text-white',
+    label: { vi: 'Video', en: 'Video', zh: '视频' },
+  },
+  ARTICLE: {
+    Icon: BookOpen,
+    iconBg: 'bg-emerald-600 text-white',
+    label: { vi: 'Bài học', en: 'Lesson', zh: '课程' },
+  },
+  PRACTICE_QUIZ: {
+    Icon: ListChecks,
+    iconBg: 'bg-indigo-600 text-white',
+    label: { vi: 'Quiz ôn tập', en: 'Practice Quiz', zh: '练习测验' },
+  },
+  FLASHCARDS: {
+    Icon: Layers,
+    iconBg: 'bg-amber-500 text-white',
+    label: { vi: 'Flashcards', en: 'Flashcards', zh: '记忆闪卡' },
+  },
+  ASSIGNMENT: {
+    Icon: ClipboardCheck,
+    iconBg: 'bg-orange-600 text-white',
+    label: { vi: 'Bài tập', en: 'Assignment', zh: '作业' },
+  },
+  EXAM_LINK: {
+    Icon: Link2,
+    iconBg: 'bg-violet-600 text-white',
+    label: { vi: 'Phòng thi', en: 'Exam', zh: '考场' },
+  },
 };
 
 export const LmsPortalPage: React.FC = () => {
@@ -95,14 +142,25 @@ export const LmsPortalPage: React.FC = () => {
   const [loadingDashboard, setLoadingDashboard] = useState(false);
   const [joinInput, setJoinInput] = useState((routeJoinCode || '').toUpperCase());
   const [joining, setJoining] = useState(false);
+  const [courseFilter, setCourseFilter] = useState<'ALL' | 'IN_PROGRESS' | 'COMPLETED'>('ALL');
+  const [courseSearch, setCourseSearch] = useState('');
+  const [viewMode, setViewMode] = useState<'GRID' | 'LIST'>('GRID');
 
-  // Active class state
+  // Active class state (Moodle 4.5 3-column)
   const [activeClassView, setActiveClassView] = useState<LmsStudentClassView | null>(null);
   const [loadingClass, setLoadingClass] = useState(false);
-  const [classSubTab, setClassSubTab] = useState<ClassSubTab>('LEARN');
-  const [selectedItemId, setSelectedItemId] = useState<string>('');
+  const [classSubTab, setClassSubTab] = useState<ClassSubTab>('COURSE');
+  const [selectedItemId, setSelectedItemId] = useState<string>(''); // '' = Moodle Course Topics Stream
+  const [showLeftDrawer, setShowLeftDrawer] = useState(true);
+  const [showRightDrawer, setShowRightDrawer] = useState(true);
+  const [collapsedTopics, setCollapsedTopics] = useState<Record<string, boolean>>({});
   const [qaInput, setQaInput] = useState('');
   const [lessonQaInput, setLessonQaInput] = useState('');
+
+  // Assignment submission state
+  const [assignUrl, setAssignUrl] = useState('');
+  const [assignNote, setAssignNote] = useState('');
+  const [submittingAssign, setSubmittingAssign] = useState(false);
 
   // Profile modal
   const [profileOpen, setProfileOpen] = useState(false);
@@ -138,7 +196,9 @@ export const LmsPortalPage: React.FC = () => {
       if (routeJoinCode) {
         const clean = routeJoinCode.trim().toUpperCase();
         setJoinInput(clean);
-        const already = list.find((c) => c.joinCode.toUpperCase() === clean && c.enrollmentStatus === 'ACTIVE');
+        const already = list.find(
+          (c) => c.joinCode.toUpperCase() === clean && c.enrollmentStatus === 'ACTIVE',
+        );
         if (already) {
           await openClass(already.id);
         }
@@ -148,15 +208,13 @@ export const LmsPortalPage: React.FC = () => {
 
   const openClass = async (classId: string) => {
     setLoadingClass(true);
-    setClassSubTab('LEARN');
+    setClassSubTab('COURSE');
     const res = await fetchStudentClassView(classId);
     setLoadingClass(false);
     if (res.ok) {
       setActiveClassView(res.data);
-      const firstUncompleted = res.data.items.find(
-        (it) => res.data.progress.find((p) => p.itemId === it.id)?.status !== 'COMPLETED',
-      );
-      setSelectedItemId(firstUncompleted?.id || res.data.items[0]?.id || '');
+      setSelectedItemId(''); // Open Moodle Course Topics Stream first!
+      setCollapsedTopics({});
     } else {
       showToast(res.error);
     }
@@ -224,19 +282,19 @@ export const LmsPortalPage: React.FC = () => {
         selector: '[data-tour="lms-join-box"]',
         title: tx({ vi: 'Tham gia lớp ôn tập bằng Mã 6 ký tự', en: 'Join a Class with 6-Char Code', zh: '凭 6 位代码加入复习班' }),
         description: tx({
-          vi: 'Nhập mã lớp do giảng viên chiếu trên bảng (ví dụ: <b>VNE101</b>) rồi bấm <b>Tham gia lớp</b> để mở toàn bộ tài liệu và Quiz ôn tập.',
-          en: 'Enter the 6-character code shared by your instructor (e.g., <b>VNE101</b>) and click <b>Join Class</b> to unlock materials and quizzes.',
-          zh: '输入教师投影的 6 位加入码（例如：<b>VNE101</b>），点击<b>加入班级</b>即可解锁全部资料与练习测验。',
+          vi: 'Nhập mã lớp do giảng viên chiếu trên bảng (ví dụ: <b>VNE101</b>) rồi bấm <b>Tham gia</b> để mở toàn bộ khóa học chuẩn Moodle.',
+          en: 'Enter the 6-character code shared by your instructor (e.g., <b>VNE101</b>) and click <b>Join</b> to open the Moodle-style course.',
+          zh: '输入教师投影的 6 位加入码（例如：<b>VNE101</b>），点击<b>加入</b>即可进入 Moodle 风格课程。',
         }),
         side: 'bottom',
       },
       {
         selector: '[data-tour="lms-classes-grid"]',
-        title: tx({ vi: 'Các lớp ôn tập của bạn', en: 'Your Enrolled Classes', zh: '我的复习班级' }),
+        title: tx({ vi: 'Các khóa học của bạn', en: 'Your Enrolled Courses', zh: '我的课程列表' }),
         description: tx({
-          vi: 'Mỗi thẻ hiển thị thanh tiến độ hoàn thành và bài học tiếp theo. Bấm <b>Vào học</b> để mở không gian học tập theo từng chương.',
-          en: 'Each card tracks your completion bar and next lesson. Click <b>Continue</b> to enter the modular classroom.',
-          zh: '每张卡片均显示完成进度与下一节课程，点击<b>进入学习</b>即可开启分章节学习空间。',
+          vi: 'Lọc khóa học đang học / hoàn thành, đổi chế độ Lưới hoặc Danh sách, và bấm <b>Vào khóa học</b> để mở không gian học 3 cột có Mục lục, Hạn nộp và Huy hiệu.',
+          en: 'Filter courses, switch Grid or List view, and click <b>Open Course</b> for the 3-column workspace with Course Index, Deadlines, and Badges.',
+          zh: '支持按进度筛选、切换网格/列表视图，点击<b>进入课程</b>即可打开包含目录、截止日期和徽章的三栏学习空间。',
         }),
         side: 'top',
       },
@@ -257,6 +315,16 @@ export const LmsPortalPage: React.FC = () => {
     return computeClassProgressStats(activeClassView.items, progressMap);
   }, [activeClassView, progressMap]);
 
+  const courseBadges = useMemo(() => {
+    if (!activeClassView) return [];
+    return computeCourseBadges(activeClassView.items, progressMap);
+  }, [activeClassView, progressMap]);
+
+  const upcomingDeadlines = useMemo(() => {
+    if (!activeClassView) return [];
+    return getUpcomingDeadlines(activeClassView.items, progressMap);
+  }, [activeClassView, progressMap]);
+
   const orderedItems = useMemo(() => {
     if (!activeClassView) return [];
     const out: LmsItem[] = [];
@@ -270,9 +338,36 @@ export const LmsPortalPage: React.FC = () => {
   const selectedItem = orderedItems.find((i) => i.id === selectedItemId) || null;
   const selectedIndex = selectedItem ? orderedItems.findIndex((i) => i.id === selectedItem.id) : -1;
 
+  // Sync assignment form when selecting an assignment item
+  useEffect(() => {
+    if (selectedItem?.itemType === 'ASSIGNMENT') {
+      const pr = progressMap[selectedItem.id];
+      setAssignUrl(pr?.payload?.submissionUrl || '');
+      setAssignNote(pr?.payload?.submissionNote || '');
+    }
+  }, [selectedItem?.id]);
+
+  const filteredDashboardClasses = useMemo(() => {
+    const q = courseSearch.trim().toLowerCase();
+    return classes.filter((c) => {
+      if (courseFilter === 'COMPLETED' && c.completionPercent < 100) return false;
+      if (courseFilter === 'IN_PROGRESS' && c.completionPercent >= 100) return false;
+      if (q && !c.title.toLowerCase().includes(q) && !c.joinCode.toLowerCase().includes(q)) {
+        return false;
+      }
+      return true;
+    });
+  }, [classes, courseFilter, courseSearch]);
+
   const wrongNotebookEntries = useMemo(() => {
     if (!activeClassView) return [];
-    const entries: { itemTitle: string; itemId: string; questionContent: string; explanation: string; answerHint: string }[] = [];
+    const entries: {
+      itemTitle: string;
+      itemId: string;
+      questionContent: string;
+      explanation: string;
+      answerHint: string;
+    }[] = [];
     for (const it of activeClassView.items) {
       if (it.itemType !== 'PRACTICE_QUIZ') continue;
       const prog = progressMap[it.id];
@@ -284,7 +379,10 @@ export const LmsPortalPage: React.FC = () => {
         let answerHint = q.sampleAnswer || '';
         if (!answerHint && q.options && q.correctOptionIds?.length) {
           const cs = new Set(q.correctOptionIds);
-          answerHint = q.options.filter((o) => cs.has(o.id)).map((o) => o.text).join('; ');
+          answerHint = q.options
+            .filter((o) => cs.has(o.id))
+            .map((o) => o.text)
+            .join('; ');
         }
         entries.push({
           itemTitle: it.title,
@@ -297,6 +395,13 @@ export const LmsPortalPage: React.FC = () => {
     }
     return entries;
   }, [activeClassView, progressMap]);
+
+  const gradedItems = useMemo(() => {
+    if (!activeClassView) return [];
+    return orderedItems.filter(
+      (i) => i.itemType === 'PRACTICE_QUIZ' || i.itemType === 'ASSIGNMENT',
+    );
+  }, [activeClassView, orderedItems]);
 
   const upsertLocalProgress = (saved: LmsProgressRecord) => {
     setActiveClassView((prev) => {
@@ -328,6 +433,38 @@ export const LmsPortalPage: React.FC = () => {
     }
   };
 
+  const handleSubmitAssignment = async (e: React.FormEvent, item: LmsItem) => {
+    e.preventDefault();
+    if (!activeClassView || !assignUrl.trim()) return;
+    setSubmittingAssign(true);
+    const existing = progressMap[item.id];
+    const saved = await saveStudentProgress({
+      classId: activeClassView.lmsClass.id,
+      itemId: item.id,
+      status: existing?.score !== null && existing?.score !== undefined ? 'COMPLETED' : 'IN_PROGRESS',
+      score: existing?.score ?? null,
+      maxScore: item.config?.maxPoints ?? 10,
+      incrementAttempt: true,
+      payload: {
+        ...(existing?.payload || {}),
+        submissionUrl: assignUrl.trim(),
+        submissionNote: assignNote.trim(),
+        submittedAt: new Date().toISOString(),
+      },
+    });
+    setSubmittingAssign(false);
+    if (saved) {
+      upsertLocalProgress(saved);
+      showToast(
+        tx({
+          vi: 'Đã nộp link bài tập thành công! Chờ giảng viên chấm điểm.',
+          en: 'Assignment link submitted! Waiting for instructor grading.',
+          zh: '作业链接已提交！等待教师批改。',
+        }),
+      );
+    }
+  };
+
   const handlePostQa = async (itemId: string, content: string, clearFn: () => void) => {
     if (!activeClassView || !content.trim()) return;
     const res = await studentPostQa({
@@ -346,6 +483,23 @@ export const LmsPortalPage: React.FC = () => {
     }
   };
 
+  const handleSelectItemSafe = (item: LmsItem) => {
+    if (!activeClassView) return;
+    const lock = isItemLockedByPrerequisite(item, activeClassView.items, progressMap);
+    if (lock.locked) {
+      showToast(
+        tx({
+          vi: `Bạn cần hoàn thành "${lock.requiredTitle}" trước khi mở mục này.`,
+          en: `Please complete "${lock.requiredTitle}" first to unlock this activity.`,
+          zh: `请先完成“${lock.requiredTitle}”以解锁此项活动。`,
+        }),
+      );
+      return;
+    }
+    setSelectedItemId(item.id);
+    setClassSubTab('COURSE');
+  };
+
   if (booting) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
@@ -361,24 +515,22 @@ export const LmsPortalPage: React.FC = () => {
     return (
       <LmsStudentAuthGate
         pendingJoinCode={routeJoinCode}
-        onAuthenticated={(stu) => {
-          setStudent(stu);
-        }}
+        onAuthenticated={(stu) => setStudent(stu)}
       />
     );
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col">
+    <div className="min-h-screen bg-slate-100/70 flex flex-col">
       {toast && (
         <div className="fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold shadow-xl">
           {toast}
         </div>
       )}
 
-      {/* Top Navigation Bar */}
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2 shadow-xs">
-        <div className="flex items-center gap-2.5 min-w-0">
+      {/* Moodle 4.5 Primary Navigation Header */}
+      <header className="sticky top-0 z-30 bg-white border-b border-slate-200 px-3 sm:px-6 h-14 flex items-center justify-between gap-2 shadow-xs">
+        <div className="flex items-center gap-3 min-w-0">
           <button
             type="button"
             onClick={() => {
@@ -386,20 +538,43 @@ export const LmsPortalPage: React.FC = () => {
               void loadDashboard();
               if (routeJoinCode) navigate('/lms', { replace: true });
             }}
-            className="flex items-center gap-2 text-left"
+            className="flex items-center gap-2 text-left shrink-0"
           >
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 text-white flex items-center justify-center shadow-sm shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 text-white flex items-center justify-center shadow-sm">
               <GraduationCap className="w-5 h-5" />
             </div>
             <div className="hidden sm:block">
               <div className="text-sm font-extrabold text-ink-900 leading-none">
                 VNEconomics LMS
               </div>
-              <div className="text-[10px] font-semibold text-indigo-600 mt-0.5">
-                {tx({ vi: 'Cổng Ôn tập Sinh viên', en: 'Student Study Portal', zh: '学生复习门户' })}
+              <div className="text-[10px] font-bold text-indigo-600 mt-0.5">
+                {tx({ vi: 'Moodle 4.5 Learning Hub', en: 'Moodle 4.5 Learning Hub', zh: 'Moodle 4.5 学习中心' })}
               </div>
             </div>
           </button>
+
+          <nav className="hidden md:flex items-center gap-1 ml-2">
+            <button
+              type="button"
+              onClick={() => {
+                setActiveClassView(null);
+                void loadDashboard();
+              }}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+                !activeClassView
+                  ? 'bg-indigo-50 text-indigo-700'
+                  : 'text-ink-600 hover:bg-slate-100'
+              }`}
+            >
+              {tx({ vi: 'Bảng điều khiển', en: 'Dashboard', zh: '控制面板' })}
+            </button>
+            {activeClassView && (
+              <span className="px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-bold truncate max-w-[260px]">
+                {activeClassView.lmsClass.title}
+              </span>
+            )}
+          </nav>
+
           {isDemoStudentSession() && (
             <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-extrabold">
               DEMO
@@ -425,7 +600,7 @@ export const LmsPortalPage: React.FC = () => {
               setProfClass(student.className);
               setProfileOpen(true);
             }}
-            className="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-ink-800 flex items-center gap-1.5 max-w-[180px]"
+            className="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-ink-800 flex items-center gap-1.5 max-w-[170px]"
           >
             <User className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
             <span className="truncate">{student.fullName}</span>
@@ -448,129 +623,183 @@ export const LmsPortalPage: React.FC = () => {
       </header>
 
       {/* ================================================================= */}
-      {/* ACTIVE CLASS WORKSPACE (Canvas-style 2-column)                     */}
+      {/* MOODLE 4.5 3-COLUMN COURSE WORKSPACE                              */}
       {/* ================================================================= */}
       {loadingClass ? (
         <div className="flex-1 flex items-center justify-center p-10 text-sm text-ink-500 gap-2">
           <Loader2 className="w-5 h-5 animate-spin text-indigo-600" />
-          {tx({ vi: 'Đang mở lớp học...', en: 'Opening class workspace...', zh: '正在打开课程空间...' })}
+          {tx({ vi: 'Đang mở khóa học...', en: 'Opening course...', zh: '正在打开课程...' })}
         </div>
       ) : activeClassView ? (
         <div className="flex-1 flex flex-col">
-          {/* Class banner */}
-          <div
-            className={`bg-gradient-to-r ${
-              (LMS_COVER_THEMES[activeClassView.lmsClass.coverTheme] || LMS_COVER_THEMES['ocean-indigo']).gradient
-            } text-white px-4 sm:px-6 py-4`}
-          >
-            <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
-              <div className="space-y-1 min-w-0">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveClassView(null);
-                    void loadDashboard();
-                  }}
-                  className="inline-flex items-center gap-1 text-[11px] font-bold bg-white/15 hover:bg-white/25 px-2.5 py-1 rounded-lg"
-                >
-                  <ArrowLeft className="w-3 h-3" />
-                  {tx({ vi: 'Danh sách lớp của tôi', en: 'My Classes', zh: '我的班级' })}
-                </button>
-                <h1 className="text-lg sm:text-xl font-extrabold truncate">
-                  {activeClassView.lmsClass.title}
-                </h1>
-              </div>
-
-              {classStats && (
-                <div className="flex items-center gap-4 bg-white/15 backdrop-blur-xs rounded-2xl px-4 py-2.5">
-                  <div>
-                    <div className="text-[10px] font-semibold text-white/80">
-                      {tx({ vi: 'Tiến độ lớp', en: 'Progress', zh: '学习进度' })}
-                    </div>
-                    <div className="text-lg font-extrabold leading-none mt-0.5">
-                      {classStats.completionPercent}%
-                    </div>
+          {/* Course Hero + Secondary Navigation Tabs + Drawer Toggles */}
+          <div className="bg-white border-b border-slate-200">
+            <div
+              className={`bg-gradient-to-r ${
+                (LMS_COVER_THEMES[activeClassView.lmsClass.coverTheme] || LMS_COVER_THEMES['ocean-indigo']).gradient
+              } text-white px-4 sm:px-6 py-4`}
+            >
+              <div className="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-3">
+                <div className="space-y-1 min-w-0">
+                  {/* Breadcrumb */}
+                  <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-white/85 font-semibold">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveClassView(null);
+                        void loadDashboard();
+                      }}
+                      className="hover:underline"
+                    >
+                      {tx({ vi: 'Khóa học của tôi', en: 'My Courses', zh: '我的课程' })}
+                    </button>
+                    <span>/</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedItemId('');
+                        setClassSubTab('COURSE');
+                      }}
+                      className="hover:underline truncate max-w-[200px]"
+                    >
+                      {activeClassView.lmsClass.title}
+                    </button>
+                    {selectedItem && (
+                      <>
+                        <span>/</span>
+                        <span className="text-white font-bold truncate max-w-[200px]">
+                          {selectedItem.title}
+                        </span>
+                      </>
+                    )}
                   </div>
-                  <div className="w-24 sm:w-32 h-2 bg-white/25 rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-emerald-300 rounded-full transition-all"
-                      style={{ width: `${classStats.completionPercent}%` }}
-                    />
-                  </div>
-                  <div className="text-xs font-bold">
-                    {classStats.completedCount}/{classStats.totalCount}
-                  </div>
+                  <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight truncate">
+                    {activeClassView.lmsClass.title}
+                  </h1>
                 </div>
-              )}
+
+                {/* Drawer toggles (Moodle 4.5 Left Course Index & Right Block Drawer) */}
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowLeftDrawer((v) => !v)}
+                    className={`px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition ${
+                      showLeftDrawer ? 'bg-white text-indigo-800' : 'bg-white/15 text-white hover:bg-white/25'
+                    }`}
+                  >
+                    <PanelLeft className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">{tx({ vi: 'Mục lục', en: 'Index', zh: '目录' })}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowRightDrawer((v) => !v)}
+                    className={`px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition ${
+                      showRightDrawer ? 'bg-white text-indigo-800' : 'bg-white/15 text-white hover:bg-white/25'
+                    }`}
+                  >
+                    <PanelRight className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">{tx({ vi: 'Khối tiện ích', en: 'Blocks', zh: '侧边模块' })}</span>
+                  </button>
+                </div>
+              </div>
             </div>
 
-            {/* Sub-tabs */}
-            <div className="max-w-7xl mx-auto flex flex-wrap gap-1.5 mt-3">
+            {/* Moodle Secondary Tabs */}
+            <div className="max-w-[1600px] mx-auto px-4 sm:px-6 flex items-center gap-1 overflow-x-auto">
               {(
                 [
-                  { id: 'LEARN' as const, Icon: BookOpen, label: tx({ vi: 'Bài học & Tài liệu', en: 'Lessons', zh: '课程资料' }) },
+                  { id: 'COURSE' as const, Icon: BookOpen, label: tx({ vi: 'Khóa học', en: 'Course', zh: '课程' }) },
+                  { id: 'GRADES' as const, Icon: Award, label: `${tx({ vi: 'Điểm số', en: 'Grades', zh: '成绩' })} (${gradedItems.length})` },
                   { id: 'ANNOUNCEMENTS' as const, Icon: Megaphone, label: `${tx({ vi: 'Thông báo', en: 'Announcements', zh: '公告' })} (${activeClassView.announcements.length})` },
                   { id: 'WRONG_BOOK' as const, Icon: Sparkles, label: `${tx({ vi: 'Sổ câu làm sai', en: 'Wrong Notebook', zh: '错题本' })} (${wrongNotebookEntries.length})` },
                   { id: 'QA' as const, Icon: MessageSquare, label: `${tx({ vi: 'Hỏi đáp (Q&A)', en: 'Q&A', zh: '答疑' })} (${activeClassView.qaPosts.filter((q) => !q.parentId).length})` },
                 ]
-              ).map(({ id, Icon, label }) => (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => setClassSubTab(id)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition ${
-                    classSubTab === id
-                      ? 'bg-white text-indigo-800 shadow-xs'
-                      : 'bg-white/10 hover:bg-white/20 text-white'
-                  }`}
-                >
-                  <Icon className="w-3.5 h-3.5" />
-                  <span>{label}</span>
-                </button>
-              ))}
+              ).map(({ id, Icon, label }) => {
+                const active = classSubTab === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setClassSubTab(id)}
+                    className={`px-3.5 py-3 text-xs font-extrabold border-b-2 flex items-center gap-1.5 whitespace-nowrap transition ${
+                      active
+                        ? 'border-indigo-600 text-indigo-700'
+                        : 'border-transparent text-ink-600 hover:text-ink-900 hover:border-slate-300'
+                    }`}
+                  >
+                    <Icon className="w-3.5 h-3.5" />
+                    <span>{label}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
-          <div className="max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 flex-1">
-            {classSubTab === 'LEARN' && (
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-                {/* Left sticky curriculum sidebar */}
-                <aside className="lg:col-span-4 xl:col-span-3 space-y-3 lg:sticky lg:top-20">
+          {/* 3-Column Moodle Body */}
+          <div className="max-w-[1600px] w-full mx-auto px-3 sm:px-6 py-5 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            {/* LEFT DRAWER: MOODLE COURSE INDEX */}
+            {showLeftDrawer && (
+              <aside className="lg:col-span-3 xl:col-span-3 bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden lg:sticky lg:top-18">
+                <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                  <span className="text-xs font-extrabold uppercase tracking-wider text-ink-700">
+                    {tx({ vi: 'Mục lục khóa học', en: 'Course Index', zh: '课程目录' })}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedItemId('');
+                      setClassSubTab('COURSE');
+                    }}
+                    className={`text-[11px] font-bold px-2 py-0.5 rounded-md ${
+                      selectedItemId === '' && classSubTab === 'COURSE'
+                        ? 'bg-indigo-600 text-white'
+                        : 'text-indigo-600 hover:bg-indigo-50'
+                    }`}
+                  >
+                    {tx({ vi: 'Tổng quan', en: 'All Topics', zh: '全部主题' })}
+                  </button>
+                </div>
+
+                <div className="max-h-[70vh] overflow-y-auto divide-y divide-slate-100">
                   {activeClassView.modules.map((mod) => {
                     const mItems = activeClassView.items.filter((i) => i.moduleId === mod.id);
+                    const doneInMod = mItems.filter(
+                      (i) => progressMap[i.id]?.status === 'COMPLETED',
+                    ).length;
                     return (
-                      <div key={mod.id} className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
-                        <div className="px-3.5 py-2.5 bg-slate-50 border-b border-slate-200 text-xs font-extrabold text-ink-900">
-                          {mod.title}
+                      <div key={mod.id} className="p-2.5 space-y-1">
+                        <div className="px-2 py-1 flex items-center justify-between gap-2 text-[11px] font-extrabold text-ink-800">
+                          <span className="truncate">{mod.title}</span>
+                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-ink-500 shrink-0">
+                            {doneInMod}/{mItems.length}
+                          </span>
                         </div>
-                        <div className="divide-y divide-slate-100">
+                        <div className="space-y-0.5">
                           {mItems.map((it) => {
-                            const Icon = ITEM_ICON[it.itemType] || FileText;
                             const done = progressMap[it.id]?.status === 'COMPLETED';
-                            const active = selectedItemId === it.id;
+                            const lock = isItemLockedByPrerequisite(it, activeClassView.items, progressMap);
+                            const active = selectedItemId === it.id && classSubTab === 'COURSE';
                             return (
                               <button
                                 key={it.id}
                                 type="button"
-                                onClick={() => setSelectedItemId(it.id)}
-                                className={`w-full text-left px-3.5 py-2.5 flex items-start gap-2.5 transition text-xs ${
+                                onClick={() => handleSelectItemSafe(it)}
+                                className={`w-full text-left px-2.5 py-2 rounded-xl flex items-start gap-2 text-xs transition ${
                                   active
-                                    ? 'bg-indigo-50 text-indigo-800 font-bold border-l-4 border-indigo-600'
-                                    : 'hover:bg-slate-50 text-ink-700'
+                                    ? 'bg-indigo-50 text-indigo-800 font-bold'
+                                    : lock.locked
+                                      ? 'text-ink-400 hover:bg-slate-50'
+                                      : 'text-ink-700 hover:bg-slate-50'
                                 }`}
                               >
-                                {done ? (
-                                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                                {lock.locked ? (
+                                  <Lock className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
+                                ) : done ? (
+                                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
                                 ) : (
-                                  <Circle className="w-4 h-4 text-slate-300 shrink-0 mt-0.5" />
+                                  <Circle className="w-3.5 h-3.5 text-slate-300 shrink-0 mt-0.5" />
                                 )}
-                                <div className="min-w-0 flex-1">
-                                  <div className="line-clamp-2 leading-snug">{it.title}</div>
-                                  <div className="text-[10px] text-ink-400 flex items-center gap-1 mt-0.5">
-                                    <Icon className="w-3 h-3" />
-                                    <span>{it.estimatedMinutes}m</span>
-                                  </div>
-                                </div>
+                                <span className="line-clamp-2 leading-snug">{it.title}</span>
                               </button>
                             );
                           })}
@@ -578,432 +807,963 @@ export const LmsPortalPage: React.FC = () => {
                       </div>
                     );
                   })}
-                </aside>
-
-                {/* Main Content Viewer */}
-                <section className="lg:col-span-8 xl:col-span-9 space-y-4">
-                  {!selectedItem ? (
-                    <div className="p-10 rounded-2xl bg-white border border-slate-200 text-center text-xs text-ink-500">
-                      {tx({ vi: 'Chọn một bài học ở cột bên trái để bắt đầu.', en: 'Select a lesson from the sidebar to begin.', zh: '请从左侧栏选择一节课程开始学习。' })}
-                    </div>
-                  ) : (
-                    <>
-                      <div className="bg-white rounded-3xl border border-slate-200 shadow-xs p-5 sm:p-7 space-y-5">
-                        <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-slate-100">
-                          <div className="space-y-1 min-w-0">
-                            <h2 className="text-xl sm:text-2xl font-extrabold text-ink-900">
-                              {selectedItem.title}
-                            </h2>
-                            {selectedItem.summary && (
-                              <p className="text-xs sm:text-sm text-ink-600">{selectedItem.summary}</p>
-                            )}
-                          </div>
-                          {selectedItem.itemType !== 'PRACTICE_QUIZ' && (
-                            <button
-                              type="button"
-                              onClick={() => handleToggleComplete(selectedItem)}
-                              className={`px-4 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 shrink-0 transition ${
-                                progressMap[selectedItem.id]?.status === 'COMPLETED'
-                                  ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
-                                  : 'bg-indigo-600 hover:bg-indigo-700 text-white'
-                              }`}
-                            >
-                              <CheckCircle2 className="w-4 h-4" />
-                              {progressMap[selectedItem.id]?.status === 'COMPLETED'
-                                ? tx({ vi: 'Đã hoàn thành', en: 'Completed', zh: '已完成' })
-                                : tx({ vi: 'Đánh dấu hoàn thành', en: 'Mark Complete', zh: '标记完成' })}
-                            </button>
-                          )}
-                        </div>
-
-                        {/* DOCUMENT viewer */}
-                        {selectedItem.itemType === 'DOCUMENT' && (() => {
-                          const preview = parseDocumentPreviewUrl(
-                            selectedItem.fileUrl,
-                            selectedItem.externalUrl,
-                            selectedItem.fileMime,
-                          );
-                          return (
-                            <div className="space-y-4">
-                              {preview.url && (
-                                <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-blue-50 border border-blue-200">
-                                  <div className="text-xs font-bold text-blue-900 truncate">
-                                    📎 {selectedItem.fileName || selectedItem.title}{' '}
-                                    {selectedItem.fileSize > 0 ? `(${formatFileSize(selectedItem.fileSize)})` : ''}
-                                  </div>
-                                  <a
-                                    href={preview.url}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0"
-                                  >
-                                    <Download className="w-3.5 h-3.5" />
-                                    {tx({ vi: 'Tải / Mở toàn màn hình', en: 'Download / Open', zh: '下载 / 新窗口打开' })}
-                                  </a>
-                                </div>
-                              )}
-                              {preview.strategy === 'PDF_EMBED' || preview.strategy === 'GOOGLE_DRIVE_EMBED' ? (
-                                <iframe
-                                  src={preview.url}
-                                  title={selectedItem.title}
-                                  className="w-full h-[540px] rounded-2xl border border-slate-200 bg-slate-100"
-                                />
-                              ) : preview.strategy === 'IMAGE' ? (
-                                <img
-                                  src={preview.url}
-                                  alt={selectedItem.title}
-                                  className="max-h-[580px] mx-auto rounded-2xl border border-slate-200"
-                                />
-                              ) : !preview.url ? (
-                                <div className="p-8 text-center text-xs text-ink-500 bg-slate-50 rounded-2xl">
-                                  {tx({ vi: 'Chưa có tệp đính kèm.', en: 'No file attached yet.', zh: '暂无附件。' })}
-                                </div>
-                              ) : null}
-                            </div>
-                          );
-                        })()}
-
-                        {/* VIDEO viewer */}
-                        {selectedItem.itemType === 'VIDEO' && (() => {
-                          const v = parseVideoEmbedUrl(selectedItem.externalUrl);
-                          return (
-                            <div className="space-y-4">
-                              {v.embedUrl ? (
-                                <div className="aspect-video w-full rounded-2xl overflow-hidden border border-slate-200 bg-black shadow-sm">
-                                  <iframe
-                                    src={v.embedUrl}
-                                    title={selectedItem.title}
-                                    className="w-full h-full"
-                                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                                    allowFullScreen
-                                  />
-                                </div>
-                              ) : (
-                                selectedItem.externalUrl && (
-                                  <a
-                                    href={selectedItem.externalUrl}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-rose-600 text-white text-xs font-bold"
-                                  >
-                                    <ExternalLink className="w-4 h-4" />
-                                    {tx({ vi: 'Mở video bài giảng', en: 'Open Video Lecture', zh: '打开视频课程' })}
-                                  </a>
-                                )
-                              )}
-                              {selectedItem.contentText && (
-                                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-sm text-ink-800 whitespace-pre-line leading-relaxed">
-                                  <MathText text={selectedItem.contentText} />
-                                </div>
-                              )}
-                            </div>
-                          );
-                        })()}
-
-                        {/* ARTICLE viewer (with optional embedded YouTube/Vimeo/Drive video) */}
-                        {selectedItem.itemType === 'ARTICLE' && (() => {
-                          const v = parseVideoEmbedUrl(selectedItem.externalUrl);
-                          return (
-                            <div className="space-y-5">
-                              {v.embedUrl && (
-                                <div className="aspect-video w-full rounded-2xl overflow-hidden border border-slate-200 bg-black shadow-sm">
-                                  <iframe
-                                    src={v.embedUrl}
-                                    title={selectedItem.title}
-                                    className="w-full h-full"
-                                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                                    allowFullScreen
-                                  />
-                                </div>
-                              )}
-                              {selectedItem.contentText && (
-                                <div className="prose max-w-none text-sm sm:text-base text-ink-800 whitespace-pre-line leading-relaxed">
-                                  <MathText text={selectedItem.contentText} />
-                                </div>
-                              )}
-                            </div>
-                          );
-                        })()}
-
-                        {/* PRACTICE QUIZ player */}
-                        {selectedItem.itemType === 'PRACTICE_QUIZ' && (
-                          <LmsPracticeQuizPlayer
-                            key={selectedItem.id}
-                            questions={selectedItem.config?.questions || []}
-                            passPercent={selectedItem.config?.passPercent ?? 70}
-                            initialWrongIds={progressMap[selectedItem.id]?.payload?.wrongQuestionIds || []}
-                            bestScore={progressMap[selectedItem.id]?.bestScore}
-                            onFinishAttempt={async ({ score, maxScore, passed, payload }) => {
-                              const saved = await saveStudentProgress({
-                                classId: activeClassView.lmsClass.id,
-                                itemId: selectedItem.id,
-                                status: passed ? 'COMPLETED' : 'IN_PROGRESS',
-                                score,
-                                maxScore,
-                                incrementAttempt: true,
-                                payload,
-                              });
-                              if (saved) upsertLocalProgress(saved);
-                            }}
-                          />
-                        )}
-
-                        {/* FLASHCARDS viewer */}
-                        {selectedItem.itemType === 'FLASHCARDS' && (
-                          <LmsFlashcardDeck
-                            key={selectedItem.id}
-                            cards={selectedItem.config?.flashcards || []}
-                            initialRatings={progressMap[selectedItem.id]?.payload?.flashcardRatings || {}}
-                            onRatingsChange={async (ratings, masteredAll) => {
-                              const saved = await saveStudentProgress({
-                                classId: activeClassView.lmsClass.id,
-                                itemId: selectedItem.id,
-                                status: masteredAll ? 'COMPLETED' : 'IN_PROGRESS',
-                                payload: { flashcardRatings: ratings },
-                              });
-                              if (saved) upsertLocalProgress(saved);
-                            }}
-                          />
-                        )}
-
-                        {/* EXAM LINK viewer */}
-                        {selectedItem.itemType === 'EXAM_LINK' && (
-                          <div className="p-8 rounded-3xl bg-gradient-to-br from-violet-50 via-white to-indigo-50 border border-violet-200 text-center space-y-4">
-                            <Link2 className="w-10 h-10 text-violet-600 mx-auto" />
-                            <div className="space-y-1">
-                              <h3 className="text-lg font-extrabold text-ink-900">
-                                {selectedItem.config?.examTitle || selectedItem.title}
-                              </h3>
-                              <p className="text-xs text-ink-600">
-                                {tx({ vi: 'Mã phòng thi:', en: 'Room PIN:', zh: '考场码：' })}{' '}
-                                <span className="font-mono font-extrabold text-violet-800">
-                                  {selectedItem.config?.roomPin || '—'}
-                                </span>{' '}
-                                {selectedItem.config?.durationMinutes
-                                  ? `• ${selectedItem.config.durationMinutes} ${tx({ vi: 'phút', en: 'min', zh: '分钟' })}`
-                                  : ''}
-                              </p>
-                            </div>
-                            <Link
-                              to={selectedItem.config?.roomPin ? `/?pin=${selectedItem.config.roomPin}` : '/'}
-                              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-sm font-extrabold shadow-sm"
-                            >
-                              {tx({ vi: 'Vào phòng thi ngay', en: 'Enter Exam Room', zh: '立即进入考场' })}
-                              <ArrowRight className="w-4 h-4" />
-                            </Link>
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Prev / Next lesson bar */}
-                      <div className="flex items-center justify-between gap-2">
-                        <button
-                          type="button"
-                          disabled={selectedIndex <= 0}
-                          onClick={() => setSelectedItemId(orderedItems[selectedIndex - 1].id)}
-                          className="px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-ink-700 hover:bg-slate-50 disabled:opacity-40 flex items-center gap-1.5"
-                        >
-                          <ArrowLeft className="w-3.5 h-3.5" />
-                          {tx({ vi: 'Bài trước', en: 'Previous', zh: '上一节' })}
-                        </button>
-                        <button
-                          type="button"
-                          disabled={selectedIndex < 0 || selectedIndex + 1 >= orderedItems.length}
-                          onClick={() => setSelectedItemId(orderedItems[selectedIndex + 1].id)}
-                          className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold disabled:opacity-40 flex items-center gap-1.5"
-                        >
-                          {tx({ vi: 'Bài tiếp theo', en: 'Next Lesson', zh: '下一节' })}
-                          <ArrowRight className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-
-                      {/* Inline lesson quick Q&A */}
-                      {activeClassView.lmsClass.allowQa && (
-                        <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
-                          <div className="text-xs font-extrabold text-ink-900 flex items-center gap-1.5">
-                            <MessageSquare className="w-4 h-4 text-indigo-600" />
-                            {tx({ vi: 'Thắc mắc về bài học này?', en: 'Questions about this lesson?', zh: '对本节有疑问？' })}
-                          </div>
-                          <div className="flex gap-2">
-                            <input
-                              type="text"
-                              value={lessonQaInput}
-                              onChange={(e) => setLessonQaInput(e.target.value)}
-                              placeholder={tx({
-                                vi: 'Gửi câu hỏi cho giảng viên...',
-                                en: 'Ask your instructor...',
-                                zh: '向教师提问...',
-                              })}
-                              className="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs"
-                            />
-                            <button
-                              type="button"
-                              onClick={() => handlePostQa(selectedItem.id, lessonQaInput, () => setLessonQaInput(''))}
-                              className="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold flex items-center gap-1"
-                            >
-                              <Send className="w-3.5 h-3.5" />
-                              {tx({ vi: 'Gửi', en: 'Ask', zh: '提问' })}
-                            </button>
-                          </div>
-                        </div>
-                      )}
-                    </>
-                  )}
-                </section>
-              </div>
-            )}
-
-            {/* ANNOUNCEMENTS */}
-            {classSubTab === 'ANNOUNCEMENTS' && (
-              <div className="max-w-3xl mx-auto space-y-3">
-                {activeClassView.announcements.length === 0 ? (
-                  <div className="p-8 rounded-2xl bg-white border border-dashed border-slate-300 text-center text-xs text-ink-500">
-                    {tx({ vi: 'Chưa có thông báo nào từ giảng viên.', en: 'No announcements yet.', zh: '暂无教师公告。' })}
-                  </div>
-                ) : (
-                  activeClassView.announcements.map((ann) => (
-                    <div key={ann.id} className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-2">
-                      <div className="flex items-center gap-2">
-                        {ann.isPinned && <Pin className="w-4 h-4 text-amber-600" />}
-                        <h3 className="text-base font-extrabold text-ink-900">{ann.title}</h3>
-                      </div>
-                      <p className="text-sm text-ink-700 whitespace-pre-line leading-relaxed">{ann.content}</p>
-                      <div className="text-[11px] text-ink-400">
-                        {ann.authorName} • {ann.createdAt.slice(0, 16).replace('T', ' ')}
-                      </div>
-                    </div>
-                  ))
-                )}
-              </div>
-            )}
-
-            {/* WRONG-ANSWER NOTEBOOK */}
-            {classSubTab === 'WRONG_BOOK' && (
-              <div className="max-w-4xl mx-auto space-y-3">
-                {wrongNotebookEntries.length === 0 ? (
-                  <div className="p-10 rounded-2xl bg-emerald-50 border border-emerald-200 text-center space-y-1">
-                    <div className="text-base font-extrabold text-emerald-900">
-                      {tx({ vi: 'Sổ câu làm sai đang trống 🎉', en: 'Your Wrong-Answer Notebook is empty 🎉', zh: '您的错题本目前为空 🎉' })}
-                    </div>
-                    <p className="text-xs text-emerald-700">
-                      {tx({
-                        vi: 'Mỗi khi bạn trả lời sai câu nào trong Quiz ôn tập, hệ thống sẽ tự động lưu lại đây để bạn ôn kỹ trước khi thi.',
-                        en: 'Any question you miss in a Practice Quiz is automatically saved here for focused review.',
-                        zh: '您在练习测验中答错的题目会自动收录于此，方便考前重点复习。',
-                      })}
-                    </p>
-                  </div>
-                ) : (
-                  wrongNotebookEntries.map((entry, i) => (
-                    <div key={`${entry.itemId}_${i}`} className="p-5 rounded-2xl bg-white border border-rose-200 shadow-xs space-y-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="px-2 py-0.5 rounded bg-rose-50 text-rose-700 text-[10px] font-bold">
-                          {entry.itemTitle}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSelectedItemId(entry.itemId);
-                            setClassSubTab('LEARN');
-                          }}
-                          className="text-xs font-bold text-indigo-600 hover:underline"
-                        >
-                          {tx({ vi: 'Làm lại Quiz →', en: 'Retry Quiz →', zh: '重做测验 →' })}
-                        </button>
-                      </div>
-                      <div className="text-sm font-bold text-ink-900">
-                        <MathText text={entry.questionContent} />
-                      </div>
-                      {entry.answerHint && (
-                        <div className="text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 px-3 py-2 rounded-xl">
-                          <strong>{tx({ vi: 'Đáp án đúng:', en: 'Answer:', zh: '参考答案：' })}</strong>{' '}
-                          <MathText text={entry.answerHint} />
-                        </div>
-                      )}
-                      {entry.explanation && (
-                        <div className="text-xs text-ink-600 leading-relaxed">
-                          <MathText text={entry.explanation} />
-                        </div>
-                      )}
-                    </div>
-                  ))
-                )}
-              </div>
-            )}
-
-            {/* CLASS Q&A */}
-            {classSubTab === 'QA' && (
-              <div className="max-w-3xl mx-auto space-y-4">
-                <div className="p-4 rounded-2xl bg-white border border-slate-200 flex gap-2">
-                  <input
-                    type="text"
-                    value={qaInput}
-                    onChange={(e) => setQaInput(e.target.value)}
-                    placeholder={tx({
-                      vi: 'Đặt câu hỏi thảo luận chung cho lớp...',
-                      en: 'Ask a general question for the class...',
-                      zh: '向班级提出讨论问题...',
-                    })}
-                    className="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => handlePostQa('', qaInput, () => setQaInput(''))}
-                    className="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold flex items-center gap-1"
-                  >
-                    <Send className="w-3.5 h-3.5" />
-                    {tx({ vi: 'Đăng', en: 'Post', zh: '发布' })}
-                  </button>
                 </div>
+              </aside>
+            )}
 
-                {activeClassView.qaPosts
-                  .filter((q) => !q.parentId)
-                  .map((q) => {
-                    const replies = activeClassView.qaPosts.filter((r) => r.parentId === q.id);
+            {/* CENTER CONTENT AREA */}
+            <section
+              className={`space-y-4 ${
+                showLeftDrawer && showRightDrawer
+                  ? 'lg:col-span-6 xl:col-span-6'
+                  : showLeftDrawer || showRightDrawer
+                    ? 'lg:col-span-9 xl:col-span-9'
+                    : 'lg:col-span-12'
+              }`}
+            >
+              {/* TAB: COURSE (either Topics Stream or Focused Activity Viewer) */}
+              {classSubTab === 'COURSE' && !selectedItem && (
+                <div className="space-y-4">
+                  {/* Course intro & Collapse All */}
+                  <div className="p-4 rounded-2xl bg-white border border-slate-200 flex flex-wrap items-center justify-between gap-2 shadow-xs">
+                    <div className="text-xs text-ink-600 max-w-xl">
+                      {activeClassView.lmsClass.description ||
+                        tx({
+                          vi: 'Chọn bất kỳ tài liệu, video, bài tập hoặc Quiz nào bên dưới để bắt đầu ôn tập.',
+                          en: 'Select any material, video, assignment, or quiz below to begin studying.',
+                          zh: '点击下方任意资料、视频、作业或测验开始学习。',
+                        })}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const allClosed = activeClassView.modules.every((m) => collapsedTopics[m.id]);
+                        const next: Record<string, boolean> = {};
+                        if (!allClosed) activeClassView.modules.forEach((m) => (next[m.id] = true));
+                        setCollapsedTopics(next);
+                      }}
+                      className="text-xs font-bold text-indigo-700 hover:underline shrink-0"
+                    >
+                      {activeClassView.modules.every((m) => collapsedTopics[m.id])
+                        ? tx({ vi: 'Mở rộng tất cả', en: 'Expand all', zh: '全部展开' })
+                        : tx({ vi: 'Thu gọn tất cả', en: 'Collapse all', zh: '全部折叠' })}
+                    </button>
+                  </div>
+
+                  {/* Moodle Topic Sections */}
+                  {activeClassView.modules.map((mod) => {
+                    const mItems = activeClassView.items.filter((i) => i.moduleId === mod.id);
+                    const collapsed = Boolean(collapsedTopics[mod.id]);
+                    const doneCount = mItems.filter(
+                      (i) => progressMap[i.id]?.status === 'COMPLETED',
+                    ).length;
+
                     return (
-                      <div key={q.id} className="p-4 rounded-2xl bg-white border border-slate-200 space-y-2.5">
-                        <div className="flex items-center justify-between gap-2 text-xs">
-                          <span className="font-extrabold text-ink-900">
-                            {q.authorName}
-                            {q.studentCode ? ` • ${q.studentCode}` : ''}
-                          </span>
-                          {q.isResolved && (
-                            <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
-                              ✓ {tx({ vi: 'Đã giải đáp', en: 'Resolved', zh: '已解答' })}
+                      <div
+                        key={mod.id}
+                        className="rounded-2xl bg-white border border-slate-200 overflow-hidden shadow-xs"
+                      >
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setCollapsedTopics((prev) => ({ ...prev, [mod.id]: !prev[mod.id] }))
+                          }
+                          className="w-full px-4 py-3.5 bg-slate-50/90 border-b border-slate-200 flex items-center justify-between gap-3 text-left"
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span className="w-6 h-6 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-ink-600 shrink-0">
+                              {collapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                             </span>
-                          )}
-                        </div>
-                        <p className="text-sm text-ink-800 whitespace-pre-line">{q.content}</p>
-                        {replies.length > 0 && (
-                          <div className="pl-4 border-l-2 border-indigo-200 space-y-1.5 pt-1">
-                            {replies.map((r) => (
-                              <div key={r.id} className="p-2.5 rounded-xl bg-slate-50 text-xs">
-                                <span
-                                  className={`font-bold mr-1.5 ${
-                                    r.authorRole === 'INSTRUCTOR' ? 'text-indigo-700' : 'text-ink-800'
+                            <div className="min-w-0">
+                              <div className="text-sm sm:text-base font-extrabold text-ink-900 truncate">
+                                {mod.title}
+                              </div>
+                              {mod.description && (
+                                <div className="text-[11px] text-ink-500 truncate">{mod.description}</div>
+                              )}
+                            </div>
+                          </div>
+                          <span className="px-2.5 py-1 rounded-full bg-white border border-slate-200 text-[11px] font-extrabold text-indigo-700 shrink-0">
+                            {doneCount}/{mItems.length}
+                          </span>
+                        </button>
+
+                        {!collapsed && (
+                          <div className="p-3 sm:p-4 space-y-2.5">
+                            {mItems.map((it) => {
+                              const st = ITEM_STYLE[it.itemType] || ITEM_STYLE.DOCUMENT;
+                              const Icon = st.Icon;
+                              const prog = progressMap[it.id];
+                              const done = prog?.status === 'COMPLETED';
+                              const lock = isItemLockedByPrerequisite(it, activeClassView.items, progressMap);
+                              const dl = getDeadlineStatus(it.config?.dueDate);
+
+                              return (
+                                <div
+                                  key={it.id}
+                                  className={`p-3.5 rounded-2xl border transition flex flex-wrap items-center justify-between gap-3 ${
+                                    lock.locked
+                                      ? 'bg-slate-50 border-slate-200 opacity-75'
+                                      : 'bg-white border-slate-200 hover:border-indigo-300 hover:shadow-xs'
                                   }`}
                                 >
-                                  {r.authorName}
-                                  {r.authorRole === 'INSTRUCTOR' ? ' (GV)' : ''}:
-                                </span>
-                                <span className="text-ink-700">{r.content}</span>
-                              </div>
-                            ))}
+                                  <button
+                                    type="button"
+                                    onClick={() => handleSelectItemSafe(it)}
+                                    className="flex items-start gap-3 text-left min-w-0 flex-1"
+                                  >
+                                    <div className={`w-10 h-10 rounded-xl ${st.iconBg} flex items-center justify-center shadow-xs shrink-0`}>
+                                      {lock.locked ? <Lock className="w-5 h-5" /> : <Icon className="w-5 h-5" />}
+                                    </div>
+                                    <div className="min-w-0 space-y-1">
+                                      <div className="flex flex-wrap items-center gap-1.5">
+                                        <span className="text-[10px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-slate-100 text-ink-600">
+                                          {tx(st.label)}
+                                        </span>
+                                        <span className="text-sm font-extrabold text-ink-900 hover:text-indigo-700">
+                                          {it.title}
+                                        </span>
+                                      </div>
+                                      {it.summary && (
+                                        <p className="text-xs text-ink-500 line-clamp-1">{it.summary}</p>
+                                      )}
+                                      <div className="flex flex-wrap items-center gap-2 text-[11px] text-ink-500">
+                                        <span>⏱ {it.estimatedMinutes}m</span>
+                                        {dl.urgency !== 'NONE' && (
+                                          <span
+                                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-bold ${
+                                              done
+                                                ? 'bg-emerald-50 text-emerald-700'
+                                                : dl.urgency === 'OVERDUE'
+                                                  ? 'bg-rose-100 text-rose-800'
+                                                  : dl.urgency === 'DUE_SOON'
+                                                    ? 'bg-amber-100 text-amber-800'
+                                                    : 'bg-sky-50 text-sky-700'
+                                            }`}
+                                          >
+                                            <Calendar className="w-3 h-3" />
+                                            {tx({ vi: 'Hạn:', en: 'Due:', zh: '截止：' })} {dl.formatted}
+                                          </span>
+                                        )}
+                                        {lock.locked && (
+                                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 font-bold">
+                                            <Lock className="w-3 h-3" />
+                                            {tx({ vi: 'Cần hoàn thành:', en: 'Requires:', zh: '需完成：' })} {lock.requiredTitle}
+                                          </span>
+                                        )}
+                                      </div>
+                                    </div>
+                                  </button>
+
+                                  {/* Moodle Activity Completion Pill */}
+                                  <div className="shrink-0">
+                                    {lock.locked ? (
+                                      <span className="px-3 py-1.5 rounded-xl bg-slate-200 text-slate-600 text-[11px] font-bold inline-flex items-center gap-1">
+                                        <Lock className="w-3 h-3" />
+                                        {tx({ vi: 'Đang khóa', en: 'Locked', zh: '已锁定' })}
+                                      </span>
+                                    ) : it.itemType === 'PRACTICE_QUIZ' || it.itemType === 'ASSIGNMENT' ? (
+                                      <button
+                                        type="button"
+                                        onClick={() => handleSelectItemSafe(it)}
+                                        className={`px-3 py-1.5 rounded-xl text-[11px] font-extrabold border transition ${
+                                          done
+                                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                            : 'bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100'
+                                        }`}
+                                      >
+                                        {done
+                                          ? `✓ ${prog?.score ?? prog?.bestScore ?? ''}/${prog?.maxScore ?? it.config?.maxPoints ?? ''}`
+                                          : it.itemType === 'ASSIGNMENT'
+                                            ? prog?.payload?.submissionUrl
+                                              ? tx({ vi: 'Đã nộp (Chờ chấm)', en: 'Submitted', zh: '已提交' })
+                                              : tx({ vi: 'Nộp bài →', en: 'Submit →', zh: '去提交 →' })
+                                            : tx({ vi: 'Làm Quiz →', en: 'Start Quiz →', zh: '开始测验 →' })}
+                                      </button>
+                                    ) : (
+                                      <button
+                                        type="button"
+                                        onClick={() => handleToggleComplete(it)}
+                                        className={`px-3 py-1.5 rounded-xl text-[11px] font-extrabold border transition inline-flex items-center gap-1 ${
+                                          done
+                                            ? 'bg-emerald-600 text-white border-emerald-600'
+                                            : 'bg-white text-ink-700 border-slate-300 hover:border-indigo-400 hover:text-indigo-700'
+                                        }`}
+                                      >
+                                        {done && <CheckCircle2 className="w-3.5 h-3.5" />}
+                                        {done
+                                          ? tx({ vi: 'Hoàn thành', en: 'Done', zh: '已完成' })
+                                          : tx({ vi: 'Đánh dấu xong', en: 'Mark as done', zh: '标记完成' })}
+                                      </button>
+                                    )}
+                                  </div>
+                                </div>
+                              );
+                            })}
                           </div>
                         )}
                       </div>
                     );
                   })}
-              </div>
+                </div>
+              )}
+
+              {/* TAB: COURSE — FOCUSED ACTIVITY VIEWER */}
+              {classSubTab === 'COURSE' && selectedItem && (
+                <>
+                  <div className="bg-white rounded-3xl border border-slate-200 shadow-xs p-5 sm:p-7 space-y-5">
+                    <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-slate-100">
+                      <div className="space-y-1.5 min-w-0">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedItemId('')}
+                          className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-600 hover:underline"
+                        >
+                          <ArrowLeft className="w-3.5 h-3.5" />
+                          {tx({ vi: 'Quay lại toàn bộ chủ đề khóa học', en: 'Back to all course topics', zh: '返回全部课程主题' })}
+                        </button>
+                        <h2 className="text-xl sm:text-2xl font-extrabold text-ink-900">
+                          {selectedItem.title}
+                        </h2>
+                        {selectedItem.summary && (
+                          <p className="text-xs sm:text-sm text-ink-600">{selectedItem.summary}</p>
+                        )}
+                      </div>
+                      {selectedItem.itemType !== 'PRACTICE_QUIZ' && selectedItem.itemType !== 'ASSIGNMENT' && (
+                        <button
+                          type="button"
+                          onClick={() => handleToggleComplete(selectedItem)}
+                          className={`px-4 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 shrink-0 transition ${
+                            progressMap[selectedItem.id]?.status === 'COMPLETED'
+                              ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                              : 'bg-indigo-600 hover:bg-indigo-700 text-white'
+                          }`}
+                        >
+                          <CheckCircle2 className="w-4 h-4" />
+                          {progressMap[selectedItem.id]?.status === 'COMPLETED'
+                            ? tx({ vi: 'Đã hoàn thành', en: 'Completed', zh: '已完成' })
+                            : tx({ vi: 'Đánh dấu hoàn thành', en: 'Mark Complete', zh: '标记完成' })}
+                        </button>
+                      )}
+                    </div>
+
+                    {/* DOCUMENT viewer */}
+                    {selectedItem.itemType === 'DOCUMENT' && (() => {
+                      const preview = parseDocumentPreviewUrl(
+                        selectedItem.fileUrl,
+                        selectedItem.externalUrl,
+                        selectedItem.fileMime,
+                      );
+                      return (
+                        <div className="space-y-4">
+                          {preview.url && (
+                            <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-blue-50 border border-blue-200">
+                              <div className="text-xs font-bold text-blue-900 truncate">
+                                📎 {selectedItem.fileName || selectedItem.title}
+                              </div>
+                              <a
+                                href={preview.url}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0"
+                              >
+                                <Download className="w-3.5 h-3.5" />
+                                {tx({ vi: 'Mở tài liệu toàn màn hình', en: 'Open Document', zh: '新窗口打开资料' })}
+                              </a>
+                            </div>
+                          )}
+                          {preview.strategy === 'PDF_EMBED' || preview.strategy === 'GOOGLE_DRIVE_EMBED' ? (
+                            <iframe
+                              src={preview.url}
+                              title={selectedItem.title}
+                              className="w-full h-[540px] rounded-2xl border border-slate-200 bg-slate-100"
+                            />
+                          ) : preview.strategy === 'IMAGE' ? (
+                            <img
+                              src={preview.url}
+                              alt={selectedItem.title}
+                              className="max-h-[580px] mx-auto rounded-2xl border border-slate-200"
+                            />
+                          ) : !preview.url ? (
+                            <div className="p-8 text-center text-xs text-ink-500 bg-slate-50 rounded-2xl">
+                              {tx({ vi: 'Chưa có đường dẫn tài liệu.', en: 'No document link attached yet.', zh: '暂无资料链接。' })}
+                            </div>
+                          ) : null}
+                        </div>
+                      );
+                    })()}
+
+                    {/* VIDEO viewer */}
+                    {selectedItem.itemType === 'VIDEO' && (() => {
+                      const v = parseVideoEmbedUrl(selectedItem.externalUrl);
+                      return (
+                        <div className="space-y-4">
+                          {v.embedUrl ? (
+                            <div className="aspect-video w-full rounded-2xl overflow-hidden border border-slate-200 bg-black shadow-sm">
+                              <iframe
+                                src={v.embedUrl}
+                                title={selectedItem.title}
+                                className="w-full h-full"
+                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                allowFullScreen
+                              />
+                            </div>
+                          ) : (
+                            selectedItem.externalUrl && (
+                              <a
+                                href={selectedItem.externalUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-rose-600 text-white text-xs font-bold"
+                              >
+                                <ExternalLink className="w-4 h-4" />
+                                {tx({ vi: 'Mở video bài giảng', en: 'Open Video Lecture', zh: '打开视频课程' })}
+                              </a>
+                            )
+                          )}
+                          {selectedItem.contentText && (
+                            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-sm text-ink-800 whitespace-pre-line leading-relaxed">
+                              <MathText text={selectedItem.contentText} />
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })()}
+
+                    {/* ARTICLE viewer (with optional embedded YouTube video) */}
+                    {selectedItem.itemType === 'ARTICLE' && (() => {
+                      const v = parseVideoEmbedUrl(selectedItem.externalUrl);
+                      return (
+                        <div className="space-y-5">
+                          {v.embedUrl && (
+                            <div className="aspect-video w-full rounded-2xl overflow-hidden border border-slate-200 bg-black shadow-sm">
+                              <iframe
+                                src={v.embedUrl}
+                                title={selectedItem.title}
+                                className="w-full h-full"
+                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                allowFullScreen
+                              />
+                            </div>
+                          )}
+                          {selectedItem.contentText && (
+                            <div className="prose max-w-none text-sm sm:text-base text-ink-800 whitespace-pre-line leading-relaxed">
+                              <MathText text={selectedItem.contentText} />
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })()}
+
+                    {/* PRACTICE QUIZ player */}
+                    {selectedItem.itemType === 'PRACTICE_QUIZ' && (
+                      <LmsPracticeQuizPlayer
+                        key={selectedItem.id}
+                        questions={selectedItem.config?.questions || []}
+                        passPercent={selectedItem.config?.passPercent ?? 70}
+                        initialWrongIds={progressMap[selectedItem.id]?.payload?.wrongQuestionIds || []}
+                        bestScore={progressMap[selectedItem.id]?.bestScore}
+                        onFinishAttempt={async ({ score, maxScore, passed, payload }) => {
+                          const saved = await saveStudentProgress({
+                            classId: activeClassView.lmsClass.id,
+                            itemId: selectedItem.id,
+                            status: passed ? 'COMPLETED' : 'IN_PROGRESS',
+                            score,
+                            maxScore,
+                            incrementAttempt: true,
+                            payload,
+                          });
+                          if (saved) upsertLocalProgress(saved);
+                        }}
+                      />
+                    )}
+
+                    {/* FLASHCARDS viewer */}
+                    {selectedItem.itemType === 'FLASHCARDS' && (
+                      <LmsFlashcardDeck
+                        key={selectedItem.id}
+                        cards={selectedItem.config?.flashcards || []}
+                        initialRatings={progressMap[selectedItem.id]?.payload?.flashcardRatings || {}}
+                        onRatingsChange={async (ratings, masteredAll) => {
+                          const saved = await saveStudentProgress({
+                            classId: activeClassView.lmsClass.id,
+                            itemId: selectedItem.id,
+                            status: masteredAll ? 'COMPLETED' : 'IN_PROGRESS',
+                            payload: { flashcardRatings: ratings },
+                          });
+                          if (saved) upsertLocalProgress(saved);
+                        }}
+                      />
+                    )}
+
+                    {/* ASSIGNMENT (Moodle Link-Only Submission + Grade Status Table) */}
+                    {selectedItem.itemType === 'ASSIGNMENT' && (() => {
+                      const pr = progressMap[selectedItem.id];
+                      const maxPts = selectedItem.config?.maxPoints ?? 10;
+                      const dl = getDeadlineStatus(selectedItem.config?.dueDate);
+                      return (
+                        <div className="space-y-5">
+                          {selectedItem.contentText && (
+                            <div className="p-4 sm:p-5 rounded-2xl bg-orange-50/50 border border-orange-200 text-sm text-ink-800 whitespace-pre-line leading-relaxed">
+                              <MathText text={selectedItem.contentText} />
+                            </div>
+                          )}
+
+                          {selectedItem.externalUrl && (
+                            <a
+                              href={selectedItem.externalUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-orange-300 text-orange-800 text-xs font-bold hover:bg-orange-50"
+                            >
+                              <ExternalLink className="w-3.5 h-3.5" />
+                              {tx({ vi: 'Mở tài liệu hướng dẫn / mẫu bài tập', en: 'Open Reference Material', zh: '打开作业参考模板' })}
+                            </a>
+                          )}
+
+                          {/* Moodle Submission Status Table */}
+                          <div className="rounded-2xl border border-slate-200 overflow-hidden text-xs">
+                            <div className="grid grid-cols-3 border-b border-slate-200">
+                              <div className="p-3 bg-slate-50 font-bold text-ink-600">
+                                {tx({ vi: 'Trạng thái nộp bài', en: 'Submission status', zh: '提交状态' })}
+                              </div>
+                              <div className="col-span-2 p-3 font-bold">
+                                {pr?.payload?.submissionUrl ? (
+                                  <span className="text-emerald-700">
+                                    ✓ {tx({ vi: 'Đã nộp bài', en: 'Submitted for grading', zh: '已提交等待批改' })}
+                                  </span>
+                                ) : (
+                                  <span className="text-amber-700">
+                                    {tx({ vi: 'Chưa nộp bài', en: 'No attempt yet', zh: '尚未提交' })}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                            <div className="grid grid-cols-3 border-b border-slate-200">
+                              <div className="p-3 bg-slate-50 font-bold text-ink-600">
+                                {tx({ vi: 'Trạng thái chấm điểm', en: 'Grading status', zh: '评分状态' })}
+                              </div>
+                              <div className="col-span-2 p-3 font-extrabold">
+                                {pr?.score !== null && pr?.score !== undefined ? (
+                                  <span className="text-indigo-700">
+                                    {pr.score} / {pr.maxScore ?? maxPts}
+                                  </span>
+                                ) : (
+                                  <span className="text-ink-500">
+                                    {tx({ vi: 'Chưa chấm điểm', en: 'Not graded yet', zh: '尚未评分' })}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                            {dl.urgency !== 'NONE' && (
+                              <div className="grid grid-cols-3 border-b border-slate-200">
+                                <div className="p-3 bg-slate-50 font-bold text-ink-600">
+                                  {tx({ vi: 'Hạn nộp', en: 'Due date', zh: '截止日期' })}
+                                </div>
+                                <div className="col-span-2 p-3 font-bold text-ink-800">{dl.formatted}</div>
+                              </div>
+                            )}
+                            {pr?.payload?.teacherFeedback && (
+                              <div className="grid grid-cols-3">
+                                <div className="p-3 bg-slate-50 font-bold text-ink-600">
+                                  {tx({ vi: 'Nhận xét giảng viên', en: 'Instructor feedback', zh: '教师评语' })}
+                                </div>
+                                <div className="col-span-2 p-3 text-emerald-900 bg-emerald-50/60 font-medium">
+                                  {pr.payload.teacherFeedback}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+
+                          {/* Link-Only Submission Form */}
+                          <form
+                            onSubmit={(e) => handleSubmitAssignment(e, selectedItem)}
+                            className="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3"
+                          >
+                            <div className="text-xs font-extrabold text-ink-900">
+                              {tx({
+                                vi: 'Nộp bài qua đường dẫn chia sẻ (Google Docs / Drive / Canva / GitHub / YouTube)',
+                                en: 'Submit via Shared Link (Google Docs / Drive / Canva / GitHub / YouTube)',
+                                zh: '通过分享链接提交作业（Google Docs / Drive / Canva / GitHub）',
+                              })}
+                            </div>
+                            <input
+                              type="url"
+                              required
+                              value={assignUrl}
+                              onChange={(e) => setAssignUrl(e.target.value)}
+                              placeholder={
+                                selectedItem.config?.submissionHint ||
+                                'https://docs.google.com/document/d/...'
+                              }
+                              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-xs"
+                            />
+                            <textarea
+                              rows={2}
+                              value={assignNote}
+                              onChange={(e) => setAssignNote(e.target.value)}
+                              placeholder={tx({
+                                vi: 'Ghi chú kèm theo cho giảng viên (không bắt buộc)...',
+                                en: 'Optional note for your instructor...',
+                                zh: '给教师的附加说明（选填）...',
+                              })}
+                              className="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-xs"
+                            />
+                            <div className="flex justify-end">
+                              <button
+                                type="submit"
+                                disabled={submittingAssign}
+                                className="px-5 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-extrabold flex items-center gap-1.5 disabled:opacity-60"
+                              >
+                                {submittingAssign && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                                {pr?.payload?.submissionUrl
+                                  ? tx({ vi: 'Cập nhật bài nộp', en: 'Update Submission', zh: '更新提交' })
+                                  : tx({ vi: 'Nộp bài tập', en: 'Submit Assignment', zh: '提交作业' })}
+                              </button>
+                            </div>
+                          </form>
+                        </div>
+                      );
+                    })()}
+
+                    {/* EXAM LINK viewer */}
+                    {selectedItem.itemType === 'EXAM_LINK' && (
+                      <div className="p-8 rounded-3xl bg-gradient-to-br from-violet-50 via-white to-indigo-50 border border-violet-200 text-center space-y-4">
+                        <Link2 className="w-10 h-10 text-violet-600 mx-auto" />
+                        <div className="space-y-1">
+                          <h3 className="text-lg font-extrabold text-ink-900">
+                            {selectedItem.config?.examTitle || selectedItem.title}
+                          </h3>
+                          <p className="text-xs text-ink-600">
+                            {tx({ vi: 'Mã phòng thi:', en: 'Room PIN:', zh: '考场码：' })}{' '}
+                            <span className="font-mono font-extrabold text-violet-800">
+                              {selectedItem.config?.roomPin || '—'}
+                            </span>{' '}
+                            {selectedItem.config?.durationMinutes
+                              ? `• ${selectedItem.config.durationMinutes} ${tx({ vi: 'phút', en: 'min', zh: '分钟' })}`
+                              : ''}
+                          </p>
+                        </div>
+                        <Link
+                          to={selectedItem.config?.roomPin ? `/?pin=${selectedItem.config.roomPin}` : '/'}
+                          className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-sm font-extrabold shadow-sm"
+                        >
+                          {tx({ vi: 'Vào phòng thi ngay', en: 'Enter Exam Room', zh: '立即进入考场' })}
+                          <ArrowRight className="w-4 h-4" />
+                        </Link>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Prev / Next navigation */}
+                  <div className="flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      disabled={selectedIndex <= 0}
+                      onClick={() => handleSelectItemSafe(orderedItems[selectedIndex - 1])}
+                      className="px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-ink-700 hover:bg-slate-50 disabled:opacity-40 flex items-center gap-1.5"
+                    >
+                      <ArrowLeft className="w-3.5 h-3.5" />
+                      {tx({ vi: 'Hoạt động trước', en: 'Previous', zh: '上一项' })}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={selectedIndex < 0 || selectedIndex + 1 >= orderedItems.length}
+                      onClick={() => handleSelectItemSafe(orderedItems[selectedIndex + 1])}
+                      className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold disabled:opacity-40 flex items-center gap-1.5"
+                    >
+                      {tx({ vi: 'Hoạt động tiếp theo', en: 'Next Activity', zh: '下一项' })}
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+
+                  {/* Inline Lesson Q&A */}
+                  {activeClassView.lmsClass.allowQa && (
+                    <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+                      <div className="text-xs font-extrabold text-ink-900 flex items-center gap-1.5">
+                        <MessageSquare className="w-4 h-4 text-indigo-600" />
+                        {tx({ vi: 'Thắc mắc về bài học này?', en: 'Questions about this activity?', zh: '对本节有疑问？' })}
+                      </div>
+                      <div className="flex gap-2">
+                        <input
+                          type="text"
+                          value={lessonQaInput}
+                          onChange={(e) => setLessonQaInput(e.target.value)}
+                          placeholder={tx({ vi: 'Gửi câu hỏi cho giảng viên...', en: 'Ask your instructor...', zh: '向教师提问...' })}
+                          className="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handlePostQa(selectedItem.id, lessonQaInput, () => setLessonQaInput(''))}
+                          className="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold flex items-center gap-1"
+                        >
+                          <Send className="w-3.5 h-3.5" />
+                          {tx({ vi: 'Gửi', en: 'Ask', zh: '提问' })}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
+
+              {/* TAB: MOODLE USER GRADES REPORT */}
+              {classSubTab === 'GRADES' && (
+                <div className="rounded-2xl bg-white border border-slate-200 overflow-hidden shadow-xs">
+                  <div className="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                    <h3 className="text-sm font-extrabold text-ink-900">
+                      {tx({ vi: 'Bảng điểm cá nhân (User Grade Report)', en: 'User Grade Report', zh: '个人成绩单' })}
+                    </h3>
+                    {classStats?.avgQuizPercent !== null && classStats?.avgQuizPercent !== undefined && (
+                      <span className="px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-800 text-xs font-extrabold">
+                        {tx({ vi: 'Quiz TB:', en: 'Avg Quiz:', zh: '测验均分：' })} {classStats.avgQuizPercent}%
+                      </span>
+                    )}
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-xs text-left">
+                      <thead className="bg-slate-50 text-ink-600 border-b border-slate-200">
+                        <tr>
+                          <th className="px-4 py-2.5 font-bold">{tx({ vi: 'Hoạt động chấm điểm', en: 'Grade Item', zh: '评分项目' })}</th>
+                          <th className="px-4 py-2.5 font-bold">{tx({ vi: 'Điểm số', en: 'Grade', zh: '得分' })}</th>
+                          <th className="px-4 py-2.5 font-bold">{tx({ vi: 'Tỷ lệ', en: 'Percentage', zh: '百分比' })}</th>
+                          <th className="px-4 py-2.5 font-bold">{tx({ vi: 'Nhận xét', en: 'Feedback', zh: '评语' })}</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {gradedItems.length === 0 ? (
+                          <tr>
+                            <td colSpan={4} className="px-4 py-8 text-center text-ink-400">
+                              {tx({ vi: 'Chưa có bài Quiz hoặc Bài tập chấm điểm nào.', en: 'No graded quizzes or assignments yet.', zh: '暂无评分测验或作业。' })}
+                            </td>
+                          </tr>
+                        ) : (
+                          gradedItems.map((it) => {
+                            const pr = progressMap[it.id];
+                            const sc = pr?.bestScore ?? pr?.score ?? null;
+                            const max = pr?.maxScore ?? it.config?.maxPoints ?? it.config?.questions?.length ?? 10;
+                            const pct = sc !== null && max > 0 ? Math.round((sc / max) * 100) : null;
+                            return (
+                              <tr key={it.id} className="hover:bg-slate-50">
+                                <td className="px-4 py-3">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleSelectItemSafe(it)}
+                                    className="font-bold text-indigo-700 hover:underline text-left"
+                                  >
+                                    {it.title}
+                                  </button>
+                                </td>
+                                <td className="px-4 py-3 font-extrabold text-ink-900">
+                                  {sc !== null ? `${sc} / ${max}` : '—'}
+                                </td>
+                                <td className="px-4 py-3 font-bold text-emerald-700">
+                                  {pct !== null ? `${pct}%` : '—'}
+                                </td>
+                                <td className="px-4 py-3 text-ink-600">
+                                  {pr?.payload?.teacherFeedback || '—'}
+                                </td>
+                              </tr>
+                            );
+                          })
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+              {/* TAB: ANNOUNCEMENTS */}
+              {classSubTab === 'ANNOUNCEMENTS' && (
+                <div className="space-y-3">
+                  {activeClassView.announcements.length === 0 ? (
+                    <div className="p-8 rounded-2xl bg-white border border-dashed border-slate-300 text-center text-xs text-ink-500">
+                      {tx({ vi: 'Chưa có thông báo nào từ giảng viên.', en: 'No announcements yet.', zh: '暂无教师公告。' })}
+                    </div>
+                  ) : (
+                    activeClassView.announcements.map((ann) => (
+                      <div key={ann.id} className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-2">
+                        <div className="flex items-center gap-2">
+                          {ann.isPinned && <Pin className="w-4 h-4 text-amber-600" />}
+                          <h3 className="text-base font-extrabold text-ink-900">{ann.title}</h3>
+                        </div>
+                        <p className="text-sm text-ink-700 whitespace-pre-line leading-relaxed">{ann.content}</p>
+                        <div className="text-[11px] text-ink-400">
+                          {ann.authorName} • {ann.createdAt.slice(0, 16).replace('T', ' ')}
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
+
+              {/* TAB: WRONG-ANSWER NOTEBOOK */}
+              {classSubTab === 'WRONG_BOOK' && (
+                <div className="space-y-3">
+                  {wrongNotebookEntries.length === 0 ? (
+                    <div className="p-10 rounded-2xl bg-emerald-50 border border-emerald-200 text-center space-y-1">
+                      <div className="text-base font-extrabold text-emerald-900">
+                        {tx({ vi: 'Sổ câu làm sai đang trống 🎉', en: 'Your Wrong-Answer Notebook is empty 🎉', zh: '您的错题本目前为空 🎉' })}
+                      </div>
+                      <p className="text-xs text-emerald-700">
+                        {tx({
+                          vi: 'Mỗi khi bạn trả lời sai câu nào trong Quiz ôn tập, hệ thống sẽ tự động lưu lại đây để bạn ôn kỹ trước khi thi.',
+                          en: 'Any question you miss in a Practice Quiz is automatically saved here for focused review.',
+                          zh: '您在练习测验中答错的题目会自动收录于此，方便考前重点复习。',
+                        })}
+                      </p>
+                    </div>
+                  ) : (
+                    wrongNotebookEntries.map((entry, i) => (
+                      <div key={`${entry.itemId}_${i}`} className="p-5 rounded-2xl bg-white border border-rose-200 shadow-xs space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="px-2 py-0.5 rounded bg-rose-50 text-rose-700 text-[10px] font-bold">
+                            {entry.itemTitle}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedItemId(entry.itemId);
+                              setClassSubTab('COURSE');
+                            }}
+                            className="text-xs font-bold text-indigo-600 hover:underline"
+                          >
+                            {tx({ vi: 'Làm lại Quiz →', en: 'Retry Quiz →', zh: '重做测验 →' })}
+                          </button>
+                        </div>
+                        <div className="text-sm font-bold text-ink-900">
+                          <MathText text={entry.questionContent} />
+                        </div>
+                        {entry.answerHint && (
+                          <div className="text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 px-3 py-2 rounded-xl">
+                            <strong>{tx({ vi: 'Đáp án đúng:', en: 'Answer:', zh: '参考答案：' })}</strong>{' '}
+                            <MathText text={entry.answerHint} />
+                          </div>
+                        )}
+                        {entry.explanation && (
+                          <div className="text-xs text-ink-600 leading-relaxed">
+                            <MathText text={entry.explanation} />
+                          </div>
+                        )}
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
+
+              {/* TAB: CLASS Q&A */}
+              {classSubTab === 'QA' && (
+                <div className="space-y-4">
+                  <div className="p-4 rounded-2xl bg-white border border-slate-200 flex gap-2">
+                    <input
+                      type="text"
+                      value={qaInput}
+                      onChange={(e) => setQaInput(e.target.value)}
+                      placeholder={tx({
+                        vi: 'Đặt câu hỏi thảo luận chung cho lớp...',
+                        en: 'Ask a general question for the class...',
+                        zh: '向班级提出讨论问题...',
+                      })}
+                      className="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handlePostQa('', qaInput, () => setQaInput(''))}
+                      className="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold flex items-center gap-1"
+                    >
+                      <Send className="w-3.5 h-3.5" />
+                      {tx({ vi: 'Đăng', en: 'Post', zh: '发布' })}
+                    </button>
+                  </div>
+
+                  {activeClassView.qaPosts
+                    .filter((q) => !q.parentId)
+                    .map((q) => {
+                      const replies = activeClassView.qaPosts.filter((r) => r.parentId === q.id);
+                      return (
+                        <div key={q.id} className="p-4 rounded-2xl bg-white border border-slate-200 space-y-2.5">
+                          <div className="flex items-center justify-between gap-2 text-xs">
+                            <span className="font-extrabold text-ink-900">
+                              {q.authorName}
+                              {q.studentCode ? ` • ${q.studentCode}` : ''}
+                            </span>
+                            {q.isResolved && (
+                              <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
+                                ✓ {tx({ vi: 'Đã giải đáp', en: 'Resolved', zh: '已解答' })}
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-sm text-ink-800 whitespace-pre-line">{q.content}</p>
+                          {replies.length > 0 && (
+                            <div className="pl-4 border-l-2 border-indigo-200 space-y-1.5 pt-1">
+                              {replies.map((r) => (
+                                <div key={r.id} className="p-2.5 rounded-xl bg-slate-50 text-xs">
+                                  <span
+                                    className={`font-bold mr-1.5 ${
+                                      r.authorRole === 'INSTRUCTOR' ? 'text-indigo-700' : 'text-ink-800'
+                                    }`}
+                                  >
+                                    {r.authorName}
+                                    {r.authorRole === 'INSTRUCTOR' ? ' (GV)' : ''}:
+                                  </span>
+                                  <span className="text-ink-700">{r.content}</span>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                </div>
+              )}
+            </section>
+
+            {/* RIGHT DRAWER: MOODLE BLOCK DRAWER (Completion Ring, Deadlines, Badges, Announcements) */}
+            {showRightDrawer && (
+              <aside className="lg:col-span-3 xl:col-span-3 space-y-4 lg:sticky lg:top-18">
+                {/* Block 1: Course Completion Ring */}
+                {classStats && (
+                  <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-3">
+                    <div className="text-xs font-extrabold uppercase tracking-wider text-ink-600">
+                      {tx({ vi: 'Tiến độ hoàn thành', en: 'Course Completion', zh: '课程完成度' })}
+                    </div>
+                    <div className="flex items-center gap-4">
+                      <div className="relative w-16 h-16 shrink-0">
+                        <svg viewBox="0 0 36 36" className="w-16 h-16 -rotate-90">
+                          <path
+                            d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                            fill="none"
+                            stroke="#e2e8f0"
+                            strokeWidth="3.2"
+                          />
+                          <path
+                            d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                            fill="none"
+                            stroke="#4f46e5"
+                            strokeWidth="3.2"
+                            strokeLinecap="round"
+                            strokeDasharray={`${classStats.completionPercent}, 100`}
+                          />
+                        </svg>
+                        <div className="absolute inset-0 flex items-center justify-center text-sm font-extrabold text-indigo-700">
+                          {classStats.completionPercent}%
+                        </div>
+                      </div>
+                      <div className="text-xs space-y-1">
+                        <div className="font-extrabold text-ink-900">
+                          {classStats.completedCount}/{classStats.totalCount}{' '}
+                          {tx({ vi: 'hoạt động xong', en: 'completed', zh: '项已完成' })}
+                        </div>
+                        {classStats.avgQuizPercent !== null && (
+                          <div className="text-ink-500">
+                            {tx({ vi: 'Quiz TB:', en: 'Avg Quiz:', zh: '测验均分：' })}{' '}
+                            <strong className="text-violet-700">{classStats.avgQuizPercent}%</strong>
+                          </div>
+                        )}
+                        <div className="text-ink-500">
+                          {tx({ vi: 'Thẻ đã thuộc:', en: 'Cards mastered:', zh: '已掌握闪卡：' })}{' '}
+                          <strong className="text-amber-600">{classStats.masteredFlashcards}</strong>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Block 2: Upcoming Deadlines (Moodle Timeline) */}
+                <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-2.5">
+                  <div className="text-xs font-extrabold uppercase tracking-wider text-ink-600 flex items-center gap-1.5">
+                    <Calendar className="w-3.5 h-3.5 text-indigo-600" />
+                    {tx({ vi: 'Sự kiện & Hạn nộp', en: 'Upcoming Events', zh: '近期截止事项' })}
+                  </div>
+                  {upcomingDeadlines.length === 0 ? (
+                    <p className="text-xs text-ink-400">
+                      {tx({ vi: 'Không có hạn nộp nào sắp tới.', en: 'No upcoming deadlines.', zh: '暂无近期截止事项。' })}
+                    </p>
+                  ) : (
+                    <div className="space-y-2">
+                      {upcomingDeadlines.slice(0, 5).map(({ item, urgency, formatted, completed }) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => handleSelectItemSafe(item)}
+                          className="w-full text-left p-2.5 rounded-xl border border-slate-100 hover:border-indigo-200 hover:bg-indigo-50/40 transition space-y-0.5"
+                        >
+                          <div className="text-xs font-bold text-ink-900 line-clamp-1">{item.title}</div>
+                          <div
+                            className={`text-[10px] font-bold ${
+                              completed
+                                ? 'text-emerald-600'
+                                : urgency === 'OVERDUE'
+                                  ? 'text-rose-600'
+                                  : urgency === 'DUE_SOON'
+                                    ? 'text-amber-600'
+                                    : 'text-sky-600'
+                            }`}
+                          >
+                            {completed ? '✓ ' : ''}
+                            {formatted}
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Block 3: Moodle Course Badges */}
+                <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-2.5">
+                  <div className="text-xs font-extrabold uppercase tracking-wider text-ink-600 flex items-center gap-1.5">
+                    <Trophy className="w-3.5 h-3.5 text-amber-500" />
+                    {tx({ vi: 'Huy hiệu khóa học', en: 'Course Badges', zh: '课程徽章' })}
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    {courseBadges.map((b) => (
+                      <div
+                        key={b.id}
+                        title={tx(b.description)}
+                        className={`p-2.5 rounded-xl border text-center space-y-1 transition ${
+                          b.earned
+                            ? `bg-gradient-to-br ${b.color} text-white border-transparent shadow-xs`
+                            : 'bg-slate-50 text-ink-400 border-slate-200 opacity-60 grayscale'
+                        }`}
+                      >
+                        <Award className="w-5 h-5 mx-auto" />
+                        <div className="text-[10px] font-extrabold leading-tight">{tx(b.title)}</div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Block 4: Latest Announcements */}
+                {activeClassView.announcements.length > 0 && (
+                  <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-extrabold uppercase tracking-wider text-ink-600">
+                        {tx({ vi: 'Thông báo mới', en: 'Latest News', zh: '最新公告' })}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setClassSubTab('ANNOUNCEMENTS')}
+                        className="text-[11px] font-bold text-indigo-600 hover:underline"
+                      >
+                        {tx({ vi: 'Xem hết', en: 'All', zh: '全部' })}
+                      </button>
+                    </div>
+                    {activeClassView.announcements.slice(0, 2).map((ann) => (
+                      <div key={ann.id} className="p-2.5 rounded-xl bg-slate-50 space-y-0.5">
+                        <div className="text-xs font-bold text-ink-900 line-clamp-1">{ann.title}</div>
+                        <div className="text-[11px] text-ink-500 line-clamp-2">{ann.content}</div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </aside>
             )}
           </div>
         </div>
       ) : (
         /* ================================================================= */
-        /* MY CLASSES DASHBOARD                                              */
+        /* MOODLE 4.5 STUDENT DASHBOARD ("My Courses")                       */
         /* ================================================================= */
         <main className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6 flex-1">
-          {/* Welcome + KPIs */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
             <div className="lg:col-span-7 rounded-3xl bg-gradient-to-r from-indigo-700 via-blue-700 to-cyan-600 text-white p-6 shadow-md flex flex-col justify-between gap-4">
               <div>
@@ -1019,11 +1779,11 @@ export const LmsPortalPage: React.FC = () => {
               <div className="grid grid-cols-3 gap-3">
                 <div className="p-3 rounded-2xl bg-white/15">
                   <div className="text-xl font-extrabold">{stats.enrolledCount}</div>
-                  <div className="text-[11px] text-white/85">{tx({ vi: 'Lớp đang học', en: 'Active Classes', zh: '在学班级' })}</div>
+                  <div className="text-[11px] text-white/85">{tx({ vi: 'Khóa học', en: 'Courses', zh: '在学课程' })}</div>
                 </div>
                 <div className="p-3 rounded-2xl bg-white/15">
                   <div className="text-xl font-extrabold">{stats.completedItems}/{stats.totalItems}</div>
-                  <div className="text-[11px] text-white/85">{tx({ vi: 'Bài hoàn thành', en: 'Completed', zh: '已完成' })}</div>
+                  <div className="text-[11px] text-white/85">{tx({ vi: 'Hoạt động xong', en: 'Completed', zh: '已完成' })}</div>
                 </div>
                 <div className="p-3 rounded-2xl bg-white/15">
                   <div className="text-xl font-extrabold">{stats.overallPercent}%</div>
@@ -1038,7 +1798,7 @@ export const LmsPortalPage: React.FC = () => {
               className="lg:col-span-5 rounded-3xl bg-white border border-slate-200 p-6 shadow-xs flex flex-col justify-center space-y-3"
             >
               <div className="text-sm font-extrabold text-ink-900">
-                {tx({ vi: 'Tham gia lớp ôn tập mới', en: 'Join a Review Class', zh: '加入新的复习班' })}
+                {tx({ vi: 'Tham gia khóa học / lớp ôn tập mới', en: 'Enroll in a Review Course', zh: '加入新的复习课程' })}
               </div>
               <p className="text-xs text-ink-500">
                 {tx({
@@ -1068,41 +1828,86 @@ export const LmsPortalPage: React.FC = () => {
             </form>
           </div>
 
-          {/* Class Cards Grid */}
-          <section data-tour="lms-classes-grid" className="space-y-3">
-            <h2 className="text-base font-extrabold text-ink-900">
-              {tx({ vi: 'Lớp ôn tập của tôi', en: 'My Enrolled Classes', zh: '我加入的复习班' })}
-            </h2>
+          {/* Moodle Course Overview Toolbar (Filter + Search + Grid/List Toggle) */}
+          <section data-tour="lms-classes-grid" className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-lg font-extrabold text-ink-900">
+                {tx({ vi: 'Tổng quan khóa học (Course Overview)', en: 'Course Overview', zh: '课程概览' })}
+              </h2>
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 text-ink-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={courseSearch}
+                    onChange={(e) => setCourseSearch(e.target.value)}
+                    placeholder={tx({ vi: 'Tìm khóa học...', en: 'Search courses...', zh: '搜索课程...' })}
+                    className="pl-8 pr-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs w-44"
+                  />
+                </div>
+                <select
+                  value={courseFilter}
+                  onChange={(e) => setCourseFilter(e.target.value as 'ALL' | 'IN_PROGRESS' | 'COMPLETED')}
+                  className="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-ink-700"
+                >
+                  <option value="ALL">{tx({ vi: 'Tất cả khóa học', en: 'All courses', zh: '全部课程' })}</option>
+                  <option value="IN_PROGRESS">{tx({ vi: 'Đang học', en: 'In progress', zh: '进行中' })}</option>
+                  <option value="COMPLETED">{tx({ vi: 'Đã hoàn thành', en: 'Completed', zh: '已完成' })}</option>
+                </select>
+                <div className="flex p-0.5 rounded-xl bg-white border border-slate-300">
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('GRID')}
+                    className={`p-1.5 rounded-lg ${viewMode === 'GRID' ? 'bg-indigo-600 text-white' : 'text-ink-500'}`}
+                  >
+                    <LayoutGrid className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('LIST')}
+                    className={`p-1.5 rounded-lg ${viewMode === 'LIST' ? 'bg-indigo-600 text-white' : 'text-ink-500'}`}
+                  >
+                    <LayoutList className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            </div>
+
             {loadingDashboard ? (
               <div className="p-10 rounded-2xl bg-white border border-slate-200 text-center text-xs text-ink-500 flex items-center justify-center gap-2">
                 <Loader2 className="w-4 h-4 animate-spin" />
-                {tx({ vi: 'Đang tải danh sách lớp...', en: 'Loading classes...', zh: '正在加载班级...' })}
+                {tx({ vi: 'Đang tải danh sách khóa học...', en: 'Loading courses...', zh: '正在加载课程...' })}
               </div>
-            ) : classes.length === 0 ? (
+            ) : filteredDashboardClasses.length === 0 ? (
               <div className="p-12 rounded-3xl bg-white border border-dashed border-slate-300 text-center space-y-2">
                 <GraduationCap className="w-10 h-10 text-indigo-300 mx-auto" />
                 <div className="text-sm font-bold text-ink-800">
-                  {tx({ vi: 'Bạn chưa tham gia lớp ôn tập nào', en: 'No classes joined yet', zh: '您尚未加入任何复习班' })}
+                  {tx({ vi: 'Không tìm thấy khóa học phù hợp', en: 'No matching courses found', zh: '未找到匹配的课程' })}
                 </div>
-                <p className="text-xs text-ink-500">
-                  {tx({
-                    vi: 'Hãy nhập Mã lớp 6 ký tự từ giảng viên ở ô phía trên.',
-                    en: 'Enter your instructor’s 6-character join code above.',
-                    zh: '请在上方输入教师提供的 6 位加入码。',
-                  })}
-                </p>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-                {classes.map((cls) => {
+              <div
+                className={
+                  viewMode === 'GRID'
+                    ? 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4'
+                    : 'space-y-3'
+                }
+              >
+                {filteredDashboardClasses.map((cls) => {
                   const theme = LMS_COVER_THEMES[cls.coverTheme] || LMS_COVER_THEMES['ocean-indigo'];
                   const pending = cls.enrollmentStatus === 'PENDING';
                   return (
                     <div
                       key={cls.id}
-                      className="rounded-2xl bg-white border border-slate-200 overflow-hidden shadow-xs hover:shadow-md transition flex flex-col"
+                      className={`rounded-2xl bg-white border border-slate-200 overflow-hidden shadow-xs hover:shadow-md transition ${
+                        viewMode === 'LIST' ? 'flex flex-col sm:flex-row items-stretch' : 'flex flex-col'
+                      }`}
                     >
-                      <div className={`p-4 bg-gradient-to-r ${theme.gradient} text-white space-y-2`}>
+                      <div
+                        className={`p-4 bg-gradient-to-r ${theme.gradient} text-white space-y-2 ${
+                          viewMode === 'LIST' ? 'sm:w-64 shrink-0 flex flex-col justify-between' : ''
+                        }`}
+                      >
                         <div className="flex items-center justify-between text-[11px]">
                           <span className="px-2 py-0.5 rounded bg-white/20 font-semibold">
                             {cls.semester || 'LMS'}
@@ -1142,18 +1947,18 @@ export const LmsPortalPage: React.FC = () => {
                               onClick={() => openClass(cls.id)}
                               className="flex-1 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold"
                             >
-                              {tx({ vi: 'Tiếp tục học →', en: 'Continue Learning →', zh: '继续学习 →' })}
+                              {tx({ vi: 'Vào khóa học →', en: 'Open Course →', zh: '进入课程 →' })}
                             </button>
                           )}
                           <button
                             type="button"
                             onClick={async () => {
-                              if (!window.confirm(tx({ vi: 'Rời khỏi lớp học này?', en: 'Leave this class?', zh: '确认退出该班级？' }))) return;
+                              if (!window.confirm(tx({ vi: 'Rời khỏi khóa học này?', en: 'Leave this course?', zh: '确认退出该课程？' }))) return;
                               await studentLeaveClass(cls.id);
                               await loadDashboard();
                             }}
                             className="p-2 rounded-xl border border-slate-200 text-ink-400 hover:text-rose-600 hover:bg-rose-50"
-                            title={tx({ vi: 'Rời lớp', en: 'Leave class', zh: '退出班级' })}
+                            title={tx({ vi: 'Rời lớp', en: 'Leave course', zh: '退出课程' })}
                           >
                             <X className="w-4 h-4" />
                           </button>

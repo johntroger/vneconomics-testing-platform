@@ -1,5 +1,6 @@
 import type { Question } from '../types/exam.ts';
 import type {
+  LmsBadge,
   LmsClass,
   LmsClassProgressStats,
   LmsEnrollmentSummary,
@@ -250,6 +251,153 @@ export function formatFileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+export type DeadlineUrgency = 'NONE' | 'OVERDUE' | 'DUE_SOON' | 'UPCOMING';
+
+export function getDeadlineStatus(
+  dueDate?: string,
+  nowMs = Date.now(),
+): { urgency: DeadlineUrgency; timestamp: number | null; formatted: string } {
+  const raw = (dueDate || '').trim();
+  if (!raw) return { urgency: 'NONE', timestamp: null, formatted: '' };
+  const ts = Date.parse(raw);
+  if (Number.isNaN(ts)) return { urgency: 'NONE', timestamp: null, formatted: '' };
+  const diffMs = ts - nowMs;
+  const formatted = raw.replace('T', ' ').slice(0, 16);
+  if (diffMs < 0) return { urgency: 'OVERDUE', timestamp: ts, formatted };
+  if (diffMs <= 48 * 3600 * 1000) return { urgency: 'DUE_SOON', timestamp: ts, formatted };
+  return { urgency: 'UPCOMING', timestamp: ts, formatted };
+}
+
+/**
+ * Moodle-style Restrict Access check: returns whether an item is locked until
+ * its prerequisite item is marked COMPLETED.
+ */
+export function isItemLockedByPrerequisite(
+  item: LmsItem,
+  allItems: LmsItem[],
+  progressMap: Record<string, LmsProgressRecord>,
+): { locked: boolean; requiredTitle: string } {
+  const prereqId = (item.config?.prerequisiteItemId || '').trim();
+  if (!prereqId || prereqId === item.id) {
+    return { locked: false, requiredTitle: '' };
+  }
+  const prereqItem = allItems.find((i) => i.id === prereqId);
+  if (!prereqItem) {
+    return { locked: false, requiredTitle: '' };
+  }
+  const done = progressMap[prereqId]?.status === 'COMPLETED';
+  return { locked: !done, requiredTitle: prereqItem.title };
+}
+
+export function getUpcomingDeadlines(
+  items: LmsItem[],
+  progressMap: Record<string, LmsProgressRecord>,
+  nowMs = Date.now(),
+): Array<{
+  item: LmsItem;
+  urgency: DeadlineUrgency;
+  formatted: string;
+  completed: boolean;
+}> {
+  return items
+    .filter((it) => it.isPublished && Boolean(it.config?.dueDate))
+    .map((item) => {
+      const st = getDeadlineStatus(item.config?.dueDate, nowMs);
+      return {
+        item,
+        urgency: st.urgency,
+        timestamp: st.timestamp ?? Number.MAX_SAFE_INTEGER,
+        formatted: st.formatted,
+        completed: progressMap[item.id]?.status === 'COMPLETED',
+      };
+    })
+    .filter((entry) => entry.urgency !== 'NONE')
+    .sort((a, b) => a.timestamp - b.timestamp)
+    .map(({ item, urgency, formatted, completed }) => ({
+      item,
+      urgency,
+      formatted,
+      completed,
+    }));
+}
+
+export function computeCourseBadges(
+  items: LmsItem[],
+  progressMap: Record<string, LmsProgressRecord>,
+): LmsBadge[] {
+  const stats = computeClassProgressStats(items, progressMap);
+  const hasQuizAce = items.some((it) => {
+    if (it.itemType !== 'PRACTICE_QUIZ') return false;
+    const p = progressMap[it.id];
+    return Boolean(p && p.bestScore !== null && p.maxScore && (p.bestScore / p.maxScore) >= 0.8);
+  });
+  const hasFlashcardMaster = items.some((it) => {
+    if (it.itemType !== 'FLASHCARDS') return false;
+    const cards = it.config?.flashcards || [];
+    if (cards.length === 0) return false;
+    const ratings = progressMap[it.id]?.payload?.flashcardRatings || {};
+    return cards.every((c) => ratings[c.id] === 'MASTERED');
+  });
+
+  return [
+    {
+      id: 'starter',
+      title: { vi: 'Khởi hành', en: 'First Step', zh: '迈出第一步' },
+      description: {
+        vi: 'Hoàn thành hoạt động đầu tiên',
+        en: 'Completed your first activity',
+        zh: '完成首个学习活动',
+      },
+      color: 'from-sky-500 to-blue-600',
+      earned: stats.completedCount >= 1,
+    },
+    {
+      id: 'quiz_ace',
+      title: { vi: 'Cao thủ Quiz', en: 'Quiz Ace', zh: '测验达人' },
+      description: {
+        vi: 'Đạt từ 80% trở lên trong bài Quiz',
+        en: 'Scored 80%+ on a practice quiz',
+        zh: '在练习测验中获得 80% 及以上',
+      },
+      color: 'from-indigo-500 to-violet-600',
+      earned: hasQuizAce,
+    },
+    {
+      id: 'flashcard_master',
+      title: { vi: 'Siêu trí nhớ', en: 'Card Master', zh: '闪卡大师' },
+      description: {
+        vi: 'Thuộc 100% một bộ Flashcards',
+        en: 'Mastered an entire flashcard deck',
+        zh: '完整掌握一整套闪卡',
+      },
+      color: 'from-amber-500 to-orange-500',
+      earned: hasFlashcardMaster,
+    },
+    {
+      id: 'halfway',
+      title: { vi: 'Nửa chặng đường', en: 'Halfway Hero', zh: '半程冲刺' },
+      description: {
+        vi: 'Hoàn thành ít nhất 50% khóa học',
+        en: 'Reached 50%+ course completion',
+        zh: '课程完成度达到 50% 以上',
+      },
+      color: 'from-teal-500 to-emerald-600',
+      earned: stats.totalCount > 0 && stats.completionPercent >= 50,
+    },
+    {
+      id: 'completer',
+      title: { vi: 'Chinh phục 100%', en: 'Course Finisher', zh: '全勤通关' },
+      description: {
+        vi: 'Hoàn thành toàn bộ khóa học',
+        en: 'Completed 100% of course items',
+        zh: '完成课程全部学习项目',
+      },
+      color: 'from-rose-500 to-pink-600',
+      earned: stats.totalCount > 0 && stats.completionPercent === 100,
+    },
+  ];
 }
 
 export async function exportLmsRosterXlsx(

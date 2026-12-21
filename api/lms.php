@@ -288,7 +288,7 @@ function lmsSanitizeCoverTheme(mixed $raw): string
 
 function lmsSanitizeItemType(mixed $raw): string
 {
-    $valid = ['DOCUMENT', 'VIDEO', 'ARTICLE', 'PRACTICE_QUIZ', 'FLASHCARDS', 'EXAM_LINK'];
+    $valid = ['DOCUMENT', 'VIDEO', 'ARTICLE', 'PRACTICE_QUIZ', 'FLASHCARDS', 'ASSIGNMENT', 'EXAM_LINK'];
     $v = strtoupper(trim((string) ($raw ?? 'DOCUMENT')));
     return in_array($v, $valid, true) ? $v : 'DOCUMENT';
 }
@@ -554,6 +554,7 @@ try {
         'save_announcement',
         'delete_announcement',
         'update_enrollment',
+        'instructor_grade_submission',
         'instructor_reply_qa',
         'toggle_resolve_qa',
         'delete_qa',
@@ -770,6 +771,7 @@ try {
                 'items' => $items,
                 'announcements' => $announcements,
                 'enrollments' => $enrollments,
+                'progressList' => array_map('lmsMapProgress', $allProg),
                 'qaPosts' => $qaPosts,
             ]);
         }
@@ -943,6 +945,58 @@ try {
                 $pdo->prepare('UPDATE lms_enrollments SET status = ? WHERE id = ? AND class_id = ?')->execute([$status, $enrollmentId, $classId]);
             }
             jsonResponse(['ok' => true]);
+        }
+
+        if ($action === 'instructor_grade_submission' && $method === 'POST') {
+            $body = readJsonBody();
+            $classId = trim((string) ($body['classId'] ?? ''));
+            $itemId = trim((string) ($body['itemId'] ?? ''));
+            $studentId = trim((string) ($body['studentId'] ?? ''));
+            lmsInstructorOwnsClass($pdo, $auth, $classId);
+            if ($itemId === '' || $studentId === '') {
+                jsonError('Thiếu itemId hoặc studentId.', 400);
+            }
+            $score = isset($body['score']) && $body['score'] !== null ? (float) $body['score'] : null;
+            $maxScore = isset($body['maxScore']) && $body['maxScore'] !== null ? (float) $body['maxScore'] : 10.0;
+            $feedback = mb_substr(trim((string) ($body['teacherFeedback'] ?? '')), 0, 2000);
+            $now = lmsNowIso();
+            $graderName = (string) ($auth['name'] ?? 'Giảng viên');
+
+            $exStmt = $pdo->prepare('SELECT * FROM lms_progress WHERE item_id = ? AND student_id = ? LIMIT 1');
+            $exStmt->execute([$itemId, $studentId]);
+            $ex = $exStmt->fetch(PDO::FETCH_ASSOC);
+
+            if ($ex) {
+                $payload = lmsDecodeJson($ex['payload_json'] ?? null, []);
+                if (!is_array($payload)) {
+                    $payload = [];
+                }
+                $payload['teacherFeedback'] = $feedback;
+                $payload['gradedAt'] = $now;
+                $payload['gradedBy'] = $graderName;
+                $payloadJson = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                $bestScore = $score !== null ? max((float) ($ex['best_score'] ?? 0), $score) : ($ex['best_score'] !== null ? (float) $ex['best_score'] : null);
+                $completedAt = (string) ($ex['completed_at'] ?: $now);
+                $pdo->prepare(
+                    'UPDATE lms_progress SET status=?, score=?, max_score=?, best_score=?, payload_json=?, completed_at=?, updated_at=? WHERE id=?'
+                )->execute(['COMPLETED', $score, $maxScore, $bestScore, $payloadJson, $completedAt, $now, $ex['id']]);
+                $id = (string) $ex['id'];
+            } else {
+                $id = lmsId('lprg');
+                $payloadJson = json_encode([
+                    'teacherFeedback' => $feedback,
+                    'gradedAt' => $now,
+                    'gradedBy' => $graderName,
+                ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                $pdo->prepare(
+                    'INSERT INTO lms_progress (id, class_id, item_id, student_id, status, score, max_score, attempts_count, best_score, payload_json, completed_at, updated_at)
+                     VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?)'
+                )->execute([$id, $classId, $itemId, $studentId, 'COMPLETED', $score, $maxScore, $score, $payloadJson, $now, $now]);
+            }
+
+            $outStmt = $pdo->prepare('SELECT * FROM lms_progress WHERE id = ? LIMIT 1');
+            $outStmt->execute([$id]);
+            jsonResponse(['ok' => true, 'progress' => lmsMapProgress($outStmt->fetch(PDO::FETCH_ASSOC))]);
         }
 
         if ($action === 'instructor_reply_qa' && $method === 'POST') {

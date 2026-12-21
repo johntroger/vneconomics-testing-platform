@@ -2,21 +2,29 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import QRCode from 'qrcode';
 import {
+  ArrowDown,
   ArrowLeft,
+  ArrowUp,
+  Award,
   BookOpen,
+  Calendar,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
+  ClipboardCheck,
   Copy,
   Download,
   Edit3,
   ExternalLink,
+  Eye,
+  EyeOff,
   FileText,
   GraduationCap,
   Layers,
   Link2,
   ListChecks,
   Loader2,
+  Lock,
   Megaphone,
   MessageSquare,
   Pin,
@@ -24,6 +32,7 @@ import {
   QrCode,
   Search,
   Send,
+  SlidersHorizontal,
   Trash2,
   Users,
   Video,
@@ -53,6 +62,8 @@ import {
   instructorDeleteLmsClass,
   instructorDeleteModule,
   instructorDeleteQa,
+  instructorGradeSubmission,
+  instructorReorderModules,
   instructorReplyQa,
   instructorSaveAnnouncement,
   instructorSaveItem,
@@ -61,27 +72,98 @@ import {
   instructorUpdateEnrollment,
   instructorUpdateLmsClass,
 } from '../../services/lmsApi';
-import { exportLmsRosterXlsx, formatFileSize } from '../../utils/lmsHelpers';
+import { exportLmsRosterXlsx, getDeadlineStatus } from '../../utils/lmsHelpers';
 import { LmsItemEditorModal } from './LmsItemEditorModal';
 
-type WorkspaceTab = 'CURRICULUM' | 'ANNOUNCEMENTS' | 'STUDENTS' | 'QA';
+type WorkspaceTab = 'CURRICULUM' | 'GRADES' | 'STUDENTS' | 'ANNOUNCEMENTS' | 'QA';
 
-const ITEM_ICON: Record<LmsItemType, typeof FileText> = {
-  DOCUMENT: FileText,
-  VIDEO: Video,
-  ARTICLE: BookOpen,
-  PRACTICE_QUIZ: ListChecks,
-  FLASHCARDS: Layers,
-  EXAM_LINK: Link2,
-};
-
-const ITEM_BADGE_COLOR: Record<LmsItemType, string> = {
-  DOCUMENT: 'bg-blue-50 text-blue-700 border-blue-200',
-  VIDEO: 'bg-rose-50 text-rose-700 border-rose-200',
-  ARTICLE: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-  PRACTICE_QUIZ: 'bg-indigo-50 text-indigo-700 border-indigo-200',
-  FLASHCARDS: 'bg-amber-50 text-amber-700 border-amber-200',
-  EXAM_LINK: 'bg-violet-50 text-violet-700 border-violet-200',
+const ACTIVITY_META: Record<
+  LmsItemType,
+  {
+    Icon: typeof FileText;
+    badge: string;
+    iconBg: string;
+    label: { vi: string; en: string; zh: string };
+    desc: { vi: string; en: string; zh: string };
+  }
+> = {
+  DOCUMENT: {
+    Icon: FileText,
+    badge: 'bg-blue-50 text-blue-700 border-blue-200',
+    iconBg: 'bg-blue-600 text-white',
+    label: { vi: 'Tài liệu (Link)', en: 'Document Link', zh: '文档链接' },
+    desc: {
+      vi: 'Gắn link Google Drive, OneDrive, Canva hoặc PDF trực tuyến',
+      en: 'Attach Google Drive, OneDrive, Canva, or online PDF links',
+      zh: '附加 Google Drive、OneDrive、Canva 或在线 PDF 链接',
+    },
+  },
+  VIDEO: {
+    Icon: Video,
+    badge: 'bg-rose-50 text-rose-700 border-rose-200',
+    iconBg: 'bg-rose-600 text-white',
+    label: { vi: 'Video YouTube', en: 'Video Lecture', zh: '视频课程' },
+    desc: {
+      vi: 'Nhúng trực tiếp video YouTube, Vimeo hoặc Drive kèm ghi chú',
+      en: 'Embed YouTube, Vimeo, or Drive lecture videos with notes',
+      zh: '直接嵌入 YouTube、Vimeo 或 Drive 视频与笔记',
+    },
+  },
+  ARTICLE: {
+    Icon: BookOpen,
+    badge: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    iconBg: 'bg-emerald-600 text-white',
+    label: { vi: 'Bài học + YouTube', en: 'Lesson Page', zh: '图文视频课' },
+    desc: {
+      vi: 'Bài giảng có công thức KaTeX và có thể nhúng video YouTube',
+      en: 'Rich study page with KaTeX math and optional YouTube video',
+      zh: '支持 KaTeX 公式与嵌入 YouTube 视频的课程讲义',
+    },
+  },
+  PRACTICE_QUIZ: {
+    Icon: ListChecks,
+    badge: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+    iconBg: 'bg-indigo-600 text-white',
+    label: { vi: 'Quiz ôn tập', en: 'Practice Quiz', zh: '练习测验' },
+    desc: {
+      vi: 'Rút câu hỏi 1-chạm từ Tab 2, chấm ngay & lưu Sổ câu sai',
+      en: '1-click import from Tab 2 Bank, auto-graded with explanations',
+      zh: '从标签页 2 题库一键导入，即时批改并收录错题本',
+    },
+  },
+  FLASHCARDS: {
+    Icon: Layers,
+    badge: 'bg-amber-50 text-amber-700 border-amber-200',
+    iconBg: 'bg-amber-500 text-white',
+    label: { vi: 'Flashcards', en: 'Flashcards', zh: '记忆闪卡' },
+    desc: {
+      vi: 'Bộ thẻ lật ôn khái niệm theo phương pháp tự đánh giá ghi nhớ',
+      en: 'Interactive flip-card deck with active recall self-rating',
+      zh: '交互式翻转记忆卡，支持自我掌握度评估',
+    },
+  },
+  ASSIGNMENT: {
+    Icon: ClipboardCheck,
+    badge: 'bg-orange-50 text-orange-700 border-orange-200',
+    iconBg: 'bg-orange-600 text-white',
+    label: { vi: 'Bài tập nộp Link', en: 'Assignment (Link)', zh: '作业（链接提交）' },
+    desc: {
+      vi: 'Giao bài tập có hạn nộp, sinh viên nộp link Drive/Docs & chấm điểm',
+      en: 'Assign tasks with due dates, collect Drive/Docs links & grade',
+      zh: '布置带截止日期的作业，收集链接并在线批改评分',
+    },
+  },
+  EXAM_LINK: {
+    Icon: Link2,
+    badge: 'bg-violet-50 text-violet-700 border-violet-200',
+    iconBg: 'bg-violet-600 text-white',
+    label: { vi: 'Link Phòng thi', en: 'Exam Room Link', zh: '考场直达' },
+    desc: {
+      vi: 'Gắn đề kiểm tra từ Tab 3 để sinh viên vào phòng thi đúng mã PIN',
+      en: 'Link an official Tab 3 Exam with its 6-digit PIN pre-filled',
+      zh: '关联标签页 3 正式试卷，自动填入考场 PIN 码',
+    },
+  },
 };
 
 interface LmsInstructorPanelProps {
@@ -103,7 +185,11 @@ export const LmsInstructorPanel: React.FC<LmsInstructorPanelProps> = ({ selected
   const [detail, setDetail] = useState<LmsInstructorClassDetail | null>(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [workspaceTab, setWorkspaceTab] = useState<WorkspaceTab>('CURRICULUM');
+  const [editMode, setEditMode] = useState(true); // Moodle 4.5 Edit Mode toggle
   const [collapsedModules, setCollapsedModules] = useState<Record<string, boolean>>({});
+
+  // Moodle Activity Chooser modal (moduleId when open)
+  const [chooserModuleId, setChooserModuleId] = useState<string | null>(null);
 
   // Modals
   const [classModalOpen, setClassModalOpen] = useState(false);
@@ -121,7 +207,7 @@ export const LmsInstructorPanel: React.FC<LmsInstructorPanelProps> = ({ selected
   const [clsStatus, setClsStatus] = useState<LmsClassStatus>('PUBLISHED');
   const [clsSaving, setClsSaving] = useState(false);
 
-  // Module inline create/edit
+  // Module inline create
   const [newModTitle, setNewModTitle] = useState('');
   const [addingModule, setAddingModule] = useState(false);
 
@@ -129,6 +215,7 @@ export const LmsInstructorPanel: React.FC<LmsInstructorPanelProps> = ({ selected
   const [itemModal, setItemModal] = useState<{
     moduleId: string;
     initialItem: LmsItem | null;
+    initialItemType?: LmsItemType;
   } | null>(null);
 
   // Announcement form
@@ -138,6 +225,10 @@ export const LmsInstructorPanel: React.FC<LmsInstructorPanelProps> = ({ selected
 
   // Student filter
   const [studentSearch, setStudentSearch] = useState('');
+
+  // Grading drafts: key = `${itemId}:${studentId}`
+  const [gradeDrafts, setGradeDrafts] = useState<Record<string, { score: string; feedback: string }>>({});
+  const [gradingKey, setGradingKey] = useState('');
 
   // Q&A reply drafts
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
@@ -271,11 +362,16 @@ export const LmsInstructorPanel: React.FC<LmsInstructorPanelProps> = ({ selected
   };
 
   const handleDeleteClass = async (cls: LmsClassSummary) => {
-    if (!window.confirm(tx({
-      vi: `Xóa lớp "${cls.title}" và toàn bộ tài liệu bên trong?`,
-      en: `Delete class "${cls.title}" and all its materials?`,
-      zh: `确定删除班级“${cls.title}”及其全部资料吗？`,
-    }))) return;
+    if (
+      !window.confirm(
+        tx({
+          vi: `Xóa lớp "${cls.title}" và toàn bộ tài liệu bên trong?`,
+          en: `Delete class "${cls.title}" and all its materials?`,
+          zh: `确定删除班级“${cls.title}”及其全部资料吗？`,
+        }),
+      )
+    )
+      return;
     const ok = await instructorDeleteLmsClass(cls.id);
     if (ok) {
       if (selectedClassId === cls.id) {
@@ -320,20 +416,44 @@ export const LmsInstructorPanel: React.FC<LmsInstructorPanelProps> = ({ selected
     if (res.ok) {
       setNewModTitle('');
       await loadClassDetail(detail.lmsClass.id);
-      showToast(tx({ vi: 'Đã thêm Chương / Module mới.', en: 'Module added.', zh: '已添加新章节模块。' }));
+      showToast(tx({ vi: 'Đã thêm Chương / Chủ đề mới.', en: 'Topic section added.', zh: '已添加新主题章节。' }));
     } else {
       showToast(res.error);
     }
   };
 
+  const handleMoveModule = async (modIndex: number, dir: -1 | 1) => {
+    if (!detail) return;
+    const target = modIndex + dir;
+    if (target < 0 || target >= detail.modules.length) return;
+    const ids = detail.modules.map((m) => m.id);
+    [ids[modIndex], ids[target]] = [ids[target], ids[modIndex]];
+    await instructorReorderModules(detail.lmsClass.id, ids);
+    await loadClassDetail(detail.lmsClass.id);
+  };
+
   const handleDeleteModule = async (mod: LmsModule) => {
     if (!detail) return;
-    if (!window.confirm(tx({
-      vi: `Xóa chương "${mod.title}" cùng toàn bộ bài học bên trong?`,
-      en: `Delete module "${mod.title}" and all items inside it?`,
-      zh: `确定删除章节“${mod.title}”及其内部全部内容吗？`,
-    }))) return;
+    if (
+      !window.confirm(
+        tx({
+          vi: `Xóa chương "${mod.title}" cùng toàn bộ bài học bên trong?`,
+          en: `Delete topic "${mod.title}" and all activities inside it?`,
+          zh: `确定删除主题“${mod.title}”及其内部全部内容吗？`,
+        }),
+      )
+    )
+      return;
     await instructorDeleteModule(detail.lmsClass.id, mod.id);
+    await loadClassDetail(detail.lmsClass.id);
+  };
+
+  const handleToggleItemVisibility = async (item: LmsItem) => {
+    if (!detail) return;
+    await instructorSaveItem({
+      ...item,
+      isPublished: !item.isPublished,
+    });
     await loadClassDetail(detail.lmsClass.id);
   };
 
@@ -344,16 +464,21 @@ export const LmsInstructorPanel: React.FC<LmsInstructorPanelProps> = ({ selected
     if (!res.ok) throw new Error(res.error);
     setItemModal(null);
     if (detail) await loadClassDetail(detail.lmsClass.id);
-    showToast(tx({ vi: 'Đã lưu tài liệu / bài ôn.', en: 'Learning item saved.', zh: '学习内容已保存。' }));
+    showToast(tx({ vi: 'Đã lưu hoạt động / học liệu.', en: 'Activity saved.', zh: '学习活动已保存。' }));
   };
 
   const handleDeleteItem = async (item: LmsItem) => {
     if (!detail) return;
-    if (!window.confirm(tx({
-      vi: `Xóa "${item.title}"?`,
-      en: `Delete "${item.title}"?`,
-      zh: `确定删除“${item.title}”吗？`,
-    }))) return;
+    if (
+      !window.confirm(
+        tx({
+          vi: `Xóa "${item.title}"?`,
+          en: `Delete "${item.title}"?`,
+          zh: `确定删除“${item.title}”吗？`,
+        }),
+      )
+    )
+      return;
     await instructorDeleteItem(detail.lmsClass.id, item.id);
     await loadClassDetail(detail.lmsClass.id);
   };
@@ -385,6 +510,40 @@ export const LmsInstructorPanel: React.FC<LmsInstructorPanelProps> = ({ selected
     if (!detail) return;
     await instructorUpdateEnrollment(detail.lmsClass.id, enrollmentId, status);
     await loadClassDetail(detail.lmsClass.id);
+  };
+
+  const handleSaveGrade = async (item: LmsItem, studentId: string) => {
+    if (!detail) return;
+    const key = `${item.id}:${studentId}`;
+    const draft = gradeDrafts[key];
+    const maxScore = item.config?.maxPoints ?? 10;
+    const score = Number(draft?.score ?? 0);
+    if (Number.isNaN(score) || score < 0 || score > maxScore) {
+      showToast(
+        tx({
+          vi: `Điểm phải nằm trong khoảng 0 đến ${maxScore}.`,
+          en: `Score must be between 0 and ${maxScore}.`,
+          zh: `分数必须在 0 到 ${maxScore} 之间。`,
+        }),
+      );
+      return;
+    }
+    setGradingKey(key);
+    const res = await instructorGradeSubmission({
+      classId: detail.lmsClass.id,
+      itemId: item.id,
+      studentId,
+      score,
+      maxScore,
+      teacherFeedback: draft?.feedback || '',
+    });
+    setGradingKey('');
+    if (res.ok) {
+      await loadClassDetail(detail.lmsClass.id);
+      showToast(tx({ vi: 'Đã lưu điểm & nhận xét.', en: 'Grade & feedback saved.', zh: '成绩与评语已保存。' }));
+    } else {
+      showToast(res.error);
+    }
   };
 
   const handleReplyQa = async (parentId: string, itemId: string) => {
@@ -431,6 +590,19 @@ export const LmsInstructorPanel: React.FC<LmsInstructorPanelProps> = ({ selected
     );
   }, [detail, studentSearch]);
 
+  const assignmentItems = useMemo(
+    () => (detail ? detail.items.filter((i) => i.itemType === 'ASSIGNMENT') : []),
+    [detail],
+  );
+
+  const submissionsCount = useMemo(() => {
+    if (!detail) return 0;
+    const assignIds = new Set(assignmentItems.map((a) => a.id));
+    return (detail.progressList || []).filter(
+      (p) => assignIds.has(p.itemId) && Boolean(p.payload?.submissionUrl),
+    ).length;
+  }, [detail, assignmentItems]);
+
   const rootQaPosts = useMemo(
     () => (detail ? detail.qaPosts.filter((q) => !q.parentId) : []),
     [detail],
@@ -448,7 +620,7 @@ export const LmsInstructorPanel: React.FC<LmsInstructorPanelProps> = ({ selected
   }, [detail]);
 
   // =========================================================================
-  // CLASS WORKSPACE VIEW
+  // MOODLE 4.5 CLASS WORKSPACE VIEW
   // =========================================================================
   if (selectedClassId && detail) {
     const theme = LMS_COVER_THEMES[detail.lmsClass.coverTheme] || LMS_COVER_THEMES['ocean-indigo'];
@@ -456,6 +628,8 @@ export const LmsInstructorPanel: React.FC<LmsInstructorPanelProps> = ({ selected
     for (const it of detail.items) {
       (itemsByModule[it.moduleId] ||= []).push(it);
     }
+    const allCollapsed =
+      detail.modules.length > 0 && detail.modules.every((m) => Boolean(collapsedModules[m.id]));
 
     return (
       <div className="space-y-4">
@@ -465,280 +639,358 @@ export const LmsInstructorPanel: React.FC<LmsInstructorPanelProps> = ({ selected
           </div>
         )}
 
-        {/* Banner header */}
-        <div className={`rounded-2xl bg-gradient-to-r ${theme.gradient} text-white p-5 shadow-md`}>
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="space-y-1.5 min-w-0">
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedClassId(null);
-                  setDetail(null);
-                  void loadClasses();
-                }}
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-white/90 hover:text-white bg-white/15 hover:bg-white/25 px-3 py-1 rounded-lg transition"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                {tx({ vi: 'Tất cả lớp LMS', en: 'All LMS Classes', zh: '全部 LMS 班级' })}
-              </button>
-              <h2 className="text-xl font-extrabold tracking-tight truncate">
-                {detail.lmsClass.title}
-              </h2>
-              <div className="flex flex-wrap items-center gap-2 text-xs text-white/90">
+        {/* Moodle Course Header Card */}
+        <div className="rounded-2xl bg-white border border-slate-200 overflow-hidden shadow-sm">
+          <div className={`bg-gradient-to-r ${theme.gradient} text-white px-5 py-4`}>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2 text-xs">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedClassId(null);
+                    setDetail(null);
+                    void loadClasses();
+                  }}
+                  className="inline-flex items-center gap-1 font-bold text-white/90 hover:text-white bg-white/15 hover:bg-white/25 px-2.5 py-1 rounded-lg transition"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  {tx({ vi: 'Khóa học LMS', en: 'LMS Courses', zh: 'LMS 课程' })}
+                </button>
+                <span className="text-white/60">/</span>
+                <span className="font-mono font-extrabold tracking-wider bg-black/20 px-2 py-0.5 rounded">
+                  {detail.lmsClass.joinCode}
+                </span>
                 {detail.lmsClass.semester && (
-                  <span className="px-2 py-0.5 rounded-md bg-white/15 font-semibold">
+                  <span className="hidden sm:inline px-2 py-0.5 rounded bg-white/15 font-semibold">
                     {detail.lmsClass.semester}
                   </span>
                 )}
-                <span className="px-2.5 py-0.5 rounded-md bg-white/20 font-mono font-extrabold tracking-wider">
-                  {tx({ vi: 'Mã lớp:', en: 'Code:', zh: '加入码：' })} {detail.lmsClass.joinCode}
-                </span>
-                <span>
-                  {studentAnalytics.total} {tx({ vi: 'sinh viên', en: 'students', zh: '名学生' })}
-                </span>
+              </div>
+
+              {/* Moodle 4.5 Edit Mode Toggle Switch */}
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEditMode((v) => !v)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-2 border transition ${
+                    editMode
+                      ? 'bg-amber-400 text-slate-900 border-amber-300 shadow-sm'
+                      : 'bg-white/15 text-white border-white/25 hover:bg-white/25'
+                  }`}
+                >
+                  <SlidersHorizontal className="w-3.5 h-3.5" />
+                  <span>{tx({ vi: 'Chế độ chỉnh sửa', en: 'Edit Mode', zh: '编辑模式' })}</span>
+                  <span
+                    className={`w-7 h-4 rounded-full p-0.5 flex items-center transition ${
+                      editMode ? 'bg-slate-900 justify-end' : 'bg-white/30 justify-start'
+                    }`}
+                  >
+                    <span className="w-3 h-3 rounded-full bg-white shadow-xs" />
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setQrModalClass({
+                      title: detail.lmsClass.title,
+                      joinCode: detail.lmsClass.joinCode,
+                    })
+                  }
+                  className="px-3 py-1.5 rounded-xl bg-white text-slate-900 hover:bg-slate-100 text-xs font-bold flex items-center gap-1.5 shadow-sm"
+                >
+                  <QrCode className="w-3.5 h-3.5" />
+                  {tx({ vi: 'Chiếu QR', en: 'QR Code', zh: '二维码' })}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleCopyJoinLink(detail.lmsClass.joinCode)}
+                  className="px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold flex items-center gap-1"
+                  title={tx({ vi: 'Chép Link tham gia', en: 'Copy Join Link', zh: '复制加入链接' })}
+                >
+                  <Copy className="w-3.5 h-3.5" />
+                </button>
+                <Link
+                  to={`/lms/${detail.lmsClass.joinCode}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold flex items-center gap-1.5"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  {tx({ vi: 'Góc SV', en: 'Student View', zh: '学生视角' })}
+                </Link>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() =>
-                  setQrModalClass({
-                    title: detail.lmsClass.title,
-                    joinCode: detail.lmsClass.joinCode,
-                  })
-                }
-                className="px-3 py-2 rounded-xl bg-white text-slate-900 hover:bg-slate-100 text-xs font-bold flex items-center gap-1.5 shadow-sm"
-              >
-                <QrCode className="w-4 h-4" />
-                {tx({ vi: 'Chiếu QR & Mã lớp', en: 'Project QR & Code', zh: '投影二维码' })}
-              </button>
-              <button
-                type="button"
-                onClick={() => handleCopyJoinLink(detail.lmsClass.joinCode)}
-                className="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold flex items-center gap-1.5"
-              >
-                <Copy className="w-3.5 h-3.5" />
-                {tx({ vi: 'Chép Link', en: 'Copy Link', zh: '复制链接' })}
-              </button>
-              <Link
-                to={`/lms/${detail.lmsClass.joinCode}`}
-                target="_blank"
-                rel="noreferrer"
-                className="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold flex items-center gap-1.5"
-              >
-                <ExternalLink className="w-3.5 h-3.5" />
-                {tx({ vi: 'Xem góc SV', en: 'Student View', zh: '学生视角' })}
-              </Link>
-            </div>
+            <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight mt-3">
+              {detail.lmsClass.title}
+            </h2>
+            {detail.lmsClass.description && (
+              <p className="text-xs text-white/90 mt-1 max-w-3xl line-clamp-2">
+                {detail.lmsClass.description}
+              </p>
+            )}
           </div>
-        </div>
 
-        {/* Sub-tabs */}
-        <div className="flex flex-wrap gap-1.5 bg-white p-1.5 rounded-2xl border border-slate-200 shadow-xs">
-          {(
-            [
-              {
-                id: 'CURRICULUM' as const,
-                Icon: BookOpen,
-                label: tx({ vi: 'Nội dung & Tài liệu', en: 'Modules & Materials', zh: '章节与资料' }),
-                count: detail.items.length,
-              },
-              {
-                id: 'ANNOUNCEMENTS' as const,
-                Icon: Megaphone,
-                label: tx({ vi: 'Thông báo lớp', en: 'Announcements', zh: '班级公告' }),
-                count: detail.announcements.length,
-              },
-              {
-                id: 'STUDENTS' as const,
-                Icon: Users,
-                label: tx({ vi: 'Sinh viên & Tiến độ', en: 'Students & Progress', zh: '学生与进度' }),
-                count: detail.enrollments.length,
-              },
-              {
-                id: 'QA' as const,
-                Icon: MessageSquare,
-                label: tx({ vi: 'Hỏi đáp bài học', en: 'Lesson Q&A', zh: '课程答疑' }),
-                count: rootQaPosts.filter((q) => !q.isResolved).length,
-              },
-            ]
-          ).map(({ id, Icon, label, count }) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setWorkspaceTab(id)}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition ${
-                workspaceTab === id
-                  ? 'bg-indigo-600 text-white shadow-sm'
-                  : 'text-ink-600 hover:bg-slate-100'
-              }`}
-            >
-              <Icon className="w-3.5 h-3.5" />
-              <span>{label}</span>
-              <span
-                className={`px-1.5 py-0.5 rounded-full text-[10px] ${
-                  workspaceTab === id ? 'bg-white/20 text-white' : 'bg-slate-100 text-ink-600'
-                }`}
-              >
-                {count}
-              </span>
-            </button>
-          ))}
+          {/* Moodle Secondary Navigation Bar */}
+          <div className="px-4 sm:px-5 bg-white border-t border-slate-100 flex flex-wrap items-center gap-1 overflow-x-auto">
+            {(
+              [
+                {
+                  id: 'CURRICULUM' as const,
+                  Icon: BookOpen,
+                  label: tx({ vi: 'Khóa học', en: 'Course', zh: '课程内容' }),
+                  count: detail.items.length,
+                },
+                {
+                  id: 'GRADES' as const,
+                  Icon: Award,
+                  label: tx({ vi: 'Điểm số & Chấm bài', en: 'Grades & Submissions', zh: '成绩与批改' }),
+                  count: submissionsCount,
+                },
+                {
+                  id: 'STUDENTS' as const,
+                  Icon: Users,
+                  label: tx({ vi: 'Thành viên', en: 'Participants', zh: '成员名单' }),
+                  count: detail.enrollments.length,
+                },
+                {
+                  id: 'ANNOUNCEMENTS' as const,
+                  Icon: Megaphone,
+                  label: tx({ vi: 'Thông báo', en: 'Announcements', zh: '班级公告' }),
+                  count: detail.announcements.length,
+                },
+                {
+                  id: 'QA' as const,
+                  Icon: MessageSquare,
+                  label: tx({ vi: 'Hỏi đáp (Q&A)', en: 'Q&A Forum', zh: '课程答疑' }),
+                  count: rootQaPosts.filter((q) => !q.isResolved).length,
+                },
+              ]
+            ).map(({ id, Icon, label, count }) => {
+              const active = workspaceTab === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setWorkspaceTab(id)}
+                  className={`px-3.5 py-3 text-xs font-extrabold border-b-2 flex items-center gap-1.5 whitespace-nowrap transition ${
+                    active
+                      ? 'border-indigo-600 text-indigo-700'
+                      : 'border-transparent text-ink-600 hover:text-ink-900 hover:border-slate-300'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  <span>{label}</span>
+                  <span
+                    className={`px-1.5 py-0.5 rounded-full text-[10px] ${
+                      active ? 'bg-indigo-100 text-indigo-700' : 'bg-slate-100 text-ink-500'
+                    }`}
+                  >
+                    {count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {loadingDetail ? (
           <div className="p-10 bg-white rounded-2xl border border-slate-200 text-center text-xs text-ink-500 flex items-center justify-center gap-2">
             <Loader2 className="w-4 h-4 animate-spin" />
-            {tx({ vi: 'Đang tải dữ liệu lớp...', en: 'Loading class workspace...', zh: '正在加载班级工作区...' })}
+            {tx({ vi: 'Đang tải dữ liệu khóa học...', en: 'Loading course workspace...', zh: '正在加载课程工作区...' })}
           </div>
         ) : (
           <>
-            {/* SUB-TAB 1: CURRICULUM */}
+            {/* SUB-TAB 1: MOODLE COURSE TOPICS & ACTIVITIES */}
             {workspaceTab === 'CURRICULUM' && (
               <div data-tour="lms-curriculum-area" className="space-y-4">
-                {/* Quick Add Module bar */}
-                <div className="p-3.5 rounded-2xl bg-white border border-slate-200 flex flex-wrap items-center gap-2 shadow-xs">
-                  <input
-                    type="text"
-                    value={newModTitle}
-                    onChange={(e) => setNewModTitle(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        void handleAddModule();
-                      }
-                    }}
-                    placeholder={tx({
-                      vi: 'Nhập tên Chương / Module mới (VD: Chương 2: Độ co giãn & Bài tập)...',
-                      en: 'New module title (e.g., Chapter 2: Elasticity & Practice)...',
-                      zh: '输入新章节标题（例如：第 2 章：弹性理论与练习）...',
-                    })}
-                    className="flex-1 min-w-[220px] px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                  />
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="text-xs font-bold text-ink-500">
+                    {detail.modules.length} {tx({ vi: 'chủ đề / chương', en: 'topics', zh: '个主题' })} •{' '}
+                    {detail.items.length} {tx({ vi: 'hoạt động & học liệu', en: 'activities', zh: '项学习活动' })}
+                  </div>
                   <button
                     type="button"
-                    disabled={addingModule || !newModTitle.trim()}
-                    onClick={handleAddModule}
-                    className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 disabled:opacity-50"
+                    onClick={() => {
+                      const next: Record<string, boolean> = {};
+                      if (!allCollapsed) {
+                        detail.modules.forEach((m) => (next[m.id] = true));
+                      }
+                      setCollapsedModules(next);
+                    }}
+                    className="text-xs font-bold text-indigo-700 hover:underline"
                   >
-                    <Plus className="w-3.5 h-3.5" />
-                    {tx({ vi: 'Thêm Chương / Module', en: 'Add Module', zh: '添加章节' })}
+                    {allCollapsed
+                      ? tx({ vi: 'Mở rộng tất cả', en: 'Expand all', zh: '全部展开' })
+                      : tx({ vi: 'Thu gọn tất cả', en: 'Collapse all', zh: '全部折叠' })}
                   </button>
                 </div>
 
-                {detail.modules.length === 0 ? (
-                  <div className="p-8 rounded-2xl bg-white border border-dashed border-slate-300 text-center text-xs text-ink-500">
-                    {tx({
-                      vi: 'Chưa có chương học nào. Hãy thêm chương đầu tiên ở thanh phía trên.',
-                      en: 'No modules yet. Add your first module above.',
-                      zh: '暂无章节模块，请在上方添加第一个章节。',
-                    })}
-                  </div>
-                ) : (
-                  detail.modules.map((mod) => {
-                    const modItems = itemsByModule[mod.id] || [];
-                    const collapsed = Boolean(collapsedModules[mod.id]);
-                    return (
-                      <div
-                        key={mod.id}
-                        className="rounded-2xl bg-white border border-slate-200 overflow-hidden shadow-xs"
-                      >
-                        <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setCollapsedModules((prev) => ({
-                                ...prev,
-                                [mod.id]: !prev[mod.id],
-                              }))
-                            }
-                            className="flex items-center gap-2 text-left min-w-0 flex-1"
-                          >
+                {detail.modules.map((mod, modIdx) => {
+                  const modItems = itemsByModule[mod.id] || [];
+                  const collapsed = Boolean(collapsedModules[mod.id]);
+                  return (
+                    <div
+                      key={mod.id}
+                      className="rounded-2xl bg-white border border-slate-200 overflow-hidden shadow-xs"
+                    >
+                      <div className="px-4 py-3.5 bg-slate-50/90 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setCollapsedModules((prev) => ({
+                              ...prev,
+                              [mod.id]: !prev[mod.id],
+                            }))
+                          }
+                          className="flex items-center gap-2.5 text-left min-w-0 flex-1"
+                        >
+                          <span className="w-6 h-6 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-ink-600 shrink-0">
                             {collapsed ? (
-                              <ChevronRight className="w-4 h-4 text-ink-500 shrink-0" />
+                              <ChevronRight className="w-4 h-4" />
                             ) : (
-                              <ChevronDown className="w-4 h-4 text-ink-500 shrink-0" />
+                              <ChevronDown className="w-4 h-4" />
                             )}
-                            <span className="font-extrabold text-sm text-ink-900 truncate">
-                              {mod.title}
-                            </span>
-                            <span className="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-[10px] font-bold text-ink-600 shrink-0">
-                              {modItems.length} {tx({ vi: 'mục', en: 'items', zh: '项' })}
-                            </span>
-                          </button>
-                          <div className="flex items-center gap-1.5">
+                          </span>
+                          <span className="font-extrabold text-sm sm:text-base text-ink-900 truncate">
+                            {mod.title}
+                          </span>
+                          <span className="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-bold shrink-0">
+                            {modItems.length}
+                          </span>
+                        </button>
+
+                        {editMode && (
+                          <div className="flex items-center gap-1">
                             <button
                               type="button"
-                              onClick={() => setItemModal({ moduleId: mod.id, initialItem: null })}
-                              className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1"
+                              disabled={modIdx === 0}
+                              onClick={() => handleMoveModule(modIdx, -1)}
+                              className="p-1.5 rounded-lg text-ink-500 hover:bg-white disabled:opacity-30"
+                              title={tx({ vi: 'Đẩy lên', en: 'Move up', zh: '上移' })}
                             >
-                              <Plus className="w-3.5 h-3.5" />
-                              {tx({ vi: 'Thêm tài liệu / bài ôn', en: 'Add Item', zh: '添加内容' })}
+                              <ArrowUp className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={modIdx === detail.modules.length - 1}
+                              onClick={() => handleMoveModule(modIdx, 1)}
+                              className="p-1.5 rounded-lg text-ink-500 hover:bg-white disabled:opacity-30"
+                              title={tx({ vi: 'Đẩy xuống', en: 'Move down', zh: '下移' })}
+                            >
+                              <ArrowDown className="w-3.5 h-3.5" />
                             </button>
                             <button
                               type="button"
                               onClick={() => handleDeleteModule(mod)}
                               className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50"
-                              title={tx({ vi: 'Xóa chương', en: 'Delete module', zh: '删除章节' })}
+                              title={tx({ vi: 'Xóa chủ đề', en: 'Delete topic', zh: '删除主题' })}
                             >
                               <Trash2 className="w-4 h-4" />
                             </button>
                           </div>
-                        </div>
+                        )}
+                      </div>
 
-                        {!collapsed && (
-                          <div className="divide-y divide-slate-100">
-                            {modItems.length === 0 ? (
-                              <div className="px-4 py-5 text-center text-xs text-ink-400">
-                                {tx({
-                                  vi: 'Chưa có tài liệu nào trong chương này. Bấm "+ Thêm tài liệu / bài ôn" để gắn link tài liệu (Drive/OneDrive/PDF), bài học nhúng video YouTube, quiz hoặc flashcard.',
-                                  en: 'No items in this module yet. Click "+ Add Item" to attach document links (Drive/OneDrive/PDF), lessons with embedded YouTube videos, quizzes, or flashcards.',
-                                  zh: '本章节暂无内容，请点击“+ 添加内容”附加资料链接、含 YouTube 视频的课程、测验或闪卡。',
-                                })}
-                              </div>
-                            ) : (
-                              modItems.map((it) => {
-                                const Icon = ITEM_ICON[it.itemType] || FileText;
-                                const badgeClass = ITEM_BADGE_COLOR[it.itemType] || ITEM_BADGE_COLOR.DOCUMENT;
-                                return (
-                                  <div
-                                    key={it.id}
-                                    className="px-4 py-3 flex items-center justify-between gap-3 hover:bg-slate-50/70 transition"
-                                  >
-                                    <div className="flex items-start gap-3 min-w-0">
-                                      <div className={`p-2 rounded-xl border ${badgeClass} shrink-0`}>
-                                        <Icon className="w-4 h-4" />
-                                      </div>
-                                      <div className="min-w-0">
-                                        <div className="flex flex-wrap items-center gap-2">
-                                          <span className="text-sm font-bold text-ink-900 truncate">
-                                            {it.title}
+                      {!collapsed && (
+                        <div className="p-3 sm:p-4 space-y-2.5">
+                          {modItems.length === 0 ? (
+                            <div className="px-4 py-6 rounded-xl border border-dashed border-slate-200 text-center text-xs text-ink-400">
+                              {tx({
+                                vi: 'Chưa có tài liệu nào trong chương này. Bấm "+ Thêm hoạt động hoặc tài nguyên" để gắn link tài liệu (Drive/OneDrive/PDF), bài học nhúng video YouTube, bài tập nộp link, quiz hoặc flashcard.',
+                                en: 'No activities in this topic yet. Click "+ Add an activity or resource" to attach document links, lessons with YouTube videos, assignments, quizzes, or flashcards.',
+                                zh: '本章节暂无内容，请点击“+ 添加活动或资源”附加资料链接、含 YouTube 视频的课程、作业、测验或闪卡。',
+                              })}
+                            </div>
+                          ) : (
+                            modItems.map((it) => {
+                              const meta = ACTIVITY_META[it.itemType] || ACTIVITY_META.DOCUMENT;
+                              const Icon = meta.Icon;
+                              const dl = getDeadlineStatus(it.config?.dueDate);
+                              const prereq = it.config?.prerequisiteItemId
+                                ? detail.items.find((x) => x.id === it.config?.prerequisiteItemId)
+                                : null;
+                              return (
+                                <div
+                                  key={it.id}
+                                  className={`p-3.5 rounded-2xl border transition flex flex-wrap items-center justify-between gap-3 ${
+                                    it.isPublished
+                                      ? 'border-slate-200 bg-white hover:border-indigo-300 hover:shadow-xs'
+                                      : 'border-dashed border-amber-300 bg-amber-50/40'
+                                  }`}
+                                >
+                                  <div className="flex items-start gap-3 min-w-0 flex-1">
+                                    <div className={`w-10 h-10 rounded-xl ${meta.iconBg} flex items-center justify-center shadow-xs shrink-0`}>
+                                      <Icon className="w-5 h-5" />
+                                    </div>
+                                    <div className="min-w-0 space-y-1">
+                                      <div className="flex flex-wrap items-center gap-2">
+                                        <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md border bg-slate-50 text-ink-600 border-slate-200">
+                                          {tx(meta.label)}
+                                        </span>
+                                        <span className="text-sm font-extrabold text-ink-900">
+                                          {it.title}
+                                        </span>
+                                        {!it.isPublished && (
+                                          <span className="px-2 py-0.5 rounded-full bg-amber-200 text-amber-900 text-[10px] font-bold">
+                                            {tx({ vi: 'Đang ẩn với SV', en: 'Hidden', zh: '已隐藏' })}
                                           </span>
-                                          {!it.isPublished && (
-                                            <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">
-                                              {tx({ vi: 'Nháp', en: 'Draft', zh: '草稿' })}
-                                            </span>
-                                          )}
-                                        </div>
-                                        <div className="text-[11px] text-ink-500 flex flex-wrap items-center gap-2 mt-0.5">
-                                          <span>{it.estimatedMinutes} {tx({ vi: 'phút', en: 'min', zh: '分钟' })}</span>
-                                          {it.fileSize > 0 && <span>• {formatFileSize(it.fileSize)}</span>}
-                                          {it.itemType === 'PRACTICE_QUIZ' && (
-                                            <span>• {it.config?.questions?.length || 0} {tx({ vi: 'câu hỏi', en: 'questions', zh: '题' })}</span>
-                                          )}
-                                          {it.itemType === 'FLASHCARDS' && (
-                                            <span>• {it.config?.flashcards?.length || 0} {tx({ vi: 'thẻ', en: 'cards', zh: '张卡' })}</span>
-                                          )}
-                                          {it.summary && <span className="truncate max-w-xs">— {it.summary}</span>}
-                                        </div>
+                                        )}
+                                      </div>
+
+                                      <div className="flex flex-wrap items-center gap-2 text-[11px] text-ink-500">
+                                        <span>⏱ {it.estimatedMinutes} {tx({ vi: 'phút', en: 'min', zh: '分钟' })}</span>
+                                        {it.itemType === 'PRACTICE_QUIZ' && (
+                                          <span>• {it.config?.questions?.length || 0} {tx({ vi: 'câu hỏi', en: 'questions', zh: '题' })}</span>
+                                        )}
+                                        {it.itemType === 'FLASHCARDS' && (
+                                          <span>• {it.config?.flashcards?.length || 0} {tx({ vi: 'thẻ', en: 'cards', zh: '张卡' })}</span>
+                                        )}
+                                        {it.itemType === 'ASSIGNMENT' && (
+                                          <span>• {tx({ vi: 'Thang điểm:', en: 'Max:', zh: '满分：' })} {it.config?.maxPoints ?? 10}</span>
+                                        )}
+                                        {dl.urgency !== 'NONE' && (
+                                          <span
+                                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-bold ${
+                                              dl.urgency === 'OVERDUE'
+                                                ? 'bg-rose-100 text-rose-800'
+                                                : dl.urgency === 'DUE_SOON'
+                                                  ? 'bg-amber-100 text-amber-800'
+                                                  : 'bg-sky-50 text-sky-800'
+                                            }`}
+                                          >
+                                            <Calendar className="w-3 h-3" />
+                                            {tx({ vi: 'Hạn:', en: 'Due:', zh: '截止：' })} {dl.formatted}
+                                          </span>
+                                        )}
+                                        {prereq && (
+                                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-ink-700 font-semibold">
+                                            <Lock className="w-3 h-3" />
+                                            {tx({ vi: 'Cần xong:', en: 'Requires:', zh: '前置：' })} {prereq.title}
+                                          </span>
+                                        )}
                                       </div>
                                     </div>
+                                  </div>
+
+                                  {editMode && (
                                     <div className="flex items-center gap-1 shrink-0">
                                       <button
                                         type="button"
+                                        onClick={() => handleToggleItemVisibility(it)}
+                                        className="p-2 rounded-xl text-ink-500 hover:bg-slate-100"
+                                        title={
+                                          it.isPublished
+                                            ? tx({ vi: 'Ẩn khỏi SV', en: 'Hide from students', zh: '对学生隐藏' })
+                                            : tx({ vi: 'Hiện với SV', en: 'Show to students', zh: '对学生显示' })
+                                        }
+                                      >
+                                        {it.isPublished ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4 text-amber-600" />}
+                                      </button>
+                                      <button
+                                        type="button"
                                         onClick={() => setItemModal({ moduleId: mod.id, initialItem: it })}
-                                        className="p-1.5 rounded-lg text-indigo-600 hover:bg-indigo-50"
+                                        className="p-2 rounded-xl text-indigo-600 hover:bg-indigo-50"
                                         title={tx({ vi: 'Chỉnh sửa', en: 'Edit', zh: '编辑' })}
                                       >
                                         <Edit3 className="w-4 h-4" />
@@ -746,111 +998,220 @@ export const LmsInstructorPanel: React.FC<LmsInstructorPanelProps> = ({ selected
                                       <button
                                         type="button"
                                         onClick={() => handleDeleteItem(it)}
-                                        className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50"
+                                        className="p-2 rounded-xl text-rose-600 hover:bg-rose-50"
                                         title={tx({ vi: 'Xóa', en: 'Delete', zh: '删除' })}
                                       >
                                         <Trash2 className="w-4 h-4" />
                                       </button>
                                     </div>
-                                  </div>
-                                );
-                              })
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })
-                )}
-              </div>
-            )}
+                                  )}
+                                </div>
+                              );
+                            })
+                          )}
 
-            {/* SUB-TAB 2: ANNOUNCEMENTS */}
-            {workspaceTab === 'ANNOUNCEMENTS' && (
-              <div className="space-y-4">
-                <form
-                  onSubmit={handleCreateAnnouncement}
-                  className="p-4 rounded-2xl bg-white border border-slate-200 space-y-3 shadow-xs"
-                >
-                  <div className="text-sm font-extrabold text-ink-900">
-                    {tx({ vi: 'Đăng thông báo mới cho sinh viên', en: 'Post New Announcement', zh: '发布新班级公告' })}
-                  </div>
-                  <input
-                    type="text"
-                    value={annTitle}
-                    onChange={(e) => setAnnTitle(e.target.value)}
-                    placeholder={tx({ vi: 'Tiêu đề thông báo...', en: 'Announcement title...', zh: '公告标题...' })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
-                  />
-                  <textarea
-                    rows={3}
-                    value={annContent}
-                    onChange={(e) => setAnnContent(e.target.value)}
-                    placeholder={tx({
-                      vi: 'Nội dung dặn dò, lịch ôn tập hoặc nhắc hạn nộp bài...',
-                      en: 'Reminder details, review schedule, or deadline notes...',
-                      zh: '复习安排、通知详情或截止日期提醒...',
-                    })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
-                  />
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <label className="flex items-center gap-1.5 text-xs font-semibold text-ink-700 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={annPinned}
-                        onChange={(e) => setAnnPinned(e.target.checked)}
-                        className="rounded text-indigo-600"
-                      />
-                      <Pin className="w-3.5 h-3.5 text-amber-600" />
-                      {tx({ vi: 'Ghim lên đầu bảng', en: 'Pin to top', zh: '置顶公告' })}
-                    </label>
+                          {/* Moodle inline "+ Add an activity or resource" button */}
+                          {editMode && (
+                            <button
+                              type="button"
+                              onClick={() => setChooserModuleId(mod.id)}
+                              className="w-full py-2.5 rounded-xl border-2 border-dashed border-indigo-200 bg-indigo-50/40 hover:bg-indigo-50 hover:border-indigo-400 text-indigo-700 text-xs font-extrabold flex items-center justify-center gap-1.5 transition"
+                            >
+                              <Plus className="w-4 h-4" />
+                              {tx({
+                                vi: 'Thêm hoạt động hoặc tài nguyên (Activity Chooser)',
+                                en: 'Add an activity or resource',
+                                zh: '添加活动或资源',
+                              })}
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+
+                {/* Add New Topic Section Bar */}
+                {editMode && (
+                  <div className="p-4 rounded-2xl bg-white border-2 border-dashed border-slate-300 flex flex-wrap items-center gap-2.5">
+                    <input
+                      type="text"
+                      value={newModTitle}
+                      onChange={(e) => setNewModTitle(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          void handleAddModule();
+                        }
+                      }}
+                      placeholder={tx({
+                        vi: '+ Thêm chủ đề / tuần học mới (VD: Tuần 3: Bài tập Tình huống & Ôn tập)...',
+                        en: '+ Add a new topic / week section...',
+                        zh: '+ 添加新的主题/周次章节...',
+                      })}
+                      className="flex-1 min-w-[220px] px-3.5 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    />
                     <button
-                      type="submit"
-                      className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5"
+                      type="button"
+                      disabled={addingModule || !newModTitle.trim()}
+                      onClick={handleAddModule}
+                      className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold flex items-center gap-1.5 disabled:opacity-50"
                     >
-                      <Send className="w-3.5 h-3.5" />
-                      {tx({ vi: 'Đăng thông báo', en: 'Post', zh: '发布' })}
+                      <Plus className="w-4 h-4" />
+                      {tx({ vi: 'Thêm chủ đề', en: 'Add Topic', zh: '添加主题' })}
                     </button>
                   </div>
-                </form>
-
-                {detail.announcements.length === 0 ? (
-                  <div className="p-8 rounded-2xl bg-white border border-dashed border-slate-300 text-center text-xs text-ink-500">
-                    {tx({ vi: 'Chưa có thông báo nào.', en: 'No announcements yet.', zh: '暂无公告。' })}
-                  </div>
-                ) : (
-                  detail.announcements.map((ann) => (
-                    <div
-                      key={ann.id}
-                      className="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-1.5"
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          {ann.isPinned && <Pin className="w-3.5 h-3.5 text-amber-600 shrink-0" />}
-                          <h4 className="font-extrabold text-sm text-ink-900">{ann.title}</h4>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            await instructorDeleteAnnouncement(detail.lmsClass.id, ann.id);
-                            await loadClassDetail(detail.lmsClass.id);
-                          }}
-                          className="text-rose-500 hover:text-rose-700 p-1"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                      <p className="text-xs text-ink-700 whitespace-pre-line leading-relaxed">{ann.content}</p>
-                      <div className="text-[11px] text-ink-400">
-                        {ann.authorName} • {ann.createdAt.slice(0, 16).replace('T', ' ')}
-                      </div>
-                    </div>
-                  ))
                 )}
               </div>
             )}
 
-            {/* SUB-TAB 3: STUDENTS & PROGRESS */}
+            {/* SUB-TAB 2: MOODLE GRADES & SPEEDGRADER */}
+            {workspaceTab === 'GRADES' && (
+              <div className="space-y-5">
+                {/* Assignment Submissions Grading Queue */}
+                <div className="rounded-2xl bg-white border border-slate-200 overflow-hidden shadow-xs">
+                  <div className="px-4 py-3 bg-orange-50/70 border-b border-orange-200 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <ClipboardCheck className="w-4 h-4 text-orange-600" />
+                      <h3 className="text-sm font-extrabold text-orange-950">
+                        {tx({
+                          vi: 'Chấm bài tập nộp Link (SpeedGrader)',
+                          en: 'Assignment Link Submissions (SpeedGrader)',
+                          zh: '作业链接批改队列 (SpeedGrader)',
+                        })}
+                      </h3>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void exportLmsRosterXlsx(detail.lmsClass, detail.enrollments)}
+                      className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      {tx({ vi: 'Xuất Sổ điểm (.xlsx)', en: 'Export Gradebook (.xlsx)', zh: '导出成绩册 (.xlsx)' })}
+                    </button>
+                  </div>
+
+                  {assignmentItems.length === 0 ? (
+                    <div className="p-8 text-center text-xs text-ink-500">
+                      {tx({
+                        vi: 'Lớp này chưa có hoạt động "Bài tập nộp Link" nào. Hãy thêm ở tab Khóa học.',
+                        en: 'No Assignment activities in this course yet. Add one under the Course tab.',
+                        zh: '本课程暂无作业活动，请在“课程内容”标签页添加。',
+                      })}
+                    </div>
+                  ) : (
+                    <div className="divide-y divide-slate-200">
+                      {assignmentItems.map((assign) => {
+                        const maxPts = assign.config?.maxPoints ?? 10;
+                        const rows = (detail.progressList || []).filter(
+                          (p) => p.itemId === assign.id && Boolean(p.payload?.submissionUrl),
+                        );
+                        return (
+                          <div key={assign.id} className="p-4 space-y-3">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div>
+                                <div className="font-extrabold text-sm text-ink-900">{assign.title}</div>
+                                <div className="text-[11px] text-ink-500">
+                                  {rows.length} {tx({ vi: 'bài đã nộp', en: 'submitted', zh: '份已提交' })} •{' '}
+                                  {tx({ vi: 'Thang điểm:', en: 'Max:', zh: '满分：' })} {maxPts}
+                                </div>
+                              </div>
+                            </div>
+
+                            {rows.length === 0 ? (
+                              <div className="text-xs text-ink-400 italic">
+                                {tx({ vi: 'Chưa có sinh viên nào nộp bài.', en: 'No submissions yet.', zh: '暂无学生提交。' })}
+                              </div>
+                            ) : (
+                              <div className="space-y-2.5">
+                                {rows.map((pr) => {
+                                  const stu = detail.enrollments.find((e) => e.studentId === pr.studentId);
+                                  const key = `${assign.id}:${pr.studentId}`;
+                                  const draft = gradeDrafts[key] || {
+                                    score: pr.score !== null ? String(pr.score) : '',
+                                    feedback: pr.payload?.teacherFeedback || '',
+                                  };
+                                  return (
+                                    <div
+                                      key={pr.id}
+                                      className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-1 lg:grid-cols-12 gap-3 items-center"
+                                    >
+                                      <div className="lg:col-span-5 space-y-1 min-w-0">
+                                        <div className="text-xs font-extrabold text-ink-900">
+                                          {stu?.fullName || pr.studentId}{' '}
+                                          {stu?.studentCode ? `(${stu.studentCode})` : ''}
+                                        </div>
+                                        <a
+                                          href={pr.payload.submissionUrl}
+                                          target="_blank"
+                                          rel="noreferrer"
+                                          className="inline-flex items-center gap-1 text-xs font-bold text-indigo-600 hover:underline break-all"
+                                        >
+                                          <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                                          {pr.payload.submissionUrl}
+                                        </a>
+                                        {pr.payload.submissionNote && (
+                                          <p className="text-[11px] text-ink-600">{pr.payload.submissionNote}</p>
+                                        )}
+                                      </div>
+                                      <div className="lg:col-span-2">
+                                        <input
+                                          type="number"
+                                          step="0.25"
+                                          min={0}
+                                          max={maxPts}
+                                          value={draft.score}
+                                          onChange={(e) =>
+                                            setGradeDrafts((prev) => ({
+                                              ...prev,
+                                              [key]: { ...draft, score: e.target.value },
+                                            }))
+                                          }
+                                          placeholder={`0 - ${maxPts}`}
+                                          className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs font-bold"
+                                        />
+                                      </div>
+                                      <div className="lg:col-span-3">
+                                        <input
+                                          type="text"
+                                          value={draft.feedback}
+                                          onChange={(e) =>
+                                            setGradeDrafts((prev) => ({
+                                              ...prev,
+                                              [key]: { ...draft, feedback: e.target.value },
+                                            }))
+                                          }
+                                          placeholder={tx({ vi: 'Nhận xét của giảng viên...', en: 'Instructor feedback...', zh: '教师评语...' })}
+                                          className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs"
+                                        />
+                                      </div>
+                                      <div className="lg:col-span-2 flex justify-end">
+                                        <button
+                                          type="button"
+                                          disabled={gradingKey === key}
+                                          onClick={() => handleSaveGrade(assign, pr.studentId)}
+                                          className="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold disabled:opacity-60"
+                                        >
+                                          {gradingKey === key
+                                            ? '...'
+                                            : tx({ vi: 'Lưu điểm', en: 'Save Grade', zh: '保存成绩' })}
+                                        </button>
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* SUB-TAB 3: PARTICIPANTS */}
             {workspaceTab === 'STUDENTS' && (
               <div className="space-y-4">
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -984,7 +1345,92 @@ export const LmsInstructorPanel: React.FC<LmsInstructorPanelProps> = ({ selected
               </div>
             )}
 
-            {/* SUB-TAB 4: Q&A */}
+            {/* SUB-TAB 4: ANNOUNCEMENTS */}
+            {workspaceTab === 'ANNOUNCEMENTS' && (
+              <div className="space-y-4">
+                <form
+                  onSubmit={handleCreateAnnouncement}
+                  className="p-4 rounded-2xl bg-white border border-slate-200 space-y-3 shadow-xs"
+                >
+                  <div className="text-sm font-extrabold text-ink-900">
+                    {tx({ vi: 'Đăng thông báo mới cho sinh viên', en: 'Post New Announcement', zh: '发布新班级公告' })}
+                  </div>
+                  <input
+                    type="text"
+                    value={annTitle}
+                    onChange={(e) => setAnnTitle(e.target.value)}
+                    placeholder={tx({ vi: 'Tiêu đề thông báo...', en: 'Announcement title...', zh: '公告标题...' })}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
+                  />
+                  <textarea
+                    rows={3}
+                    value={annContent}
+                    onChange={(e) => setAnnContent(e.target.value)}
+                    placeholder={tx({
+                      vi: 'Nội dung dặn dò, lịch ôn tập hoặc nhắc hạn nộp bài...',
+                      en: 'Reminder details, review schedule, or deadline notes...',
+                      zh: '复习安排、通知详情或截止日期提醒...',
+                    })}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
+                  />
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label className="flex items-center gap-1.5 text-xs font-semibold text-ink-700 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={annPinned}
+                        onChange={(e) => setAnnPinned(e.target.checked)}
+                        className="rounded text-indigo-600"
+                      />
+                      <Pin className="w-3.5 h-3.5 text-amber-600" />
+                      {tx({ vi: 'Ghim lên đầu bảng', en: 'Pin to top', zh: '置顶公告' })}
+                    </label>
+                    <button
+                      type="submit"
+                      className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5"
+                    >
+                      <Send className="w-3.5 h-3.5" />
+                      {tx({ vi: 'Đăng thông báo', en: 'Post', zh: '发布' })}
+                    </button>
+                  </div>
+                </form>
+
+                {detail.announcements.length === 0 ? (
+                  <div className="p-8 rounded-2xl bg-white border border-dashed border-slate-300 text-center text-xs text-ink-500">
+                    {tx({ vi: 'Chưa có thông báo nào.', en: 'No announcements yet.', zh: '暂无公告。' })}
+                  </div>
+                ) : (
+                  detail.announcements.map((ann) => (
+                    <div
+                      key={ann.id}
+                      className="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-1.5"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          {ann.isPinned && <Pin className="w-3.5 h-3.5 text-amber-600 shrink-0" />}
+                          <h4 className="font-extrabold text-sm text-ink-900">{ann.title}</h4>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await instructorDeleteAnnouncement(detail.lmsClass.id, ann.id);
+                            await loadClassDetail(detail.lmsClass.id);
+                          }}
+                          className="text-rose-500 hover:text-rose-700 p-1"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                      <p className="text-xs text-ink-700 whitespace-pre-line leading-relaxed">{ann.content}</p>
+                      <div className="text-[11px] text-ink-400">
+                        {ann.authorName} • {ann.createdAt.slice(0, 16).replace('T', ' ')}
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            )}
+
+            {/* SUB-TAB 5: Q&A */}
             {workspaceTab === 'QA' && (
               <div className="space-y-3">
                 {rootQaPosts.length === 0 ? (
@@ -1097,12 +1543,69 @@ export const LmsInstructorPanel: React.FC<LmsInstructorPanelProps> = ({ selected
           </>
         )}
 
+        {/* Moodle Activity Chooser Modal */}
+        {chooserModuleId && (
+          <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+            <div className="w-full max-w-2xl bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
+              <div className="px-5 py-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+                <div>
+                  <h3 className="text-base font-extrabold text-ink-900">
+                    {tx({ vi: 'Thêm hoạt động hoặc tài nguyên', en: 'Add an activity or resource', zh: '添加活动或资源' })}
+                  </h3>
+                  <p className="text-xs text-ink-500">
+                    {tx({
+                      vi: 'Chọn loại học liệu chuẩn Moodle 4.5 để đưa vào chủ đề này',
+                      en: 'Choose a Moodle-style learning activity or resource for this topic',
+                      zh: '选择要添加到本章节的 Moodle 风格学习活动或资源',
+                    })}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setChooserModuleId(null)}
+                  className="p-1.5 rounded-lg hover:bg-slate-200/60"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {(Object.keys(ACTIVITY_META) as LmsItemType[]).map((type) => {
+                  const meta = ACTIVITY_META[type];
+                  const Icon = meta.Icon;
+                  return (
+                    <button
+                      key={type}
+                      type="button"
+                      onClick={() => {
+                        const modId = chooserModuleId;
+                        setChooserModuleId(null);
+                        setItemModal({ moduleId: modId, initialItem: null, initialItemType: type });
+                      }}
+                      className="p-4 rounded-2xl border border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/40 text-left transition flex flex-col items-start gap-2.5 group"
+                    >
+                      <div className={`w-11 h-11 rounded-2xl ${meta.iconBg} flex items-center justify-center shadow-sm group-hover:scale-105 transition`}>
+                        <Icon className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <div className="text-sm font-extrabold text-ink-900">{tx(meta.label)}</div>
+                        <p className="text-[11px] text-ink-500 mt-0.5 leading-snug">{tx(meta.desc)}</p>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Item Editor Modal */}
         {itemModal && (
           <LmsItemEditorModal
             classId={detail.lmsClass.id}
             moduleId={itemModal.moduleId}
             initialItem={itemModal.initialItem}
+            initialItemType={itemModal.initialItemType}
+            existingClassItems={detail.items}
             courses={courses}
             questions={questions}
             exams={exams}
@@ -1169,23 +1672,23 @@ export const LmsInstructorPanel: React.FC<LmsInstructorPanelProps> = ({ selected
             <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 text-[11px] font-bold">
               <GraduationCap className="w-3.5 h-3.5" />
               {tx({
-                vi: 'VNEconomics LMS — Chuẩn Canvas + Google Classroom + Khan Mastery',
-                en: 'VNEconomics LMS — Canvas + Google Classroom + Mastery Practice',
-                zh: 'VNEconomics LMS — 融合 Canvas 与掌控式复习体验',
+                vi: 'VNEconomics LMS — Chuẩn Moodle 4.5 (Chủ đề, Hạn nộp, Bài tập, Huy hiệu)',
+                en: 'VNEconomics LMS — Moodle 4.5 Standard (Topics, Deadlines, Assignments, Badges)',
+                zh: 'VNEconomics LMS — Moodle 4.5 标准（主题、截止日期、作业、徽章）',
               })}
             </div>
             <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight">
               {tx({
-                vi: 'Quản lý Tài liệu & Lớp Ôn tập (LMS)',
-                en: 'LMS Materials & Review Classes',
-                zh: 'LMS 教学资料与复习班管理',
+                vi: 'Quản lý Khóa học & Lớp Ôn tập (LMS)',
+                en: 'LMS Courses & Review Classes',
+                zh: 'LMS 课程与复习班管理',
               })}
             </h2>
             <p className="text-xs sm:text-sm text-white/90 leading-relaxed">
               {tx({
-                vi: 'Cung cấp tài liệu PDF/Slide/Video, rút Quiz & Flashcard 1-chạm từ Tab 2 Ngân hàng câu hỏi. Sinh viên đăng nhập riêng tại cổng /lms để tự học và theo dõi tiến độ.',
-                en: 'Share PDFs, slides, and videos, and import Practice Quizzes & Flashcards from Tab 2 in 1 click. Students sign in separately at /lms to study and track progress.',
-                zh: '发布 PDF、课件与视频，并从题库一键导入练习测验与闪卡。学生可在 /lms 独立登录学习并追踪进度。',
+                vi: 'Tổ chức học liệu theo Chủ đề chuẩn Moodle 4.5: gắn link tài liệu (Drive/OneDrive/PDF), nhúng Video YouTube trong bài học, giao Bài tập nộp link + SpeedGrader, rút Quiz & Flashcards từ Tab 2.',
+                en: 'Organize Moodle-style topics: attach document links (Drive/OneDrive/PDF), embed YouTube videos in lessons, assign link-based homework with SpeedGrader, and import Quizzes & Flashcards from Tab 2.',
+                zh: '按 Moodle 4.5 主题组织学习内容：附加资料链接、在课程中嵌入 YouTube 视频、布置链接作业并在线批改、从题库导入测验与闪卡。',
               })}
             </p>
           </div>
@@ -1295,11 +1798,11 @@ export const LmsInstructorPanel: React.FC<LmsInstructorPanelProps> = ({ selected
                   <div className="grid grid-cols-3 gap-2 text-center">
                     <div className="p-2 rounded-xl bg-slate-50">
                       <div className="text-sm font-extrabold text-ink-900">{cls.modulesCount}</div>
-                      <div className="text-[10px] text-ink-500 font-semibold">{tx({ vi: 'Chương', en: 'Modules', zh: '章节' })}</div>
+                      <div className="text-[10px] text-ink-500 font-semibold">{tx({ vi: 'Chủ đề', en: 'Topics', zh: '主题' })}</div>
                     </div>
                     <div className="p-2 rounded-xl bg-slate-50">
                       <div className="text-sm font-extrabold text-ink-900">{cls.itemsCount}</div>
-                      <div className="text-[10px] text-ink-500 font-semibold">{tx({ vi: 'Tài liệu', en: 'Items', zh: '资料' })}</div>
+                      <div className="text-[10px] text-ink-500 font-semibold">{tx({ vi: 'Hoạt động', en: 'Items', zh: '活动' })}</div>
                     </div>
                     <div className="p-2 rounded-xl bg-slate-50">
                       <div className="text-sm font-extrabold text-indigo-700">{cls.studentsCount}</div>
@@ -1312,7 +1815,7 @@ export const LmsInstructorPanel: React.FC<LmsInstructorPanelProps> = ({ selected
                       onClick={() => handleOpenClass(cls.id)}
                       className="flex-1 px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold"
                     >
-                      {tx({ vi: 'Quản lý lớp', en: 'Manage Class', zh: '管理班级' })}
+                      {tx({ vi: 'Vào quản trị lớp', en: 'Open Course', zh: '进入管理' })}
                     </button>
                     <button
                       type="button"

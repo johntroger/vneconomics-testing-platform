@@ -2,9 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   computeClassProgressStats,
+  computeCourseBadges,
   convertQuestionsToFlashcards,
   convertQuestionsToPracticeSnapshot,
   formatFileSize,
+  getDeadlineStatus,
+  getUpcomingDeadlines,
+  isItemLockedByPrerequisite,
   parseDocumentPreviewUrl,
   parseVideoEmbedUrl,
 } from '../src/utils/lmsHelpers.ts';
@@ -263,4 +267,74 @@ test('formatFileSize formats bytes, KB, and MB cleanly', () => {
   assert.equal(formatFileSize(512), '512 B');
   assert.equal(formatFileSize(2048), '2.0 KB');
   assert.equal(formatFileSize(2 * 1024 * 1024), '2.00 MB');
+});
+
+test('Moodle helpers: deadlines, prerequisite lock, and course badges work deterministically', () => {
+  const now = Date.parse('2026-12-21T12:00:00Z');
+  assert.equal(getDeadlineStatus('2026-12-20T10:00:00Z', now).urgency, 'OVERDUE');
+  assert.equal(getDeadlineStatus('2026-12-22T10:00:00Z', now).urgency, 'DUE_SOON');
+  assert.equal(getDeadlineStatus('2026-12-30T10:00:00Z', now).urgency, 'UPCOMING');
+  assert.equal(getDeadlineStatus('', now).urgency, 'NONE');
+
+  const base = {
+    classId: 'c1',
+    moduleId: 'm1',
+    summary: '',
+    contentText: '',
+    fileUrl: '',
+    fileName: '',
+    fileSize: 0,
+    fileMime: '',
+    externalUrl: '',
+    estimatedMinutes: 10,
+    sortOrder: 0,
+    isPublished: true,
+    createdAt: '',
+    updatedAt: '',
+  };
+  const items: LmsItem[] = [
+    { ...base, id: 'a1', itemType: 'ARTICLE', title: 'Lesson 1', config: {} },
+    {
+      ...base,
+      id: 'a2',
+      itemType: 'ASSIGNMENT',
+      title: 'Homework 1',
+      config: { prerequisiteItemId: 'a1', dueDate: '2026-12-22T12:00:00Z', maxPoints: 10 },
+    },
+  ];
+  assert.deepEqual(isItemLockedByPrerequisite(items[1], items, {}), {
+    locked: true,
+    requiredTitle: 'Lesson 1',
+  });
+
+  const progDone: Record<string, LmsProgressRecord> = {
+    a1: {
+      id: 'p1',
+      classId: 'c1',
+      itemId: 'a1',
+      studentId: 's1',
+      status: 'COMPLETED',
+      score: null,
+      maxScore: null,
+      attemptsCount: 1,
+      bestScore: null,
+      payload: {},
+      completedAt: '2026-12-21T00:00:00Z',
+      updatedAt: '',
+    },
+  };
+  assert.deepEqual(isItemLockedByPrerequisite(items[1], items, progDone), {
+    locked: false,
+    requiredTitle: 'Lesson 1',
+  });
+
+  const deadlines = getUpcomingDeadlines(items, progDone, now);
+  assert.equal(deadlines.length, 1);
+  assert.equal(deadlines[0].item.id, 'a2');
+  assert.equal(deadlines[0].urgency, 'DUE_SOON');
+
+  const badges = computeCourseBadges(items, progDone);
+  assert.equal(badges.find((b) => b.id === 'starter')?.earned, true);
+  assert.equal(badges.find((b) => b.id === 'halfway')?.earned, true);
+  assert.equal(badges.find((b) => b.id === 'completer')?.earned, false);
 });

@@ -1,12 +1,15 @@
 import React, { useMemo, useState } from 'react';
 import {
   BookOpen,
+  Calendar,
+  ClipboardCheck,
   ExternalLink,
   FileText,
   Layers,
   Link2,
   ListChecks,
   Loader2,
+  Lock,
   Plus,
   Sparkles,
   Trash2,
@@ -35,6 +38,8 @@ interface LmsItemEditorModalProps {
   classId: string;
   moduleId: string;
   initialItem?: LmsItem | null;
+  initialItemType?: LmsItemType;
+  existingClassItems?: LmsItem[];
   courses: Course[];
   questions: Question[];
   exams: Exam[];
@@ -80,6 +85,12 @@ const ITEM_TYPE_META: {
     color: 'border-amber-500 bg-amber-50 text-amber-700',
   },
   {
+    type: 'ASSIGNMENT',
+    label: { vi: 'Bài tập nộp Link', en: 'Assignment (Link)', zh: '作业（提交链接）' },
+    Icon: ClipboardCheck,
+    color: 'border-orange-500 bg-orange-50 text-orange-700',
+  },
+  {
     type: 'EXAM_LINK',
     label: { vi: 'Link Phòng thi', en: 'Exam Link', zh: '考场链接' },
     Icon: Link2,
@@ -91,6 +102,8 @@ export const LmsItemEditorModal: React.FC<LmsItemEditorModalProps> = ({
   classId,
   moduleId,
   initialItem,
+  initialItemType,
+  existingClassItems = [],
   courses,
   questions,
   exams,
@@ -100,7 +113,9 @@ export const LmsItemEditorModal: React.FC<LmsItemEditorModalProps> = ({
 }) => {
   const { tx } = useTranslation();
 
-  const [itemType, setItemType] = useState<LmsItemType>(initialItem?.itemType || 'DOCUMENT');
+  const [itemType, setItemType] = useState<LmsItemType>(
+    initialItem?.itemType || initialItemType || 'DOCUMENT',
+  );
   const [title, setTitle] = useState(initialItem?.title || '');
   const [summary, setSummary] = useState(initialItem?.summary || '');
   const [contentText, setContentText] = useState(initialItem?.contentText || '');
@@ -125,6 +140,16 @@ export const LmsItemEditorModal: React.FC<LmsItemEditorModalProps> = ({
 
   // Exam link
   const [selectedExamId, setSelectedExamId] = useState(initialItem?.config?.examId || '');
+
+  // Moodle activity settings (Due Date, Restrict Access, Assignment maxPoints/hint)
+  const [dueDate, setDueDate] = useState(initialItem?.config?.dueDate || '');
+  const [prerequisiteItemId, setPrerequisiteItemId] = useState(
+    initialItem?.config?.prerequisiteItemId || '',
+  );
+  const [maxPoints, setMaxPoints] = useState(initialItem?.config?.maxPoints ?? 10);
+  const [submissionHint, setSubmissionHint] = useState(
+    initialItem?.config?.submissionHint || '',
+  );
 
   // Bank import controls
   const [importCourseId, setImportCourseId] = useState(defaultCourseId || courses[0]?.id || '');
@@ -237,12 +262,17 @@ export const LmsItemEditorModal: React.FC<LmsItemEditorModalProps> = ({
     }
 
     const config: LmsItemConfig = {};
+    if (dueDate.trim()) config.dueDate = dueDate.trim();
+    if (prerequisiteItemId) config.prerequisiteItemId = prerequisiteItemId;
     if (itemType === 'PRACTICE_QUIZ') {
       config.questions = quizQuestions;
       config.passPercent = passPercent;
       config.shuffleQuestions = shuffleQuestions;
     } else if (itemType === 'FLASHCARDS') {
       config.flashcards = flashcards;
+    } else if (itemType === 'ASSIGNMENT') {
+      config.maxPoints = maxPoints;
+      config.submissionHint = submissionHint.trim();
     } else if (itemType === 'EXAM_LINK') {
       const ex = exams.find((x) => x.id === selectedExamId);
       if (ex) {
@@ -704,6 +734,67 @@ export const LmsItemEditorModal: React.FC<LmsItemEditorModalProps> = ({
             </div>
           )}
 
+          {/* ASSIGNMENT fields (Moodle Link-only Submission) */}
+          {itemType === 'ASSIGNMENT' && (
+            <div className="p-4 rounded-xl bg-orange-50/70 border border-orange-200 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-extrabold text-orange-900">
+                  {tx({
+                    vi: 'Bài tập nộp Link (Google Docs / Drive / Canva / GitHub / YouTube)',
+                    en: 'Assignment — Link Submission (Google Docs / Drive / Canva / GitHub)',
+                    zh: '作业 — 链接提交（Google Docs / Drive / Canva / GitHub）',
+                  })}
+                </span>
+                <label className="flex items-center gap-1.5 text-xs font-bold text-orange-900">
+                  {tx({ vi: 'Thang điểm:', en: 'Max Score:', zh: '满分：' })}
+                  <input
+                    type="number"
+                    min={1}
+                    max={100}
+                    value={maxPoints}
+                    onChange={(e) => setMaxPoints(Math.max(1, Number(e.target.value) || 10))}
+                    className="w-16 px-2 py-1 rounded-lg border border-orange-200 bg-white text-xs"
+                  />
+                </label>
+              </div>
+              <textarea
+                rows={5}
+                value={contentText}
+                onChange={(e) => setContentText(e.target.value)}
+                placeholder={tx({
+                  vi: 'Nhập đề bài, tiêu chí chấm điểm và yêu cầu định dạng nộp link (hỗ trợ KaTeX)...',
+                  en: 'Enter assignment prompt, rubric criteria, and link submission requirements (KaTeX supported)...',
+                  zh: '输入作业要求、评分标准与链接提交说明（支持 KaTeX）...',
+                })}
+                className="w-full px-3 py-2 rounded-lg border border-orange-200 bg-white text-xs"
+              />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <input
+                  type="url"
+                  value={externalUrl}
+                  onChange={(e) => setExternalUrl(e.target.value)}
+                  placeholder={tx({
+                    vi: 'Link mẫu / đề bài tham khảo (không bắt buộc)',
+                    en: 'Optional reference template URL',
+                    zh: '参考模板链接（选填）',
+                  })}
+                  className="px-3 py-2 rounded-lg border border-orange-200 bg-white text-xs"
+                />
+                <input
+                  type="text"
+                  value={submissionHint}
+                  onChange={(e) => setSubmissionHint(e.target.value)}
+                  placeholder={tx({
+                    vi: 'Gợi ý ô nộp link (VD: Dán link Google Docs công khai)',
+                    en: 'Submission input placeholder hint',
+                    zh: '提交框提示语',
+                  })}
+                  className="px-3 py-2 rounded-lg border border-orange-200 bg-white text-xs"
+                />
+              </div>
+            </div>
+          )}
+
           {/* EXAM LINK fields */}
           {itemType === 'EXAM_LINK' && (
             <div className="p-4 rounded-xl bg-violet-50/60 border border-violet-200 space-y-3">
@@ -747,6 +838,44 @@ export const LmsItemEditorModal: React.FC<LmsItemEditorModalProps> = ({
               )}
             </div>
           )}
+
+          {/* Moodle Activity Completion: Due Date & Restrict Access */}
+          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="space-y-1">
+              <label className="text-[11px] font-bold text-ink-700 flex items-center gap-1.5">
+                <Calendar className="w-3.5 h-3.5 text-indigo-600" />
+                {tx({ vi: 'Hạn hoàn thành / Hạn nộp (không bắt buộc)', en: 'Due Date / Deadline (optional)', zh: '截止时间（选填）' })}
+              </label>
+              <input
+                type="datetime-local"
+                value={dueDate}
+                onChange={(e) => setDueDate(e.target.value)}
+                className="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs"
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="text-[11px] font-bold text-ink-700 flex items-center gap-1.5">
+                <Lock className="w-3.5 h-3.5 text-amber-600" />
+                {tx({ vi: 'Điều kiện mở khóa (Restrict Access)', en: 'Restrict Access (Prerequisite)', zh: '解锁前置条件' })}
+              </label>
+              <select
+                value={prerequisiteItemId}
+                onChange={(e) => setPrerequisiteItemId(e.target.value)}
+                className="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs"
+              >
+                <option value="">
+                  {tx({ vi: 'Không giới hạn (Mở tự do)', en: 'None (Always unlocked)', zh: '无限制（自由访问）' })}
+                </option>
+                {existingClassItems
+                  .filter((it) => it.id !== initialItem?.id)
+                  .map((it) => (
+                    <option key={it.id} value={it.id}>
+                      {tx({ vi: 'Phải xong:', en: 'Requires:', zh: '需完成：' })} {it.title}
+                    </option>
+                  ))}
+              </select>
+            </div>
+          </div>
 
           <label className="flex items-center gap-2 text-xs font-bold text-ink-700 cursor-pointer pt-1">
             <input

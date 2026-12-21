@@ -287,6 +287,31 @@ function createInitialDemoStore(): DemoStore {
         createdAt: now,
         updatedAt: now,
       },
+      {
+        id: 'demo_item_assign_1',
+        classId,
+        moduleId: mod2,
+        itemType: 'ASSIGNMENT',
+        title: 'Bài tập nộp Link: Phân tích tình huống Giá trần thị trường thuê nhà',
+        summary: 'Nộp link Google Docs / Canva Slides phân tích ngắn 1 trang A4.',
+        contentText:
+          'Yêu cầu bài tập:\n1. Chọn một ví dụ thực tế về chính sách giá trần hoặc giá sàn tại Việt Nam.\n2. Vẽ sơ đồ cung – cầu minh họa phần thiếu hụt hoặc dư thừa.\n3. Nêu 2 hệ quả kinh tế ngắn hạn và đề xuất giải pháp.\n\nLưu ý: Sinh viên chia sẻ quyền "Ai có đường dẫn đều xem được" trên Google Docs / Google Drive / Canva rồi dán link nộp vào ô bên dưới.',
+        fileUrl: '',
+        fileName: '',
+        fileSize: 0,
+        fileMime: '',
+        externalUrl: '',
+        config: {
+          maxPoints: 10,
+          dueDate: new Date(Date.now() + 5 * 86400_000).toISOString().slice(0, 16),
+          submissionHint: 'Dán link Google Docs, Google Drive hoặc Canva (chế độ công khai xem)...',
+        },
+        estimatedMinutes: 25,
+        sortOrder: 1,
+        isPublished: true,
+        createdAt: now,
+        updatedAt: now,
+      },
     ],
     announcements: [
       {
@@ -931,6 +956,7 @@ export async function fetchInstructorLmsClassDetail(
             avgQuizPercent: null,
           },
         ],
+        progressList: store.progress.filter((p) => p.classId === classId),
         qaPosts: store.qaPosts.filter((q) => q.classId === classId),
       },
     };
@@ -1108,6 +1134,97 @@ export async function instructorDeleteAnnouncement(classId: string, id: string):
     return true;
   }
   return false;
+}
+
+export async function instructorReorderModules(
+  classId: string,
+  orderedIds: string[],
+): Promise<boolean> {
+  const res = await apiRequestDetailed('/api/lms.php?action=reorder_modules', {
+    method: 'POST',
+    headers: buildAdminHeaders(),
+    body: JSON.stringify({ classId, orderedIds }),
+  });
+  if (res.ok) return true;
+  if (!res.status) {
+    const store = readDemoStore();
+    orderedIds.forEach((id, idx) => {
+      const m = store.modules.find((mod) => mod.id === id && mod.classId === classId);
+      if (m) m.sortOrder = idx;
+    });
+    writeDemoStore(store);
+    return true;
+  }
+  return false;
+}
+
+export async function instructorGradeSubmission(input: {
+  classId: string;
+  itemId: string;
+  studentId: string;
+  score: number;
+  maxScore: number;
+  teacherFeedback: string;
+}): Promise<{ ok: true; progress: LmsProgressRecord } | { ok: false; error: string }> {
+  const res = await apiRequestDetailed<{ ok?: boolean; progress?: LmsProgressRecord; error?: string }>(
+    '/api/lms.php?action=instructor_grade_submission',
+    {
+      method: 'POST',
+      headers: buildAdminHeaders(),
+      body: JSON.stringify(input),
+    },
+  );
+  if (res.ok && res.data?.progress) return { ok: true, progress: res.data.progress };
+  if (!res.status) {
+    const store = readDemoStore();
+    const now = new Date().toISOString();
+    const idx = store.progress.findIndex(
+      (p) => p.itemId === input.itemId && p.studentId === input.studentId,
+    );
+    let rec: LmsProgressRecord;
+    if (idx >= 0) {
+      const ex = store.progress[idx];
+      rec = {
+        ...ex,
+        status: 'COMPLETED',
+        score: input.score,
+        maxScore: input.maxScore,
+        bestScore: ex.bestScore === null ? input.score : Math.max(ex.bestScore, input.score),
+        payload: {
+          ...ex.payload,
+          teacherFeedback: input.teacherFeedback,
+          gradedAt: now,
+          gradedBy: 'Giảng viên Demo',
+        },
+        completedAt: ex.completedAt || now,
+        updatedAt: now,
+      };
+      store.progress[idx] = rec;
+    } else {
+      rec = {
+        id: makeId('demo_prg'),
+        classId: input.classId,
+        itemId: input.itemId,
+        studentId: input.studentId,
+        status: 'COMPLETED',
+        score: input.score,
+        maxScore: input.maxScore,
+        attemptsCount: 1,
+        bestScore: input.score,
+        payload: {
+          teacherFeedback: input.teacherFeedback,
+          gradedAt: now,
+          gradedBy: 'Giảng viên Demo',
+        },
+        completedAt: now,
+        updatedAt: now,
+      };
+      store.progress.push(rec);
+    }
+    writeDemoStore(store);
+    return { ok: true, progress: rec };
+  }
+  return { ok: false, error: res.error || 'Không thể lưu điểm chấm bài.' };
 }
 
 export async function instructorUpdateEnrollment(
