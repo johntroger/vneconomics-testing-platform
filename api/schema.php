@@ -1933,5 +1933,15 @@ function ensureLmsSchema(PDO $pdo, string $driver): void
         // Column already exists
     }
 
+    // Idempotent column migration: International Syllabus / CLOs / Grading Weights JSON on lms_classes
+    try {
+        $sylAlter = $driver === 'mysql'
+            ? "ALTER TABLE lms_classes ADD COLUMN syllabus_json LONGTEXT NULL"
+            : "ALTER TABLE lms_classes ADD COLUMN syllabus_json TEXT NULL";
+        $pdo->exec($sylAlter);
+    } catch (Throwable) {
+        // Column already exists
+    }
+
     $checked = true;
 }

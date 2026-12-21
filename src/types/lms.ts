@@ -78,6 +78,23 @@ export interface LmsItemConfig {
   h5pBytes?: number;
 }
 
+export interface LmsSyllabus {
+  instructorName?: string;
+  instructorTitle?: string;
+  officeHours?: string;
+  contactEmail?: string;
+  learningOutcomes?: string[];
+  gradingWeights?: {
+    quizPercent: number;
+    assignmentPercent: number;
+    completionPercent: number;
+  };
+  certificateEnabled?: boolean;
+  certificateMinCompletion?: number;
+  certificateMinScore10?: number;
+  weeklySchedule?: { week: string; topic: string; activity: string }[];
+}
+
 export interface LmsClass {
   id: string;
   ownerId: string;
@@ -90,6 +107,7 @@ export interface LmsClass {
   enrollmentMode: LmsEnrollmentMode;
   status: LmsClassStatus;
   allowQa: boolean;
+  syllabus?: LmsSyllabus | null;
   createdAt: string;
   updatedAt: string;
 }

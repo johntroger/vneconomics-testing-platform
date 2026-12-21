@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import QRCode from 'qrcode';
 import {
+  AlertTriangle,
   ArrowDown,
   ArrowLeft,
   ArrowUp,
@@ -31,6 +32,7 @@ import {
   Plus,
   Puzzle,
   QrCode,
+  Save,
   Search,
   Send,
   SlidersHorizontal,
@@ -53,6 +55,7 @@ import {
   type LmsItem,
   type LmsItemType,
   type LmsModule,
+  type LmsSyllabus,
 } from '../../types/lms';
 import {
   fetchInstructorLmsClassDetail,
@@ -73,10 +76,15 @@ import {
   instructorUpdateEnrollment,
   instructorUpdateLmsClass,
 } from '../../services/lmsApi';
-import { exportLmsRosterXlsx, getDeadlineStatus } from '../../utils/lmsHelpers';
+import {
+  classifyStudentRisk,
+  exportLmsRosterXlsx,
+  getDeadlineStatus,
+  getEffectiveSyllabus,
+} from '../../utils/lmsHelpers';
 import { LmsItemEditorModal } from './LmsItemEditorModal';
 
-type WorkspaceTab = 'CURRICULUM' | 'GRADES' | 'STUDENTS' | 'ANNOUNCEMENTS' | 'QA';
+type WorkspaceTab = 'CURRICULUM' | 'SYLLABUS' | 'GRADES' | 'STUDENTS' | 'ANNOUNCEMENTS' | 'QA';
 
 const ACTIVITY_META: Record<
   LmsItemType,
@@ -235,8 +243,14 @@ export const LmsInstructorPanel: React.FC<LmsInstructorPanelProps> = ({ selected
   const [annContent, setAnnContent] = useState('');
   const [annPinned, setAnnPinned] = useState(false);
 
-  // Student filter
+  // Student filter + risk filter
   const [studentSearch, setStudentSearch] = useState('');
+  const [riskFilter, setRiskFilter] = useState<'ALL' | 'AT_RISK' | 'ON_TRACK'>('ALL');
+
+  // Syllabus editor draft
+  const [sylDraft, setSylDraft] = useState<Required<LmsSyllabus>>(() => getEffectiveSyllabus(null));
+  const [newCloText, setNewCloText] = useState('');
+  const [savingSyllabus, setSavingSyllabus] = useState(false);
 
   // Grading drafts: key = `${itemId}:${studentId}`
   const [gradeDrafts, setGradeDrafts] = useState<Record<string, { score: string; feedback: string }>>({});
@@ -263,6 +277,7 @@ export const LmsInstructorPanel: React.FC<LmsInstructorPanelProps> = ({ selected
     const res = await fetchInstructorLmsClassDetail(classId);
     if (res.ok) {
       setDetail(res.data);
+      setSylDraft(getEffectiveSyllabus(res.data.lmsClass.syllabus));
     } else {
       showToast(res.error);
     }
@@ -593,14 +608,43 @@ export const LmsInstructorPanel: React.FC<LmsInstructorPanelProps> = ({ selected
   const filteredEnrollments = useMemo(() => {
     if (!detail) return [];
     const q = studentSearch.trim().toLowerCase();
-    if (!q) return detail.enrollments;
-    return detail.enrollments.filter(
-      (e) =>
+    return detail.enrollments.filter((e) => {
+      if (riskFilter === 'AT_RISK') {
+        const risk = classifyStudentRisk(e);
+        if (risk === 'ON_TRACK') return false;
+      } else if (riskFilter === 'ON_TRACK') {
+        if (classifyStudentRisk(e) !== 'ON_TRACK') return false;
+      }
+      if (!q) return true;
+      return (
         e.fullName.toLowerCase().includes(q) ||
         e.studentCode.toLowerCase().includes(q) ||
-        e.email.toLowerCase().includes(q),
-    );
-  }, [detail, studentSearch]);
+        e.email.toLowerCase().includes(q)
+      );
+    });
+  }, [detail, studentSearch, riskFilter]);
+
+  const atRiskCount = useMemo(() => {
+    if (!detail) return 0;
+    return detail.enrollments.filter((e) => classifyStudentRisk(e) === 'AT_RISK').length;
+  }, [detail]);
+
+  const handleSaveSyllabus = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!detail) return;
+    setSavingSyllabus(true);
+    const res = await instructorUpdateLmsClass({
+      id: detail.lmsClass.id,
+      syllabus: sylDraft,
+    });
+    setSavingSyllabus(false);
+    if (res.ok) {
+      await loadClassDetail(detail.lmsClass.id);
+      showToast(tx({ vi: 'Đã lưu Đề cương & Quy chế chấm điểm.', en: 'Syllabus & grading weights saved.', zh: '课程大纲与评分权重已保存。' }));
+    } else {
+      showToast(res.error);
+    }
+  };
 
   const assignmentItems = useMemo(
     () => (detail ? detail.items.filter((i) => i.itemType === 'ASSIGNMENT') : []),
@@ -752,6 +796,12 @@ export const LmsInstructorPanel: React.FC<LmsInstructorPanelProps> = ({ selected
                   Icon: BookOpen,
                   label: tx({ vi: 'Khóa học', en: 'Course', zh: '课程内容' }),
                   count: detail.items.length,
+                },
+                {
+                  id: 'SYLLABUS' as const,
+                  Icon: FileText,
+                  label: tx({ vi: 'Đề cương & CLO', en: 'Syllabus & CLOs', zh: '大纲与目标' }),
+                  count: sylDraft.learningOutcomes.length,
                 },
                 {
                   id: 'GRADES' as const,
@@ -1077,6 +1127,253 @@ export const LmsInstructorPanel: React.FC<LmsInstructorPanelProps> = ({ selected
               </div>
             )}
 
+            {/* SUB-TAB: INTERNATIONAL SYLLABUS, CLOs, WEIGHTS & CERTIFICATE */}
+            {workspaceTab === 'SYLLABUS' && (
+              <form onSubmit={handleSaveSyllabus} className="space-y-4">
+                <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                    <div>
+                      <h3 className="text-sm font-extrabold text-ink-900">
+                        {tx({ vi: 'Đề cương khóa học chuẩn Quốc tế (Syllabus & CLOs)', en: 'Course Syllabus, CLOs & Grading Policy', zh: '国际标准课程大纲、学习目标与评分权重' })}
+                      </h3>
+                      <p className="text-xs text-ink-500">
+                        {tx({ vi: 'Thông tin này hiển thị công khai trong tab Đề cương và làm căn cứ cấp Chứng nhận cho sinh viên.', en: 'Shown in the student Syllabus tab and used to compute weighted grades and completion certificates.', zh: '将展示在学生端大纲页，并作为综合成绩与结业证书的评定依据。' })}
+                      </p>
+                    </div>
+                    <button
+                      type="submit"
+                      disabled={savingSyllabus}
+                      className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold flex items-center gap-1.5 disabled:opacity-60"
+                    >
+                      <Save className="w-3.5 h-3.5" />
+                      {savingSyllabus ? '...' : tx({ vi: 'Lưu Đề cương', en: 'Save Syllabus', zh: '保存大纲' })}
+                    </button>
+                  </div>
+
+                  {/* Instructor Bio */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div className="space-y-1">
+                      <label className="text-[11px] font-bold text-ink-700">{tx({ vi: 'Tên Giảng viên', en: 'Instructor Name', zh: '主讲教师' })}</label>
+                      <input
+                        type="text"
+                        value={sylDraft.instructorName}
+                        onChange={(e) => setSylDraft((p) => ({ ...p, instructorName: e.target.value }))}
+                        placeholder="TS. Nguyễn Văn A"
+                        className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-[11px] font-bold text-ink-700">{tx({ vi: 'Chức danh / Bộ môn', en: 'Title / Department', zh: '职称 / 院系' })}</label>
+                      <input
+                        type="text"
+                        value={sylDraft.instructorTitle}
+                        onChange={(e) => setSylDraft((p) => ({ ...p, instructorTitle: e.target.value }))}
+                        placeholder="Khoa Kinh tế"
+                        className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-[11px] font-bold text-ink-700">{tx({ vi: 'Giờ tiếp SV (Office Hours)', en: 'Office Hours', zh: '答疑时间' })}</label>
+                      <input
+                        type="text"
+                        value={sylDraft.officeHours}
+                        onChange={(e) => setSylDraft((p) => ({ ...p, officeHours: e.target.value }))}
+                        placeholder="Thứ 3 & Thứ 5 (14h–16h)"
+                        className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-[11px] font-bold text-ink-700">{tx({ vi: 'Email liên hệ', en: 'Contact Email', zh: '联系邮箱' })}</label>
+                      <input
+                        type="email"
+                        value={sylDraft.contactEmail}
+                        onChange={(e) => setSylDraft((p) => ({ ...p, contactEmail: e.target.value }))}
+                        placeholder="giangvien@vneconomics.com"
+                        className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Grading Weights & Certificate Policy */}
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-2">
+                    <div className="p-4 rounded-2xl bg-indigo-50/60 border border-indigo-200 space-y-3">
+                      <div className="flex items-center justify-between text-xs font-extrabold text-indigo-950">
+                        <span>{tx({ vi: 'Trọng số tính điểm tổng kết LMS (%)', en: 'Weighted Grading Policy (%)', zh: '综合成绩权重 (%)' })}</span>
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[10px] ${
+                            sylDraft.gradingWeights.quizPercent +
+                              sylDraft.gradingWeights.assignmentPercent +
+                              sylDraft.gradingWeights.completionPercent ===
+                            100
+                              ? 'bg-emerald-100 text-emerald-800'
+                              : 'bg-amber-100 text-amber-800'
+                          }`}
+                        >
+                          {tx({ vi: 'Tổng:', en: 'Sum:', zh: '总计：' })}{' '}
+                          {sylDraft.gradingWeights.quizPercent +
+                            sylDraft.gradingWeights.assignmentPercent +
+                            sylDraft.gradingWeights.completionPercent}
+                          %
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-3 gap-2">
+                        <div>
+                          <label className="text-[10px] font-bold text-ink-600 block mb-1">Quiz (%)</label>
+                          <input
+                            type="number"
+                            min={0}
+                            max={100}
+                            value={sylDraft.gradingWeights.quizPercent}
+                            onChange={(e) =>
+                              setSylDraft((p) => ({
+                                ...p,
+                                gradingWeights: { ...p.gradingWeights, quizPercent: Number(e.target.value) || 0 },
+                              }))
+                            }
+                            className="w-full px-2.5 py-1.5 rounded-lg border border-indigo-200 bg-white text-xs font-bold"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[10px] font-bold text-ink-600 block mb-1">{tx({ vi: 'Bài tập (%)', en: 'Assignments (%)', zh: '作业 (%)' })}</label>
+                          <input
+                            type="number"
+                            min={0}
+                            max={100}
+                            value={sylDraft.gradingWeights.assignmentPercent}
+                            onChange={(e) =>
+                              setSylDraft((p) => ({
+                                ...p,
+                                gradingWeights: { ...p.gradingWeights, assignmentPercent: Number(e.target.value) || 0 },
+                              }))
+                            }
+                            className="w-full px-2.5 py-1.5 rounded-lg border border-indigo-200 bg-white text-xs font-bold"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[10px] font-bold text-ink-600 block mb-1">{tx({ vi: 'Hoàn thành (%)', en: 'Completion (%)', zh: '完成度 (%)' })}</label>
+                          <input
+                            type="number"
+                            min={0}
+                            max={100}
+                            value={sylDraft.gradingWeights.completionPercent}
+                            onChange={(e) =>
+                              setSylDraft((p) => ({
+                                ...p,
+                                gradingWeights: { ...p.gradingWeights, completionPercent: Number(e.target.value) || 0 },
+                              }))
+                            }
+                            className="w-full px-2.5 py-1.5 rounded-lg border border-indigo-200 bg-white text-xs font-bold"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="p-4 rounded-2xl bg-amber-50/60 border border-amber-200 space-y-3">
+                      <label className="flex items-center gap-2 text-xs font-extrabold text-amber-950 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={sylDraft.certificateEnabled}
+                          onChange={(e) => setSylDraft((p) => ({ ...p, certificateEnabled: e.target.checked }))}
+                          className="rounded text-amber-600"
+                        />
+                        <Award className="w-4 h-4 text-amber-600" />
+                        {tx({ vi: 'Cấp Chứng nhận hoàn thành (Certificate + QR)', en: 'Enable Completion Certificate (with QR)', zh: '启用结业证书（含二维码核验）' })}
+                      </label>
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="text-[10px] font-bold text-ink-600 block mb-1">{tx({ vi: 'Tiến độ tối thiểu (%)', en: 'Min Completion (%)', zh: '最低完成度 (%)' })}</label>
+                          <input
+                            type="number"
+                            min={10}
+                            max={100}
+                            value={sylDraft.certificateMinCompletion}
+                            onChange={(e) =>
+                              setSylDraft((p) => ({ ...p, certificateMinCompletion: Number(e.target.value) || 80 }))
+                            }
+                            className="w-full px-2.5 py-1.5 rounded-lg border border-amber-200 bg-white text-xs font-bold"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[10px] font-bold text-ink-600 block mb-1">{tx({ vi: 'Điểm tổng kết tối thiểu (/10)', en: 'Min Score (/10)', zh: '最低综合分 (/10)' })}</label>
+                          <input
+                            type="number"
+                            step="0.5"
+                            min={0}
+                            max={10}
+                            value={sylDraft.certificateMinScore10}
+                            onChange={(e) =>
+                              setSylDraft((p) => ({ ...p, certificateMinScore10: Number(e.target.value) || 5 }))
+                            }
+                            className="w-full px-2.5 py-1.5 rounded-lg border border-amber-200 bg-white text-xs font-bold"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* CLOs List */}
+                  <div className="space-y-2 pt-2">
+                    <div className="text-xs font-extrabold text-ink-800">
+                      {tx({ vi: 'Chuẩn đầu ra học phần (Course Learning Outcomes — CLOs)', en: 'Course Learning Outcomes (CLOs)', zh: '课程学习目标 (CLOs)' })}
+                    </div>
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        value={newCloText}
+                        onChange={(e) => setNewCloText(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            if (!newCloText.trim()) return;
+                            setSylDraft((p) => ({
+                              ...p,
+                              learningOutcomes: [...p.learningOutcomes, newCloText.trim()],
+                            }));
+                            setNewCloText('');
+                          }
+                        }}
+                        placeholder="VD: CLO1: Phân tích được mô hình cung cầu và cân bằng thị trường..."
+                        className="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!newCloText.trim()) return;
+                          setSylDraft((p) => ({
+                            ...p,
+                            learningOutcomes: [...p.learningOutcomes, newCloText.trim()],
+                          }));
+                          setNewCloText('');
+                        }}
+                        className="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold"
+                      >
+                        + {tx({ vi: 'Thêm CLO', en: 'Add CLO', zh: '添加目标' })}
+                      </button>
+                    </div>
+                    <div className="space-y-1.5">
+                      {sylDraft.learningOutcomes.map((clo, idx) => (
+                        <div key={idx} className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-xs">
+                          <span className="text-ink-800">{clo}</span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setSylDraft((p) => ({
+                                ...p,
+                                learningOutcomes: p.learningOutcomes.filter((_, i) => i !== idx),
+                              }))
+                            }
+                            className="text-rose-500 hover:text-rose-700 shrink-0"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </form>
+            )}
+
             {/* SUB-TAB 2: MOODLE GRADES & SPEEDGRADER */}
             {workspaceTab === 'GRADES' && (
               <div className="space-y-5">
@@ -1247,17 +1544,63 @@ export const LmsInstructorPanel: React.FC<LmsInstructorPanelProps> = ({ selected
                   </div>
                 </div>
 
+                {atRiskCount > 0 && (
+                  <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 flex flex-wrap items-center justify-between gap-2 text-xs text-rose-900">
+                    <div className="flex items-center gap-2 font-bold">
+                      <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+                      <span>
+                        {tx({
+                          vi: `Cảnh báo sớm: Có ${atRiskCount} sinh viên chậm tiến độ (< 30%) hoặc điểm Quiz thấp (< 50%).`,
+                          en: `Early Warning: ${atRiskCount} student(s) are at risk (< 30% completion or < 50% quiz avg).`,
+                          zh: `学习预警：有 ${atRiskCount} 名学生进度落后（< 30%）或测验均分偏低（< 50%）。`,
+                        })}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setRiskFilter(riskFilter === 'AT_RISK' ? 'ALL' : 'AT_RISK')}
+                      className="px-3 py-1 rounded-lg bg-rose-600 text-white font-bold"
+                    >
+                      {riskFilter === 'AT_RISK'
+                        ? tx({ vi: 'Hiện tất cả', en: 'Show All', zh: '显示全部' })
+                        : tx({ vi: 'Lọc nhóm cần hỗ trợ', en: 'Filter At-Risk', zh: '筛选预警名单' })}
+                    </button>
+                  </div>
+                )}
+
                 <div className="rounded-2xl bg-white border border-slate-200 overflow-hidden shadow-xs">
                   <div className="p-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
-                    <div className="relative flex-1 min-w-[200px] max-w-sm">
-                      <Search className="w-3.5 h-3.5 text-ink-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                      <input
-                        type="text"
-                        value={studentSearch}
-                        onChange={(e) => setStudentSearch(e.target.value)}
-                        placeholder={tx({ vi: 'Tìm theo tên, MSSV, email...', en: 'Search name, ID, email...', zh: '搜索姓名、学号、邮箱...' })}
-                        className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-300 text-xs"
-                      />
+                    <div className="flex flex-wrap items-center gap-2 flex-1">
+                      <div className="relative min-w-[200px] max-w-xs flex-1">
+                        <Search className="w-3.5 h-3.5 text-ink-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                        <input
+                          type="text"
+                          value={studentSearch}
+                          onChange={(e) => setStudentSearch(e.target.value)}
+                          placeholder={tx({ vi: 'Tìm theo tên, MSSV, email...', en: 'Search name, ID, email...', zh: '搜索姓名、学号、邮箱...' })}
+                          className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-300 text-xs"
+                        />
+                      </div>
+                      <div className="flex p-0.5 rounded-xl bg-slate-100 text-[11px] font-bold">
+                        {(
+                          [
+                            ['ALL', tx({ vi: 'Tất cả', en: 'All', zh: '全部' })],
+                            ['AT_RISK', tx({ vi: 'Cần hỗ trợ', en: 'At Risk', zh: '需关注' })],
+                            ['ON_TRACK', tx({ vi: 'Tiến độ tốt', en: 'On Track', zh: '进度良好' })],
+                          ] as const
+                        ).map(([val, lbl]) => (
+                          <button
+                            key={val}
+                            type="button"
+                            onClick={() => setRiskFilter(val)}
+                            className={`px-2.5 py-1 rounded-lg transition ${
+                              riskFilter === val ? 'bg-white text-indigo-700 shadow-xs' : 'text-ink-600'
+                            }`}
+                          >
+                            {lbl}
+                          </button>
+                        ))}
+                      </div>
                     </div>
                     <button
                       type="button"
@@ -1298,17 +1641,29 @@ export const LmsInstructorPanel: React.FC<LmsInstructorPanelProps> = ({ selected
                                 {enr.studentCode || '—'}
                               </td>
                               <td className="px-4 py-2.5">
-                                <span
-                                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                                    enr.status === 'ACTIVE'
-                                      ? 'bg-emerald-100 text-emerald-800'
-                                      : 'bg-amber-100 text-amber-800'
-                                  }`}
-                                >
-                                  {enr.status === 'ACTIVE'
-                                    ? tx({ vi: 'Đang học', en: 'Active', zh: '学习中' })
-                                    : tx({ vi: 'Chờ duyệt', en: 'Pending', zh: '待审核' })}
-                                </span>
+                                <div className="flex flex-wrap items-center gap-1">
+                                  <span
+                                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                      enr.status === 'ACTIVE'
+                                        ? 'bg-emerald-100 text-emerald-800'
+                                        : 'bg-amber-100 text-amber-800'
+                                    }`}
+                                  >
+                                    {enr.status === 'ACTIVE'
+                                      ? tx({ vi: 'Đang học', en: 'Active', zh: '学习中' })
+                                      : tx({ vi: 'Chờ duyệt', en: 'Pending', zh: '待审核' })}
+                                  </span>
+                                  {enr.status === 'ACTIVE' && classifyStudentRisk(enr) === 'AT_RISK' && (
+                                    <span className="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] font-bold">
+                                      {tx({ vi: 'Nguy cơ', en: 'At Risk', zh: '预警' })}
+                                    </span>
+                                  )}
+                                  {enr.status === 'ACTIVE' && classifyStudentRisk(enr) === 'NEEDS_ATTENTION' && (
+                                    <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">
+                                      {tx({ vi: 'Cần nhắc', en: 'Attention', zh: '关注' })}
+                                    </span>
+                                  )}
+                                </div>
                               </td>
                               <td className="px-4 py-2.5 min-w-[140px]">
                                 <div className="flex items-center gap-2">

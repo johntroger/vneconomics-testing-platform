@@ -1,8 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  buildLmsCertificateCode,
+  buildLmsDeadlinesIcs,
+  classifyStudentRisk,
   computeClassProgressStats,
   computeCourseBadges,
+  computeWeightedCourseGrade,
   convertQuestionsToFlashcards,
   convertQuestionsToPracticeSnapshot,
   formatFileSize,
@@ -361,4 +365,106 @@ test('parseH5pEmbedUrl extracts iframe src, normalizes h5p.org node links, and b
     parseH5pEmbedUrl('javascript:alert(1)'),
     { embedUrl: '', isValid: false, provider: 'INVALID' },
   );
+});
+
+test('International LMS helpers: weighted grade, certificate code, risk classification, and .ics calendar', () => {
+  const base = {
+    classId: 'c1',
+    moduleId: 'm1',
+    summary: 'Summary',
+    contentText: '',
+    fileUrl: '',
+    fileName: '',
+    fileSize: 0,
+    fileMime: '',
+    externalUrl: '',
+    estimatedMinutes: 10,
+    sortOrder: 0,
+    isPublished: true,
+    createdAt: '',
+    updatedAt: '',
+  };
+  const items: LmsItem[] = [
+    { ...base, id: 'q1', itemType: 'PRACTICE_QUIZ', title: 'Quiz 1', config: {} },
+    {
+      ...base,
+      id: 'as1',
+      itemType: 'ASSIGNMENT',
+      title: 'Essay 1',
+      config: { maxPoints: 10, dueDate: '2026-12-28T16:00:00Z' },
+    },
+  ];
+  const progressMap: Record<string, LmsProgressRecord> = {
+    q1: {
+      id: 'p1',
+      classId: 'c1',
+      itemId: 'q1',
+      studentId: 's1',
+      status: 'COMPLETED',
+      score: 9,
+      maxScore: 10,
+      attemptsCount: 1,
+      bestScore: 9,
+      payload: {},
+      completedAt: '2026-12-21T00:00:00Z',
+      updatedAt: '',
+    },
+    as1: {
+      id: 'p2',
+      classId: 'c1',
+      itemId: 'as1',
+      studentId: 's1',
+      status: 'COMPLETED',
+      score: 8,
+      maxScore: 10,
+      attemptsCount: 1,
+      bestScore: 8,
+      payload: {},
+      completedAt: '2026-12-21T00:00:00Z',
+      updatedAt: '',
+    },
+  };
+
+  const grade = computeWeightedCourseGrade(items, progressMap, {
+    gradingWeights: { quizPercent: 30, assignmentPercent: 40, completionPercent: 30 },
+    certificateEnabled: true,
+    certificateMinCompletion: 80,
+    certificateMinScore10: 5.0,
+  });
+  // 90*0.3 + 80*0.4 + 100*0.3 = 27 + 32 + 30 = 89% => 8.9/10 => A
+  assert.equal(grade.weightedScore10, 8.9);
+  assert.equal(grade.letterGrade, 'A');
+  assert.equal(grade.certificateEligible, true);
+
+  const code1 = buildLmsCertificateCode('VNE101', 'SV001', 'stu_1');
+  const code2 = buildLmsCertificateCode('VNE101', 'SV001', 'stu_1');
+  assert.equal(code1, code2);
+  assert.ok(code1.startsWith('VNE-VNE101-'));
+
+  assert.equal(classifyStudentRisk({ completionPercent: 20, avgQuizPercent: null, status: 'ACTIVE' }), 'AT_RISK');
+  assert.equal(classifyStudentRisk({ completionPercent: 50, avgQuizPercent: 75, status: 'ACTIVE' }), 'NEEDS_ATTENTION');
+  assert.equal(classifyStudentRisk({ completionPercent: 85, avgQuizPercent: 80, status: 'ACTIVE' }), 'ON_TRACK');
+
+  const ics = buildLmsDeadlinesIcs(
+    {
+      id: 'c1',
+      ownerId: 'o1',
+      courseId: '',
+      title: 'Microeconomics',
+      description: '',
+      semester: '',
+      joinCode: 'VNE101',
+      coverTheme: 'ocean-indigo',
+      enrollmentMode: 'OPEN_CODE',
+      status: 'PUBLISHED',
+      allowQa: true,
+      createdAt: '',
+      updatedAt: '',
+    },
+    items,
+  );
+  assert.ok(ics.includes('BEGIN:VCALENDAR'));
+  assert.ok(ics.includes('BEGIN:VEVENT'));
+  assert.ok(ics.includes('[VNE101] Essay 1'));
+  assert.ok(ics.includes('END:VCALENDAR'));
 });

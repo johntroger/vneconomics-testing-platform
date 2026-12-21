@@ -45,6 +45,7 @@ import { LmsFlashcardDeck } from '../components/lms/LmsFlashcardDeck';
 import { LmsPracticeQuizPlayer } from '../components/lms/LmsPracticeQuizPlayer';
 import { LmsStudentAuthGate } from '../components/lms/LmsStudentAuthGate';
 import { H5pStandalonePlayer } from '../components/lms/H5pStandalonePlayer';
+import { LmsCertificateModal } from '../components/lms/LmsCertificateModal';
 import { useTranslation } from '../i18n';
 import {
   clearStoredStudentSession,
@@ -72,7 +73,10 @@ import {
 import {
   computeClassProgressStats,
   computeCourseBadges,
+  computeWeightedCourseGrade,
+  downloadLmsDeadlinesIcs,
   getDeadlineStatus,
+  getEffectiveSyllabus,
   getUpcomingDeadlines,
   isItemLockedByPrerequisite,
   parseDocumentPreviewUrl,
@@ -81,7 +85,7 @@ import {
 } from '../utils/lmsHelpers';
 import { runGuidedTour } from '../utils/guidedTour';
 
-type ClassSubTab = 'COURSE' | 'GRADES' | 'ANNOUNCEMENTS' | 'WRONG_BOOK' | 'QA';
+type ClassSubTab = 'COURSE' | 'SYLLABUS' | 'GRADES' | 'ANNOUNCEMENTS' | 'WRONG_BOOK' | 'QA';
 
 const ITEM_STYLE: Record<
   LmsItemType,
@@ -170,8 +174,9 @@ export const LmsPortalPage: React.FC = () => {
   const [assignNote, setAssignNote] = useState('');
   const [submittingAssign, setSubmittingAssign] = useState(false);
 
-  // Profile modal
+  // Profile modal & Certificate modal
   const [profileOpen, setProfileOpen] = useState(false);
+  const [certModalOpen, setCertModalOpen] = useState(false);
   const [profName, setProfName] = useState('');
   const [profCode, setProfCode] = useState('');
   const [profClass, setProfClass] = useState('');
@@ -321,6 +326,20 @@ export const LmsPortalPage: React.FC = () => {
   const classStats = useMemo(() => {
     if (!activeClassView) return null;
     return computeClassProgressStats(activeClassView.items, progressMap);
+  }, [activeClassView, progressMap]);
+
+  const effectiveSyllabus = useMemo(
+    () => getEffectiveSyllabus(activeClassView?.lmsClass.syllabus),
+    [activeClassView?.lmsClass.syllabus],
+  );
+
+  const weightedGrade = useMemo(() => {
+    if (!activeClassView) return null;
+    return computeWeightedCourseGrade(
+      activeClassView.items,
+      progressMap,
+      activeClassView.lmsClass.syllabus,
+    );
   }, [activeClassView, progressMap]);
 
   const courseBadges = useMemo(() => {
@@ -763,6 +782,7 @@ export const LmsPortalPage: React.FC = () => {
               {(
                 [
                   { id: 'COURSE' as const, Icon: BookOpen, label: tx({ vi: 'Khóa học', en: 'Course', zh: '课程' }) },
+                  { id: 'SYLLABUS' as const, Icon: FileText, label: tx({ vi: 'Đề cương', en: 'Syllabus', zh: '大纲' }) },
                   { id: 'GRADES' as const, Icon: Award, label: `${tx({ vi: 'Điểm số', en: 'Grades', zh: '成绩' })} (${gradedItems.length})` },
                   { id: 'ANNOUNCEMENTS' as const, Icon: Megaphone, label: `${tx({ vi: 'Thông báo', en: 'Announcements', zh: '公告' })} (${activeClassView.announcements.length})` },
                   { id: 'WRONG_BOOK' as const, Icon: Sparkles, label: `${tx({ vi: 'Sổ câu làm sai', en: 'Wrong Notebook', zh: '错题本' })} (${wrongNotebookEntries.length})` },
@@ -1521,6 +1541,124 @@ export const LmsPortalPage: React.FC = () => {
                 </>
               )}
 
+              {/* TAB: INTERNATIONAL SYLLABUS & CLOs */}
+              {classSubTab === 'SYLLABUS' && (
+                <div className="space-y-4">
+                  <div className="p-5 sm:p-6 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-5">
+                    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
+                      <div>
+                        <h3 className="text-lg font-extrabold text-ink-900">
+                          {tx({ vi: 'Đề cương khóa học (Course Syllabus)', en: 'Course Syllabus', zh: '课程教学大纲' })}
+                        </h3>
+                        <p className="text-xs text-ink-500 mt-0.5">
+                          {activeClassView.lmsClass.description}
+                        </p>
+                      </div>
+                      {weightedGrade?.certificateEligible && (
+                        <button
+                          type="button"
+                          onClick={() => setCertModalOpen(true)}
+                          className="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm"
+                        >
+                          <Award className="w-4 h-4" />
+                          {tx({ vi: 'Xem Chứng nhận (PDF)', en: 'View Certificate', zh: '查看结业证书' })}
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Instructor info card */}
+                    {(effectiveSyllabus.instructorName || effectiveSyllabus.officeHours || effectiveSyllabus.contactEmail) && (
+                      <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                        <div>
+                          <div className="text-[10px] font-bold uppercase text-ink-400">{tx({ vi: 'Giảng viên', en: 'Instructor', zh: '主讲教师' })}</div>
+                          <div className="font-extrabold text-ink-900 mt-0.5">{effectiveSyllabus.instructorName || '—'}</div>
+                          {effectiveSyllabus.instructorTitle && (
+                            <div className="text-[11px] text-ink-500">{effectiveSyllabus.instructorTitle}</div>
+                          )}
+                        </div>
+                        <div>
+                          <div className="text-[10px] font-bold uppercase text-ink-400">{tx({ vi: 'Giờ tiếp sinh viên', en: 'Office Hours', zh: '答疑时间' })}</div>
+                          <div className="font-bold text-ink-800 mt-0.5">{effectiveSyllabus.officeHours || '—'}</div>
+                        </div>
+                        <div>
+                          <div className="text-[10px] font-bold uppercase text-ink-400">Email</div>
+                          <div className="font-bold text-indigo-700 mt-0.5">{effectiveSyllabus.contactEmail || '—'}</div>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* CLOs */}
+                    {effectiveSyllabus.learningOutcomes.length > 0 && (
+                      <div className="space-y-2">
+                        <h4 className="text-xs font-extrabold uppercase tracking-wider text-ink-700">
+                          {tx({ vi: 'Chuẩn đầu ra khóa học (CLOs)', en: 'Course Learning Outcomes (CLOs)', zh: '课程学习目标 (CLOs)' })}
+                        </h4>
+                        <div className="space-y-1.5">
+                          {effectiveSyllabus.learningOutcomes.map((clo, idx) => (
+                            <div key={idx} className="p-3 rounded-xl bg-emerald-50/60 border border-emerald-200 text-xs text-emerald-950 flex items-start gap-2">
+                              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                              <span>{clo}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Grading Weights Bar */}
+                    <div className="space-y-2">
+                      <h4 className="text-xs font-extrabold uppercase tracking-wider text-ink-700">
+                        {tx({ vi: 'Cơ cấu tính điểm tổng kết LMS', en: 'Grading Breakdown', zh: '综合成绩权重构成' })}
+                      </h4>
+                      <div className="h-3 rounded-full overflow-hidden flex bg-slate-200">
+                        <div
+                          className="bg-indigo-600"
+                          style={{ width: `${effectiveSyllabus.gradingWeights.quizPercent}%` }}
+                          title={`Quiz ${effectiveSyllabus.gradingWeights.quizPercent}%`}
+                        />
+                        <div
+                          className="bg-orange-500"
+                          style={{ width: `${effectiveSyllabus.gradingWeights.assignmentPercent}%` }}
+                          title={`Assignments ${effectiveSyllabus.gradingWeights.assignmentPercent}%`}
+                        />
+                        <div
+                          className="bg-emerald-500"
+                          style={{ width: `${effectiveSyllabus.gradingWeights.completionPercent}%` }}
+                          title={`Completion ${effectiveSyllabus.gradingWeights.completionPercent}%`}
+                        />
+                      </div>
+                      <div className="flex flex-wrap gap-3 text-xs font-bold">
+                        <span className="text-indigo-700">● Quiz: {effectiveSyllabus.gradingWeights.quizPercent}%</span>
+                        <span className="text-orange-700">● {tx({ vi: 'Bài tập:', en: 'Assignments:', zh: '作业：' })} {effectiveSyllabus.gradingWeights.assignmentPercent}%</span>
+                        <span className="text-emerald-700">● {tx({ vi: 'Hoàn thành bài học:', en: 'Completion:', zh: '完成度：' })} {effectiveSyllabus.gradingWeights.completionPercent}%</span>
+                      </div>
+                    </div>
+
+                    {/* Certificate policy */}
+                    {effectiveSyllabus.certificateEnabled && (
+                      <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200 flex flex-wrap items-center justify-between gap-3 text-xs">
+                        <div className="space-y-0.5">
+                          <div className="font-extrabold text-amber-950 flex items-center gap-1.5">
+                            <Award className="w-4 h-4 text-amber-600" />
+                            {tx({ vi: 'Điều kiện nhận Chứng nhận hoàn thành', en: 'Certificate Eligibility Criteria', zh: '结业证书获取条件' })}
+                          </div>
+                          <div className="text-amber-900">
+                            {tx({ vi: 'Tiến độ', en: 'Completion', zh: '完成度' })} ≥ <strong>{effectiveSyllabus.certificateMinCompletion}%</strong> &amp;{' '}
+                            {tx({ vi: 'Điểm tổng kết', en: 'Weighted Score', zh: '综合成绩' })} ≥ <strong>{effectiveSyllabus.certificateMinScore10}/10</strong>
+                          </div>
+                        </div>
+                        {weightedGrade && (
+                          <span className={`px-3 py-1 rounded-full font-extrabold ${weightedGrade.certificateEligible ? 'bg-emerald-600 text-white' : 'bg-white text-amber-800 border border-amber-300'}`}>
+                            {weightedGrade.certificateEligible
+                              ? tx({ vi: '✓ Đủ điều kiện cấp', en: '✓ Eligible', zh: '✓ 已达标' })
+                              : `${weightedGrade.completionPercent}% • ${weightedGrade.weightedScore10}/10`}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
               {/* TAB: MOODLE USER GRADES REPORT */}
               {classSubTab === 'GRADES' && (
                 <div className="rounded-2xl bg-white border border-slate-200 overflow-hidden shadow-xs">
@@ -1528,11 +1666,23 @@ export const LmsPortalPage: React.FC = () => {
                     <h3 className="text-sm font-extrabold text-ink-900">
                       {tx({ vi: 'Bảng điểm cá nhân (User Grade Report)', en: 'User Grade Report', zh: '个人成绩单' })}
                     </h3>
-                    {classStats?.avgQuizPercent !== null && classStats?.avgQuizPercent !== undefined && (
-                      <span className="px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-800 text-xs font-extrabold">
-                        {tx({ vi: 'Quiz TB:', en: 'Avg Quiz:', zh: '测验均分：' })} {classStats.avgQuizPercent}%
-                      </span>
-                    )}
+                    <div className="flex flex-wrap items-center gap-2">
+                      {weightedGrade && (
+                        <span className="px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-800 text-xs font-extrabold">
+                          {tx({ vi: 'Tổng kết:', en: 'Weighted:', zh: '综合：' })} {weightedGrade.weightedScore10}/10 ({weightedGrade.letterGrade})
+                        </span>
+                      )}
+                      {weightedGrade?.certificateEligible && (
+                        <button
+                          type="button"
+                          onClick={() => setCertModalOpen(true)}
+                          className="px-3 py-1 rounded-full bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold inline-flex items-center gap-1"
+                        >
+                          <Award className="w-3.5 h-3.5" />
+                          {tx({ vi: 'Chứng nhận PDF', en: 'Certificate', zh: '结业证书' })}
+                        </button>
+                      )}
+                    </div>
                   </div>
                   <div className="overflow-x-auto">
                     <table className="w-full text-xs text-left">
@@ -1778,16 +1928,49 @@ export const LmsPortalPage: React.FC = () => {
                           {tx({ vi: 'Thẻ đã thuộc:', en: 'Cards mastered:', zh: '已掌握闪卡：' })}{' '}
                           <strong className="text-amber-600">{classStats.masteredFlashcards}</strong>
                         </div>
+                        {weightedGrade && (
+                          <div className="text-ink-500">
+                            {tx({ vi: 'Điểm tổng kết:', en: 'Grade:', zh: '综合分：' })}{' '}
+                            <strong className="text-indigo-700">
+                              {weightedGrade.weightedScore10}/10 ({weightedGrade.letterGrade})
+                            </strong>
+                          </div>
+                        )}
                       </div>
                     </div>
+                    {weightedGrade?.certificateEligible && (
+                      <button
+                        type="button"
+                        onClick={() => setCertModalOpen(true)}
+                        className="w-full py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-xs"
+                      >
+                        <Award className="w-4 h-4" />
+                        {tx({ vi: 'Tải Chứng nhận (PDF + QR)', en: 'Download Certificate', zh: '下载结业证书' })}
+                      </button>
+                    )}
                   </div>
                 )}
 
-                {/* Block 2: Upcoming Deadlines (Moodle Timeline) */}
+                {/* Block 2: Upcoming Deadlines (Moodle Timeline + .ics Export) */}
                 <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-2.5">
-                  <div className="text-xs font-extrabold uppercase tracking-wider text-ink-600 flex items-center gap-1.5">
-                    <Calendar className="w-3.5 h-3.5 text-indigo-600" />
-                    {tx({ vi: 'Sự kiện & Hạn nộp', en: 'Upcoming Events', zh: '近期截止事项' })}
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="text-xs font-extrabold uppercase tracking-wider text-ink-600 flex items-center gap-1.5">
+                      <Calendar className="w-3.5 h-3.5 text-indigo-600" />
+                      {tx({ vi: 'Sự kiện & Hạn nộp', en: 'Upcoming Events', zh: '近期截止事项' })}
+                    </div>
+                    {upcomingDeadlines.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          downloadLmsDeadlinesIcs(activeClassView.lmsClass, activeClassView.items)
+                        }
+                        className="text-[10px] font-extrabold text-indigo-700 hover:underline inline-flex items-center gap-1"
+                        title={tx({ vi: 'Xuất file lịch .ics cho Google Calendar / Apple Calendar', en: 'Export .ics for Google/Apple Calendar', zh: '导出 .ics 日历文件' })}
+                      >
+                        <Download className="w-3 h-3" />
+                        .ics
+                      </button>
+                    )}
                   </div>
                   {upcomingDeadlines.length === 0 ? (
                     <p className="text-xs text-ink-400">
@@ -2116,6 +2299,16 @@ export const LmsPortalPage: React.FC = () => {
             )}
           </section>
         </main>
+      )}
+
+      {/* Certificate Modal */}
+      {certModalOpen && activeClassView && weightedGrade && (
+        <LmsCertificateModal
+          lmsClass={activeClassView.lmsClass}
+          student={student}
+          grade={weightedGrade}
+          onClose={() => setCertModalOpen(false)}
+        />
       )}
 
       {/* Student Profile Modal */}

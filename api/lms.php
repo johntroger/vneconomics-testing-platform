@@ -215,6 +215,7 @@ function lmsMapClass(array $row): array
         'enrollmentMode' => (string) ($row['enrollment_mode'] ?? 'OPEN_CODE'),
         'status' => (string) ($row['status'] ?? 'PUBLISHED'),
         'allowQa' => ((int) ($row['allow_qa'] ?? 1)) === 1,
+        'syllabus' => lmsDecodeJson($row['syllabus_json'] ?? null, null),
         'createdAt' => (string) ($row['created_at'] ?? ''),
         'updatedAt' => (string) ($row['updated_at'] ?? ''),
     ];
@@ -881,11 +882,14 @@ try {
                 ? strtoupper((string) ($body['status'] ?? $existing['status']))
                 : (string) $existing['status'];
             $allowQa = isset($body['allowQa']) ? (!empty($body['allowQa']) ? 1 : 0) : (int) $existing['allow_qa'];
+            $syllabusJson = array_key_exists('syllabus', $body)
+                ? json_encode($body['syllabus'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
+                : ($existing['syllabus_json'] ?? null);
             $now = lmsNowIso();
 
             $pdo->prepare(
-                'UPDATE lms_classes SET course_id=?, title=?, description=?, semester=?, cover_theme=?, enrollment_mode=?, status=?, allow_qa=?, updated_at=? WHERE id=?'
-            )->execute([$courseId, $title, $description, $semester, $coverTheme, $enrollmentMode, $status, $allowQa, $now, $classId]);
+                'UPDATE lms_classes SET course_id=?, title=?, description=?, semester=?, cover_theme=?, enrollment_mode=?, status=?, allow_qa=?, syllabus_json=?, updated_at=? WHERE id=?'
+            )->execute([$courseId, $title, $description, $semester, $coverTheme, $enrollmentMode, $status, $allowQa, $syllabusJson, $now, $classId]);
 
             $stmt = $pdo->prepare('SELECT * FROM lms_classes WHERE id = ? LIMIT 1');
             $stmt->execute([$classId]);

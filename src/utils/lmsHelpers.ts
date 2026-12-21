@@ -8,6 +8,7 @@ import type {
   LmsItem,
   LmsPracticeQuestion,
   LmsProgressRecord,
+  LmsSyllabus,
 } from '../types/lms.ts';
 
 export type VideoEmbedResult =
@@ -447,6 +448,196 @@ export function computeCourseBadges(
       earned: stats.totalCount > 0 && stats.completionPercent === 100,
     },
   ];
+}
+
+export function getEffectiveSyllabus(syllabus?: LmsSyllabus | null): Required<LmsSyllabus> {
+  const weights = syllabus?.gradingWeights;
+  return {
+    instructorName: syllabus?.instructorName || '',
+    instructorTitle: syllabus?.instructorTitle || '',
+    officeHours: syllabus?.officeHours || '',
+    contactEmail: syllabus?.contactEmail || '',
+    learningOutcomes: syllabus?.learningOutcomes || [],
+    gradingWeights: {
+      quizPercent: weights?.quizPercent ?? 30,
+      assignmentPercent: weights?.assignmentPercent ?? 40,
+      completionPercent: weights?.completionPercent ?? 30,
+    },
+    certificateEnabled: syllabus?.certificateEnabled !== false,
+    certificateMinCompletion: syllabus?.certificateMinCompletion ?? 80,
+    certificateMinScore10: syllabus?.certificateMinScore10 ?? 5.0,
+    weeklySchedule: syllabus?.weeklySchedule || [],
+  };
+}
+
+export interface WeightedCourseGrade {
+  completionPercent: number;
+  avgQuizPercent: number | null;
+  avgAssignmentPercent: number | null;
+  weightedScore10: number;
+  letterGrade: 'A' | 'B+' | 'B' | 'C+' | 'C' | 'D' | 'F';
+  certificateEligible: boolean;
+}
+
+export function score10ToLetterGrade(score10: number): WeightedCourseGrade['letterGrade'] {
+  if (score10 >= 8.5) return 'A';
+  if (score10 >= 8.0) return 'B+';
+  if (score10 >= 7.0) return 'B';
+  if (score10 >= 6.5) return 'C+';
+  if (score10 >= 5.5) return 'C';
+  if (score10 >= 4.0) return 'D';
+  return 'F';
+}
+
+/**
+ * Computes international weighted course grade (scale 10 + letter grade) and
+ * certificate eligibility according to the course syllabus policy.
+ */
+export function computeWeightedCourseGrade(
+  items: LmsItem[],
+  progressMap: Record<string, LmsProgressRecord>,
+  syllabus?: LmsSyllabus | null,
+): WeightedCourseGrade {
+  const eff = getEffectiveSyllabus(syllabus);
+  const stats = computeClassProgressStats(items, progressMap);
+
+  const published = items.filter((i) => i.isPublished);
+  const assignItems = published.filter((i) => i.itemType === 'ASSIGNMENT');
+  let assignSum = 0;
+  let assignGradedCount = 0;
+  for (const a of assignItems) {
+    const p = progressMap[a.id];
+    if (p && p.score !== null && (p.maxScore || a.config?.maxPoints || 10) > 0) {
+      const max = p.maxScore || a.config?.maxPoints || 10;
+      assignSum += (p.score / max) * 100;
+      assignGradedCount++;
+    }
+  }
+  const avgAssignmentPercent =
+    assignGradedCount > 0 ? Math.round((assignSum / assignGradedCount) * 10) / 10 : null;
+
+  const quizItems = published.filter((i) => i.itemType === 'PRACTICE_QUIZ');
+
+  // Re-normalize active weights when a category has no items in the course
+  let wQuiz = quizItems.length > 0 ? eff.gradingWeights.quizPercent : 0;
+  let wAssign = assignItems.length > 0 ? eff.gradingWeights.assignmentPercent : 0;
+  let wComp = eff.gradingWeights.completionPercent;
+  const weightSum = wQuiz + wAssign + wComp;
+
+  let pctTotal = 0;
+  if (weightSum > 0) {
+    pctTotal =
+      ((stats.avgQuizPercent ?? 0) * wQuiz +
+        (avgAssignmentPercent ?? 0) * wAssign +
+        stats.completionPercent * wComp) /
+      weightSum;
+  } else {
+    pctTotal = stats.completionPercent;
+  }
+
+  const weightedScore10 = Math.round((pctTotal / 10) * 10) / 10;
+  const letterGrade = score10ToLetterGrade(weightedScore10);
+  const certificateEligible =
+    eff.certificateEnabled &&
+    stats.totalCount > 0 &&
+    stats.completionPercent >= eff.certificateMinCompletion &&
+    weightedScore10 >= eff.certificateMinScore10;
+
+  return {
+    completionPercent: stats.completionPercent,
+    avgQuizPercent: stats.avgQuizPercent,
+    avgAssignmentPercent,
+    weightedScore10,
+    letterGrade,
+    certificateEligible,
+  };
+}
+
+export function buildLmsCertificateCode(joinCode: string, studentCode: string, studentId: string): string {
+  const seed = `${joinCode}|${studentCode || studentId}`.toUpperCase();
+  let hash = 2166136261;
+  for (let i = 0; i < seed.length; i++) {
+    hash ^= seed.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  const tag = (hash >>> 0).toString(36).toUpperCase().padStart(6, '0').slice(0, 6);
+  const cleanJoin = (joinCode || 'LMS').replace(/[^A-Z0-9]/gi, '').toUpperCase().slice(0, 6);
+  return `VNE-${cleanJoin}-${tag}`;
+}
+
+export type StudentRiskLevel = 'ON_TRACK' | 'NEEDS_ATTENTION' | 'AT_RISK';
+
+export function classifyStudentRisk(enr: Pick<LmsEnrollmentSummary, 'completionPercent' | 'avgQuizPercent' | 'status'>): StudentRiskLevel {
+  if (enr.status !== 'ACTIVE') return 'ON_TRACK';
+  if (enr.completionPercent < 30 || (enr.avgQuizPercent !== null && enr.avgQuizPercent < 50)) {
+    return 'AT_RISK';
+  }
+  if (enr.completionPercent < 60 || (enr.avgQuizPercent !== null && enr.avgQuizPercent < 65)) {
+    return 'NEEDS_ATTENTION';
+  }
+  return 'ON_TRACK';
+}
+
+function formatIcsUtc(date: Date): string {
+  return date.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+}
+
+function escapeIcsText(text: string): string {
+  return (text || '')
+    .replace(/\\/g, '\\\\')
+    .replace(/\r?\n/g, '\\n')
+    .replace(/,/g, '\\,')
+    .replace(/;/g, '\\;');
+}
+
+/**
+ * Generates an RFC 5545 iCalendar (.ics) file containing all course deadlines
+ * for Google Calendar, Apple Calendar, and Outlook.
+ */
+export function buildLmsDeadlinesIcs(cls: LmsClass, items: LmsItem[]): string {
+  const nowStamp = formatIcsUtc(new Date());
+  const lines = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//VNEconomics LMS//Course Deadlines//EN',
+    'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH',
+    `X-WR-CALNAME:${escapeIcsText(cls.title)}`,
+  ];
+
+  for (const it of items) {
+    if (!it.isPublished || !it.config?.dueDate) continue;
+    const ts = Date.parse(it.config.dueDate);
+    if (Number.isNaN(ts)) continue;
+    const endDate = new Date(ts);
+    const startDate = new Date(ts - 60 * 60 * 1000);
+    lines.push(
+      'BEGIN:VEVENT',
+      `UID:${it.id}@vneconomics.com`,
+      `DTSTAMP:${nowStamp}`,
+      `DTSTART:${formatIcsUtc(startDate)}`,
+      `DTEND:${formatIcsUtc(endDate)}`,
+      `SUMMARY:${escapeIcsText(`[${cls.joinCode}] ${it.title}`)}`,
+      `DESCRIPTION:${escapeIcsText(it.summary || cls.title)}`,
+      'END:VEVENT',
+    );
+  }
+
+  lines.push('END:VCALENDAR');
+  return lines.join('\r\n') + '\r\n';
+}
+
+export function downloadLmsDeadlinesIcs(cls: LmsClass, items: LmsItem[]): void {
+  const ics = buildLmsDeadlinesIcs(cls, items);
+  const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `VNE_LMS_${(cls.joinCode || 'deadlines').replace(/[^A-Za-z0-9_-]/g, '')}.ics`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
 }
 
 export async function exportLmsRosterXlsx(
