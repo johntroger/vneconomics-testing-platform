@@ -417,7 +417,13 @@ try {
         $stmt = $pdo->prepare('SELECT * FROM lms_students WHERE email = ? LIMIT 1');
         $stmt->execute([$email]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
-        if (!$row || empty($row['password_hash']) || !password_verify($password, (string) $row['password_hash'])) {
+        if (!$row) {
+            jsonError('Email hoặc mật khẩu không chính xác.', 401);
+        }
+        if (empty($row['password_hash'])) {
+            jsonError('Tài khoản này đăng ký bằng Gmail (Google). Vui lòng bấm "Tiếp tục với Google" để đăng nhập.', 401);
+        }
+        if (!password_verify($password, (string) $row['password_hash'])) {
             jsonError('Email hoặc mật khẩu không chính xác.', 401);
         }
         $now = lmsNowIso();
@@ -439,9 +445,10 @@ try {
         if ($clientId === '') {
             jsonError('Máy chủ chưa cấu hình Google Sign-In.', 400);
         }
-        $info = lmsVerifyGoogleIdToken($credential, $clientId);
-        if (!$info) {
-            jsonError('Không thể xác thực tài khoản Google. Vui lòng thử lại.', 401);
+        try {
+            $info = verifyGoogleIdToken($credential, $clientId);
+        } catch (Throwable $e) {
+            jsonError($e->getMessage() ?: 'Không thể xác thực tài khoản Google. Vui lòng thử lại.', 401);
         }
         $email = strtolower(trim((string) ($info['email'] ?? '')));
         $googleSub = trim((string) ($info['sub'] ?? ''));

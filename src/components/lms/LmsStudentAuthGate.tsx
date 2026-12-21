@@ -273,8 +273,10 @@ export const LmsStudentAuthGate: React.FC<LmsStudentAuthGateProps> = ({
                   </>
                 )}
 
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-ink-700">Email *</label>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-ink-700">
+                    {tx({ vi: 'Email / Gmail *', en: 'Email / Gmail *', zh: '电子邮箱 / Gmail *' })}
+                  </label>
                   <input
                     type="email"
                     required
@@ -283,6 +285,23 @@ export const LmsStudentAuthGate: React.FC<LmsStudentAuthGateProps> = ({
                     placeholder="sinhvien@gmail.com"
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
                   />
+                  {mode === 'REGISTER' && (
+                    <div className="flex flex-wrap gap-1.5 pt-0.5">
+                      {['@gmail.com', '@nttu.edu.vn', '@icloud.com'].map((domain) => (
+                        <button
+                          key={domain}
+                          type="button"
+                          onClick={() => {
+                            const local = email.split('@')[0]?.trim() || '';
+                            setEmail(local ? `${local}${domain}` : domain);
+                          }}
+                          className="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-[11px] font-semibold text-ink-600 transition"
+                        >
+                          {domain}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
                 <div className="space-y-1">
@@ -312,21 +331,21 @@ export const LmsStudentAuthGate: React.FC<LmsStudentAuthGateProps> = ({
                 </button>
               </form>
 
-              {googleClientId && (
-                <div className="space-y-2">
-                  <div className="relative text-center">
-                    <span className="px-2 bg-white text-[11px] text-ink-400 font-semibold relative z-10">
-                      {tx({ vi: 'hoặc', en: 'or', zh: '或' })}
-                    </span>
-                    <div className="border-t border-slate-200 absolute inset-x-0 top-1/2" />
-                  </div>
-                  <GoogleSignInButton
-                    googleClientId={googleClientId}
-                    disabled={submitting}
-                    onCredential={handleGoogleCredential}
-                  />
+              <div className="space-y-2">
+                <div className="relative text-center">
+                  <span className="px-2 bg-white text-[11px] text-ink-400 font-semibold relative z-10">
+                    {mode === 'REGISTER'
+                      ? tx({ vi: 'hoặc đăng ký nhanh bằng Gmail', en: 'or register with Google / Gmail', zh: '或使用 Gmail 快速注册' })
+                      : tx({ vi: 'hoặc đăng nhập bằng Gmail', en: 'or sign in with Google / Gmail', zh: '或使用 Gmail 登录' })}
+                  </span>
+                  <div className="border-t border-slate-200 absolute inset-x-0 top-1/2" />
                 </div>
-              )}
+                <GoogleSignInButton
+                  googleClientId={googleClientId}
+                  disabled={submitting}
+                  onCredential={handleGoogleCredential}
+                />
+              </div>
 
               <div className="pt-2 border-t border-slate-100">
                 <button

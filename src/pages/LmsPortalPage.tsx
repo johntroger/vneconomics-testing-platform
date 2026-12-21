@@ -1764,6 +1764,36 @@ export const LmsPortalPage: React.FC = () => {
         /* MOODLE 4.5 STUDENT DASHBOARD ("My Courses")                       */
         /* ================================================================= */
         <main className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6 flex-1">
+          {!student.studentCode && (
+            <div className="p-4 rounded-2xl bg-amber-50 border border-amber-300 flex flex-wrap items-center justify-between gap-3">
+              <div className="text-xs text-amber-900">
+                <strong>
+                  {tx({
+                    vi: 'Hoàn tất hồ sơ sinh viên:',
+                    en: 'Complete your student profile:',
+                    zh: '完善学生资料：',
+                  })}
+                </strong>{' '}
+                {tx({
+                  vi: 'Bạn đã đăng nhập bằng Gmail/Google nhưng chưa nhập MSSV. Hãy bổ sung MSSV & Lớp để giảng viên nhận diện trên bảng điểm.',
+                  en: 'You signed in with Gmail/Google without a Student ID yet. Add your Student ID & Class so instructors can recognize you on the gradebook.',
+                  zh: '您已通过 Gmail/Google 登录，但尚未填写学号。请补充学号和班级以便教师在成绩册中识别。',
+                })}
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setProfName(student.fullName);
+                  setProfCode(student.studentCode);
+                  setProfClass(student.className);
+                  setProfileOpen(true);
+                }}
+                className="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold shrink-0"
+              >
+                {tx({ vi: 'Cập nhật MSSV ngay', en: 'Add Student ID', zh: '立即补充学号' })}
+              </button>
+            </div>
+          )}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
             <div className="lg:col-span-7 rounded-3xl bg-gradient-to-r from-indigo-700 via-blue-700 to-cyan-600 text-white p-6 shadow-md flex flex-col justify-between gap-4">
               <div>
