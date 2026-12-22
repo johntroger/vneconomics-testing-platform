@@ -7,8 +7,6 @@ import {
   BookOpen,
   Calendar,
   CheckCircle2,
-  ChevronDown,
-  ChevronRight,
   Circle,
   ClipboardCheck,
   Compass,
@@ -154,18 +152,19 @@ export const LmsPortalPage: React.FC = () => {
   const [loadingDashboard, setLoadingDashboard] = useState(false);
   const [joinInput, setJoinInput] = useState((routeJoinCode || '').toUpperCase());
   const [joining, setJoining] = useState(false);
-  const [courseFilter, setCourseFilter] = useState<'ALL' | 'IN_PROGRESS' | 'COMPLETED'>('ALL');
+  const [courseFilter, setCourseFilter] = useState<'ALL' | 'IN_PROGRESS' | 'NOT_STARTED' | 'COMPLETED'>('ALL');
+  const [courseSort, setCourseSort] = useState<'RECENT' | 'NAME' | 'PROGRESS'>('RECENT');
   const [courseSearch, setCourseSearch] = useState('');
   const [viewMode, setViewMode] = useState<'GRID' | 'LIST'>('GRID');
 
-  // Active class state (Moodle 4.5 3-column)
+  // Active class state (Moodle 4.5 + ACCEES-LMS Tile Grid)
   const [activeClassView, setActiveClassView] = useState<LmsStudentClassView | null>(null);
   const [loadingClass, setLoadingClass] = useState(false);
   const [classSubTab, setClassSubTab] = useState<ClassSubTab>('COURSE');
-  const [selectedItemId, setSelectedItemId] = useState<string>(''); // '' = Moodle Course Topics Stream
+  const [selectedItemId, setSelectedItemId] = useState<string>(''); // '' = Course Topics Tile Grid
+  const [activeTopicId, setActiveTopicId] = useState<string>('');
   const [showLeftDrawer, setShowLeftDrawer] = useState(true);
   const [showRightDrawer, setShowRightDrawer] = useState(true);
-  const [collapsedTopics, setCollapsedTopics] = useState<Record<string, boolean>>({});
   const [qaInput, setQaInput] = useState('');
   const [lessonQaInput, setLessonQaInput] = useState('');
 
@@ -226,8 +225,8 @@ export const LmsPortalPage: React.FC = () => {
     setLoadingClass(false);
     if (res.ok) {
       setActiveClassView(res.data);
-      setSelectedItemId(''); // Open Moodle Course Topics Stream first!
-      setCollapsedTopics({});
+      setSelectedItemId(''); // Open ACCEES-LMS Topic Tile Grid first
+      setActiveTopicId(res.data.modules[0]?.id || '');
     } else {
       showToast(res.error);
     }
@@ -420,17 +419,33 @@ export const LmsPortalPage: React.FC = () => {
     return () => window.removeEventListener('message', handleH5pMessage);
   }, [selectedItem?.id, selectedItem?.itemType, activeClassView?.lmsClass.id]);
 
+  const dashboardCounts = useMemo(() => {
+    const active = classes.filter((c) => c.enrollmentStatus === 'ACTIVE');
+    const completed = active.filter((c) => c.completionPercent >= 100).length;
+    const inProgress = active.filter((c) => c.completionPercent > 0 && c.completionPercent < 100).length;
+    const notStarted = active.filter((c) => c.completionPercent === 0).length;
+    return { all: classes.length, inProgress, notStarted, completed };
+  }, [classes]);
+
   const filteredDashboardClasses = useMemo(() => {
     const q = courseSearch.trim().toLowerCase();
-    return classes.filter((c) => {
+    const list = classes.filter((c) => {
       if (courseFilter === 'COMPLETED' && c.completionPercent < 100) return false;
-      if (courseFilter === 'IN_PROGRESS' && c.completionPercent >= 100) return false;
+      if (courseFilter === 'IN_PROGRESS' && (c.completionPercent === 0 || c.completionPercent >= 100)) return false;
+      if (courseFilter === 'NOT_STARTED' && c.completionPercent > 0) return false;
       if (q && !c.title.toLowerCase().includes(q) && !c.joinCode.toLowerCase().includes(q)) {
         return false;
       }
       return true;
     });
-  }, [classes, courseFilter, courseSearch]);
+    if (courseSort === 'NAME') {
+      return [...list].sort((a, b) => a.title.localeCompare(b.title));
+    }
+    if (courseSort === 'PROGRESS') {
+      return [...list].sort((a, b) => b.completionPercent - a.completionPercent);
+    }
+    return list;
+  }, [classes, courseFilter, courseSearch, courseSort]);
 
   const wrongNotebookEntries = useMemo(() => {
     if (!activeClassView) return [];
@@ -895,76 +910,255 @@ export const LmsPortalPage: React.FC = () => {
                     : 'lg:col-span-12'
               }`}
             >
-              {/* TAB: COURSE (either Topics Stream or Focused Activity Viewer) */}
-              {classSubTab === 'COURSE' && !selectedItem && (
-                <div className="space-y-4">
-                  {/* Course intro & Collapse All */}
-                  <div className="p-4 rounded-2xl bg-white border border-slate-200 flex flex-wrap items-center justify-between gap-2 shadow-xs">
-                    <div className="text-xs text-ink-600 max-w-xl">
-                      {activeClassView.lmsClass.description ||
-                        tx({
-                          vi: 'Chọn bất kỳ tài liệu, video, bài tập hoặc Quiz nào bên dưới để bắt đầu ôn tập.',
-                          en: 'Select any material, video, assignment, or quiz below to begin studying.',
-                          zh: '点击下方任意资料、视频、作业或测验开始学习。',
-                        })}
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const allClosed = activeClassView.modules.every((m) => collapsedTopics[m.id]);
-                        const next: Record<string, boolean> = {};
-                        if (!allClosed) activeClassView.modules.forEach((m) => (next[m.id] = true));
-                        setCollapsedTopics(next);
-                      }}
-                      className="text-xs font-bold text-indigo-700 hover:underline shrink-0"
-                    >
-                      {activeClassView.modules.every((m) => collapsedTopics[m.id])
-                        ? tx({ vi: 'Mở rộng tất cả', en: 'Expand all', zh: '全部展开' })
-                        : tx({ vi: 'Thu gọn tất cả', en: 'Collapse all', zh: '全部折叠' })}
-                    </button>
-                  </div>
+              {/* TAB: COURSE — ACCEES-LMS HERO SYLLABUS + 3-COL TOPIC TILE GRID + ACTIVE TOPIC PANEL */}
+              {classSubTab === 'COURSE' && !selectedItem && (() => {
+                const currentTopicId =
+                  activeTopicId && activeClassView.modules.some((m) => m.id === activeTopicId)
+                    ? activeTopicId
+                    : activeClassView.modules[0]?.id || '';
+                const activeModIdx = activeClassView.modules.findIndex((m) => m.id === currentTopicId);
+                const activeMod = activeModIdx >= 0 ? activeClassView.modules[activeModIdx] : null;
+                const activeModItems = activeMod
+                  ? activeClassView.items.filter((i) => i.moduleId === activeMod.id)
+                  : [];
 
-                  {/* Moodle Topic Sections */}
-                  {activeClassView.modules.map((mod) => {
-                    const mItems = activeClassView.items.filter((i) => i.moduleId === mod.id);
-                    const collapsed = Boolean(collapsedTopics[mod.id]);
-                    const doneCount = mItems.filter(
-                      (i) => progressMap[i.id]?.status === 'COMPLETED',
-                    ).length;
-
-                    return (
-                      <div
-                        key={mod.id}
-                        className="rounded-2xl bg-white border border-slate-200 overflow-hidden shadow-xs"
-                      >
+                return (
+                  <div className="space-y-5">
+                    {/* ACCEES-LMS Hero Syllabus Banner Card */}
+                    <div className="rounded-2xl bg-white border border-slate-200 border-t-4 border-t-blue-700 p-5 shadow-xs space-y-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2 text-xs">
+                          <span className="px-2.5 py-1 rounded-lg bg-orange-50 border border-orange-200 text-orange-700 font-mono font-extrabold">
+                            # {activeClassView.lmsClass.joinCode}
+                          </span>
+                          {effectiveSyllabus.instructorName && (
+                            <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-ink-700 font-semibold">
+                              👤 {effectiveSyllabus.instructorName}
+                            </span>
+                          )}
+                          {effectiveSyllabus.certificateEnabled && (
+                            <span className="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold">
+                              ✓ {tx({ vi: 'Đạt chuẩn:', en: 'Passing:', zh: '结业标准：' })} ≥{effectiveSyllabus.certificateMinCompletion}% • ≥{effectiveSyllabus.certificateMinScore10}/10
+                            </span>
+                          )}
+                        </div>
                         <button
                           type="button"
-                          onClick={() =>
-                            setCollapsedTopics((prev) => ({ ...prev, [mod.id]: !prev[mod.id] }))
-                          }
-                          className="w-full px-4 py-3.5 bg-slate-50/90 border-b border-slate-200 flex items-center justify-between gap-3 text-left"
+                          onClick={() => setClassSubTab('SYLLABUS')}
+                          className="text-xs font-extrabold text-blue-700 hover:underline"
                         >
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <span className="w-6 h-6 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-ink-600 shrink-0">
-                              {collapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-                            </span>
-                            <div className="min-w-0">
-                              <div className="text-sm sm:text-base font-extrabold text-ink-900 truncate">
-                                {mod.title}
-                              </div>
-                              {mod.description && (
-                                <div className="text-[11px] text-ink-500 truncate">{mod.description}</div>
+                          {tx({ vi: 'Xem Đề cương & CLO →', en: 'Full Syllabus & CLOs →', zh: '查看完整大纲 →' })}
+                        </button>
+                      </div>
+
+                      {activeClassView.lmsClass.description && (
+                        <p className="text-xs sm:text-sm text-ink-600 leading-relaxed">
+                          {activeClassView.lmsClass.description}
+                        </p>
+                      )}
+
+                      {/* 2-Column Inline Progress & CLOs Summary (ACCEES-LMS signature) */}
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+                        {classStats && (
+                          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                            <div className="flex items-center justify-between text-xs font-extrabold">
+                              <span className="text-ink-700">
+                                {tx({ vi: 'Tiến độ hoàn thành khóa học', en: 'Course Completion Progress', zh: '课程完成进度' })}
+                              </span>
+                              <span className="text-emerald-700">{classStats.completionPercent}%</span>
+                            </div>
+                            <div className="h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                              <div
+                                className="h-full bg-emerald-600 rounded-full transition-all duration-300"
+                                style={{ width: `${classStats.completionPercent}%` }}
+                              />
+                            </div>
+                            <div className="flex items-center justify-between text-[11px] text-ink-500">
+                              <span>
+                                {tx({ vi: 'Đã xong', en: 'Completed', zh: '已完成' })}{' '}
+                                <strong>{classStats.completedCount}/{classStats.totalCount}</strong>{' '}
+                                {tx({ vi: 'hoạt động', en: 'activities', zh: '项活动' })}
+                              </span>
+                              {weightedGrade && (
+                                <span className="font-extrabold text-blue-700">
+                                  {weightedGrade.weightedScore10}/10 ({weightedGrade.letterGrade})
+                                </span>
                               )}
                             </div>
                           </div>
-                          <span className="px-2.5 py-1 rounded-full bg-white border border-slate-200 text-[11px] font-extrabold text-indigo-700 shrink-0">
-                            {doneCount}/{mItems.length}
-                          </span>
-                        </button>
+                        )}
 
-                        {!collapsed && (
-                          <div className="p-3 sm:p-4 space-y-2.5">
-                            {mItems.map((it) => {
+                        <div className="p-3.5 rounded-xl bg-blue-50/50 border border-blue-200/80 space-y-1.5">
+                          <div className="text-xs font-extrabold text-blue-900">
+                            {tx({ vi: 'Chuẩn đầu ra khóa học (CLOs)', en: 'Learning Outcomes (CLOs)', zh: '课程学习目标 (CLOs)' })}
+                          </div>
+                          {effectiveSyllabus.learningOutcomes.length > 0 ? (
+                            <ul className="space-y-1 text-[11px] text-blue-950/90">
+                              {effectiveSyllabus.learningOutcomes.slice(0, 2).map((clo, i) => (
+                                <li key={i} className="line-clamp-1 flex items-center gap-1.5">
+                                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                                  <span className="truncate">{clo}</span>
+                                </li>
+                              ))}
+                              {effectiveSyllabus.learningOutcomes.length > 2 && (
+                                <li className="text-blue-700 font-bold">
+                                  +{effectiveSyllabus.learningOutcomes.length - 2}{' '}
+                                  {tx({ vi: 'chuẩn đầu ra khác...', en: 'more outcomes...', zh: '项其他目标...' })}
+                                </li>
+                              )}
+                            </ul>
+                          ) : (
+                            <p className="text-[11px] text-blue-900/75">
+                              {tx({
+                                vi: 'Trọng số mặc định: Quiz 30% • Bài tập 40% • Hoàn thành 30%.',
+                                en: 'Default weights: Quiz 30% • Assignments 40% • Completion 30%.',
+                                zh: '默认权重：测验 30% • 作业 40% • 完成度 30%。',
+                              })}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Section Eyebrow (ACCEES-LMS Orange Eyebrow) */}
+                    <div className="space-y-3">
+                      <div className="flex flex-wrap items-end justify-between gap-2">
+                        <div>
+                          <div className="text-[10px] font-extrabold uppercase tracking-widest text-orange-600">
+                            {tx({ vi: 'CẤU TRÚC KHÓA HỌC & HỌC LIỆU', en: 'COURSE STRUCTURE & LEARNING MATERIALS', zh: '课程结构与学习资料' })}
+                          </div>
+                          <h3 className="text-base font-extrabold text-ink-900">
+                            {tx({ vi: 'Chọn chủ đề để xem chi tiết bài học', en: 'Select a topic tile to explore activities', zh: '选择主题卡片查看课程活动' })}
+                          </h3>
+                        </div>
+                        <span className="text-xs font-bold text-ink-500">
+                          {activeClassView.modules.length} {tx({ vi: 'chủ đề', en: 'topics', zh: '个主题' })}
+                        </span>
+                      </div>
+
+                      {/* 3-Column ACCEES-LMS Topic Tile Grid with Circular Progress Rings */}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3.5">
+                        {activeClassView.modules.map((mod, idx) => {
+                          const mItems = activeClassView.items.filter((i) => i.moduleId === mod.id);
+                          const doneCount = mItems.filter(
+                            (i) => progressMap[i.id]?.status === 'COMPLETED',
+                          ).length;
+                          const pct = mItems.length > 0 ? Math.round((doneCount / mItems.length) * 100) : 0;
+                          const isSelected = mod.id === currentTopicId;
+                          const isAllDone = mItems.length > 0 && doneCount === mItems.length;
+
+                          return (
+                            <button
+                              key={mod.id}
+                              type="button"
+                              onClick={() => setActiveTopicId(mod.id)}
+                              className={`text-left p-4 rounded-2xl bg-white border transition flex flex-col justify-between gap-3 border-t-4 ${
+                                isAllDone ? 'border-t-emerald-600' : 'border-t-blue-700'
+                              } ${
+                                isSelected
+                                  ? 'border-blue-600 ring-2 ring-blue-200 shadow-md'
+                                  : 'border-slate-200 hover:border-blue-300 hover:shadow-sm'
+                              }`}
+                            >
+                              <div className="flex items-start justify-between gap-2 w-full">
+                                <span className="px-2 py-0.5 rounded-md bg-blue-50 text-blue-800 text-[10px] font-extrabold uppercase tracking-wider">
+                                  {tx({ vi: 'CHỦ ĐỀ', en: 'TOPIC', zh: '主题' })} {String(idx + 1).padStart(2, '0')}
+                                </span>
+                                {/* Circular Progress Ring */}
+                                <div className="relative w-10 h-10 shrink-0">
+                                  <svg viewBox="0 0 36 36" className="w-10 h-10 -rotate-90">
+                                    <path
+                                      d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                                      fill="none"
+                                      stroke="#e2e8f0"
+                                      strokeWidth="3.5"
+                                    />
+                                    <path
+                                      d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                                      fill="none"
+                                      stroke={isAllDone ? '#16a34a' : '#1d4ed8'}
+                                      strokeWidth="3.5"
+                                      strokeLinecap="round"
+                                      strokeDasharray={`${pct}, 100`}
+                                    />
+                                  </svg>
+                                  <div className="absolute inset-0 flex items-center justify-center text-[10px] font-extrabold text-ink-800">
+                                    {pct}%
+                                  </div>
+                                </div>
+                              </div>
+
+                              <div className="space-y-1">
+                                <div className="text-sm font-extrabold text-ink-900 line-clamp-2 leading-snug">
+                                  {mod.title}
+                                </div>
+                              </div>
+
+                              <div className="flex items-center justify-between text-[11px] pt-2 border-t border-slate-100 w-full">
+                                <span className="font-bold text-ink-500">
+                                  {doneCount} / {mItems.length} {tx({ vi: 'mục', en: 'items', zh: '项' })}
+                                </span>
+                                <span
+                                  className={`px-2 py-0.5 rounded-full font-extrabold text-[10px] ${
+                                    isAllDone
+                                      ? 'bg-emerald-100 text-emerald-800'
+                                      : doneCount > 0
+                                        ? 'bg-orange-100 text-orange-800'
+                                        : 'bg-blue-50 text-blue-700'
+                                  }`}
+                                >
+                                  {isAllDone
+                                    ? tx({ vi: 'Hoàn thành', en: 'Completed', zh: '已完成' })
+                                    : doneCount > 0
+                                      ? tx({ vi: 'Đang học', en: 'In Progress', zh: '学习中' })
+                                      : tx({ vi: 'Sẵn sàng', en: 'Ready', zh: '就绪' })}
+                                </span>
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Active Topic Activity Panel with 4px Left Accent Bar Cards */}
+                    {activeMod && (
+                      <div className="rounded-2xl bg-white border border-slate-200 shadow-xs overflow-hidden">
+                        <div className="px-4 sm:px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <div className="text-[10px] font-extrabold uppercase tracking-widest text-blue-700">
+                              {tx({ vi: 'NỘI DUNG CHỦ ĐỀ ĐANG CHỌN', en: 'ACTIVE TOPIC ACTIVITIES', zh: '当前主题学习活动' })}
+                            </div>
+                            <h4 className="text-sm sm:text-base font-extrabold text-ink-900">
+                              {activeMod.title}
+                            </h4>
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              disabled={activeModIdx <= 0}
+                              onClick={() => setActiveTopicId(activeClassView.modules[activeModIdx - 1].id)}
+                              className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-[11px] font-bold text-ink-700 hover:bg-slate-100 disabled:opacity-40"
+                            >
+                              ← {tx({ vi: 'Chủ đề trước', en: 'Prev topic', zh: '上一主题' })}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={activeModIdx < 0 || activeModIdx + 1 >= activeClassView.modules.length}
+                              onClick={() => setActiveTopicId(activeClassView.modules[activeModIdx + 1].id)}
+                              className="px-2.5 py-1.5 rounded-lg bg-blue-700 text-white text-[11px] font-bold hover:bg-blue-800 disabled:opacity-40"
+                            >
+                              {tx({ vi: 'Chủ đề tiếp', en: 'Next topic', zh: '下一主题' })} →
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="p-3.5 sm:p-4 space-y-2.5">
+                          {activeModItems.length === 0 ? (
+                            <div className="p-6 text-center text-xs text-ink-400">
+                              {tx({ vi: 'Chủ đề này chưa có hoạt động nào.', en: 'No activities in this topic yet.', zh: '本主题暂无活动。' })}
+                            </div>
+                          ) : (
+                            activeModItems.map((it) => {
                               const st = ITEM_STYLE[it.itemType] || ITEM_STYLE.DOCUMENT;
                               const Icon = st.Icon;
                               const prog = progressMap[it.id];
@@ -975,10 +1169,12 @@ export const LmsPortalPage: React.FC = () => {
                               return (
                                 <div
                                   key={it.id}
-                                  className={`p-3.5 rounded-2xl border transition flex flex-wrap items-center justify-between gap-3 ${
+                                  className={`p-3.5 rounded-xl border border-l-4 transition flex flex-wrap items-center justify-between gap-3 ${
                                     lock.locked
-                                      ? 'bg-slate-50 border-slate-200 opacity-75'
-                                      : 'bg-white border-slate-200 hover:border-indigo-300 hover:shadow-xs'
+                                      ? 'bg-slate-50 border-slate-200 border-l-slate-400 opacity-75'
+                                      : done
+                                        ? 'bg-white border-slate-200 border-l-emerald-600 hover:shadow-xs'
+                                        : 'bg-white border-slate-200 border-l-blue-700 hover:border-blue-300 hover:shadow-xs'
                                   }`}
                                 >
                                   <button
@@ -994,7 +1190,7 @@ export const LmsPortalPage: React.FC = () => {
                                         <span className="text-[10px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-slate-100 text-ink-600">
                                           {tx(st.label)}
                                         </span>
-                                        <span className="text-sm font-extrabold text-ink-900 hover:text-indigo-700">
+                                        <span className="text-sm font-extrabold text-ink-900 hover:text-blue-700">
                                           {it.title}
                                         </span>
                                       </div>
@@ -1022,14 +1218,14 @@ export const LmsPortalPage: React.FC = () => {
                                         {lock.locked && (
                                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 font-bold">
                                             <Lock className="w-3 h-3" />
-                                            {tx({ vi: 'Cần hoàn thành:', en: 'Requires:', zh: '需完成：' })} {lock.requiredTitle}
+                                            {tx({ vi: 'Cần xong:', en: 'Requires:', zh: '需完成：' })} {lock.requiredTitle}
                                           </span>
                                         )}
                                       </div>
                                     </div>
                                   </button>
 
-                                  {/* Moodle Activity Completion Pill */}
+                                  {/* Explicit Status Pill */}
                                   <div className="shrink-0">
                                     {lock.locked ? (
                                       <span className="px-3 py-1.5 rounded-xl bg-slate-200 text-slate-600 text-[11px] font-bold inline-flex items-center gap-1">
@@ -1043,7 +1239,7 @@ export const LmsPortalPage: React.FC = () => {
                                         className={`px-3 py-1.5 rounded-xl text-[11px] font-extrabold border transition ${
                                           done
                                             ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                            : 'bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100'
+                                            : 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100'
                                         }`}
                                       >
                                         {done
@@ -1061,26 +1257,26 @@ export const LmsPortalPage: React.FC = () => {
                                         className={`px-3 py-1.5 rounded-xl text-[11px] font-extrabold border transition inline-flex items-center gap-1 ${
                                           done
                                             ? 'bg-emerald-600 text-white border-emerald-600'
-                                            : 'bg-white text-ink-700 border-slate-300 hover:border-indigo-400 hover:text-indigo-700'
+                                            : 'bg-orange-50 text-orange-700 border-orange-200 hover:bg-orange-100'
                                         }`}
                                       >
                                         {done && <CheckCircle2 className="w-3.5 h-3.5" />}
                                         {done
-                                          ? tx({ vi: 'Hoàn thành', en: 'Done', zh: '已完成' })
-                                          : tx({ vi: 'Đánh dấu xong', en: 'Mark as done', zh: '标记完成' })}
+                                          ? tx({ vi: 'Hoàn thành', en: 'Completed', zh: '已完成' })
+                                          : tx({ vi: 'Chưa hoàn thành', en: 'Mark Done', zh: '未完成' })}
                                       </button>
                                     )}
                                   </div>
                                 </div>
                               );
-                            })}
-                          </div>
-                        )}
+                            })
+                          )}
+                        </div>
                       </div>
-                    );
-                  })}
-                </div>
-              )}
+                    )}
+                  </div>
+                );
+              })()}
 
               {/* TAB: COURSE — FOCUSED ACTIVITY VIEWER */}
               {classSubTab === 'COURSE' && selectedItem && (
@@ -2093,29 +2289,34 @@ export const LmsPortalPage: React.FC = () => {
             </div>
           )}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-            <div className="lg:col-span-7 rounded-3xl bg-gradient-to-r from-indigo-700 via-blue-700 to-cyan-600 text-white p-6 shadow-md flex flex-col justify-between gap-4">
+            <div className="lg:col-span-7 rounded-3xl bg-gradient-to-r from-blue-900 via-blue-800 to-indigo-800 border-b-4 border-orange-500 text-white p-6 shadow-md flex flex-col justify-between gap-4">
               <div>
-                <div className="text-xs font-bold text-white/80">
-                  {tx({ vi: 'Xin chào trở lại,', en: 'Welcome back,', zh: '欢迎回来，' })}
+                <div className="text-[10px] font-extrabold uppercase tracking-widest text-orange-300">
+                  {tx({ vi: 'KHÔNG GIAN HỌC TẬP CÁ NHÂN • VNECONOMICS LMS', en: 'PERSONAL LEARNING SPACE • VNECONOMICS LMS', zh: '个人学习空间 • VNECONOMICS LMS' })}
                 </div>
-                <h1 className="text-2xl font-extrabold mt-0.5">{student.fullName}</h1>
-                <div className="text-xs text-white/90 mt-1">
+                <h1 className="text-2xl font-extrabold mt-1">{student.fullName}</h1>
+                <div className="text-xs text-white/85 mt-0.5">
                   {student.studentCode ? `MSSV: ${student.studentCode}` : student.email}
                   {student.className ? ` • ${student.className}` : ''}
                 </div>
               </div>
-              <div className="grid grid-cols-3 gap-3">
-                <div className="p-3 rounded-2xl bg-white/15">
-                  <div className="text-xl font-extrabold">{stats.enrolledCount}</div>
-                  <div className="text-[11px] text-white/85">{tx({ vi: 'Khóa học', en: 'Courses', zh: '在学课程' })}</div>
+              {/* ACCEES-LMS 4-KPI Strip */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <div className="p-3 rounded-2xl bg-white/10 border border-white/15">
+                  <div className="text-xl font-extrabold text-orange-300">{dashboardCounts.inProgress}</div>
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-white/80">{tx({ vi: 'Đang học', en: 'In Progress', zh: '学习中' })}</div>
                 </div>
-                <div className="p-3 rounded-2xl bg-white/15">
-                  <div className="text-xl font-extrabold">{stats.completedItems}/{stats.totalItems}</div>
-                  <div className="text-[11px] text-white/85">{tx({ vi: 'Hoạt động xong', en: 'Completed', zh: '已完成' })}</div>
+                <div className="p-3 rounded-2xl bg-white/10 border border-white/15">
+                  <div className="text-xl font-extrabold text-emerald-300">{dashboardCounts.completed}</div>
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-white/80">{tx({ vi: 'Hoàn thành', en: 'Completed', zh: '已完成' })}</div>
                 </div>
-                <div className="p-3 rounded-2xl bg-white/15">
-                  <div className="text-xl font-extrabold">{stats.overallPercent}%</div>
-                  <div className="text-[11px] text-white/85">{tx({ vi: 'Tiến độ chung', en: 'Overall', zh: '总进度' })}</div>
+                <div className="p-3 rounded-2xl bg-white/10 border border-white/15">
+                  <div className="text-xl font-extrabold text-sky-200">{dashboardCounts.notStarted}</div>
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-white/80">{tx({ vi: 'Chưa bắt đầu', en: 'Not Started', zh: '未开始' })}</div>
+                </div>
+                <div className="p-3 rounded-2xl bg-white/10 border border-white/15">
+                  <div className="text-xl font-extrabold text-white">{stats.overallPercent}%</div>
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-white/80">{tx({ vi: 'Tổng tiến độ', en: 'Overall', zh: '总进度' })}</div>
                 </div>
               </div>
             </div>
@@ -2123,9 +2324,12 @@ export const LmsPortalPage: React.FC = () => {
             <form
               data-tour="lms-join-box"
               onSubmit={handleJoinClass}
-              className="lg:col-span-5 rounded-3xl bg-white border border-slate-200 p-6 shadow-xs flex flex-col justify-center space-y-3"
+              className="lg:col-span-5 rounded-3xl bg-white border border-slate-200 border-t-4 border-t-orange-500 p-6 shadow-xs flex flex-col justify-center space-y-3"
             >
-              <div className="text-sm font-extrabold text-ink-900">
+              <div className="text-[10px] font-extrabold uppercase tracking-widest text-orange-600">
+                {tx({ vi: 'GHI DANH NHANH BẰNG MÃ LỚP', en: 'QUICK ENROLLMENT', zh: '快速加入课程' })}
+              </div>
+              <div className="text-base font-extrabold text-ink-900">
                 {tx({ vi: 'Tham gia khóa học / lớp ôn tập mới', en: 'Enroll in a Review Course', zh: '加入新的复习课程' })}
               </div>
               <p className="text-xs text-ink-500">
@@ -2142,12 +2346,12 @@ export const LmsPortalPage: React.FC = () => {
                   value={joinInput}
                   onChange={(e) => setJoinInput(e.target.value.toUpperCase())}
                   placeholder="VNE101"
-                  className="flex-1 px-4 py-2.5 rounded-xl border border-slate-300 font-mono text-sm font-bold tracking-widest uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="flex-1 px-4 py-2.5 rounded-xl border border-slate-300 font-mono text-sm font-bold tracking-widest uppercase focus:outline-none focus:ring-2 focus:ring-blue-600"
                 />
                 <button
                   type="submit"
                   disabled={joining || !joinInput.trim()}
-                  className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold flex items-center gap-1.5 disabled:opacity-50"
+                  className="px-5 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-extrabold flex items-center gap-1.5 disabled:opacity-50 shadow-xs"
                 >
                   {joining ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
                   {tx({ vi: 'Tham gia', en: 'Join', zh: '加入' })}
@@ -2156,12 +2360,40 @@ export const LmsPortalPage: React.FC = () => {
             </form>
           </div>
 
-          {/* Moodle Course Overview Toolbar (Filter + Search + Grid/List Toggle) */}
+          {/* ACCEES-LMS Unified Filter, Search, Sort & Grid/List Bar */}
           <section data-tour="lms-classes-grid" className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-lg font-extrabold text-ink-900">
-                {tx({ vi: 'Tổng quan khóa học (Course Overview)', en: 'Course Overview', zh: '课程概览' })}
-              </h2>
+            <div className="p-3.5 rounded-2xl bg-white border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(
+                  [
+                    ['ALL', tx({ vi: 'Tất cả', en: 'All', zh: '全部' }), dashboardCounts.all],
+                    ['IN_PROGRESS', tx({ vi: 'Đang học', en: 'In Progress', zh: '学习中' }), dashboardCounts.inProgress],
+                    ['NOT_STARTED', tx({ vi: 'Chưa bắt đầu', en: 'Not Started', zh: '未开始' }), dashboardCounts.notStarted],
+                    ['COMPLETED', tx({ vi: 'Hoàn thành', en: 'Completed', zh: '已完成' }), dashboardCounts.completed],
+                  ] as const
+                ).map(([val, lbl, cnt]) => (
+                  <button
+                    key={val}
+                    type="button"
+                    onClick={() => setCourseFilter(val)}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition ${
+                      courseFilter === val
+                        ? 'bg-blue-700 text-white shadow-xs'
+                        : 'bg-slate-100 text-ink-600 hover:bg-slate-200'
+                    }`}
+                  >
+                    <span>{lbl}</span>
+                    <span
+                      className={`px-1.5 py-0.5 rounded-full text-[10px] ${
+                        courseFilter === val ? 'bg-white/20 text-white' : 'bg-white text-ink-600'
+                      }`}
+                    >
+                      {cnt}
+                    </span>
+                  </button>
+                ))}
+              </div>
+
               <div className="flex flex-wrap items-center gap-2">
                 <div className="relative">
                   <Search className="w-3.5 h-3.5 text-ink-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -2169,31 +2401,31 @@ export const LmsPortalPage: React.FC = () => {
                     type="text"
                     value={courseSearch}
                     onChange={(e) => setCourseSearch(e.target.value)}
-                    placeholder={tx({ vi: 'Tìm khóa học...', en: 'Search courses...', zh: '搜索课程...' })}
+                    placeholder={tx({ vi: 'Tìm tên hoặc mã lớp...', en: 'Search courses or code...', zh: '搜索课程或代码...' })}
                     className="pl-8 pr-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs w-44"
                   />
                 </div>
                 <select
-                  value={courseFilter}
-                  onChange={(e) => setCourseFilter(e.target.value as 'ALL' | 'IN_PROGRESS' | 'COMPLETED')}
+                  value={courseSort}
+                  onChange={(e) => setCourseSort(e.target.value as 'RECENT' | 'NAME' | 'PROGRESS')}
                   className="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-ink-700"
                 >
-                  <option value="ALL">{tx({ vi: 'Tất cả khóa học', en: 'All courses', zh: '全部课程' })}</option>
-                  <option value="IN_PROGRESS">{tx({ vi: 'Đang học', en: 'In progress', zh: '进行中' })}</option>
-                  <option value="COMPLETED">{tx({ vi: 'Đã hoàn thành', en: 'Completed', zh: '已完成' })}</option>
+                  <option value="RECENT">{tx({ vi: 'Truy cập gần nhất', en: 'Recently accessed', zh: '最近访问' })}</option>
+                  <option value="NAME">{tx({ vi: 'Tên khóa học (A–Z)', en: 'Course name (A–Z)', zh: '课程名称 (A–Z)' })}</option>
+                  <option value="PROGRESS">{tx({ vi: 'Tiến độ cao nhất', en: 'Highest progress', zh: '进度最高' })}</option>
                 </select>
-                <div className="flex p-0.5 rounded-xl bg-white border border-slate-300">
+                <div className="flex p-0.5 rounded-xl bg-slate-100 border border-slate-200">
                   <button
                     type="button"
                     onClick={() => setViewMode('GRID')}
-                    className={`p-1.5 rounded-lg ${viewMode === 'GRID' ? 'bg-indigo-600 text-white' : 'text-ink-500'}`}
+                    className={`p-1.5 rounded-lg ${viewMode === 'GRID' ? 'bg-blue-700 text-white' : 'text-ink-500'}`}
                   >
                     <LayoutGrid className="w-3.5 h-3.5" />
                   </button>
                   <button
                     type="button"
                     onClick={() => setViewMode('LIST')}
-                    className={`p-1.5 rounded-lg ${viewMode === 'LIST' ? 'bg-indigo-600 text-white' : 'text-ink-500'}`}
+                    className={`p-1.5 rounded-lg ${viewMode === 'LIST' ? 'bg-blue-700 text-white' : 'text-ink-500'}`}
                   >
                     <LayoutList className="w-3.5 h-3.5" />
                   </button>
@@ -2273,9 +2505,19 @@ export const LmsPortalPage: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => openClass(cls.id)}
-                              className="flex-1 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold"
+                              className={`flex-1 py-2.5 rounded-xl text-white text-xs font-extrabold transition shadow-xs ${
+                                cls.completionPercent >= 100
+                                  ? 'bg-emerald-600 hover:bg-emerald-700'
+                                  : cls.completionPercent > 0
+                                    ? 'bg-blue-700 hover:bg-blue-800'
+                                    : 'bg-orange-600 hover:bg-orange-700'
+                              }`}
                             >
-                              {tx({ vi: 'Vào khóa học →', en: 'Open Course →', zh: '进入课程 →' })}
+                              {cls.completionPercent >= 100
+                                ? tx({ vi: 'Xem lại & Chứng nhận →', en: 'Review & Certificate →', zh: '复习与证书 →' })
+                                : cls.completionPercent > 0
+                                  ? tx({ vi: 'Tiếp tục học →', en: 'Continue Learning →', zh: '继续学习 →' })
+                                  : tx({ vi: 'Bắt đầu học →', en: 'Start Learning →', zh: '开始学习 →' })}
                             </button>
                           )}
                           <button
