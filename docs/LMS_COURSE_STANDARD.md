@@ -1,12 +1,16 @@
-# Chuẩn Chung Thiết Kế Khóa Học VNEconomics LMS (v1.0)
+# Chuẩn Chung Thiết Kế Khóa Học Chuyên Sâu VNEconomics LMS (v2.0 — Deep OER)
 
-> Bộ chuẩn này được xây dựng dựa trên mô hình **ACCEES-LMS (Moodle 5.3 LTS + Competency-Based Education)** kết hợp cấu trúc **Đề cương học phần đại học Việt Nam** (Tín chỉ, CLO, Rubric, trọng số 20–20–60 hoặc 30–40–30). Mọi đề cương `.docx` / `.pdf` đưa vào hệ thống sau này đều được chuẩn hóa theo đúng khung này để đảm bảo đồng bộ chất lượng, dễ học và dễ bảo trì.
+> Bộ chuẩn này kết hợp mô hình **ACCEES-LMS (Moodle 5.3 LTS + Competency-Based Education)**, cấu trúc **Đề cương học phần đại học Việt Nam** (Tín chỉ, CLO, Rubric, trọng số 20–20–60 hoặc 30–40–30) và **4 lớp Học liệu Mở quốc tế (OER — Open Educational Resources, giấy phép CC-BY / công khai hợp pháp)** để mọi khóa học tự dựng từ đề cương đều đủ chiều sâu cho sinh viên tự học 100%.
 
 ---
 
 ## 1. Quy ước Định danh & URL Khóa học
 - **Đường dẫn cố định:** `/lms/<JOIN_CODE>` (ví dụ: `/lms/MACRO1`, `/lms/MICRO1`, `/lms/FIN201`).
 - **Mã lớp (`joinCode`):** 6 ký tự in hoa, ngắn gọn, gợi nhớ môn học, dùng chung cho URL, mã QR chiếu lớp và ghi danh trực tiếp.
+- **Giảng viên mặc định cho các khóa học mở:**
+  - Tên hiển thị: **`Ban biên tập VNEconomics`**
+  - Đơn vị: **`Hệ thống Học tập Mở VNEconomics`**
+  - Email liên hệ: **`info.vneconomics@gmail.com`**
 - **Chế độ mở (`enrollmentMode`):**
   - `OPEN_CATALOG`: Khóa học mở miễn phí, tự động hiện trên trang `/lms` kèm nút **“Ghi danh miễn phí →”** 1 chạm.
   - `OPEN_CODE`: Lớp ôn tập theo lớp học phần, sinh viên vào bằng mã 6 ký tự hoặc link `/lms/<JOIN_CODE>`.
@@ -14,54 +18,55 @@
 
 ---
 
-## 2. Cấu trúc Khối Tổng quan (`Syllabus` + `TOPIC 0: Tổng quan & Định hướng`)
+## 2. Nguyên tắc Làm Dày Nội Dung bằng 4 Lớp Nguồn Mở Uy Tín (OER)
 
-Mọi khóa học chuẩn bắt buộc có **3 thành phần tổng quan** hiển thị ngay trên đầu khóa học (học hỏi từ ACCEES-LMS):
+Khi nhận một file Đề cương học phần mới (`.docx` hoặc `.pdf`), hệ thống **không chỉ tóm tắt lại mục lục** mà bắt buộc đối chiếu và bổ sung chiều sâu từ 4 lớp nguồn mở hợp pháp:
 
-1. **Metadata Strip & Điều kiện đạt chuẩn:**
-   - Mã lớp (`#MACRO1`), Giảng viên mặc định của các khóa học mở (**`Ban biên tập VNEconomics`** — `Hệ thống Học tập Mở VNEconomics`, email **`info.vneconomics@gmail.com`**), Số tín chỉ & Tổng giờ (Lý thuyết + Tự học), Điều kiện cấp Chứng nhận PDF + QR (ví dụ: Hoàn thành `≥ 80%` hoạt động & Điểm tổng kết `≥ 4.0/10`).
-2. **Tuyến dự án xuyên suốt học kỳ (`capstoneScenario` — học từ *"One Real Scenario"* của ACCEES-LMS):**
-   - Một bối cảnh thực tế duy nhất xuyên suốt toàn bộ các bài tập trong học kỳ (ví dụ với Kinh tế Vĩ mô: *“Hồ sơ theo dõi 1 nền kinh tế thực tế: Việt Nam 2024–2026”*).
-   - Liệt kê rõ 3–4 sản phẩm đầu ra cụ thể mà sinh viên sẽ tích lũy qua từng chương.
-3. **Chuẩn đầu ra (`CLOs`), Trọng số điểm & Kho Dữ liệu chuẩn (`resourcePortals`):**
-   - Danh sách `CLO1..CLOn` đầy đủ theo Đề cương học phần.
-   - Bảng trọng số điểm (`quizPercent` / `assignmentPercent` / `completionPercent`) tổng bằng `100%`.
-   - Kho liên kết dữ liệu/tài liệu uy tín gắn theo nhóm phân loại (pill chips màu theo danh mục: *Số liệu VN*, *Ngân hàng TW*, *Dữ liệu Quốc tế*, *Giáo trình mở*).
-4. **Module 0 (`INTRODUCTION / Tổng quan & Định hướng học tập`):**
-   - `ARTICLE`: Hướng dẫn lộ trình học theo tuần, chiến lược tự học & quy chế điểm.
-   - `DOCUMENT` (Link-only): Liên kết cổng dữ liệu / giáo trình mở chính thức (không upload file nặng lên web).
+1. **Giáo trình Đại học Mở (OER Textbooks — CC-BY 4.0):**
+   - Kinh tế học: *OpenStax Principles of Macroeconomics / Microeconomics 3e* (Rice University), *CORE Econ — The Economy 2.0*, *MIT OpenCourseWare (14.01 / 14.02)*.
+   - Quản trị, Tài chính, Marketing, Thống kê, Công nghệ: *OpenStax*, *LibreTexts*, *Open Textbook Library*, *Saylor Academy*.
+   - Dùng để biên soạn lại bài giảng tiếng Việt chuyên sâu kèm **Ví dụ tính toán có lời giải từng bước (Worked Examples)**, **Góc nhìn Việt Nam & Kinh tế số**, **Lỗi hay gặp khi đi thi**, và **Link đọc mở rộng bản gốc** (không sao chép sách thương mại có bản quyền).
+2. **Video YouTube học thuật nhúng trực tiếp vào từng chương:**
+   - Chọn lọc và xác minh link còn sống từ các kênh chuẩn đại học (*Marginal Revolution University*, *Crash Course*, *Khan Academy*, *MIT OCW* hoặc kênh giảng dạy đại học uy tín tại Việt Nam) và gắn vào `externalUrl` của từng bài `ARTICLE` / `VIDEO`.
+3. **Kho dữ liệu & Tình huống thực tế (`resourcePortals`):**
+   - Gắn 5–8 cổng dữ liệu/giáo trình mở theo danh mục (*Số liệu VN*, *Tiền tệ*, *Quốc tế*, *Giáo trình OER*) để sinh viên dùng số liệu thật (GSO, SBV, World Bank, IMF, FRED...) khi làm Bài tập.
+4. **Ngân hàng ôn luyện dày dặn & Phòng thi tính giờ:**
+   - **Flashcards:** Tối thiểu 6 thẻ/chương ở **tất cả các chương**.
+   - **Practice Quiz:** Tối thiểu 6–8 câu/chương (phân bổ 3 mức *Nhận biết → Thông hiểu → Tính toán/Vận dụng*) chạy trong **phòng thi tập trung toàn màn hình có đếm ngược (`timeLimitMinutes`)**; Đề tổng hợp cuối kỳ tối thiểu 12–15 câu bao phủ toàn bộ CLOs.
 
 ---
 
-## 3. Vòng lặp Học liệu Chuẩn cho Mỗi Chương (`TOPIC 01 .. TOPIC N`)
+## 3. Cấu trúc Khối Tổng quan (`Syllabus` + `TOPIC 0: Tổng quan & Định hướng`)
 
-Mỗi chương trong đề cương được triển khai thành **1 Tile chủ đề** (có vòng tròn `%` tiến độ) chứa bộ hoạt động theo đúng thứ tự sư phạm:
+1. **Metadata Strip & Điều kiện đạt chuẩn:** Mã lớp (`#MACRO1`), Giảng viên (`Ban biên tập VNEconomics`), Số tín chỉ & Tổng giờ, Điều kiện cấp Chứng nhận PDF + QR (`≥ 80%` hoàn thành & điểm tổng kết `≥ 4.0/10`).
+2. **Tuyến dự án xuyên suốt học kỳ (`capstoneScenario`):** Một kịch bản thực tế nối liền tất cả Bài tập trong học kỳ, kèm danh sách sản phẩm đầu ra cụ thể.
+3. **Chuẩn đầu ra (`CLOs`), Trọng số điểm & Kho Học liệu Mở (`resourcePortals`).**
+4. **Module 0 (`*_m00` — `INTRODUCTION`):**
+   - `ARTICLE`: Hướng dẫn lộ trình học theo tuần, phương pháp tự học 4 bước & quy chế điểm.
+   - `DOCUMENT` (Link-only): Liên kết cổng số liệu / giáo trình mở chính thức (không upload file tài liệu nặng lên máy chủ).
 
-| Thứ tự | Loại hoạt động (`itemType`) | Vai trò sư phạm | Tiêu chuẩn tối thiểu |
+---
+
+## 4. Vòng lặp Học liệu Chuẩn cho Mỗi Chương (`TOPIC 01 .. TOPIC N`)
+
+| Thứ tự | Loại hoạt động (`itemType`) | Vai trò sư phạm | Tiêu chuẩn v2.0 |
 | :---: | :--- | :--- | :--- |
-| 1 | `ARTICLE` (có thể nhúng YouTube) | **Bài giảng trọng tâm** | Tóm tắt lý thuyết súc tích, công thức toán chuẩn KaTeX (`$...$`, `$$...$$`), ví dụ thực tế Việt Nam/Kinh tế số |
-| 2 | `DOCUMENT` *(tùy chọn)* | **Tài liệu & Kho dữ liệu** | Chỉ gắn link ngoài (Google Drive, GSO, IMF, World Bank, Slides) — tuyệt đối không upload file tài liệu trực tiếp |
-| 3 | `FLASHCARDS` | **Ghi nhớ chủ động** | 4–6 thẻ lật mặt trước/sau ôn khái niệm, công thức hay ra thi |
-| 4 | `PRACTICE_QUIZ` | **Kiểm tra nhanh tính giờ** | 4–6 câu trắc nghiệm / điền khuyết mở sang **phòng thi tập trung toàn màn hình có đếm ngược (`timeLimitMinutes`)**, bảng điều hướng câu hỏi, gắn cờ xem lại, tự nộp khi hết giờ, chấm ngay & lưu câu sai vào Sổ câu sai |
-| 5 | `ASSIGNMENT` *(ở các mốc đánh giá)* | **Bài tập vận dụng Rubric** | Gắn vào *Dự án xuyên suốt*, nộp link (Google Docs/Canva/Drive), bắt buộc có **bảng `rubric` cấu trúc** hiển thị trước khi nộp |
+| 1 | `ARTICLE` (+ nhúng YouTube) | **Bài giảng chuyên sâu + Video** | Nhúng 1 video YouTube học thuật đã xác minh + lý thuyết chuẩn KaTeX + **1 Ví dụ tính toán có lời giải từng bước** + **Góc nhìn Việt Nam/Kinh tế số** + **Lỗi hay gặp khi thi** + **Nguồn OER đọc thêm** |
+| 2 | `DOCUMENT` *(tùy chọn)* | **Tài liệu & Kho dữ liệu** | Chỉ gắn link ngoài (OpenStax, CORE Econ, GSO, IMF, Drive...) — không upload file trực tiếp |
+| 3 | `FLASHCARDS` | **Ghi nhớ chủ động** | **6–8 thẻ/chương** ở tất cả các chương (khái niệm, công thức, bẫy trắc nghiệm) |
+| 4 | `PRACTICE_QUIZ` | **Kiểm tra nhanh tính giờ** | **6–8 câu/chương** (3 mức nhận thức) mở sang **phòng thi toàn màn hình có đếm ngược (`timeLimitMinutes`)**, gắn cờ xem lại, tự nộp khi hết giờ & lưu Sổ câu sai |
+| 5 | `ASSIGNMENT` *(các mốc đánh giá)* | **Bài tập vận dụng Rubric** | Gắn vào *Dự án xuyên suốt*, nộp link (Google Docs/Canva/Drive), bắt buộc có mảng `rubric` (tổng 100%) hiển thị trước khi nộp |
 | 6 | `H5P` *(tùy chọn nâng cao)* | **Tương tác đa phương tiện** | Nhúng link `h5p.org` miễn phí hoặc upload gói `.h5p` lên Cloudflare R2 (tài khoản Premium) |
 
 ---
 
-## 4. Chương Kết thúc & Đánh giá Tổng hợp (Capstone)
-- **Đề Ôn tập Tổng hợp Cuối kỳ (`PRACTICE_QUIZ`):** Tối thiểu 10 câu hỏi bao phủ toàn bộ các chương & CLOs, bật `shuffleQuestions: true`, phản ánh đúng trọng số thi cuối kỳ trong đề cương.
-- **Chứng nhận hoàn thành (`LmsCertificateModal`):** Cấp tự động dưới dạng PDF + Mã xác thực QR khi đạt đủ 2 ngưỡng (`certificateMinCompletion` và `certificateMinScore10`).
+## 5. Checklist 8 Bước Quy Đổi Đề Cương Mới → Khóa Học Chuẩn v2.0
 
----
-
-## 5. Checklist 8 Bước Quy Đổi Đề Cương Mới → Khóa Học LMS
-
-Khi người dùng cung cấp một file Đề cương học phần mới (`.docx` hoặc `.pdf`), thực hiện lần lượt:
-1. Trích xuất **Metadata**: Tên học phần, Mã HP, Khoa/Ngành, Số tín chỉ, Phân bổ giờ, Giảng viên, Trọng số đánh giá, Ngưỡng đạt.
-2. Trích xuất toàn bộ **Chuẩn đầu ra (`CLO1..CLOn`)** và **Lịch trình theo tuần (`weeklySchedule`)**.
-3. Chọn **Mã lớp 6 ký tự (`joinCode`)** duy nhất để làm URL cố định `/lms/<JOIN_CODE>` (vd: `MICRO1`, `STAT01`).
-4. Thiết kế **Dự án xuyên suốt (`capstoneScenario`)** và **4–5 Cổng dữ liệu uy tín (`resourcePortals`)** đặc thù cho môn học.
-5. Tạo **Topic 0 (`Tổng quan & Định hướng`)** gồm Bài hướng dẫn lộ trình + Link kho dữ liệu chính.
-6. Xây dựng đầy đủ **Topic 1..N** tương ứng từng chương của Đề cương (mỗi chương gồm Bài giảng KaTeX + Flashcards/Tài liệu + Quiz chấm ngay).
-7. Thiết kế **1–2 Bài tập vận dụng (`ASSIGNMENT`)** có mảng `rubric` chi tiết (tổng trọng số `100%`) bám sát thang đánh giá của Đề cương.
-8. Thêm **Đề Ôn tập Tổng hợp Cuối kỳ** (≥ 10 câu) ở chương cuối, viết seeder idempotent (PHP + TypeScript fallback) và unit test xác minh đạt chuẩn v1.0.
+1. Trích xuất **Metadata**, **CLOs**, **Lịch trình theo tuần**, **Trọng số điểm** & **Rubric** từ Đề cương `.docx`/`.pdf`.
+2. Chọn **Mã lớp 6 ký tự (`joinCode`)** duy nhất để làm URL cố định `/lms/<JOIN_CODE>`.
+3. Tìm & xác minh **Giáo trình Mở OER** (OpenStax / CORE Econ / MIT OCW / LibreTexts) + **Video YouTube học thuật còn sống** cho từng chương.
+4. Thiết kế **Dự án xuyên suốt (`capstoneScenario`)** và **6–8 Cổng dữ liệu & OER (`resourcePortals`)**.
+5. Tạo **Topic 0 (`*_m00`)** gồm Bài hướng dẫn lộ trình + Link kho dữ liệu/giáo trình mở chính.
+6. Biên soạn đầy đủ **Topic 1..N** (mỗi chương đều có: Bài giảng sâu + Video YouTube + Worked Example + 6–8 Flashcards + 6–8 câu Quiz tính giờ).
+7. Thiết kế **1–2 Bài tập vận dụng (`ASSIGNMENT`)** có mảng `rubric` cấu trúc (tổng 100%) bám sát Đề cương.
+8. Thêm **Đề Ôn tập Tổng hợp Cuối kỳ (≥ 12–15 câu tính giờ)** ở chương cuối, viết seeder idempotent (PHP + TypeScript fallback) và unit test xác minh đạt chuẩn v2.0.

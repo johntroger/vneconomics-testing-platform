@@ -404,12 +404,17 @@ function readDemoStore(): DemoStore {
         store.items.push(...macroSeed.items);
         store.announcements.push(...macroSeed.announcements);
         writeDemoStore(store);
-      } else if (!store.modules.some((m) => m.id === 'pub_m00')) {
-        // Idempotent upgrade to Course Standard v1.0 (Topic 0, capstone scenario, portals, rubric tables)
+      } else if (!store.items.some((i) => i.id === 'pub_i00_openstax')) {
+        // Idempotent upgrade to Course Standard v2.0 (Deep OER, 7 embedded YouTube videos, 42 flashcards, timed quizzes)
         const macroSeed = buildMacroEconomicsDemoSeed();
         const clsIdx = store.classes.findIndex((c) => c.id === MACRO_COURSE_ID);
         if (clsIdx >= 0) {
-          store.classes[clsIdx] = { ...store.classes[clsIdx], syllabus: macroSeed.lmsClass.syllabus };
+          store.classes[clsIdx] = {
+            ...store.classes[clsIdx],
+            title: macroSeed.lmsClass.title,
+            description: macroSeed.lmsClass.description,
+            syllabus: macroSeed.lmsClass.syllabus,
+          };
         }
         store.modules = [
           ...store.modules.filter((m) => m.classId !== MACRO_COURSE_ID),
@@ -419,18 +424,11 @@ function readDemoStore(): DemoStore {
           ...store.items.filter((i) => i.classId !== MACRO_COURSE_ID),
           ...macroSeed.items,
         ];
+        store.announcements = [
+          ...store.announcements.filter((a) => a.classId !== MACRO_COURSE_ID),
+          ...macroSeed.announcements,
+        ];
         writeDemoStore(store);
-      } else {
-        const clsIdx = store.classes.findIndex((c) => c.id === MACRO_COURSE_ID);
-        if (
-          clsIdx >= 0 &&
-          (store.classes[clsIdx].syllabus?.instructorName !== 'Ban biên tập VNEconomics' ||
-            store.classes[clsIdx].syllabus?.contactEmail !== 'info.vneconomics@gmail.com')
-        ) {
-          const macroSeed = buildMacroEconomicsDemoSeed();
-          store.classes[clsIdx] = { ...store.classes[clsIdx], syllabus: macroSeed.lmsClass.syllabus };
-          writeDemoStore(store);
-        }
       }
       return store;
     }
