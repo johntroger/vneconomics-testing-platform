@@ -52,6 +52,7 @@ const SantaSnowRaceGame = lazy(() => import('./games/SantaSnowRaceGame'));
 const UfoAbductionGame = lazy(() => import('./games/UfoAbductionGame'));
 const ClassroomBalloonPassGame = lazy(() => import('./games/ClassroomBalloonPassGame'));
 const SquidGame3D = lazy(() => import('./games/SquidGame3D'));
+const SnowmanChaseGame = lazy(() => import('./games/SnowmanChaseGame'));
 const LuckyLensGame = lazy(() => import('./games/LuckyLensGame'));
 const MagicHandGame = lazy(() => import('./games/MagicHandGame'));
 
@@ -626,6 +627,17 @@ export const MINIGAME_REGISTRY: MinigamePlugin[] = [
     icon: '🦑',
     ready: true,
     component: SquidGame3D,
+  },
+  {
+    id: 'nguoi-tuyet-ruot-bat',
+    name: 'Người Tuyết Rượt Bắt',
+    category: 'VIETNAM',
+    description: '3 chú Người Tuyết Chibi đuổi bắt cả lớp trên sân băng Giáng Sinh có pha trượt băng, nhảy hố nước & Slow-Mo chạm tên cực hài!',
+    badge: 'Giáng Sinh',
+    gradient: 'from-sky-500 via-indigo-600 to-rose-500',
+    icon: '☃️',
+    ready: true,
+    component: SnowmanChaseGame,
   },
   // Nhóm 7: Camera AI
   {

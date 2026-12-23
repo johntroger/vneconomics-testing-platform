@@ -63,6 +63,7 @@ const CUSTOM_MINIGAME_THUMBS: Record<string, string> = {
   'ufo-abduction': '/assets/minigames/ufo-abduction/bg.jpg',
   'truyen-bong-3d': '/assets/minigames/truyen-bong-3d/bg.jpg',
   'den-do-den-xanh-3d': '/assets/minigames/den-do-den-xanh-3d/bg.jpg',
+  'nguoi-tuyet-ruot-bat': '/assets/minigames/nguoi-tuyet-ruot-bat/bg.jpg',
   'ong-kinh-may-man': '/assets/minigames/ong-kinh-may-man/bg.jpg',
   'ban-tay-than-ky': '/assets/minigames/ban-tay-than-ky/bg.jpg',
 };
