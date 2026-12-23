@@ -15,6 +15,7 @@ require_once __DIR__ . '/admin_auth.php';
 require_once __DIR__ . '/media.php';
 require_once __DIR__ . '/r2_storage.php';
 require_once __DIR__ . '/lms_seed_macro.php';
+require_once __DIR__ . '/lms_seed_micro.php';
 
 applyCorsHeaders();
 
@@ -391,6 +392,7 @@ try {
     $driver = $db['driver'];
     ensureLmsSchema($pdo, $driver);
     ensureMacroEconomicsFreeCourse($pdo);
+    ensureMicroEconomicsFreeCourse($pdo);
 
     $action = trim((string) ($_GET['action'] ?? ''));
     $method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
