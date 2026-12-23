@@ -122,7 +122,7 @@ jobs:
               echo "mirror -R --parallel=4 --ignore-time --exclude-glob .git* dist/mediapipe /mediapipe"
             fi
 
-            # 3. Always sync PHP API (small files, ~3s parallel) while protecting runtime config & uploads
+            # 3. Always sync PHP API (small files, ~3s parallel) while protecting runtime api/config.php & uploads/**
             echo "mirror -R --delete --parallel=6 --exclude-glob config.php --exclude-glob .exam_config.php --exclude-glob cache/ --exclude-glob logs/ --exclude-glob uploads/ --exclude-glob .git* dist/api /api"
 
             # 4. Upload root entry files LAST for atomic SPA cutover (always overwrite even if byte size is unchanged)
