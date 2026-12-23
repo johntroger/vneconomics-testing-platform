@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -10,6 +10,7 @@ import {
   Circle,
   ClipboardCheck,
   Compass,
+  Copy,
   Download,
   ExternalLink,
   FileText,
@@ -53,6 +54,7 @@ import {
   fetchStudentMe,
   getStoredStudentProfile,
   isDemoStudentSession,
+  lookupLmsClassByCode,
   saveStudentProgress,
   studentJoinClass,
   studentLeaveClass,
@@ -62,6 +64,7 @@ import {
 import {
   LMS_COVER_THEMES,
   type LmsCatalogCourse,
+  type LmsClass,
   type LmsItem,
   type LmsItemType,
   type LmsProgressRecord,
@@ -146,6 +149,8 @@ export const LmsPortalPage: React.FC = () => {
   const [classes, setClasses] = useState<LmsStudentDashboardClass[]>([]);
   const [publicCatalog, setPublicCatalog] = useState<LmsCatalogCourse[]>([]);
   const [enrollingCode, setEnrollingCode] = useState('');
+  const [inviteCourse, setInviteCourse] = useState<(LmsClass & { studentsCount?: number }) | null>(null);
+  const lastOpenedCodeRef = useRef<string>('');
   const [stats, setStats] = useState<LmsStudentDashboardStats>({
     enrolledCount: 0,
     pendingCount: 0,
@@ -212,31 +217,83 @@ export const LmsPortalPage: React.FC = () => {
 
   useEffect(() => {
     if (!student) return;
+    const clean = (routeJoinCode || '').trim().toUpperCase();
+    if (!clean) {
+      lastOpenedCodeRef.current = '';
+      setInviteCourse(null);
+      setActiveClassView(null);
+      void loadDashboard();
+      return;
+    }
+    if (lastOpenedCodeRef.current === clean) {
+      return;
+    }
+    setJoinInput(clean);
     void loadDashboard().then(async (list) => {
-      if (routeJoinCode) {
-        const clean = routeJoinCode.trim().toUpperCase();
-        setJoinInput(clean);
-        const already = list.find(
-          (c) => c.joinCode.toUpperCase() === clean && c.enrollmentStatus === 'ACTIVE',
-        );
-        if (already) {
-          await openClass(already.id);
+      const already = list.find(
+        (c) => c.joinCode.toUpperCase() === clean && c.enrollmentStatus === 'ACTIVE',
+      );
+      if (already) {
+        setInviteCourse(null);
+        await openClass(already.id, { syncUrl: false });
+      } else {
+        setActiveClassView(null);
+        const lookup = await lookupLmsClassByCode(clean);
+        if (lookup.ok) {
+          setInviteCourse(lookup.lmsClass);
+        } else {
+          setInviteCourse(null);
+          showToast(lookup.error);
         }
       }
     });
   }, [student?.id, routeJoinCode]);
 
-  const openClass = async (classId: string) => {
+  const openClass = async (classId: string, options?: { syncUrl?: boolean }) => {
     setLoadingClass(true);
     setClassSubTab('COURSE');
     const res = await fetchStudentClassView(classId);
     setLoadingClass(false);
     if (res.ok) {
+      const code = res.data.lmsClass.joinCode.trim().toUpperCase();
+      lastOpenedCodeRef.current = code;
+      setInviteCourse(null);
       setActiveClassView(res.data);
       setSelectedItemId(''); // Open ACCEES-LMS Topic Tile Grid first
       setActiveTopicId(res.data.modules[0]?.id || '');
+      if (options?.syncUrl !== false && (routeJoinCode || '').trim().toUpperCase() !== code) {
+        navigate(`/lms/${encodeURIComponent(code)}`);
+      }
     } else {
       showToast(res.error);
+    }
+  };
+
+  const goToDashboard = () => {
+    lastOpenedCodeRef.current = '';
+    setActiveClassView(null);
+    setInviteCourse(null);
+    if (routeJoinCode) {
+      navigate('/lms');
+    } else {
+      void loadDashboard();
+    }
+  };
+
+  const handleCopyCourseUrl = async (joinCode: string) => {
+    const clean = joinCode.trim().toUpperCase();
+    const url = `${window.location.origin}/lms/${encodeURIComponent(clean)}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      showToast(
+        tx({
+          vi: `Đã chép URL khóa học: ${url}`,
+          en: `Copied course URL: ${url}`,
+          zh: `已复制课程链接：${url}`,
+        }),
+      );
+    } catch {
+      showToast(url);
     }
   };
 
@@ -665,11 +722,7 @@ export const LmsPortalPage: React.FC = () => {
         <div className="flex items-center gap-3 min-w-0">
           <button
             type="button"
-            onClick={() => {
-              setActiveClassView(null);
-              void loadDashboard();
-              if (routeJoinCode) navigate('/lms', { replace: true });
-            }}
+            onClick={goToDashboard}
             className="flex items-center gap-2 text-left shrink-0"
           >
             <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 text-white flex items-center justify-center shadow-sm">
@@ -688,10 +741,7 @@ export const LmsPortalPage: React.FC = () => {
           <nav className="hidden md:flex items-center gap-1 ml-2">
             <button
               type="button"
-              onClick={() => {
-                setActiveClassView(null);
-                void loadDashboard();
-              }}
+              onClick={goToDashboard}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
                 !activeClassView
                   ? 'bg-indigo-50 text-indigo-700'
@@ -777,10 +827,7 @@ export const LmsPortalPage: React.FC = () => {
                   <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-white/85 font-semibold">
                     <button
                       type="button"
-                      onClick={() => {
-                        setActiveClassView(null);
-                        void loadDashboard();
-                      }}
+                      onClick={goToDashboard}
                       className="hover:underline"
                     >
                       {tx({ vi: 'Khóa học của tôi', en: 'My Courses', zh: '我的课程' })}
@@ -810,8 +857,21 @@ export const LmsPortalPage: React.FC = () => {
                   </h1>
                 </div>
 
-                {/* Drawer toggles (Moodle 4.5 Left Course Index & Right Block Drawer) */}
+                {/* Drawer toggles & Share Course URL */}
                 <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleCopyCourseUrl(activeClassView.lmsClass.joinCode)}
+                    className="px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold flex items-center gap-1.5 transition"
+                    title={tx({
+                      vi: 'Chép đường dẫn riêng của khóa học này',
+                      en: 'Copy direct URL for this course',
+                      zh: '复制本课程专属链接',
+                    })}
+                  >
+                    <Copy className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">{tx({ vi: 'Chép link', en: 'Copy link', zh: '复制链接' })}</span>
+                  </button>
                   <button
                     type="button"
                     onClick={() => setShowLeftDrawer((v) => !v)}
@@ -2302,6 +2362,79 @@ export const LmsPortalPage: React.FC = () => {
         /* MOODLE 4.5 STUDENT DASHBOARD ("My Courses")                       */
         /* ================================================================= */
         <main className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6 flex-1">
+          {inviteCourse && (
+            <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-blue-50 to-indigo-50 border-2 border-indigo-300 shadow-xs flex flex-wrap items-center justify-between gap-4">
+              <div className="space-y-1 min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2 text-[10px] font-extrabold uppercase tracking-wider text-indigo-700">
+                  <span>{tx({ vi: 'Liên kết khóa học trực tiếp', en: 'Direct Course Link', zh: '课程直达链接' })}</span>
+                  <span className="px-2 py-0.5 rounded bg-white border border-indigo-200 font-mono">
+                    /lms/{inviteCourse.joinCode}
+                  </span>
+                  {inviteCourse.enrollmentMode === 'OPEN_CATALOG' && (
+                    <span className="px-2 py-0.5 rounded-full bg-emerald-600 text-white">
+                      {tx({ vi: 'MIỄN PHÍ', en: 'FREE', zh: '免费' })}
+                    </span>
+                  )}
+                </div>
+                <h2 className="text-base font-extrabold text-ink-900 truncate">{inviteCourse.title}</h2>
+                {inviteCourse.description && (
+                  <p className="text-xs text-ink-600 line-clamp-2">{inviteCourse.description}</p>
+                )}
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  disabled={joining}
+                  onClick={async () => {
+                    setJoining(true);
+                    const res = await studentJoinClass(inviteCourse.joinCode);
+                    setJoining(false);
+                    if (res.ok) {
+                      await loadDashboard();
+                      if (res.status === 'ACTIVE') {
+                        showToast(
+                          tx({
+                            vi: `Đã ghi danh vào "${res.lmsClass.title}"!`,
+                            en: `Enrolled in "${res.lmsClass.title}"!`,
+                            zh: `已加入“${res.lmsClass.title}”！`,
+                          }),
+                        );
+                        await openClass(res.lmsClass.id);
+                      } else {
+                        setInviteCourse(null);
+                        showToast(
+                          tx({
+                            vi: 'Đã gửi yêu cầu tham gia lớp. Vui lòng chờ giảng viên duyệt.',
+                            en: 'Join request sent. Please wait for instructor approval.',
+                            zh: '已发送加入申请，请等待教师审核。',
+                          }),
+                        );
+                      }
+                    } else {
+                      showToast(res.error);
+                    }
+                  }}
+                  className="px-4 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-xs disabled:opacity-60"
+                >
+                  {joining ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ArrowRight className="w-3.5 h-3.5" />}
+                  {inviteCourse.enrollmentMode === 'OPEN_CATALOG'
+                    ? tx({ vi: 'Ghi danh miễn phí & Vào học', en: 'Enroll Free & Open', zh: '免费报名并进入' })
+                    : tx({ vi: 'Tham gia khóa học ngay', en: 'Join Course Now', zh: '立即加入课程' })}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setInviteCourse(null);
+                    navigate('/lms', { replace: true });
+                  }}
+                  className="p-2 rounded-xl border border-indigo-200 bg-white text-ink-500 hover:bg-slate-50"
+                  title={tx({ vi: 'Đóng', en: 'Dismiss', zh: '关闭' })}
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          )}
           {!student.studentCode && (
             <div className="p-4 rounded-2xl bg-amber-50 border border-amber-300 flex flex-wrap items-center justify-between gap-3">
               <div className="text-xs text-amber-900">
@@ -2487,37 +2620,51 @@ export const LmsPortalPage: React.FC = () => {
                           </div>
                         </div>
 
-                        <button
-                          type="button"
-                          disabled={isEnrolling}
-                          onClick={() => handleEnrollCatalogCourse(course)}
-                          className={`w-full py-2.5 rounded-xl text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition shadow-xs disabled:opacity-60 ${
-                            alreadyEnrolled
-                              ? 'bg-emerald-600 hover:bg-emerald-700'
-                              : 'bg-orange-600 hover:bg-orange-700'
-                          }`}
-                        >
-                          {isEnrolling ? (
-                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                          ) : alreadyEnrolled ? (
-                            <>
-                              <CheckCircle2 className="w-3.5 h-3.5" />
-                              {tx({
-                                vi: 'Đã ghi danh • Vào học →',
-                                en: 'Enrolled • Enter Course →',
-                                zh: '已报名 • 进入学习 →',
-                              })}
-                            </>
-                          ) : (
-                            <>
-                              {tx({
-                                vi: 'Ghi danh miễn phí →',
-                                en: 'Enroll for Free →',
-                                zh: '免费报名学习 →',
-                              })}
-                            </>
-                          )}
-                        </button>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            disabled={isEnrolling}
+                            onClick={() => handleEnrollCatalogCourse(course)}
+                            className={`flex-1 py-2.5 rounded-xl text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition shadow-xs disabled:opacity-60 ${
+                              alreadyEnrolled
+                                ? 'bg-emerald-600 hover:bg-emerald-700'
+                                : 'bg-orange-600 hover:bg-orange-700'
+                            }`}
+                          >
+                            {isEnrolling ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            ) : alreadyEnrolled ? (
+                              <>
+                                <CheckCircle2 className="w-3.5 h-3.5" />
+                                {tx({
+                                  vi: 'Đã ghi danh • Vào học →',
+                                  en: 'Enrolled • Enter Course →',
+                                  zh: '已报名 • 进入学习 →',
+                                })}
+                              </>
+                            ) : (
+                              <>
+                                {tx({
+                                  vi: 'Ghi danh miễn phí →',
+                                  en: 'Enroll for Free →',
+                                  zh: '免费报名学习 →',
+                                })}
+                              </>
+                            )}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleCopyCourseUrl(course.joinCode)}
+                            className="p-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-ink-700 shrink-0"
+                            title={tx({
+                              vi: `Chép link /lms/${course.joinCode}`,
+                              en: `Copy link /lms/${course.joinCode}`,
+                              zh: `复制链接 /lms/${course.joinCode}`,
+                            })}
+                          >
+                            <Copy className="w-4 h-4" />
+                          </button>
+                        </div>
                       </div>
                     </div>
                   );
