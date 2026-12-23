@@ -64,6 +64,7 @@ const MINIGAME_TITLES: Record<string, LocalizedText> = {
   'ufo-abduction': { vi: 'Đĩa Bay UFO Bắt Người', en: 'UFO Abduction', zh: 'UFO 飞碟点名' },
   'truyen-bong-3d': { vi: 'Truyền Bóng Nổ 3D', en: 'Balloon Pass 3D', zh: '3D 传气球' },
   'den-do-den-xanh-3d': { vi: 'Đèn Đỏ Đèn Xanh 3D', en: 'Red Light Green Light 3D', zh: '3D 红灯停绿灯行' },
+  'nguoi-tuyet-ruot-bat': { vi: 'Người Tuyết Rượt Bắt', en: 'Snowman Chase', zh: '雪人追逐赛' },
   'ong-kinh-may-man': { vi: 'Ống Kính May Mắn', en: 'Lucky Camera Lens', zh: '幸运镜头' },
   'ban-tay-than-ky': { vi: 'Bàn Tay Thần Kỳ (AI)', en: 'Magic Hand (AI)', zh: '神奇AI抓手' },
 };
