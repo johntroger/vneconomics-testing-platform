@@ -821,7 +821,7 @@ export const LmsPortalPage: React.FC = () => {
                 (LMS_COVER_THEMES[activeClassView.lmsClass.coverTheme] || LMS_COVER_THEMES['ocean-indigo']).gradient
               } text-white px-4 sm:px-6 py-4`}
             >
-              <div className="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-3">
+              <div className="w-full flex flex-wrap items-center justify-between gap-3">
                 <div className="space-y-1 min-w-0">
                   {/* Breadcrumb */}
                   <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-white/85 font-semibold">
@@ -897,7 +897,7 @@ export const LmsPortalPage: React.FC = () => {
             </div>
 
             {/* Moodle Secondary Tabs */}
-            <div className="max-w-[1600px] mx-auto px-4 sm:px-6 flex items-center gap-1 overflow-x-auto">
+            <div className="w-full px-4 sm:px-6 lg:px-8 flex items-center gap-1 overflow-x-auto">
               {(
                 [
                   { id: 'COURSE' as const, Icon: BookOpen, label: tx({ vi: 'Khóa học', en: 'Course', zh: '课程' }) },
@@ -929,7 +929,7 @@ export const LmsPortalPage: React.FC = () => {
           </div>
 
           {/* 3-Column Moodle Body */}
-          <div className="max-w-[1600px] w-full mx-auto px-3 sm:px-6 py-5 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <div className="w-full px-3 sm:px-6 lg:px-8 py-5 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             {/* LEFT DRAWER: MOODLE COURSE INDEX */}
             {showLeftDrawer && (
               <aside className="lg:col-span-3 xl:col-span-3 bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden lg:sticky lg:top-18">
@@ -2484,7 +2484,7 @@ export const LmsPortalPage: React.FC = () => {
         /* ================================================================= */
         /* MOODLE 4.5 STUDENT DASHBOARD ("My Courses")                       */
         /* ================================================================= */
-        <main className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6 flex-1">
+        <main className="w-full px-4 sm:px-6 lg:px-8 py-6 space-y-6 flex-1">
           {inviteCourse && (
             <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-blue-50 to-indigo-50 border-2 border-indigo-300 shadow-xs flex flex-wrap items-center justify-between gap-4">
               <div className="space-y-1 min-w-0 flex-1">
