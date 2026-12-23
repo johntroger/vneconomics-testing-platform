@@ -729,40 +729,6 @@ export const HomePortalPage: React.FC = () => {
       </header>
 
       <main className="flex-1 w-full px-3 sm:px-6 lg:px-8 pt-4 sm:pt-5 pb-8 space-y-5">
-        {/* Compact Academic Hero Strip */}
-        <section className="vne-hero-mesh rounded-2xl border border-slate-200/90 px-4 sm:px-6 py-4 sm:py-5 shadow-soft flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-          <div className="space-y-1.5 max-w-3xl">
-            <h1 className="text-xl sm:text-2xl lg:text-[1.7rem] font-extrabold tracking-tight text-ink-900 leading-tight [text-wrap:balance]">
-              {tx({
-                vi: 'Khảo thí trực tuyến & tương tác lớp học trên một nền tảng',
-                en: 'Online assessment and interactive classroom tools in one workspace',
-                zh: '集在线考试与课堂互动于一体的一站式教学平台',
-              })}
-            </h1>
-            <p className="text-xs sm:text-sm text-ink-600 leading-relaxed max-w-2xl [text-wrap:pretty]">
-              {tx({
-                vi: 'Vào phòng thi nhanh không cần tài khoản, chống gian lận 8 lớp, điểm danh QR và bộ công cụ hoạt náo trực tiếp cho giảng đường.',
-                en: 'Join exams without creating an account, protected by 8 anti-cheat layers, GPS QR check-in, and live classroom tools.',
-                zh: '学生免注册快速进考场，搭载 8 层防作弊、扫码定位签到与实时课堂互动工具。',
-              })}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2 shrink-0 tabular-nums">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200/90 bg-white/90 text-[11px] font-semibold text-ink-800 shadow-soft whitespace-nowrap">
-              <ShieldCheck className="w-3.5 h-3.5 text-brand-600 shrink-0" />
-              {tx({ vi: '8 lớp chống gian lận', en: '8 anti-cheat layers', zh: '8 层防作弊保护' })}
-            </span>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200/90 bg-white/90 text-[11px] font-semibold text-ink-800 shadow-soft whitespace-nowrap">
-              <Smartphone className="w-3.5 h-3.5 text-support-600 shrink-0" />
-              {tx({ vi: '0 bước đăng ký SV', en: '0-step student entry', zh: '学生免注册即考' })}
-            </span>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200/90 bg-white/90 text-[11px] font-semibold text-ink-800 shadow-soft whitespace-nowrap">
-              <Globe className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
-              VI • EN • ZH
-            </span>
-          </div>
-        </section>
-
         {/* Main 2-Column Workspace */}
         <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
           <div className="lg:col-span-5 order-1 space-y-4">
@@ -832,13 +798,13 @@ export const HomePortalPage: React.FC = () => {
                     zh: '无需注册账号',
                   })}
                 </span>
-                <h2 className="text-xl font-extrabold tracking-tight text-ink-900 mt-2">
+                <h1 className="text-xl font-extrabold tracking-tight text-ink-900 mt-2">
                   {tx({
                     vi: 'Vào phòng kiểm tra',
                     en: 'Enter Exam Room',
                     zh: '进入考场',
                   })}
-                </h2>
+                </h1>
               </div>
               <div className="w-10 h-10 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center shrink-0">
                 <ShieldCheck className="w-5 h-5" />
