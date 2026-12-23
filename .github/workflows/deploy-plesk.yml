@@ -7,6 +7,10 @@ on:
       - master
   workflow_dispatch:
 
+concurrency:
+  group: deploy-plesk-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: write
 
@@ -18,55 +22,127 @@ jobs:
     steps:
       - name: 1. Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
 
-      - name: 2. Setup Node.js 22.x
+      - name: 2. Detect deploy scope (Full vs PHP-only)
+        id: scope
+        run: |
+          MODE="full"
+          if [ "${{ github.event_name }}" = "push" ] && [ -n "${{ github.event.before }}" ] && [ "${{ github.event.before }}" != "0000000000000000000000000000000000000000" ]; then
+            CHANGED=$(git diff --name-only "${{ github.event.before }}" "${{ github.sha }}" 2>/dev/null || true)
+            if [ -n "$CHANGED" ]; then
+              NON_PHP=$(echo "$CHANGED" | grep -vE '^(api/|tests/php_smoke\.php$)' || true)
+              if [ -z "$NON_PHP" ]; then
+                MODE="php_only"
+              fi
+            fi
+          fi
+          echo "mode=$MODE" >> "$GITHUB_OUTPUT"
+          echo "Detected deploy mode: $MODE"
+
+      - name: 3. Setup Node.js 22.x
+        if: steps.scope.outputs.mode == 'full'
         uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: 'npm'
 
-      - name: 3. Install dependencies
+      - name: 4. Install dependencies
+        if: steps.scope.outputs.mode == 'full'
         run: npm ci
 
-      - name: 4. Static typecheck, unit tests & PHP syntax/runtime check
+      - name: 5. Static typecheck, unit tests & PHP syntax/runtime check
         run: |
-          npm run typecheck
-          npm test
-          find api -name '*.php' -print0 | xargs -0 -n1 php -l
+          find api -name '*.php' -print0 | xargs -0 -P4 -n1 php -l
           php tests/php_smoke.php
+          if [ "${{ steps.scope.outputs.mode }}" = "full" ]; then
+            npm run typecheck
+            npm test
+          fi
 
-      - name: 5. Build Vite SPA
+      - name: 6. Build Vite SPA
+        if: steps.scope.outputs.mode == 'full'
         env:
           VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
-        run: npm run build
+        run: npx vite build
 
-      - name: 6. Assemble Plesk Payload (SPA + PHP API + .htaccess)
+      - name: 7. Assemble Plesk Payload (SPA + PHP API + .htaccess)
         run: |
           mkdir -p dist/api dist/api/bin dist/api/src
           cp -r api/*.php dist/api/ 2>/dev/null || true
           cp -r api/bin/*.php dist/api/bin/ 2>/dev/null || true
           cp -r api/src/* dist/api/src/ 2>/dev/null || true
           rm -f dist/api/config.php
-          cp public/.htaccess dist/.htaccess 2>/dev/null || true
-          echo "staging-store.vneconomics.com build completed at $(date -u) (${GITHUB_SHA::7})" > dist/build-info.txt
+          if [ "${{ steps.scope.outputs.mode }}" = "full" ]; then
+            cp public/.htaccess dist/.htaccess 2>/dev/null || true
+          fi
+          echo "staging-store.vneconomics.com build completed at $(date -u) (${GITHUB_SHA::7}, mode=${{ steps.scope.outputs.mode }})" > dist/build-info.txt
 
-      - name: 7. Deploy to Plesk via FTPS
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
-        with:
-          server: ${{ secrets.PLESK_FTP_SERVER }}
-          username: ${{ secrets.PLESK_FTP_USERNAME }}
-          password: ${{ secrets.PLESK_FTP_PASSWORD }}
-          protocol: ftps
-          security: loose
-          local-dir: ./dist/
-          server-dir: /
-          exclude: |
-            **/.git*
-            **/.git*/**
-            api/config.php
-            uploads/**
+      - name: 8. Deploy to Plesk via parallel FTPS (lftp)
+        env:
+          PLESK_FTP_SERVER: ${{ secrets.PLESK_FTP_SERVER }}
+          PLESK_FTP_USERNAME: ${{ secrets.PLESK_FTP_USERNAME }}
+          PLESK_FTP_PASSWORD: ${{ secrets.PLESK_FTP_PASSWORD }}
+          DEPLOY_MODE: ${{ steps.scope.outputs.mode }}
+        run: |
+          command -v lftp >/dev/null 2>&1 || (sudo apt-get update -qq && sudo apt-get install -y -qq lftp)
 
-      - name: 8. Sync 'release-staging' & 'release-production' Branches
+          esc_lftp() {
+            local s="$1"
+            s="${s//\\/\\\\}"
+            s="${s//\"/\\\"}"
+            printf '%s' "$s"
+          }
+
+          SERVER_HOST="${PLESK_FTP_SERVER#ftp://}"
+          SERVER_HOST="${SERVER_HOST#ftps://}"
+          SERVER_HOST="${SERVER_HOST%%/*}"
+
+          LFTP_SCRIPT=$(mktemp)
+          chmod 600 "$LFTP_SCRIPT"
+          trap 'rm -f "$LFTP_SCRIPT"' EXIT
+
+          {
+            echo "set cmd:fail-exit yes"
+            echo "set net:max-retries 3"
+            echo "set net:reconnect-interval-base 3"
+            echo "set net:timeout 30"
+            echo "set ftp:passive-mode true"
+            echo "set ftp:ssl-force true"
+            echo "set ftp:ssl-protect-data true"
+            echo "set ssl:verify-certificate no"
+            echo "open ftp://${SERVER_HOST}"
+            printf 'user "%s" "%s"\n' "$(esc_lftp "$PLESK_FTP_USERNAME")" "$(esc_lftp "$PLESK_FTP_PASSWORD")"
+
+            if [ "$DEPLOY_MODE" = "full" ]; then
+              # 1. Sync hashed JS/CSS chunks & minigame assets (size-only check skips unchanged media)
+              echo "mirror -R --delete --parallel=6 --ignore-time --exclude-glob .git* dist/assets /assets"
+              # 2. Sync MediaPipe WASM only if missing or size changed (avoids re-uploading 28.6 MB)
+              echo "mirror -R --parallel=4 --ignore-time --exclude-glob .git* dist/mediapipe /mediapipe"
+            fi
+
+            # 3. Always sync PHP API (small files, ~3s parallel) while protecting runtime config & uploads
+            echo "mirror -R --delete --parallel=6 --exclude-glob config.php --exclude-glob .exam_config.php --exclude-glob cache/ --exclude-glob logs/ --exclude-glob uploads/ --exclude-glob .git* dist/api /api"
+
+            # 4. Upload root entry files LAST for atomic SPA cutover (always overwrite even if byte size is unchanged)
+            if [ "$DEPLOY_MODE" = "full" ]; then
+              for f in index.html .htaccess robots.txt sitemap.xml favicon.svg logo.png build-info.txt; do
+                if [ -f "dist/$f" ]; then
+                  echo "put -O / dist/$f"
+                fi
+              done
+            else
+              echo "put -O / dist/build-info.txt"
+            fi
+
+            echo "bye"
+          } > "$LFTP_SCRIPT"
+
+          lftp -f "$LFTP_SCRIPT"
+
+      - name: 9. Sync 'release-staging' & 'release-production' Branches
+        if: steps.scope.outputs.mode == 'full'
         run: |
           cd dist
           git init -b release-staging
