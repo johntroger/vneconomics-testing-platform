@@ -14,6 +14,7 @@ require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/admin_auth.php';
 require_once __DIR__ . '/media.php';
 require_once __DIR__ . '/r2_storage.php';
+require_once __DIR__ . '/lms_seed_macro.php';
 
 applyCorsHeaders();
 
@@ -389,6 +390,7 @@ try {
     $pdo = $db['pdo'];
     $driver = $db['driver'];
     ensureLmsSchema($pdo, $driver);
+    ensureMacroEconomicsFreeCourse($pdo);
 
     $action = trim((string) ($_GET['action'] ?? ''));
     $method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
@@ -575,6 +577,28 @@ try {
     // =========================================================================
     // 2. PUBLIC CLASS PREVIEW BY JOIN CODE
     // =========================================================================
+
+    if ($action === 'public_catalog') {
+        $stmt = $pdo->query(
+            "SELECT c.*,
+                (SELECT COUNT(*) FROM lms_modules m WHERE m.class_id = c.id AND m.is_published = 1) AS modules_count,
+                (SELECT COUNT(*) FROM lms_items i WHERE i.class_id = c.id AND i.is_published = 1) AS items_count,
+                (SELECT COUNT(*) FROM lms_enrollments e WHERE e.class_id = c.id AND e.status = 'ACTIVE') AS students_count
+             FROM lms_classes c
+             WHERE c.enrollment_mode = 'OPEN_CATALOG' AND c.status = 'PUBLISHED'
+             ORDER BY c.created_at DESC"
+        );
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $courses = [];
+        foreach ($rows as $row) {
+            $mapped = lmsMapClass($row);
+            $mapped['modulesCount'] = (int) ($row['modules_count'] ?? 0);
+            $mapped['itemsCount'] = (int) ($row['items_count'] ?? 0);
+            $mapped['studentsCount'] = (int) ($row['students_count'] ?? 0);
+            $courses[] = $mapped;
+        }
+        jsonResponse(['ok' => true, 'courses' => $courses]);
+    }
 
     if ($action === 'lookup_class') {
         $code = strtoupper(trim((string) ($_GET['joinCode'] ?? '')));
@@ -827,7 +851,7 @@ try {
             $description = mb_substr(trim((string) ($body['description'] ?? '')), 0, 2000);
             $semester = mb_substr(trim((string) ($body['semester'] ?? '')), 0, 60);
             $coverTheme = lmsSanitizeCoverTheme($body['coverTheme'] ?? 'ocean-indigo');
-            $enrollmentMode = in_array(strtoupper((string) ($body['enrollmentMode'] ?? 'OPEN_CODE')), ['OPEN_CODE', 'APPROVAL', 'LOCKED'], true)
+            $enrollmentMode = in_array(strtoupper((string) ($body['enrollmentMode'] ?? 'OPEN_CODE')), ['OPEN_CATALOG', 'OPEN_CODE', 'APPROVAL', 'LOCKED'], true)
                 ? strtoupper((string) $body['enrollmentMode'])
                 : 'OPEN_CODE';
             $status = in_array(strtoupper((string) ($body['status'] ?? 'PUBLISHED')), ['PUBLISHED', 'DRAFT', 'ARCHIVED'], true)
@@ -875,7 +899,7 @@ try {
             $description = mb_substr(trim((string) ($body['description'] ?? $existing['description'])), 0, 2000);
             $semester = mb_substr(trim((string) ($body['semester'] ?? $existing['semester'])), 0, 60);
             $coverTheme = lmsSanitizeCoverTheme($body['coverTheme'] ?? $existing['cover_theme']);
-            $enrollmentMode = in_array(strtoupper((string) ($body['enrollmentMode'] ?? $existing['enrollment_mode'])), ['OPEN_CODE', 'APPROVAL', 'LOCKED'], true)
+            $enrollmentMode = in_array(strtoupper((string) ($body['enrollmentMode'] ?? $existing['enrollment_mode'])), ['OPEN_CATALOG', 'OPEN_CODE', 'APPROVAL', 'LOCKED'], true)
                 ? strtoupper((string) ($body['enrollmentMode'] ?? $existing['enrollment_mode']))
                 : (string) $existing['enrollment_mode'];
             $status = in_array(strtoupper((string) ($body['status'] ?? $existing['status'])), ['PUBLISHED', 'DRAFT', 'ARCHIVED'], true)

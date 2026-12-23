@@ -47,6 +47,7 @@ import { LmsCertificateModal } from '../components/lms/LmsCertificateModal';
 import { useTranslation } from '../i18n';
 import {
   clearStoredStudentSession,
+  fetchPublicLmsCatalog,
   fetchStudentClassView,
   fetchStudentDashboard,
   fetchStudentMe,
@@ -60,6 +61,7 @@ import {
 } from '../services/lmsApi';
 import {
   LMS_COVER_THEMES,
+  type LmsCatalogCourse,
   type LmsItem,
   type LmsItemType,
   type LmsProgressRecord,
@@ -142,6 +144,8 @@ export const LmsPortalPage: React.FC = () => {
 
   // Dashboard state
   const [classes, setClasses] = useState<LmsStudentDashboardClass[]>([]);
+  const [publicCatalog, setPublicCatalog] = useState<LmsCatalogCourse[]>([]);
+  const [enrollingCode, setEnrollingCode] = useState('');
   const [stats, setStats] = useState<LmsStudentDashboardStats>({
     enrolledCount: 0,
     pendingCount: 0,
@@ -195,9 +199,13 @@ export const LmsPortalPage: React.FC = () => {
 
   const loadDashboard = async () => {
     setLoadingDashboard(true);
-    const res = await fetchStudentDashboard();
+    const [res, catalog] = await Promise.all([
+      fetchStudentDashboard(),
+      fetchPublicLmsCatalog(),
+    ]);
     setClasses(res.classes);
     setStats(res.stats);
+    setPublicCatalog(catalog);
     setLoadingDashboard(false);
     return res.classes;
   };
@@ -227,6 +235,32 @@ export const LmsPortalPage: React.FC = () => {
       setActiveClassView(res.data);
       setSelectedItemId(''); // Open ACCEES-LMS Topic Tile Grid first
       setActiveTopicId(res.data.modules[0]?.id || '');
+    } else {
+      showToast(res.error);
+    }
+  };
+
+  const handleEnrollCatalogCourse = async (course: LmsCatalogCourse) => {
+    const existing = classes.find((c) => c.id === course.id);
+    if (existing) {
+      await openClass(existing.id);
+      return;
+    }
+    setEnrollingCode(course.joinCode);
+    const res = await studentJoinClass(course.joinCode);
+    setEnrollingCode('');
+    if (res.ok) {
+      await loadDashboard();
+      showToast(
+        tx({
+          vi: `Đã ghi danh miễn phí vào "${res.lmsClass.title}"!`,
+          en: `Enrolled free in "${res.lmsClass.title}"!`,
+          zh: `已免费报名“${res.lmsClass.title}”！`,
+        }),
+      );
+      if (res.status === 'ACTIVE') {
+        await openClass(res.lmsClass.id);
+      }
     } else {
       showToast(res.error);
     }
@@ -297,6 +331,16 @@ export const LmsPortalPage: React.FC = () => {
           vi: 'Nhập mã lớp do giảng viên chiếu trên bảng (ví dụ: <b>VNE101</b>) rồi bấm <b>Tham gia</b> để mở toàn bộ khóa học chuẩn Moodle.',
           en: 'Enter the 6-character code shared by your instructor (e.g., <b>VNE101</b>) and click <b>Join</b> to open the Moodle-style course.',
           zh: '输入教师投影的 6 位加入码（例如：<b>VNE101</b>），点击<b>加入</b>即可进入 Moodle 风格课程。',
+        }),
+        side: 'bottom',
+      },
+      {
+        selector: '[data-tour="lms-open-catalog"]',
+        title: tx({ vi: 'Kho Khóa học Mở Miễn phí', en: 'Open Free Course Catalog', zh: '公开免费课程目录' }),
+        description: tx({
+          vi: 'Các khóa học chuẩn Đề cương được mở miễn phí cho mọi sinh viên. Bấm <b>Ghi danh miễn phí</b> để vào học ngay không cần mã lớp.',
+          en: 'Syllabus-aligned courses open free to every student. Click <b>Enroll for Free</b> to start immediately with no join code.',
+          zh: '按课程大纲编写的公开免费课程，所有学生点击<b>免费报名学习</b>即可立即开课，无需加入码。',
         }),
         side: 'bottom',
       },
@@ -2359,6 +2403,128 @@ export const LmsPortalPage: React.FC = () => {
               </div>
             </form>
           </div>
+
+          {/* Open Free Courses Catalog (ACCEES-LMS Style) */}
+          {publicCatalog.length > 0 && (
+            <section className="space-y-3" data-tour="lms-open-catalog">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-xs">
+                    <Sparkles className="w-4 h-4" />
+                  </span>
+                  <div>
+                    <h2 className="text-base font-extrabold text-ink-900">
+                      {tx({
+                        vi: 'Khóa học Mở Miễn phí (Open Free Courses)',
+                        en: 'Open Free Courses',
+                        zh: '公开免费课程',
+                      })}
+                    </h2>
+                    <p className="text-[11px] text-ink-500">
+                      {tx({
+                        vi: 'Ghi danh 1 chạm không cần mã lớp — học trọn bộ bài giảng, Flashcards, Quiz & nhận chứng nhận.',
+                        en: '1-click enrollment with no join code required — full lessons, Flashcards, Quizzes & certificate.',
+                        zh: '无需加入码一键免费报名，畅学完整讲义、闪卡、测验并获结业证书。',
+                      })}
+                    </p>
+                  </div>
+                </div>
+                <span className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold uppercase tracking-wider">
+                  {publicCatalog.length} {tx({ vi: 'khóa mở', en: 'open', zh: '门公开课' })}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                {publicCatalog.map((course) => {
+                  const theme = LMS_COVER_THEMES[course.coverTheme] || LMS_COVER_THEMES['ocean-indigo'];
+                  const alreadyEnrolled = classes.some((c) => c.id === course.id);
+                  const isEnrolling = enrollingCode === course.joinCode;
+                  return (
+                    <div
+                      key={course.id}
+                      className="rounded-2xl bg-white border border-emerald-200 overflow-hidden shadow-xs hover:shadow-md transition flex flex-col"
+                    >
+                      <div className={`p-4 bg-gradient-to-r ${theme.gradient} text-white space-y-2`}>
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-[10px]">
+                          <div className="flex items-center gap-1.5">
+                            <span className="px-2 py-0.5 rounded-full bg-emerald-500 text-white font-extrabold tracking-wide shadow-xs">
+                              {tx({ vi: 'MIỄN PHÍ', en: 'FREE', zh: '免费' })}
+                            </span>
+                            {course.semester && (
+                              <span className="px-2 py-0.5 rounded bg-white/20 font-semibold">
+                                {course.semester}
+                              </span>
+                            )}
+                          </div>
+                          <span className="font-mono font-bold bg-black/20 px-2 py-0.5 rounded">
+                            #{course.joinCode}
+                          </span>
+                        </div>
+                        <h3 className="text-base font-extrabold leading-snug line-clamp-2">
+                          {course.title}
+                        </h3>
+                      </div>
+
+                      <div className="p-4 flex-1 flex flex-col justify-between gap-3">
+                        <div className="space-y-2">
+                          <p className="text-xs text-ink-600 line-clamp-3 leading-relaxed">
+                            {course.description}
+                          </p>
+                          {course.syllabus?.instructorName && (
+                            <div className="text-[11px] font-bold text-ink-700 flex items-center gap-1.5">
+                              <GraduationCap className="w-3.5 h-3.5 text-blue-700 shrink-0" />
+                              <span className="truncate">{course.syllabus.instructorName}</span>
+                            </div>
+                          )}
+                          <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold text-ink-500">
+                            <span>
+                              {course.modulesCount} {tx({ vi: 'Chủ đề', en: 'Topics', zh: '主题' })}
+                            </span>
+                            <span>•</span>
+                            <span>
+                              {course.itemsCount} {tx({ vi: 'Hoạt động', en: 'Activities', zh: '活动' })}
+                            </span>
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          disabled={isEnrolling}
+                          onClick={() => handleEnrollCatalogCourse(course)}
+                          className={`w-full py-2.5 rounded-xl text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition shadow-xs disabled:opacity-60 ${
+                            alreadyEnrolled
+                              ? 'bg-emerald-600 hover:bg-emerald-700'
+                              : 'bg-orange-600 hover:bg-orange-700'
+                          }`}
+                        >
+                          {isEnrolling ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : alreadyEnrolled ? (
+                            <>
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              {tx({
+                                vi: 'Đã ghi danh • Vào học →',
+                                en: 'Enrolled • Enter Course →',
+                                zh: '已报名 • 进入学习 →',
+                              })}
+                            </>
+                          ) : (
+                            <>
+                              {tx({
+                                vi: 'Ghi danh miễn phí →',
+                                en: 'Enroll for Free →',
+                                zh: '免费报名学习 →',
+                              })}
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          )}
 
           {/* ACCEES-LMS Unified Filter, Search, Sort & Grid/List Bar */}
           <section data-tour="lms-classes-grid" className="space-y-4">

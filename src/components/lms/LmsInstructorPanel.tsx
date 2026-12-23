@@ -2313,6 +2313,7 @@ export const LmsInstructorPanel: React.FC<LmsInstructorPanelProps> = ({ selected
                       onChange={(e) => setClsMode(e.target.value as LmsEnrollmentMode)}
                       className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white"
                     >
+                      <option value="OPEN_CATALOG">{tx({ vi: 'Khóa học Mở miễn phí (Hiện trên /lms)', en: 'Open Free Catalog (Public on /lms)', zh: '公开免费课程（展示在 /lms 目录）' })}</option>
                       <option value="OPEN_CODE">{tx({ vi: 'Vào ngay bằng Mã lớp', en: 'Open via Join Code', zh: '凭加入码直接进入' })}</option>
                       <option value="APPROVAL">{tx({ vi: 'Chờ giảng viên duyệt', en: 'Instructor Approval', zh: '需教师审核' })}</option>
                       <option value="LOCKED">{tx({ vi: 'Khóa nhận sinh viên', en: 'Locked', zh: '已锁定加入' })}</option>

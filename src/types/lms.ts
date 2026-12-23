@@ -6,7 +6,7 @@ export type LmsCoverTheme =
   | 'rose-coral'
   | 'slate-midnight';
 
-export type LmsEnrollmentMode = 'OPEN_CODE' | 'APPROVAL' | 'LOCKED';
+export type LmsEnrollmentMode = 'OPEN_CATALOG' | 'OPEN_CODE' | 'APPROVAL' | 'LOCKED';
 export type LmsClassStatus = 'PUBLISHED' | 'DRAFT' | 'ARCHIVED';
 export type LmsEnrollmentStatus = 'ACTIVE' | 'PENDING' | 'REMOVED';
 export type LmsItemType =
@@ -118,6 +118,12 @@ export interface LmsClassSummary extends LmsClass {
   studentsCount: number;
   pendingCount: number;
   qaUnresolvedCount: number;
+}
+
+export interface LmsCatalogCourse extends LmsClass {
+  modulesCount: number;
+  itemsCount: number;
+  studentsCount: number;
 }
 
 export interface LmsModule {

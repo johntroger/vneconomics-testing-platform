@@ -19,6 +19,11 @@ import {
 } from '../src/utils/lmsHelpers.ts';
 import type { Question } from '../src/types/exam.ts';
 import type { LmsItem, LmsProgressRecord } from '../src/types/lms.ts';
+import {
+  buildMacroEconomicsDemoSeed,
+  MACRO_COURSE_ID,
+  MACRO_JOIN_CODE,
+} from '../src/data/macroEconomicsLmsSeed.ts';
 
 test('parseVideoEmbedUrl handles YouTube, youtu.be, shorts, Vimeo, Google Drive, and invalid URLs', () => {
   assert.deepEqual(
@@ -467,4 +472,26 @@ test('International LMS helpers: weighted grade, certificate code, risk classifi
   assert.ok(ics.includes('BEGIN:VEVENT'));
   assert.ok(ics.includes('[VNE101] Essay 1'));
   assert.ok(ics.includes('END:VCALENDAR'));
+});
+
+test('buildMacroEconomicsDemoSeed provides complete 7-chapter Open Free Course (000841)', () => {
+  const seed = buildMacroEconomicsDemoSeed('2026-12-23T12:00:00Z');
+  assert.equal(seed.lmsClass.id, MACRO_COURSE_ID);
+  assert.equal(seed.lmsClass.joinCode, MACRO_JOIN_CODE);
+  assert.equal(seed.lmsClass.enrollmentMode, 'OPEN_CATALOG');
+  assert.equal(seed.lmsClass.status, 'PUBLISHED');
+  assert.equal(seed.modules.length, 7);
+  assert.ok(seed.items.length >= 20);
+  assert.ok(seed.items.every((it) => it.isPublished));
+  assert.equal(seed.lmsClass.syllabus?.learningOutcomes?.length, 5);
+  assert.deepEqual(seed.lmsClass.syllabus?.gradingWeights, {
+    quizPercent: 60,
+    assignmentPercent: 20,
+    completionPercent: 20,
+  });
+  const assignments = seed.items.filter((it) => it.itemType === 'ASSIGNMENT');
+  assert.equal(assignments.length, 2);
+  assert.ok(assignments.every((a) => a.contentText.includes('RUBRIC CHẤM ĐIỂM BÀI TẬP')));
+  const finalQuiz = seed.items.find((it) => it.id === 'pub_i07_final');
+  assert.equal(finalQuiz?.config.questions?.length, 10);
 });

@@ -1,6 +1,7 @@
 import { apiRequestDetailed, getStoredAdminToken, resolveApiUrl } from './apiClient.ts';
 import type {
   LmsAnnouncement,
+  LmsCatalogCourse,
   LmsClass,
   LmsClassSummary,
   LmsEnrollmentStatus,
@@ -16,6 +17,10 @@ import type {
   LmsStudentDashboardStats,
   LmsStudentUser,
 } from '../types/lms.ts';
+import {
+  buildMacroEconomicsDemoSeed,
+  MACRO_COURSE_ID,
+} from '../data/macroEconomicsLmsSeed.ts';
 
 const STUDENT_TOKEN_KEY = 'vne_lms_student_token';
 const STUDENT_PROFILE_KEY = 'vne_lms_student_profile';
@@ -107,9 +112,11 @@ function createInitialDemoStore(): DemoStore {
   const classId = 'demo_lms_eco101';
   const mod1 = 'demo_mod_1';
   const mod2 = 'demo_mod_2';
+  const macroSeed = buildMacroEconomicsDemoSeed(now);
   return {
     enrolledClassIds: [classId],
     classes: [
+      macroSeed.lmsClass,
       {
         id: classId,
         ownerId: 'DEMO_INSTRUCTOR',
@@ -151,6 +158,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     modules: [
+      ...macroSeed.modules,
       {
         id: mod1,
         classId,
@@ -173,6 +181,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     items: [
+      ...macroSeed.items,
       {
         id: 'demo_item_article_1',
         classId,
@@ -337,6 +346,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     announcements: [
+      ...macroSeed.announcements,
       {
         id: 'demo_ann_1',
         classId,
@@ -386,7 +396,16 @@ function readDemoStore(): DemoStore {
   try {
     const raw = localStorage.getItem(DEMO_STORE_KEY);
     if (raw) {
-      return JSON.parse(raw) as DemoStore;
+      const store = JSON.parse(raw) as DemoStore;
+      if (!store.classes.some((c) => c.id === MACRO_COURSE_ID)) {
+        const macroSeed = buildMacroEconomicsDemoSeed();
+        store.classes.unshift(macroSeed.lmsClass);
+        store.modules.push(...macroSeed.modules);
+        store.items.push(...macroSeed.items);
+        store.announcements.push(...macroSeed.announcements);
+        writeDemoStore(store);
+      }
+      return store;
     }
   } catch {
     // fallback to seed
@@ -530,6 +549,24 @@ export async function studentUpdateProfile(input: {
 // Public Class Preview
 // ---------------------------------------------------------------------------
 
+export async function fetchPublicLmsCatalog(): Promise<LmsCatalogCourse[]> {
+  const res = await apiRequestDetailed<{ ok?: boolean; courses?: LmsCatalogCourse[] }>(
+    '/api/lms.php?action=public_catalog',
+  );
+  if (res.ok && Array.isArray(res.data?.courses)) {
+    return res.data.courses;
+  }
+  const store = readDemoStore();
+  return store.classes
+    .filter((c) => c.enrollmentMode === 'OPEN_CATALOG' && c.status === 'PUBLISHED')
+    .map((c) => ({
+      ...c,
+      modulesCount: store.modules.filter((m) => m.classId === c.id && m.isPublished).length,
+      itemsCount: store.items.filter((i) => i.classId === c.id && i.isPublished).length,
+      studentsCount: store.enrolledClassIds.includes(c.id) ? 1 : 0,
+    }));
+}
+
 export async function lookupLmsClassByCode(
   joinCode: string,
 ): Promise<{ ok: true; lmsClass: LmsClass & { studentsCount?: number } } | { ok: false; error: string }> {
@@ -626,7 +663,7 @@ export async function studentJoinClass(
   if (isDemoStudentSession()) {
     const store = readDemoStore();
     const found = store.classes.find((c) => c.joinCode.toUpperCase() === clean);
-    if (!found) return { ok: false, error: 'Chế độ Demo chỉ có lớp mẫu với mã VNE101.' };
+    if (!found) return { ok: false, error: 'Chế độ Demo chỉ có lớp mẫu với mã VNE101 hoặc khóa mở MACRO1.' };
     if (!store.enrolledClassIds.includes(found.id)) {
       store.enrolledClassIds.push(found.id);
       writeDemoStore(store);
