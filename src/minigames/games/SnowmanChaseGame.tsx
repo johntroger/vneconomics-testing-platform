@@ -90,28 +90,43 @@ function getShortName(fullName: string): string {
   return parts.length <= 1 ? fullName : parts[parts.length - 1];
 }
 
+// Shared singleton AudioContext so chase BGM never creates/destroys contexts per beat (zero lag!)
+let sharedSnowAudioCtx: AudioContext | null = null;
+function getSnowAudioCtx(): AudioContext | null {
+  try {
+    if (!sharedSnowAudioCtx) {
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      if (AudioCtx) sharedSnowAudioCtx = new AudioCtx();
+    }
+    if (sharedSnowAudioCtx && sharedSnowAudioCtx.state === 'suspended') {
+      void sharedSnowAudioCtx.resume().catch(() => {});
+    }
+    return sharedSnowAudioCtx;
+  } catch {
+    return null;
+  }
+}
+
 // Cheerful upbeat winter chase Web Audio step
 function playChaseBeat(step: number): void {
   try {
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    // Playful Jingle-chase bouncy melody
+    const ctx = getSnowAudioCtx();
+    if (!ctx) return;
     const notes = [523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 880, 783.99];
     const freq = notes[step % notes.length];
+    const now = ctx.currentTime;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = 'triangle';
-    osc.frequency.setValueAtTime(freq, ctx.currentTime);
-    gain.gain.setValueAtTime(0.065, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.14);
+    osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(0.06, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
     osc.connect(gain);
     gain.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.15);
-    window.setTimeout(() => void ctx.close().catch(() => {}), 260);
+    osc.start(now);
+    osc.stop(now + 0.15);
   } catch {
     // Ignore
   }
@@ -119,23 +134,20 @@ function playChaseBeat(step: number): void {
 
 function playSlipWhistle(): void {
   try {
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
+    const ctx = getSnowAudioCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(880, ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(240, ctx.currentTime + 0.32);
-    gain.gain.setValueAtTime(0.09, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.34);
+    osc.frequency.setValueAtTime(880, now);
+    osc.frequency.exponentialRampToValueAtTime(240, now + 0.32);
+    gain.gain.setValueAtTime(0.085, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
     osc.connect(gain);
     gain.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.35);
-    window.setTimeout(() => void ctx.close().catch(() => {}), 450);
+    osc.start(now);
+    osc.stop(now + 0.35);
   } catch {
     // Ignore
   }
@@ -144,12 +156,16 @@ function playSlipWhistle(): void {
 function buildKids(students: RosterStudent[]): RunnerKid[] {
   const list = students.slice(0, 36);
   const n = list.length;
+  const cols = Math.min(7, Math.max(3, Math.ceil(Math.sqrt(n * 1.4))));
+  const totalRows = Math.max(1, Math.ceil(n / cols));
   return list.map((student, i) => {
-    const col = i % 6;
-    const row = Math.floor(i / 6);
-    const totalRows = Math.max(1, Math.ceil(n / 6));
-    const bx = 660 + col * 86 + (row % 2) * 32;
-    const by = 455 + (row / Math.max(1, totalRows)) * 185 + (col % 2) * 14;
+    const col = i % cols;
+    const row = Math.floor(i / cols);
+    const colSpacing = Math.min(92, 540 / Math.max(1, cols));
+    const bx = 650 + col * colSpacing + (row % 2) * 28;
+    // Plant feet firmly on the snowy ice road (y = 578..678, well below the fence at y ~ 525!)
+    const rowFrac = totalRows === 1 ? 0.5 : row / (totalRows - 1);
+    const by = 578 + rowFrac * 96 + (col % 2) * 8;
     return {
       student,
       shortName: getShortName(student.name),
@@ -168,9 +184,9 @@ function buildKids(students: RosterStudent[]): RunnerKid[] {
 
 function buildSnowmen(): SnowmanChaser[] {
   return [
-    { x: 115, y: 500, baseX: 115, baseY: 500, bobPhase: 0, jumpOffsetY: 0, slipping: false },
-    { x: 245, y: 585, baseX: 245, baseY: 585, bobPhase: 1.5, jumpOffsetY: 0, slipping: false },
-    { x: 380, y: 530, baseX: 380, baseY: 530, bobPhase: 3.1, jumpOffsetY: 0, slipping: false }, // Lead chaser
+    { x: 120, y: 595, baseX: 120, baseY: 595, bobPhase: 0, jumpOffsetY: 0, slipping: false },
+    { x: 255, y: 668, baseX: 255, baseY: 668, bobPhase: 1.5, jumpOffsetY: 0, slipping: false },
+    { x: 390, y: 630, baseX: 390, baseY: 630, bobPhase: 3.1, jumpOffsetY: 0, slipping: false }, // Lead chaser
   ];
 }
 
@@ -226,10 +242,11 @@ export const SnowmanChaseGame: React.FC<MinigameProps> = ({
     slowMoScale: 1,
     camZoom: 1,
     camFocusX: CANVAS_W / 2,
-    camFocusY: CANVAS_H * 0.56,
+    camFocusY: CANVAS_H / 2,
     activeTargetIdx: -1,
     beatStep: 0,
     lastBeatMs: 0,
+    lastDisplayedSec: -1,
   });
 
   const clearTimers = useCallback(() => {
@@ -289,7 +306,10 @@ export const SnowmanChaseGame: React.FC<MinigameProps> = ({
     animRef.current.iceHoleX = -300;
     animRef.current.slowMoScale = 1;
     animRef.current.camZoom = 1;
+    animRef.current.camFocusX = CANVAS_W / 2;
+    animRef.current.camFocusY = CANVAS_H / 2;
     animRef.current.activeTargetIdx = -1;
+    animRef.current.lastDisplayedSec = -1;
     phaseRef.current = 'IDLE';
     setPhase('IDLE');
     setCountdownNum(0);
@@ -535,10 +555,13 @@ export const SnowmanChaseGame: React.FC<MinigameProps> = ({
         }
       }
 
-      // Countdown clock
+      // Countdown clock (only trigger React state update when integer second changes!)
       if (curPhase === 'CHASING') {
         const rem = Math.max(0, Math.ceil((st.chaseEndMs - now) / 1000));
-        setTimeLeftSec(rem);
+        if (rem !== st.lastDisplayedSec) {
+          st.lastDisplayedSec = rem;
+          setTimeLeftSec(rem);
+        }
       }
 
       // 1. Update Parallax Background Scroll
@@ -598,32 +621,36 @@ export const SnowmanChaseGame: React.FC<MinigameProps> = ({
             tx = Math.min(CANVAS_W - 110, kid.baseX + 260);
             ty = kid.baseY;
           } else if (st.activeTargetIdx === idx) {
-            // Current target lags dramatically to the back of the pack!
-            tx = 610 + Math.sin(now / 260) * 18;
-            ty = 535;
+            // Current target lags dramatically to the back of the pack on the snowy road!
+            tx = 600 + Math.sin(now / 260) * 18;
+            ty = 628;
           } else {
-            // Everyone else sprints dynamically, swapping places!
-            tx = kid.baseX + Math.sin(now / 650 + idx * 1.1) * 58 + 55;
-            ty = kid.baseY + Math.cos(now / 780 + idx * 0.9) * 14;
+            // Everyone else sprints dynamically along the snowy road, swapping places!
+            tx = kid.baseX + Math.sin(now / 650 + idx * 1.1) * 52 + 50;
+            ty = Math.max(572, Math.min(684, kid.baseY + Math.cos(now / 780 + idx * 0.9) * 10));
           }
         }
         kid.x += (tx - kid.x) * Math.min(1, dt * 3.8);
         kid.y += (ty - kid.y) * Math.min(1, dt * 3.8);
       });
 
-      // 5. Dynamic Camera Zoom when Snowman closes in!
+      // 5. Dynamic Camera Zoom when Snowman closes in (clamped to never expose background edges!)
       const shouldZoom =
         curPhase === 'CHASING' &&
         (st.eventType === 'TAG_SLOWMO' ||
           st.eventType === 'NEAR_MISS' ||
           st.activeTargetIdx >= 0) &&
         now < Math.max(st.eventUntilMs, st.chaseEndMs);
-      const goalZoom = st.eventType === 'TAG_SLOWMO' && now < st.eventUntilMs ? 1.32 : shouldZoom ? 1.16 : 1.0;
-      const goalFocusX = shouldZoom && leadSnowman ? (leadSnowman.x + 150) : CANVAS_W / 2;
-      const goalFocusY = shouldZoom && leadSnowman ? leadSnowman.y - 35 : CANVAS_H * 0.54;
+      const goalZoom = st.eventType === 'TAG_SLOWMO' && now < st.eventUntilMs ? 1.28 : shouldZoom ? 1.14 : 1.0;
+      const rawFocusX = shouldZoom && leadSnowman ? leadSnowman.x + 150 : CANVAS_W / 2;
+      const rawFocusY = shouldZoom && leadSnowman ? leadSnowman.y - 55 : CANVAS_H / 2;
       st.camZoom += (goalZoom - st.camZoom) * Math.min(1, rawDt * 3.5);
-      st.camFocusX += (goalFocusX - st.camFocusX) * Math.min(1, rawDt * 3.5);
-      st.camFocusY += (goalFocusY - st.camFocusY) * Math.min(1, rawDt * 3.5);
+      const halfVisW = CANVAS_W / (2 * st.camZoom);
+      const halfVisH = CANVAS_H / (2 * st.camZoom);
+      const clampedGoalX = Math.max(halfVisW, Math.min(CANVAS_W - halfVisW, rawFocusX));
+      const clampedGoalY = Math.max(halfVisH, Math.min(CANVAS_H - halfVisH, rawFocusY));
+      st.camFocusX += (clampedGoalX - st.camFocusX) * Math.min(1, rawDt * 3.5);
+      st.camFocusY += (clampedGoalY - st.camFocusY) * Math.min(1, rawDt * 3.5);
 
       // --- DRAW SCENE ---
       ctx.save();
@@ -641,10 +668,10 @@ export const SnowmanChaseGame: React.FC<MinigameProps> = ({
         ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
       }
 
-      // Ice Water Hole obstacle (when active)
+      // Ice Water Hole obstacle (planted directly on the snowy ice road!)
       if (st.iceHoleX > -180 && st.iceHoleX < CANVAS_W + 180) {
         ctx.save();
-        const hy = 565;
+        const hy = 640;
         ctx.fillStyle = '#0284c7';
         ctx.strokeStyle = '#e0f2fe';
         ctx.lineWidth = 6;
@@ -695,30 +722,36 @@ export const SnowmanChaseGame: React.FC<MinigameProps> = ({
           ctx.restore();
         } else {
           const { kid } = item;
-          const bounce = Math.abs(Math.sin(kid.bobPhase)) * (curPhase === 'CHASING' ? 12 : 3);
-          const drawH = kids.length > 22 ? 84 : 96;
+          const bounce = Math.abs(Math.sin(kid.bobPhase)) * (curPhase === 'CHASING' ? 9 : 2);
+          const drawH = kids.length > 22 ? 82 : 94;
           const sprite = kid.isGirl ? imgs.girlRun : imgs.boyRun;
           const isFlashing = now < kid.tagFlashUntil;
 
-          // Shadow
+          // Ground shadow directly under boots
           ctx.save();
-          ctx.fillStyle = isFlashing ? 'rgba(251, 191, 36, 0.45)' : 'rgba(15, 23, 42, 0.2)';
+          ctx.fillStyle = isFlashing ? 'rgba(251, 191, 36, 0.55)' : 'rgba(15, 23, 42, 0.24)';
           ctx.beginPath();
-          ctx.ellipse(kid.x, kid.y + 6, 24, 7, 0, 0, Math.PI * 2);
+          ctx.ellipse(kid.x, kid.y + 2, isFlashing ? 30 : 23, 6.5, 0, 0, Math.PI * 2);
           ctx.fill();
           ctx.restore();
 
+          // Fast zero-lag golden halo ring when tagged (replaces expensive shadowBlur!)
+          if (isFlashing) {
+            ctx.save();
+            ctx.fillStyle = 'rgba(253, 224, 71, 0.35)';
+            ctx.beginPath();
+            ctx.arc(kid.x, kid.y - drawH * 0.5, drawH * 0.58, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+
           ctx.save();
           ctx.translate(kid.x, kid.y - bounce);
-          const sq = 1 + Math.sin(kid.bobPhase * 2) * 0.04;
+          const sq = 1 + Math.sin(kid.bobPhase * 2) * 0.035;
           ctx.scale(sq, 2 - sq);
-          if (isFlashing) {
-            ctx.shadowColor = '#fbbf24';
-            ctx.shadowBlur = 24;
-          }
           if (sprite) {
             const drawW = (sprite.width / Math.max(1, sprite.height)) * drawH;
-            ctx.drawImage(sprite, -drawW / 2, -drawH + 8, drawW, drawH);
+            ctx.drawImage(sprite, -drawW / 2, -drawH + 4, drawW, drawH);
           }
           ctx.restore();
 
