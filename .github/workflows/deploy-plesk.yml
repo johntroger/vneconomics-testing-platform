@@ -21,7 +21,7 @@ jobs:
 
     steps:
       - name: 1. Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           fetch-depth: 2
 
@@ -41,11 +41,11 @@ jobs:
           echo "mode=$MODE" >> "$GITHUB_OUTPUT"
           echo "Detected deploy mode: $MODE"
 
-      - name: 3. Setup Node.js 22.x
+      - name: 3. Setup Node.js 24.x
         if: steps.scope.outputs.mode == 'full'
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
-          node-version: 22
+          node-version: 24
           cache: 'npm'
 
       - name: 4. Install dependencies
