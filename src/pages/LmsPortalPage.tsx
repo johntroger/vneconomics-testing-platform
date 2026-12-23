@@ -1588,46 +1588,32 @@ export const LmsPortalPage: React.FC = () => {
                       );
                     })()}
 
-                    {/* PRACTICE QUIZ player (with ACCEES-LMS 4 Metadata Pills) */}
+                    {/* PRACTICE QUIZ player (ACCEES-LMS Landing Card -> Full-Screen Timed Exam Room) */}
                     {selectedItem.itemType === 'PRACTICE_QUIZ' && (
-                      <div className="space-y-4">
-                        <div className="flex flex-wrap items-center gap-2 text-[11px] font-extrabold">
-                          <span className="px-2.5 py-1 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-800">
-                            ❓ {selectedItem.config?.questions?.length || 0}{' '}
-                            {tx({ vi: 'câu hỏi', en: 'questions', zh: '道题目' })}
-                          </span>
-                          <span className="px-2.5 py-1 rounded-full bg-sky-50 border border-sky-200 text-sky-800">
-                            ⏱ {selectedItem.estimatedMinutes}{' '}
-                            {tx({ vi: 'phút dự kiến', en: 'min est.', zh: '分钟预计' })}
-                          </span>
-                          <span className="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800">
-                            ✅ {tx({ vi: 'Đạt chuẩn:', en: 'Pass:', zh: '及格线：' })}{' '}
-                            {selectedItem.config?.passPercent ?? 70}%
-                          </span>
-                          <span className="px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800">
-                            🔁 {tx({ vi: 'Luyện không giới hạn • Lấy điểm cao nhất', en: 'Unlimited practice • Best score counts', zh: '不限次练习 • 取最高分' })}
-                          </span>
-                        </div>
-                        <LmsPracticeQuizPlayer
-                          key={selectedItem.id}
-                          questions={selectedItem.config?.questions || []}
-                          passPercent={selectedItem.config?.passPercent ?? 70}
-                          initialWrongIds={progressMap[selectedItem.id]?.payload?.wrongQuestionIds || []}
-                          bestScore={progressMap[selectedItem.id]?.bestScore}
-                          onFinishAttempt={async ({ score, maxScore, passed, payload }) => {
-                            const saved = await saveStudentProgress({
-                              classId: activeClassView.lmsClass.id,
-                              itemId: selectedItem.id,
-                              status: passed ? 'COMPLETED' : 'IN_PROGRESS',
-                              score,
-                              maxScore,
-                              incrementAttempt: true,
-                              payload,
-                            });
-                            if (saved) upsertLocalProgress(saved);
-                          }}
-                        />
-                      </div>
+                      <LmsPracticeQuizPlayer
+                        key={selectedItem.id}
+                        title={selectedItem.title}
+                        courseTitle={activeClassView.lmsClass.title}
+                        questions={selectedItem.config?.questions || []}
+                        passPercent={selectedItem.config?.passPercent ?? 70}
+                        timeLimitMinutes={selectedItem.config?.timeLimitMinutes ?? selectedItem.estimatedMinutes ?? 10}
+                        shuffleQuestions={Boolean(selectedItem.config?.shuffleQuestions)}
+                        initialWrongIds={progressMap[selectedItem.id]?.payload?.wrongQuestionIds || []}
+                        bestScore={progressMap[selectedItem.id]?.bestScore}
+                        attemptsCount={progressMap[selectedItem.id]?.attemptsCount || 0}
+                        onFinishAttempt={async ({ score, maxScore, passed, payload }) => {
+                          const saved = await saveStudentProgress({
+                            classId: activeClassView.lmsClass.id,
+                            itemId: selectedItem.id,
+                            status: passed ? 'COMPLETED' : 'IN_PROGRESS',
+                            score,
+                            maxScore,
+                            incrementAttempt: true,
+                            payload,
+                          });
+                          if (saved) upsertLocalProgress(saved);
+                        }}
+                      />
                     )}
 
                     {/* FLASHCARDS viewer */}

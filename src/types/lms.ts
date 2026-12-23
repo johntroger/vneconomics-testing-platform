@@ -77,6 +77,8 @@ export interface LmsResourcePortal {
 export interface LmsItemConfig {
   questions?: LmsPracticeQuestion[];
   passPercent?: number;
+  /** Time limit in minutes for dedicated full-screen timed Quiz exam mode (0 = untimed) */
+  timeLimitMinutes?: number;
   shuffleQuestions?: boolean;
   flashcards?: LmsFlashcard[];
   examId?: string;

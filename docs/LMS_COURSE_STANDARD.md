@@ -42,7 +42,7 @@ Mỗi chương trong đề cương được triển khai thành **1 Tile chủ �
 | 1 | `ARTICLE` (có thể nhúng YouTube) | **Bài giảng trọng tâm** | Tóm tắt lý thuyết súc tích, công thức toán chuẩn KaTeX (`$...$`, `$$...$$`), ví dụ thực tế Việt Nam/Kinh tế số |
 | 2 | `DOCUMENT` *(tùy chọn)* | **Tài liệu & Kho dữ liệu** | Chỉ gắn link ngoài (Google Drive, GSO, IMF, World Bank, Slides) — tuyệt đối không upload file tài liệu trực tiếp |
 | 3 | `FLASHCARDS` | **Ghi nhớ chủ động** | 4–6 thẻ lật mặt trước/sau ôn khái niệm, công thức hay ra thi |
-| 4 | `PRACTICE_QUIZ` | **Kiểm tra nhanh cuối chương** | 4–6 câu trắc nghiệm / điền khuyết chấm ngay, có giải thích chi tiết & ngưỡng `passPercent` (70%), tự lưu câu sai vào Sổ câu sai |
+| 4 | `PRACTICE_QUIZ` | **Kiểm tra nhanh tính giờ** | 4–6 câu trắc nghiệm / điền khuyết mở sang **phòng thi tập trung toàn màn hình có đếm ngược (`timeLimitMinutes`)**, bảng điều hướng câu hỏi, gắn cờ xem lại, tự nộp khi hết giờ, chấm ngay & lưu câu sai vào Sổ câu sai |
 | 5 | `ASSIGNMENT` *(ở các mốc đánh giá)* | **Bài tập vận dụng Rubric** | Gắn vào *Dự án xuyên suốt*, nộp link (Google Docs/Canva/Drive), bắt buộc có **bảng `rubric` cấu trúc** hiển thị trước khi nộp |
 | 6 | `H5P` *(tùy chọn nâng cao)* | **Tương tác đa phương tiện** | Nhúng link `h5p.org` miễn phí hoặc upload gói `.h5p` lên Cloudflare R2 (tài khoản Premium) |
 

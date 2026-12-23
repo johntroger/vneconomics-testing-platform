@@ -145,6 +145,9 @@ export const LmsItemEditorModal: React.FC<LmsItemEditorModalProps> = ({
     initialItem?.config?.questions || [],
   );
   const [passPercent, setPassPercent] = useState(initialItem?.config?.passPercent ?? 70);
+  const [timeLimitMinutes, setTimeLimitMinutes] = useState(
+    initialItem?.config?.timeLimitMinutes ?? initialItem?.estimatedMinutes ?? 10,
+  );
   const [shuffleQuestions, setShuffleQuestions] = useState(
     Boolean(initialItem?.config?.shuffleQuestions),
   );
@@ -324,6 +327,7 @@ export const LmsItemEditorModal: React.FC<LmsItemEditorModalProps> = ({
     if (itemType === 'PRACTICE_QUIZ') {
       config.questions = quizQuestions;
       config.passPercent = passPercent;
+      config.timeLimitMinutes = Math.max(0, Number(timeLimitMinutes) || 0);
       config.shuffleQuestions = shuffleQuestions;
     } else if (itemType === 'FLASHCARDS') {
       config.flashcards = flashcards;
@@ -693,6 +697,17 @@ export const LmsItemEditorModal: React.FC<LmsItemEditorModalProps> = ({
                 </button>
               </div>
               <div className="flex flex-wrap items-center gap-4 text-xs">
+                <label className="flex items-center gap-2 font-semibold text-indigo-900">
+                  {tx({ vi: 'Thời gian thi (phút, 0 = không giới hạn)', en: 'Time Limit (min, 0 = untimed)', zh: '限时（分钟，0 = 不限时）' })}
+                  <input
+                    type="number"
+                    min={0}
+                    max={180}
+                    value={timeLimitMinutes}
+                    onChange={(e) => setTimeLimitMinutes(Math.min(180, Math.max(0, Number(e.target.value) || 0)))}
+                    className="w-16 px-2 py-1 rounded-lg border border-indigo-200 bg-white"
+                  />
+                </label>
                 <label className="flex items-center gap-2 font-semibold text-indigo-900">
                   {tx({ vi: 'Mức đạt (%)', en: 'Pass %', zh: '及格线 (%)' })}
                   <input
