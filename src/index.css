@@ -537,3 +537,30 @@ html.dark .hover\:bg-slate-100:hover,
 html.dark .hover\:bg-slate-200:hover {
   background-color: #1e293b !important;
 }
+
+/* Homepage Ambient Canvas & Hero Mesh (Light + Dark) */
+.vne-home-canvas {
+  background-color: #f8fafc;
+  background-image: radial-gradient(rgba(22, 36, 58, 0.045) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+html.dark .vne-home-canvas {
+  background-color: #0b1220;
+  background-image: radial-gradient(rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.vne-hero-mesh {
+  background-color: #ffffff;
+  background-image:
+    radial-gradient(600px 220px at 92% -10%, rgba(36, 86, 184, 0.08), transparent 70%),
+    radial-gradient(420px 200px at 68% 120%, rgba(20, 184, 166, 0.065), transparent 70%);
+}
+
+html.dark .vne-hero-mesh {
+  background-color: #111c2e;
+  background-image:
+    radial-gradient(600px 220px at 92% -10%, rgba(79, 127, 195, 0.22), transparent 70%),
+    radial-gradient(420px 200px at 68% 120%, rgba(20, 184, 166, 0.14), transparent 70%);
+}

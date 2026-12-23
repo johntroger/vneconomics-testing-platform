@@ -125,6 +125,81 @@ const ECOSYSTEM_SITES = [
   },
 ] as const;
 
+const CLASSROOM_TOOLS = [
+  {
+    to: '/attend',
+    dataTour: 'home-btn-attend',
+    labelKey: 'nav.attendQr' as const,
+    description: {
+      vi: 'Quét mã điểm danh đầu giờ kèm xác thực vị trí GPS',
+      en: 'QR class check-in with live GPS verification',
+      zh: '扫码课前签到并支持 GPS 定位核验',
+    },
+    badgeClass: 'bg-emerald-100 text-emerald-700',
+    Icon: QrCode,
+  },
+  {
+    to: '/play',
+    dataTour: 'home-btn-kahoot',
+    labelKey: 'nav.kahoot' as const,
+    description: {
+      vi: 'Đấu trường trắc nghiệm tốc độ trực tiếp trên lớp',
+      en: 'Real-time live quiz competitions for your class',
+      zh: '实时课堂竞速答题与积分排行',
+    },
+    badgeClass: 'bg-indigo-100 text-indigo-700',
+    Icon: Gamepad2,
+  },
+  {
+    to: '/minigame',
+    dataTour: 'home-btn-minigame',
+    labelKey: 'nav.minigame' as const,
+    description: {
+      vi: 'Vòng quay gọi tên, chia nhóm và trò chơi tương tác',
+      en: 'Name spinners, team pickers & lively games',
+      zh: '随机点名转盘、快速分组与互动游戏',
+    },
+    badgeClass: 'bg-amber-100 text-amber-700',
+    Icon: Sparkles,
+  },
+  {
+    to: '/poll',
+    dataTour: 'home-btn-poll',
+    labelKey: 'nav.quickPoll' as const,
+    description: {
+      vi: 'Bình chọn nhanh, đám mây từ & khảo sát trong 30s',
+      en: 'Instant polls, word clouds & 30-second surveys',
+      zh: '30 秒内发起投票、词云与课堂调研',
+    },
+    badgeClass: 'bg-support-100 text-support-700',
+    Icon: BarChart3,
+  },
+  {
+    to: '/thao-luan-nhom',
+    dataTour: 'home-btn-discussion',
+    labelKey: 'nav.discussion' as const,
+    description: {
+      vi: 'Bảng ý tưởng cộng tác kiểu Padlet cho nhóm thảo luận',
+      en: 'Collaborative Padlet-style board for group ideas',
+      zh: 'Padlet 风格协作白板，支持小组讨论互评',
+    },
+    badgeClass: 'bg-rose-100 text-rose-700',
+    Icon: MessageSquare,
+  },
+  {
+    to: '/lms',
+    dataTour: 'home-btn-lms',
+    labelKey: 'nav.lms' as const,
+    description: {
+      vi: 'Tài liệu, video bài giảng, flashcard & sổ câu sai',
+      en: 'Course slides, videos, flashcards & review log',
+      zh: '课件资料、教学视频、闪卡与错题本',
+    },
+    badgeClass: 'bg-brand-100 text-brand-700',
+    Icon: BookOpen,
+  },
+] as const;
+
 function getDeviceLabel(
   txFn: <T>(v: { vi: T; en: T; zh?: T }) => T,
 ): string {
@@ -558,21 +633,21 @@ export const HomePortalPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-50 via-surface-100 to-slate-100 flex flex-col">
-      {/* Top Header spanning full viewport width */}
-      <header className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-3 sm:px-6 lg:px-8 pt-[max(0.875rem,env(safe-area-inset-top))] sm:pt-[max(1rem,env(safe-area-inset-top))] pb-3 sm:pb-3.5">
-        <div className="w-full flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3">
+    <div className="min-h-[100dvh] vne-home-canvas flex flex-col">
+      {/* Top Header spanning full viewport width — clean & focused */}
+      <header className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-3 sm:px-6 lg:px-8 pt-[max(0.875rem,env(safe-area-inset-top))] sm:pt-[max(0.875rem,env(safe-area-inset-top))] pb-3">
+        <div className="w-full flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-4">
           <div className="flex flex-col items-start gap-2 min-w-0">
             <div className="flex items-center justify-between gap-2.5 sm:gap-3 w-full sm:w-auto min-w-0">
               <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center p-1 shadow-sm shrink-0 overflow-hidden">
+                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center p-1 shadow-soft shrink-0 overflow-hidden">
                   <img src="/logo.png" alt="VNEconomics Logo" className="w-full h-full object-contain" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-sm font-extrabold text-ink-900 leading-none truncate">
+                  <p className="text-sm font-extrabold tracking-tight text-ink-900 leading-none truncate">
                     VNEconomics Testing
                   </p>
-                  <p className="text-[11px] text-ink-500 mt-1 truncate">
+                  <p className="text-[11px] font-medium text-ink-500 mt-1 truncate">
                     {tx({
                       vi: 'Khảo thí Trực tuyến Mobile-First',
                       en: 'Mobile-First Online Assessment',
@@ -599,7 +674,7 @@ export const HomePortalPage: React.FC = () => {
                 en: 'Support this project on Ko-fi',
                 zh: '通过 Ko-fi 支持本项目',
               })}
-              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-[#29ABE0] hover:bg-[#1e96c8] active:scale-[0.98] text-white text-[11px] sm:text-xs font-bold shadow-xs transition whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg bg-[#29ABE0] hover:bg-[#1e96c8] active:scale-[0.98] text-white text-[11px] font-bold shadow-xs transition whitespace-nowrap"
             >
               <Coffee className="w-3.5 h-3.5 shrink-0" />
               <span>
@@ -611,8 +686,9 @@ export const HomePortalPage: React.FC = () => {
               </span>
             </a>
           </div>
-          <nav className="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2 w-full sm:w-auto sm:justify-end shrink-0">
-            <div className="hidden sm:block">
+
+          <nav className="grid grid-cols-3 sm:flex items-center gap-1.5 sm:gap-2 w-full sm:w-auto sm:justify-end shrink-0">
+            <div className="hidden sm:block mr-1">
               <LanguageSwitcher variant="light" dataTour="home-lang-switcher" />
             </div>
             <button
@@ -624,15 +700,15 @@ export const HomePortalPage: React.FC = () => {
                 en: 'Quick interactive tour of Home page buttons',
                 zh: '首页按钮快速交互导览',
               })}
-              className="text-[11px] sm:text-xs font-bold px-2 sm:px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 flex items-center justify-center gap-1 sm:gap-1.5 transition whitespace-nowrap"
+              className="text-[11px] sm:text-xs font-semibold px-2.5 sm:px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-ink-700 hover:text-ink-900 flex items-center justify-center gap-1.5 transition active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 whitespace-nowrap"
             >
-              <Compass className="w-3.5 h-3.5 shrink-0" />
+              <Compass className="w-3.5 h-3.5 text-brand-600 shrink-0" />
               <span>{t('nav.tour')}</span>
             </button>
             <Link
               to="/huong-dan"
               data-tour="home-btn-guide"
-              className="text-[11px] sm:text-xs font-bold px-2 sm:px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-ink-700 flex items-center justify-center gap-1 sm:gap-1.5 transition whitespace-nowrap"
+              className="text-[11px] sm:text-xs font-semibold px-2.5 sm:px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-ink-700 hover:text-ink-900 flex items-center justify-center gap-1.5 transition active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 whitespace-nowrap"
             >
               <BookOpen className="w-3.5 h-3.5 text-brand-600 shrink-0" />
               <span className="hidden sm:inline">
@@ -641,65 +717,9 @@ export const HomePortalPage: React.FC = () => {
               <span className="sm:hidden truncate">{t('nav.guide')}</span>
             </Link>
             <Link
-              to="/attend"
-              data-tour="home-btn-attend"
-              className="text-[11px] sm:text-xs font-bold px-2 sm:px-3 py-2 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 flex items-center justify-center gap-1 sm:gap-1.5 transition whitespace-nowrap"
-            >
-              <QrCode className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-              <span className="hidden sm:inline">{t('nav.attendQr')}</span>
-              <span className="sm:hidden truncate">
-                {tx({ vi: 'Điểm danh', en: 'Check-in', zh: '签到' })}
-              </span>
-            </Link>
-            <Link
-              to="/play"
-              data-tour="home-btn-kahoot"
-              className="text-[11px] sm:text-xs font-bold px-2 sm:px-3 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white flex items-center justify-center gap-1 sm:gap-1.5 transition shadow-sm whitespace-nowrap"
-            >
-              <Gamepad2 className="w-3.5 h-3.5 shrink-0" />
-              <span className="hidden sm:inline">{t('nav.kahoot')}</span>
-              <span className="sm:hidden truncate">Kahoot</span>
-            </Link>
-            <Link
-              to="/minigame"
-              data-tour="home-btn-minigame"
-              className="text-[11px] sm:text-xs font-bold px-2 sm:px-3 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white flex items-center justify-center gap-1 sm:gap-1.5 transition shadow-sm whitespace-nowrap"
-            >
-              <Sparkles className="w-3.5 h-3.5 shrink-0" />
-              <span>{t('nav.minigame')}</span>
-            </Link>
-            <Link
-              to="/poll"
-              data-tour="home-btn-poll"
-              className="text-[11px] sm:text-xs font-bold px-2 sm:px-3 py-2 rounded-xl bg-gradient-to-r from-cyan-600 to-teal-600 hover:from-cyan-700 hover:to-teal-700 text-white flex items-center justify-center gap-1 sm:gap-1.5 transition shadow-sm whitespace-nowrap"
-            >
-              <BarChart3 className="w-3.5 h-3.5 shrink-0" />
-              <span>{t('nav.quickPoll')}</span>
-            </Link>
-            <Link
-              to="/thao-luan-nhom"
-              data-tour="home-btn-discussion"
-              className="text-[11px] sm:text-xs font-bold px-2 sm:px-3 py-2 rounded-xl bg-gradient-to-r from-rose-500 to-pink-600 hover:from-rose-600 hover:to-pink-700 text-white flex items-center justify-center gap-1 sm:gap-1.5 transition shadow-sm whitespace-nowrap"
-            >
-              <MessageSquare className="w-3.5 h-3.5 shrink-0" />
-              <span className="hidden sm:inline">{t('nav.discussion')}</span>
-              <span className="sm:hidden truncate">
-                {tx({ vi: 'Thảo luận', en: 'Discuss', zh: '讨论' })}
-              </span>
-            </Link>
-            <Link
-              to="/lms"
-              data-tour="home-btn-lms"
-              className="text-[11px] sm:text-xs font-bold px-2 sm:px-3 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white flex items-center justify-center gap-1 sm:gap-1.5 transition shadow-sm whitespace-nowrap"
-            >
-              <BookOpen className="w-3.5 h-3.5 shrink-0" />
-              <span className="hidden sm:inline">{t('nav.lms')}</span>
-              <span className="sm:hidden truncate">LMS</span>
-            </Link>
-            <Link
               to="/admin"
               data-tour="home-btn-admin"
-              className="text-[11px] sm:text-xs font-bold px-2 sm:px-4 py-2 rounded-xl bg-support-600 hover:bg-support-700 text-white flex items-center justify-center gap-1 sm:gap-1.5 transition shadow-sm whitespace-nowrap"
+              className="text-[11px] sm:text-xs font-bold px-2.5 sm:px-4 py-2 rounded-xl bg-support-600 hover:bg-support-700 text-white flex items-center justify-center gap-1.5 transition shadow-sm active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-support-500 whitespace-nowrap"
             >
               <Lock className="w-3.5 h-3.5 shrink-0" />
               <span className="truncate">{t('nav.instructorPortal')}</span>
@@ -708,9 +728,44 @@ export const HomePortalPage: React.FC = () => {
         </div>
       </header>
 
-      <main className="flex-1 flex flex-col justify-start lg:justify-center px-3 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+      <main className="flex-1 w-full px-3 sm:px-6 lg:px-8 pt-4 sm:pt-5 pb-8 space-y-5">
+        {/* Compact Academic Hero Strip */}
+        <section className="vne-hero-mesh rounded-2xl border border-slate-200/90 px-4 sm:px-6 py-4 sm:py-5 shadow-soft flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <div className="space-y-1.5 max-w-3xl">
+            <h1 className="text-xl sm:text-2xl lg:text-[1.7rem] font-extrabold tracking-tight text-ink-900 leading-tight [text-wrap:balance]">
+              {tx({
+                vi: 'Khảo thí trực tuyến & tương tác lớp học trên một nền tảng',
+                en: 'Online assessment and interactive classroom tools in one workspace',
+                zh: '集在线考试与课堂互动于一体的一站式教学平台',
+              })}
+            </h1>
+            <p className="text-xs sm:text-sm text-ink-600 leading-relaxed max-w-2xl [text-wrap:pretty]">
+              {tx({
+                vi: 'Vào phòng thi nhanh không cần tài khoản, chống gian lận 8 lớp, điểm danh QR và bộ công cụ hoạt náo trực tiếp cho giảng đường.',
+                en: 'Join exams without creating an account, protected by 8 anti-cheat layers, GPS QR check-in, and live classroom tools.',
+                zh: '学生免注册快速进考场，搭载 8 层防作弊、扫码定位签到与实时课堂互动工具。',
+              })}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0 tabular-nums">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200/90 bg-white/90 text-[11px] font-semibold text-ink-800 shadow-soft whitespace-nowrap">
+              <ShieldCheck className="w-3.5 h-3.5 text-brand-600 shrink-0" />
+              {tx({ vi: '8 lớp chống gian lận', en: '8 anti-cheat layers', zh: '8 层防作弊保护' })}
+            </span>
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200/90 bg-white/90 text-[11px] font-semibold text-ink-800 shadow-soft whitespace-nowrap">
+              <Smartphone className="w-3.5 h-3.5 text-support-600 shrink-0" />
+              {tx({ vi: '0 bước đăng ký SV', en: '0-step student entry', zh: '学生免注册即考' })}
+            </span>
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200/90 bg-white/90 text-[11px] font-semibold text-ink-800 shadow-soft whitespace-nowrap">
+              <Globe className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+              VI • EN • ZH
+            </span>
+          </div>
+        </section>
+
+        {/* Main 2-Column Workspace */}
         <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
-          <div className="lg:col-span-6 order-1 space-y-4">
+          <div className="lg:col-span-5 order-1 space-y-4">
 
           {/* Zalo/Messenger In-App Browser Guard */}
           {isInAppWebView && !bypassWebViewNotice && (
@@ -765,11 +820,11 @@ export const HomePortalPage: React.FC = () => {
           {/* Main Student Entry Card (No Account Needed) */}
           <div
             data-tour="home-exam-card"
-            className="bg-white rounded-2xl shadow-card border border-slate-200 p-5 sm:p-6"
+            className="bg-white rounded-2xl shadow-card border border-slate-200 border-t-4 border-t-brand-600 p-5 sm:p-6"
           >
-            <div className="flex items-center justify-between mb-4">
+            <div className="flex items-start justify-between mb-4 gap-3">
               <div>
-                <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-support-600 bg-support-50 px-2.5 py-1 rounded-full">
+                <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-support-700 bg-support-50 border border-support-100 px-2.5 py-0.5 rounded-md">
                   <Smartphone className="w-3 h-3" />{' '}
                   {tx({
                     vi: 'Không cần tạo tài khoản',
@@ -777,15 +832,17 @@ export const HomePortalPage: React.FC = () => {
                     zh: '无需注册账号',
                   })}
                 </span>
-                <h1 className="text-xl font-extrabold text-ink-900 mt-2">
+                <h2 className="text-xl font-extrabold tracking-tight text-ink-900 mt-2">
                   {tx({
                     vi: 'Vào phòng kiểm tra',
                     en: 'Enter Exam Room',
                     zh: '进入考场',
                   })}
-                </h1>
+                </h2>
               </div>
-              <ShieldCheck className="w-8 h-8 text-brand-600 shrink-0 opacity-85" />
+              <div className="w-10 h-10 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center shrink-0">
+                <ShieldCheck className="w-5 h-5" />
+              </div>
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-3.5">
@@ -1199,234 +1256,293 @@ export const HomePortalPage: React.FC = () => {
           </div>
           </div>
 
-          {/* Right Column: Collapsible Demo Sandbox + Ecosystem Promo Cards */}
-          <div className="lg:col-span-6 order-2 space-y-4">
-          <div className="bg-gradient-to-br from-brand-50 via-white to-support-50 rounded-2xl border border-brand-200/90 shadow-sm p-4 sm:p-5 space-y-3">
-            <button
-              type="button"
-              onClick={() => setShowDemoSandbox((prev) => !prev)}
-              className="w-full flex items-center justify-between gap-2 text-left"
-              aria-expanded={showDemoSandbox}
-            >
-              <div>
-                <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-brand-700 bg-brand-100/80 px-2.5 py-0.5 rounded-full">
-                  <Sparkles className="w-3 h-3" />{' '}
-                  {tx({
-                    vi: 'Khu vực Dùng thử Demo',
-                    en: 'Interactive Demo Sandbox',
-                    zh: '功能演示体验区',
-                  })}
-                </span>
-                <h2 className="text-sm font-extrabold text-ink-900 mt-1.5">
-                  {tx({
-                    vi: 'Dành cho Giảng viên / Khách trải nghiệm thử',
-                    en: 'For Instructors & Visitors to Try Out',
-                    zh: '供教师与访客体验测试',
-                  })}
-                </h2>
-                {!showDemoSandbox && (
-                  <p className="text-[11px] text-ink-500 mt-0.5">
+          {/* Right Column: Classroom Tools Bento + Collapsible Demo Sandbox */}
+          <div className="lg:col-span-7 order-2 space-y-5">
+            {/* Classroom Tools Bento Grid */}
+            <section className="bg-white rounded-2xl border border-slate-200/90 shadow-soft p-4 sm:p-5 space-y-3.5">
+              <div className="flex flex-wrap items-end justify-between gap-2">
+                <div>
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-brand-700 bg-brand-50 px-2.5 py-0.5 rounded-md">
+                    <Sparkles className="w-3 h-3" />{' '}
                     {tx({
-                      vi: 'Sinh viên thi thật không bấm vào mục này. Bấm để mở nếu muốn thi thử hoặc test quản trị.',
-                      en: 'Exam-takers should skip this section. Click to expand if you want to try a demo exam or admin mode.',
-                      zh: '正式考生请勿点击此项。如需体验模拟考试或管理功能请点击展开。',
+                      vi: 'Công cụ lớp học',
+                      en: 'Classroom Toolkit',
+                      zh: '课堂互动工具',
+                    })}
+                  </span>
+                  <h2 className="text-base sm:text-lg font-extrabold tracking-tight text-ink-900 mt-1.5">
+                    {tx({
+                      vi: 'Công cụ Lớp học Trực tuyến',
+                      en: 'Interactive Classroom Tools',
+                      zh: '在线课堂互动工具集',
+                    })}
+                  </h2>
+                  <p className="text-xs text-ink-500 mt-0.5">
+                    {tx({
+                      vi: 'Chọn nhanh ứng dụng điểm danh, trò chơi ôn tập, khảo sát và học liệu số.',
+                      en: 'Launch attendance check-in, live quiz games, polls, discussions, and LMS study materials.',
+                      zh: '快速打开扫码签到、实时竞赛、投票调研、小组讨论与学习资料中心。',
                     })}
                   </p>
-                )}
-              </div>
-              <span className="w-8 h-8 rounded-xl bg-white border border-brand-200 flex items-center justify-center shrink-0 text-brand-700">
-                <ChevronDown
-                  className={`w-4 h-4 transition-transform ${showDemoSandbox ? 'rotate-180' : ''}`}
-                />
-              </span>
-            </button>
-
-            {showDemoSandbox && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 pt-1">
-                {/* Student Demo Card */}
-                <div className="bg-white/95 rounded-xl border border-brand-200/80 p-3.5 flex flex-col justify-between gap-2.5 shadow-2xs">
-                  <div>
-                    <p className="text-xs font-extrabold text-brand-900 flex items-center gap-1.5">
-                      <UserCheck className="w-4 h-4 text-brand-600 shrink-0" />
-                      {tx({
-                        vi: 'Tài khoản Sinh viên Demo',
-                        en: 'Demo Student Account',
-                        zh: '演示学生账号',
-                      })}
-                    </p>
-                    <p className="text-[11px] text-ink-600 mt-1 leading-relaxed">
-                      {tx({
-                        vi: 'Tự động cấp MSSV DEMOxxxxxx mới tinh không trùng người thi khác để vào thi thử.',
-                        en: 'Automatically generates a unique DEMOxxxxxx ID for a quick practice exam.',
-                        zh: '自动生成不重复的 DEMOxxxxxx 演示学号以快速进入模拟考试。',
-                      })}
-                    </p>
-                  </div>
-                  <div className="flex flex-col gap-1.5">
-                    <button
-                      type="button"
-                      disabled={loading}
-                      onClick={() => void startQuickDemoStudent('101202')}
-                      className="w-full py-2 px-3 rounded-lg bg-brand-600 hover:bg-brand-700 disabled:opacity-60 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition"
-                    >
-                      {loading
-                        ? tx({
-                            vi: 'Đang tạo phiên thi Demo...',
-                            en: 'Creating Demo session...',
-                            zh: '正在创建演示考场...',
-                          })
-                        : tx({
-                            vi: 'Thi thử ngay (SV Demo • 101202)',
-                            en: 'Try Exam Now (Demo • 101202)',
-                            zh: '立即试考（演示学生 • 101202）',
-                          })}
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => fillDemoStudent('101202', true)}
-                      className="text-[11px] font-semibold text-brand-700 hover:underline text-center"
-                    >
-                      {tx({
-                        vi: 'Chỉ điền sẵn SV Demo (để tự đổi Email nhận điểm)',
-                        en: 'Prefill Demo ID only (to use your own email)',
-                        zh: '仅自动填充演示信息（便于更换接收邮箱）',
-                      })}
-                    </button>
-                  </div>
                 </div>
+              </div>
 
-                {/* Instructor Demo Card */}
-                <div className="bg-white/95 rounded-xl border border-support-200/90 p-3.5 flex flex-col justify-between gap-2.5 shadow-2xs">
-                  <div>
-                    <p className="text-xs font-extrabold text-ink-900 flex items-center gap-1.5">
-                      <ShieldCheck className="w-4 h-4 text-support-600 shrink-0" />
-                      {tx({
-                        vi: 'Tài khoản Giảng viên Demo',
-                        en: 'Demo Instructor Account',
-                        zh: '演示教师账号',
-                      })}
-                    </p>
-                    <p className="text-[11px] text-ink-600 mt-1 leading-relaxed">
-                      {tx({
-                        vi: 'Vào ngay Cổng Quản trị (vne2026) để test Tạo đề Ma trận, Ngân hàng câu hỏi, Giám sát Live & Điểm danh QR.',
-                        en: 'Open the Instructor Portal (vne2026) to test Matrix Exams, Question Bank, Live Proctoring & QR Attendance.',
-                        zh: '进入教师端（vne2026）体验矩阵组卷、题库管理、实时监考与扫码签到。',
-                      })}
-                    </p>
-                  </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3">
+                {CLASSROOM_TOOLS.map(({ to, dataTour, labelKey, description, badgeClass, Icon }) => (
                   <Link
-                    to="/admin?demo=1"
-                    className="w-full py-2 px-3 rounded-lg bg-support-600 hover:bg-support-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition"
+                    key={to}
+                    to={to}
+                    data-tour={dataTour}
+                    className="group bg-slate-50/70 hover:bg-white border border-slate-200/80 hover:border-brand-300 hover:-translate-y-0.5 hover:shadow-card active:scale-[0.98] transition-all duration-200 rounded-xl p-3.5 flex flex-col justify-between gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
                   >
-                    <Lock className="w-3.5 h-3.5" />
-                    {tx({
-                      vi: 'Vào Quản trị Giảng viên Demo',
-                      en: 'Open Demo Instructor Portal',
-                      zh: '进入演示教师管理端',
-                    })}
-                  </Link>
-                </div>
-
-                {/* QR Attendance Demo Card */}
-                <div className="bg-white/95 rounded-xl border border-emerald-200/90 p-3.5 flex flex-col justify-between gap-2.5 shadow-2xs">
-                  <div>
-                    <p className="text-xs font-extrabold text-emerald-950 flex items-center gap-1.5">
-                      <QrCode className="w-4 h-4 text-emerald-600 shrink-0" />
-                      {tx({
-                        vi: 'Demo Điểm danh QR Lớp học',
-                        en: 'Demo QR Class Attendance',
-                        zh: '课堂扫码签到演示',
-                      })}
-                    </p>
-                    <p className="text-[11px] text-ink-600 mt-1 leading-relaxed">
-                      {tx({
-                        vi: 'Trải nghiệm quét QR điểm danh thử với danh sách lớp mẫu (PIN 888999 • Pass 2026).',
-                        en: 'Try QR attendance check-in with a sample class roster (PIN 888999 • Pass 2026).',
-                        zh: '使用示例班级名单体验扫码签到（PIN 888999 • 密码 2026）。',
-                      })}
-                    </p>
-                  </div>
-                  <Link
-                    to="/attend/888999?demo=1"
-                    className="w-full py-2 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition"
-                  >
-                    <QrCode className="w-3.5 h-3.5" />
-                    {tx({
-                      vi: 'Điểm danh thử (SV Demo • 888999)',
-                      en: 'Try Check-in (Demo • 888999)',
-                      zh: '体验签到（演示 • 888999）',
-                    })}
-                  </Link>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* VNEconomics Ecosystem Directory */}
-          <div className="bg-white/95 rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-3.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-brand-700 bg-brand-50 px-2.5 py-0.5 rounded-full">
-                  <Globe className="w-3 h-3" />{' '}
-                  {tx({
-                    vi: 'Hệ sinh thái VNEconomics',
-                    en: 'VNEconomics Ecosystem',
-                    zh: 'VNEconomics 生态矩阵',
-                  })}
-                </span>
-                <h2 className="text-sm sm:text-base font-extrabold text-ink-900 mt-1.5">
-                  {tx({
-                    vi: 'Khám phá các nền tảng học thuật, công cụ số & cộng đồng',
-                    en: 'Explore academic platforms, digital tools & community hubs',
-                    zh: '探索学术平台、数字工具与学习社区',
-                  })}
-                </h2>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
-              {ECOSYSTEM_SITES.map(({ name, domain, url, description, badgeClass, cardClass, ctaClass, Icon }) => (
-                <a
-                  key={url}
-                  href={url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={`group rounded-xl border bg-gradient-to-br ${cardClass} p-3.5 flex flex-col justify-between gap-2.5 transition shadow-2xs hover:shadow-sm`}
-                >
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className={`w-8 h-8 rounded-lg ${badgeClass} flex items-center justify-center shrink-0`}>
-                        <Icon className="w-4 h-4" />
-                      </span>
-                      <ExternalLink className="w-3.5 h-3.5 text-ink-400 group-hover:text-ink-700 transition shrink-0" />
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className={`w-9 h-9 rounded-lg ${badgeClass} flex items-center justify-center shrink-0`}>
+                          <Icon className="w-4 h-4" />
+                        </span>
+                        <ArrowRight className="w-3.5 h-3.5 text-ink-400 group-hover:text-brand-600 group-hover:translate-x-0.5 transition-all shrink-0" />
+                      </div>
+                      <div>
+                        <h3 className="text-xs sm:text-[13px] font-bold text-ink-900 group-hover:text-brand-700 leading-snug transition-colors">
+                          {t(labelKey)}
+                        </h3>
+                        <p className="text-[11px] text-ink-600 mt-1 leading-relaxed line-clamp-2">
+                          {tx(description)}
+                        </p>
+                      </div>
                     </div>
+                  </Link>
+                ))}
+              </div>
+            </section>
+
+            {/* Demo Sandbox (Expanded by Default) */}
+            <section className="bg-white rounded-2xl border border-brand-200/80 shadow-soft p-4 sm:p-5 space-y-3">
+              <button
+                type="button"
+                onClick={() => setShowDemoSandbox((prev) => !prev)}
+                className="w-full flex items-center justify-between gap-2 text-left rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+                aria-expanded={showDemoSandbox}
+              >
+                <div>
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-brand-700 bg-brand-50 border border-brand-100 px-2.5 py-0.5 rounded-md">
+                    <Sparkles className="w-3 h-3" />{' '}
+                    {tx({
+                      vi: 'Khu vực Dùng thử Demo',
+                      en: 'Interactive Demo Sandbox',
+                      zh: '功能演示体验区',
+                    })}
+                  </span>
+                  <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-ink-900 mt-1.5">
+                    {tx({
+                      vi: 'Dành cho Giảng viên / Khách trải nghiệm thử',
+                      en: 'For Instructors & Visitors to Try Out',
+                      zh: '供教师与访客体验测试',
+                    })}
+                  </h2>
+                  {!showDemoSandbox && (
+                    <p className="text-[11px] text-ink-500 mt-0.5">
+                      {tx({
+                        vi: 'Sinh viên thi thật không bấm vào mục này. Bấm để mở nếu muốn thi thử hoặc test quản trị.',
+                        en: 'Exam-takers should skip this section. Click to expand if you want to try a demo exam or admin mode.',
+                        zh: '正式考生请勿点击此项。如需体验模拟考试或管理功能请点击展开。',
+                      })}
+                    </p>
+                  )}
+                </div>
+                <span className="w-8 h-8 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-center shrink-0 text-ink-600 hover:text-brand-700 transition-colors">
+                  <ChevronDown
+                    className={`w-4 h-4 transition-transform duration-200 ${showDemoSandbox ? 'rotate-180' : ''}`}
+                  />
+                </span>
+              </button>
+
+              {showDemoSandbox && (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+                  {/* Student Demo Card */}
+                  <div className="bg-slate-50/70 rounded-xl border border-slate-200/80 p-3.5 flex flex-col justify-between gap-3">
                     <div>
-                      <h3 className="text-xs font-extrabold text-ink-900 group-hover:underline leading-snug">
-                        {typeof name === 'string' ? name : tx(name)}
-                      </h3>
-                      <p className="text-[11px] text-ink-600 mt-1 leading-relaxed line-clamp-2">
-                        {tx(description)}
+                      <p className="text-xs font-extrabold text-brand-900 flex items-center gap-1.5">
+                        <UserCheck className="w-4 h-4 text-brand-600 shrink-0" />
+                        {tx({
+                          vi: 'Tài khoản Sinh viên Demo',
+                          en: 'Demo Student Account',
+                          zh: '演示学生账号',
+                        })}
+                      </p>
+                      <p className="text-[11px] text-ink-600 mt-1.5 leading-relaxed">
+                        {tx({
+                          vi: 'Tự động cấp MSSV DEMOxxxxxx mới tinh không trùng người thi khác để vào thi thử.',
+                          en: 'Automatically generates a unique DEMOxxxxxx ID for a quick practice exam.',
+                          zh: '自动生成不重复的 DEMOxxxxxx 演示学号以快速进入模拟考试。',
+                        })}
                       </p>
                     </div>
+                    <div className="flex flex-col gap-1.5">
+                      <button
+                        type="button"
+                        disabled={loading}
+                        onClick={() => void startQuickDemoStudent('101202')}
+                        className="w-full py-2 px-3 rounded-lg bg-brand-600 hover:bg-brand-700 active:scale-[0.98] disabled:opacity-60 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition"
+                      >
+                        {loading
+                          ? tx({
+                              vi: 'Đang tạo phiên thi Demo...',
+                              en: 'Creating Demo session...',
+                              zh: '正在创建演示考场...',
+                            })
+                          : tx({
+                              vi: 'Thi thử ngay (SV Demo • 101202)',
+                              en: 'Try Exam Now (Demo • 101202)',
+                              zh: '立即试考（演示学生 • 101202）',
+                            })}
+                        <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => fillDemoStudent('101202', true)}
+                        className="text-[11px] font-semibold text-brand-700 hover:underline text-center"
+                      >
+                        {tx({
+                          vi: 'Chỉ điền sẵn SV Demo (để tự đổi Email nhận điểm)',
+                          en: 'Prefill Demo ID only (to use your own email)',
+                          zh: '仅自动填充演示信息（便于更换接收邮箱）',
+                        })}
+                      </button>
+                    </div>
                   </div>
-                  <div className={`text-[11px] font-bold ${ctaClass} flex items-center justify-between gap-1 pt-1 border-t border-slate-200/60`}>
-                    <span className="truncate font-mono text-[10px] opacity-85">{domain}</span>
-                    <span className="inline-flex items-center gap-0.5 shrink-0">
-                      {tx({ vi: 'Mở', en: 'Open', zh: '打开' })}{' '}
-                      <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
-                    </span>
+
+                  {/* Instructor Demo Card */}
+                  <div className="bg-slate-50/70 rounded-xl border border-slate-200/80 p-3.5 flex flex-col justify-between gap-3">
+                    <div>
+                      <p className="text-xs font-extrabold text-ink-900 flex items-center gap-1.5">
+                        <ShieldCheck className="w-4 h-4 text-support-600 shrink-0" />
+                        {tx({
+                          vi: 'Tài khoản Giảng viên Demo',
+                          en: 'Demo Instructor Account',
+                          zh: '演示教师账号',
+                        })}
+                      </p>
+                      <p className="text-[11px] text-ink-600 mt-1.5 leading-relaxed">
+                        {tx({
+                          vi: 'Vào ngay Cổng Quản trị (vne2026) để test Tạo đề Ma trận, Ngân hàng câu hỏi, Giám sát Live & Điểm danh QR.',
+                          en: 'Open the Instructor Portal (vne2026) to test Matrix Exams, Question Bank, Live Proctoring & QR Attendance.',
+                          zh: '进入教师端（vne2026）体验矩阵组卷、题库管理、实时监考与扫码签到。',
+                        })}
+                      </p>
+                    </div>
+                    <Link
+                      to="/admin?demo=1"
+                      className="w-full py-2 px-3 rounded-lg bg-support-600 hover:bg-support-700 active:scale-[0.98] text-white text-xs font-bold flex items-center justify-center gap-1.5 transition"
+                    >
+                      <Lock className="w-3.5 h-3.5 shrink-0" />
+                      {tx({
+                        vi: 'Vào Quản trị Giảng viên Demo',
+                        en: 'Open Demo Instructor Portal',
+                        zh: '进入演示教师管理端',
+                      })}
+                    </Link>
                   </div>
-                </a>
-              ))}
-            </div>
-          </div>
+
+                  {/* QR Attendance Demo Card */}
+                  <div className="bg-slate-50/70 rounded-xl border border-slate-200/80 p-3.5 flex flex-col justify-between gap-3">
+                    <div>
+                      <p className="text-xs font-extrabold text-emerald-950 flex items-center gap-1.5">
+                        <QrCode className="w-4 h-4 text-emerald-600 shrink-0" />
+                        {tx({
+                          vi: 'Demo Điểm danh QR Lớp học',
+                          en: 'Demo QR Class Attendance',
+                          zh: '课堂扫码签到演示',
+                        })}
+                      </p>
+                      <p className="text-[11px] text-ink-600 mt-1.5 leading-relaxed">
+                        {tx({
+                          vi: 'Trải nghiệm quét QR điểm danh thử với danh sách lớp mẫu (PIN 888999 • Pass 2026).',
+                          en: 'Try QR attendance check-in with a sample class roster (PIN 888999 • Pass 2026).',
+                          zh: '使用示例班级名单体验扫码签到（PIN 888999 • 密码 2026）。',
+                        })}
+                      </p>
+                    </div>
+                    <Link
+                      to="/attend/888999?demo=1"
+                      className="w-full py-2 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white text-xs font-bold flex items-center justify-center gap-1.5 transition"
+                    >
+                      <QrCode className="w-3.5 h-3.5 shrink-0" />
+                      {tx({
+                        vi: 'Điểm danh thử (SV Demo • 888999)',
+                        en: 'Try Check-in (Demo • 888999)',
+                        zh: '体验签到（演示 • 888999）',
+                      })}
+                    </Link>
+                  </div>
+                </div>
+              )}
+            </section>
           </div>
         </div>
+
+        {/* Dedicated Full-Width VNEconomics Ecosystem Band */}
+        <section className="bg-white rounded-2xl border border-slate-200/90 shadow-soft p-4 sm:p-5 space-y-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-brand-700 bg-brand-50 px-2.5 py-0.5 rounded-md">
+                <Globe className="w-3 h-3" />{' '}
+                {tx({
+                  vi: 'Hệ sinh thái VNEconomics',
+                  en: 'VNEconomics Ecosystem',
+                  zh: 'VNEconomics 生态矩阵',
+                })}
+              </span>
+              <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-ink-900 mt-1.5">
+                {tx({
+                  vi: 'Khám phá các nền tảng học thuật, công cụ số & cộng đồng',
+                  en: 'Explore academic platforms, digital tools & community hubs',
+                  zh: '探索学术平台、数字工具与学习社区',
+                })}
+              </h2>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">
+            {ECOSYSTEM_SITES.map(({ name, domain, url, description, badgeClass, cardClass, ctaClass, Icon }) => (
+              <a
+                key={url}
+                href={url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`group rounded-xl border bg-gradient-to-br ${cardClass} p-3.5 flex flex-col justify-between gap-2.5 transition-all duration-200 shadow-soft hover:-translate-y-0.5 hover:shadow-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500`}
+              >
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className={`w-8 h-8 rounded-lg ${badgeClass} flex items-center justify-center shrink-0`}>
+                      <Icon className="w-4 h-4" />
+                    </span>
+                    <ExternalLink className="w-3.5 h-3.5 text-ink-400 group-hover:text-ink-700 transition shrink-0" />
+                  </div>
+                  <div>
+                    <h3 className="text-xs font-extrabold text-ink-900 group-hover:underline leading-snug">
+                      {typeof name === 'string' ? name : tx(name)}
+                    </h3>
+                    <p className="text-[11px] text-ink-600 mt-1 leading-relaxed line-clamp-2">
+                      {tx(description)}
+                    </p>
+                  </div>
+                </div>
+                <div className={`text-[11px] font-bold ${ctaClass} flex items-center justify-between gap-1 pt-1.5 border-t border-slate-200/60`}>
+                  <span className="truncate font-mono text-[10px] opacity-85">{domain}</span>
+                  <span className="inline-flex items-center gap-0.5 shrink-0">
+                    {tx({ vi: 'Mở', en: 'Open', zh: '打开' })}{' '}
+                    <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
+                  </span>
+                </div>
+              </a>
+            ))}
+          </div>
+        </section>
       </main>
 
       <footer className="bg-white/95 border-t border-slate-200/80 px-4 sm:px-6 lg:px-8 py-5 mt-auto">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="w-full flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div className="space-y-1.5">
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-lg bg-white border border-slate-200 flex items-center justify-center p-1 shadow-2xs shrink-0">
