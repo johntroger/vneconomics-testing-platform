@@ -25,6 +25,10 @@ import {
   buildMicroEconomicsDemoSeed,
   MICRO_COURSE_ID,
 } from '../data/microEconomicsLmsSeed.ts';
+import {
+  buildBusinessStatsDemoSeed,
+  STAT_COURSE_ID,
+} from '../data/businessStatsLmsSeed.ts';
 
 const STUDENT_TOKEN_KEY = 'vne_lms_student_token';
 const STUDENT_PROFILE_KEY = 'vne_lms_student_profile';
@@ -118,9 +122,11 @@ function createInitialDemoStore(): DemoStore {
   const mod2 = 'demo_mod_2';
   const macroSeed = buildMacroEconomicsDemoSeed(now);
   const microSeed = buildMicroEconomicsDemoSeed(now);
+  const statSeed = buildBusinessStatsDemoSeed(now);
   return {
     enrolledClassIds: [classId],
     classes: [
+      statSeed.lmsClass,
       microSeed.lmsClass,
       macroSeed.lmsClass,
       {
@@ -164,6 +170,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     modules: [
+      ...statSeed.modules,
       ...microSeed.modules,
       ...macroSeed.modules,
       {
@@ -188,6 +195,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     items: [
+      ...statSeed.items,
       ...microSeed.items,
       ...macroSeed.items,
       {
@@ -354,6 +362,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     announcements: [
+      ...statSeed.announcements,
       ...microSeed.announcements,
       ...macroSeed.announcements,
       {
@@ -445,6 +454,14 @@ function readDemoStore(): DemoStore {
         store.modules.push(...microSeed.modules);
         store.items.push(...microSeed.items);
         store.announcements.push(...microSeed.announcements);
+        writeDemoStore(store);
+      }
+      if (!store.classes.some((c) => c.id === STAT_COURSE_ID)) {
+        const statSeed = buildBusinessStatsDemoSeed();
+        store.classes.unshift(statSeed.lmsClass);
+        store.modules.push(...statSeed.modules);
+        store.items.push(...statSeed.items);
+        store.announcements.push(...statSeed.announcements);
         writeDemoStore(store);
       }
       return store;
@@ -705,7 +722,7 @@ export async function studentJoinClass(
   if (isDemoStudentSession()) {
     const store = readDemoStore();
     const found = store.classes.find((c) => c.joinCode.toUpperCase() === clean);
-    if (!found) return { ok: false, error: 'Chế độ Demo chỉ có lớp mẫu VNE101 hoặc khóa mở MACRO1 / MICRO1.' };
+    if (!found) return { ok: false, error: 'Chế độ Demo chỉ có lớp mẫu VNE101 hoặc khóa mở MACRO1 / MICRO1 / STAT01.' };
     if (!store.enrolledClassIds.includes(found.id)) {
       store.enrolledClassIds.push(found.id);
       writeDemoStore(store);
