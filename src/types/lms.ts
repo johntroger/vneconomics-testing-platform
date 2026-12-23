@@ -55,6 +55,25 @@ export interface LmsFlashcard {
   chapterCategory?: string;
 }
 
+export interface LmsRubricCriterion {
+  criterion: string;
+  weightPercent: number;
+  maxPoints: number;
+  description: string;
+}
+
+export interface LmsCapstoneScenario {
+  title: string;
+  description: string;
+  deliverables: string[];
+}
+
+export interface LmsResourcePortal {
+  name: string;
+  url: string;
+  category: string;
+}
+
 export interface LmsItemConfig {
   questions?: LmsPracticeQuestion[];
   passPercent?: number;
@@ -72,6 +91,8 @@ export interface LmsItemConfig {
   maxPoints?: number;
   /** Assignment submission hint (e.g., Google Docs / Drive / Canva link) */
   submissionHint?: string;
+  /** ACCEES-LMS structured grading rubric displayed before submission */
+  rubric?: LmsRubricCriterion[];
   /** H5P delivery mode: external iframe embed vs self-hosted .h5p folder (R2/local) */
   h5pMode?: 'EMBED' | 'STANDALONE';
   h5pStorage?: 'CLOUDFLARE_R2' | 'LOCAL';
@@ -93,6 +114,10 @@ export interface LmsSyllabus {
   certificateMinCompletion?: number;
   certificateMinScore10?: number;
   weeklySchedule?: { week: string; topic: string; activity: string }[];
+  /** ACCEES-LMS pedagogical anchor: one real-world scenario threaded across assignments */
+  capstoneScenario?: LmsCapstoneScenario | null;
+  /** Categorized open data / reference portals displayed as pill links */
+  resourcePortals?: LmsResourcePortal[];
 }
 
 export interface LmsClass {

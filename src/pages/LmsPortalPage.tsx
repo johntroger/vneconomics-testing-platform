@@ -1122,6 +1122,61 @@ export const LmsPortalPage: React.FC = () => {
                           )}
                         </div>
                       </div>
+
+                      {/* ACCEES-LMS Pedagogical Anchor: One Real-World Scenario */}
+                      {effectiveSyllabus.capstoneScenario && (
+                        <div className="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200 space-y-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="px-2 py-0.5 rounded-md bg-amber-600 text-white text-[10px] font-extrabold uppercase tracking-wider">
+                              {tx({ vi: 'Dự án xuyên suốt học kỳ', en: 'Semester Scenario Thread', zh: '贯穿学期的实战场景' })}
+                            </span>
+                            <span className="text-xs font-extrabold text-amber-950">
+                              {effectiveSyllabus.capstoneScenario.title}
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-amber-900/90 leading-relaxed">
+                            {effectiveSyllabus.capstoneScenario.description}
+                          </p>
+                          {effectiveSyllabus.capstoneScenario.deliverables.length > 0 && (
+                            <div className="flex flex-wrap gap-1.5 pt-0.5">
+                              {effectiveSyllabus.capstoneScenario.deliverables.map((deliv, i) => (
+                                <span
+                                  key={i}
+                                  className="px-2 py-0.5 rounded-full bg-white border border-amber-200 text-[10px] font-bold text-amber-900"
+                                >
+                                  ✓ {deliv}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {/* ACCEES-LMS Categorized Open Data & Reference Portals */}
+                      {effectiveSyllabus.resourcePortals.length > 0 && (
+                        <div className="space-y-1.5">
+                          <div className="text-[10px] font-extrabold uppercase tracking-wider text-ink-500">
+                            {tx({ vi: 'Kho dữ liệu & Tài liệu chuẩn khóa học', en: 'Curated Data & Reference Portals', zh: '课程权威数据与参考资源库' })}
+                          </div>
+                          <div className="flex flex-wrap gap-2">
+                            {effectiveSyllabus.resourcePortals.map((portal, i) => (
+                              <a
+                                key={i}
+                                href={portal.url}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-300 text-[11px] font-bold text-ink-700 hover:text-blue-800 transition"
+                              >
+                                <span className="px-1.5 py-0.2 rounded-full bg-blue-100 text-blue-800 text-[9px] font-extrabold">
+                                  {portal.category}
+                                </span>
+                                <span>{portal.name}</span>
+                                <ExternalLink className="w-3 h-3 opacity-60" />
+                              </a>
+                            ))}
+                          </div>
+                        </div>
+                      )}
                     </div>
 
                     {/* Section Eyebrow (ACCEES-LMS Orange Eyebrow) */}
@@ -1166,7 +1221,11 @@ export const LmsPortalPage: React.FC = () => {
                             >
                               <div className="flex items-start justify-between gap-2 w-full">
                                 <span className="px-2 py-0.5 rounded-md bg-blue-50 text-blue-800 text-[10px] font-extrabold uppercase tracking-wider">
-                                  {tx({ vi: 'CHỦ ĐỀ', en: 'TOPIC', zh: '主题' })} {String(idx + 1).padStart(2, '0')}
+                                  {idx === 0 && mod.id.endsWith('_m00')
+                                    ? tx({ vi: 'GIỚI THIỆU', en: 'INTRODUCTION', zh: '课程导览' })
+                                    : `${tx({ vi: 'CHỦ ĐỀ', en: 'TOPIC', zh: '主题' })} ${String(
+                                        activeClassView.modules[0]?.id.endsWith('_m00') ? idx : idx + 1,
+                                      ).padStart(2, '0')}`}
                                 </span>
                                 {/* Circular Progress Ring */}
                                 <div className="relative w-10 h-10 shrink-0">
@@ -1529,27 +1588,46 @@ export const LmsPortalPage: React.FC = () => {
                       );
                     })()}
 
-                    {/* PRACTICE QUIZ player */}
+                    {/* PRACTICE QUIZ player (with ACCEES-LMS 4 Metadata Pills) */}
                     {selectedItem.itemType === 'PRACTICE_QUIZ' && (
-                      <LmsPracticeQuizPlayer
-                        key={selectedItem.id}
-                        questions={selectedItem.config?.questions || []}
-                        passPercent={selectedItem.config?.passPercent ?? 70}
-                        initialWrongIds={progressMap[selectedItem.id]?.payload?.wrongQuestionIds || []}
-                        bestScore={progressMap[selectedItem.id]?.bestScore}
-                        onFinishAttempt={async ({ score, maxScore, passed, payload }) => {
-                          const saved = await saveStudentProgress({
-                            classId: activeClassView.lmsClass.id,
-                            itemId: selectedItem.id,
-                            status: passed ? 'COMPLETED' : 'IN_PROGRESS',
-                            score,
-                            maxScore,
-                            incrementAttempt: true,
-                            payload,
-                          });
-                          if (saved) upsertLocalProgress(saved);
-                        }}
-                      />
+                      <div className="space-y-4">
+                        <div className="flex flex-wrap items-center gap-2 text-[11px] font-extrabold">
+                          <span className="px-2.5 py-1 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-800">
+                            ❓ {selectedItem.config?.questions?.length || 0}{' '}
+                            {tx({ vi: 'câu hỏi', en: 'questions', zh: '道题目' })}
+                          </span>
+                          <span className="px-2.5 py-1 rounded-full bg-sky-50 border border-sky-200 text-sky-800">
+                            ⏱ {selectedItem.estimatedMinutes}{' '}
+                            {tx({ vi: 'phút dự kiến', en: 'min est.', zh: '分钟预计' })}
+                          </span>
+                          <span className="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800">
+                            ✅ {tx({ vi: 'Đạt chuẩn:', en: 'Pass:', zh: '及格线：' })}{' '}
+                            {selectedItem.config?.passPercent ?? 70}%
+                          </span>
+                          <span className="px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800">
+                            🔁 {tx({ vi: 'Luyện không giới hạn • Lấy điểm cao nhất', en: 'Unlimited practice • Best score counts', zh: '不限次练习 • 取最高分' })}
+                          </span>
+                        </div>
+                        <LmsPracticeQuizPlayer
+                          key={selectedItem.id}
+                          questions={selectedItem.config?.questions || []}
+                          passPercent={selectedItem.config?.passPercent ?? 70}
+                          initialWrongIds={progressMap[selectedItem.id]?.payload?.wrongQuestionIds || []}
+                          bestScore={progressMap[selectedItem.id]?.bestScore}
+                          onFinishAttempt={async ({ score, maxScore, passed, payload }) => {
+                            const saved = await saveStudentProgress({
+                              classId: activeClassView.lmsClass.id,
+                              itemId: selectedItem.id,
+                              status: passed ? 'COMPLETED' : 'IN_PROGRESS',
+                              score,
+                              maxScore,
+                              incrementAttempt: true,
+                              payload,
+                            });
+                            if (saved) upsertLocalProgress(saved);
+                          }}
+                        />
+                      </div>
                     )}
 
                     {/* FLASHCARDS viewer */}
@@ -1648,6 +1726,50 @@ export const LmsPortalPage: React.FC = () => {
                               </div>
                             )}
                           </div>
+
+                          {/* ACCEES-LMS Pre-Submission Structured Rubric Table */}
+                          {selectedItem.config?.rubric && selectedItem.config.rubric.length > 0 && (
+                            <div className="rounded-2xl border border-indigo-200 overflow-hidden bg-white">
+                              <div className="px-4 py-2.5 bg-indigo-50/80 border-b border-indigo-200 flex items-center justify-between">
+                                <span className="text-xs font-extrabold text-indigo-950">
+                                  📋 {tx({ vi: 'Bảng tiêu chí chấm điểm (Rubric)', en: 'Grading Rubric Criteria', zh: '作业评分标准 (Rubric)' })}
+                                </span>
+                                <span className="text-[11px] font-bold text-indigo-700">
+                                  {tx({ vi: 'Tổng:', en: 'Total:', zh: '总分：' })} {maxPts} {tx({ vi: 'điểm', en: 'pts', zh: '分' })}
+                                </span>
+                              </div>
+                              <div className="overflow-x-auto">
+                                <table className="w-full text-xs text-left">
+                                  <thead className="bg-slate-50 border-b border-slate-200 text-[10px] uppercase tracking-wider text-ink-500">
+                                    <tr>
+                                      <th className="px-3.5 py-2 font-extrabold">{tx({ vi: 'Tiêu chí', en: 'Criterion', zh: '评分项' })}</th>
+                                      <th className="px-3 py-2 font-extrabold text-center">{tx({ vi: 'Trọng số', en: 'Weight', zh: '权重' })}</th>
+                                      <th className="px-3 py-2 font-extrabold text-center">{tx({ vi: 'Điểm', en: 'Max', zh: '满分' })}</th>
+                                      <th className="px-3.5 py-2 font-extrabold">{tx({ vi: 'Mô tả đạt chuẩn', en: 'Expectation', zh: '达标要求' })}</th>
+                                    </tr>
+                                  </thead>
+                                  <tbody className="divide-y divide-slate-100">
+                                    {selectedItem.config.rubric.map((r, idx) => (
+                                      <tr key={idx} className="hover:bg-slate-50/70">
+                                        <td className="px-3.5 py-2.5 font-extrabold text-ink-900 whitespace-nowrap">
+                                          {r.criterion}
+                                        </td>
+                                        <td className="px-3 py-2.5 text-center font-bold text-indigo-700">
+                                          {r.weightPercent}%
+                                        </td>
+                                        <td className="px-3 py-2.5 text-center font-extrabold text-ink-800">
+                                          {r.maxPoints}
+                                        </td>
+                                        <td className="px-3.5 py-2.5 text-ink-600 leading-snug">
+                                          {r.description}
+                                        </td>
+                                      </tr>
+                                    ))}
+                                  </tbody>
+                                </table>
+                              </div>
+                            </div>
+                          )}
 
                           {/* Link-Only Submission Form */}
                           <form
@@ -1790,8 +1912,8 @@ export const LmsPortalPage: React.FC = () => {
                     )}
                   </div>
 
-                  {/* Prev / Next navigation */}
-                  <div className="flex items-center justify-between gap-2">
+                  {/* Prev / Jump-to Dropdown / Next navigation (ACCEES-LMS standard) */}
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <button
                       type="button"
                       disabled={selectedIndex <= 0}
@@ -1801,6 +1923,21 @@ export const LmsPortalPage: React.FC = () => {
                       <ArrowLeft className="w-3.5 h-3.5" />
                       {tx({ vi: 'Hoạt động trước', en: 'Previous', zh: '上一项' })}
                     </button>
+                    <select
+                      aria-label={tx({ vi: 'Nhảy tới hoạt động', en: 'Jump to activity', zh: '跳转到学习活动' })}
+                      value={selectedItem.id}
+                      onChange={(e) => {
+                        const target = orderedItems.find((it) => it.id === e.target.value);
+                        if (target) handleSelectItemSafe(target);
+                      }}
+                      className="flex-1 min-w-[180px] max-w-sm px-3 py-2.5 rounded-xl bg-white border border-slate-300 text-xs font-bold text-ink-700"
+                    >
+                      {orderedItems.map((it, i) => (
+                        <option key={it.id} value={it.id}>
+                          {i + 1}. {it.title}
+                        </option>
+                      ))}
+                    </select>
                     <button
                       type="button"
                       disabled={selectedIndex < 0 || selectedIndex + 1 >= orderedItems.length}

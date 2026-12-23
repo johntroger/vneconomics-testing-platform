@@ -16,16 +16,6 @@ function ensureMacroEconomicsFreeCourse(PDO $pdo): void
     $seeded = true;
 
     $classId = 'pub_macro_000841';
-    try {
-        $chk = $pdo->prepare('SELECT 1 FROM lms_classes WHERE id = ? LIMIT 1');
-        $chk->execute([$classId]);
-        if ($chk->fetchColumn()) {
-            return;
-        }
-    } catch (Throwable) {
-        return;
-    }
-
     $now = gmdate('Y-m-d\TH:i:s\Z');
     $syllabus = [
         'instructorName' => 'ThS. Chu Bảo Hiệp & TS. Huỳnh Thanh Điền',
@@ -56,7 +46,112 @@ function ensureMacroEconomicsFreeCourse(PDO $pdo): void
             ['week' => 'Tuần 6 (35g)', 'topic' => 'Chương 6: Tổng cung, Tổng cầu và Cân bằng Vĩ mô', 'activity' => 'Mô hình AS-AD + Bài tập Giữa kỳ (20%) + Quiz C6'],
             ['week' => 'Tuần 7 (40g)', 'topic' => 'Chương 7: Thất nghiệp và Lạm phát', 'activity' => 'Phillips & Fisher + Flashcards + Ôn thi Cuối kỳ (60%)'],
         ],
+        'capstoneScenario' => [
+            'title' => 'Hồ sơ theo dõi 1 nền kinh tế thực tế: Việt Nam 2024–2026',
+            'description' => 'Xuyên suốt 7 chương, bạn đóng vai chuyên viên phân tích vĩ mô theo dõi sát số liệu GDP, lạm phát, lãi suất, tỷ giá và việc làm của Việt Nam trong kỷ nguyên kinh tế số.',
+            'deliverables' => [
+                'Báo cáo phân rã GDP & Số nhân tài khóa (C2–C3)',
+                'Phân tích cú sốc AS–AD & Phối hợp chính sách (C4–C6)',
+                'Đề tổng hợp Cuối kỳ 7 chương (≥ 60%)',
+            ],
+        ],
+        'resourcePortals' => [
+            ['name' => 'Tổng cục Thống kê (GSO)', 'url' => 'https://www.gso.gov.vn/', 'category' => 'Số liệu VN'],
+            ['name' => 'Ngân hàng Nhà nước (SBV)', 'url' => 'https://www.sbv.gov.vn/', 'category' => 'Tiền tệ'],
+            ['name' => 'World Bank Open Data', 'url' => 'https://data.worldbank.org/country/vietnam', 'category' => 'Quốc tế'],
+            ['name' => 'IMF DataMapper', 'url' => 'https://www.imf.org/external/datamapper/', 'category' => 'Quốc tế'],
+            ['name' => 'FRED Economic Data', 'url' => 'https://fred.stlouisfed.org/', 'category' => 'Biểu đồ'],
+        ],
     ];
+
+    $rubricStruct = [
+        ['criterion' => 'Format & trình bày', 'weightPercent' => 10, 'maxPoints' => 1.0, 'description' => 'Bố cục logic, font chữ nhất quán, bảng biểu rõ ràng, không lỗi chính tả.'],
+        ['criterion' => 'Hiểu & đáp ứng yêu cầu', 'weightPercent' => 15, 'maxPoints' => 1.5, 'description' => 'Trả lời toàn diện, đúng trọng tâm từng ý hỏi trong đề bài.'],
+        ['criterion' => 'Áp dụng kiến thức đã học', 'weightPercent' => 20, 'maxPoints' => 2.0, 'description' => 'Vận dụng chính xác công thức, mô hình và lý thuyết kinh tế vĩ mô.'],
+        ['criterion' => 'Phân tích, lập luận & tư duy', 'weightPercent' => 20, 'maxPoints' => 2.0, 'description' => 'Lập luận nhân quả chặt chẽ, có nhận định và đánh giá cá nhân sâu sắc.'],
+        ['criterion' => 'Minh chứng & ví dụ thực tế', 'weightPercent' => 15, 'maxPoints' => 1.5, 'description' => 'Dẫn nguồn số liệu thực tế Việt Nam (GSO/SBV/WB) hoặc bối cảnh kinh tế số thuyết phục.'],
+        ['criterion' => 'Tính sáng tạo & trung thực học thuật', 'weightPercent' => 20, 'maxPoints' => 2.0, 'description' => 'Trình bày sáng tạo, có trích dẫn nguồn, không sao chép nguyên văn từ AI/nguồn khác.'],
+    ];
+
+    $topic0Items = [
+        [
+            'id' => 'pub_i00_guide', 'mod' => 'pub_m00', 'type' => 'ARTICLE', 'min' => 5, 'sort' => 0, 'externalUrl' => '',
+            'title' => 'Hướng dẫn lộ trình học 7 tuần & Quy chế đánh giá 20–20–60',
+            'summary' => 'Cách học hiệu quả 150 giờ (45g lý thuyết + 105g tự học) và điều kiện nhận Chứng nhận hoàn thành.',
+            'content' => "1. Cấu trúc học phần Kinh tế Vĩ mô (Mã HP: 000841 — 3 Tín chỉ):\n• 7 Chương xuyên suốt từ đo lường GDP, mô hình số nhân Keynes, thị trường tiền tệ – ngoại hối, mô hình tổng cung – tổng cầu ($AS - AD$) đến lạm phát & thất nghiệp.\n\n2. Vòng lặp học hiệu quả ở mỗi chương (chuẩn VNEconomics LMS):\n• Bước 1: Đọc Bài giảng tóm tắt & nắm chắc công thức KaTeX.\n• Bước 2: Lật Flashcards ghi nhớ chủ động trước khi làm bài.\n• Bước 3: Làm Quiz cuối chương (chấm ngay, câu sai tự lưu vào Sổ câu sai).\n• Bước 4: Nộp 2 Bài tập vận dụng thực tế Việt Nam theo bảng Rubric 6 tiêu chí.\n\n3. Trọng số điểm & Chứng nhận:\n• Quá trình (Hoàn thành học liệu): 20% | Bài tập vận dụng: 20% | Quiz & Ôn thi cuối kỳ: 60%.\n• Đạt ≥ 80% tiến độ và điểm tổng kết ≥ 4.0/10 để mở khóa Chứng nhận hoàn thành (PDF + QR xác thực).",
+            'config' => [],
+        ],
+        [
+            'id' => 'pub_i00_portals', 'mod' => 'pub_m00', 'type' => 'DOCUMENT', 'min' => 5, 'sort' => 1, 'externalUrl' => 'https://www.gso.gov.vn/',
+            'title' => 'Cổng số liệu Kinh tế Vĩ mô Việt Nam chính thức (Tổng cục Thống kê — GSO)',
+            'summary' => 'Tra cứu số liệu GDP, CPI, lạm phát, xuất nhập khẩu và thất nghiệp thực tế để làm Bài tập 1 & Giữa kỳ.',
+            'content' => 'Sử dụng cổng số liệu chính thức của Tổng cục Thống kê Việt Nam (GSO) cùng các cổng SBV, World Bank, IMF ở phần Tổng quan để trích dẫn số liệu thực tế cho Dự án theo dõi nền kinh tế Việt Nam 2024–2026.',
+            'config' => [],
+        ],
+    ];
+
+    try {
+        $chk = $pdo->prepare('SELECT 1 FROM lms_classes WHERE id = ? LIMIT 1');
+        $chk->execute([$classId]);
+        if ($chk->fetchColumn()) {
+            // Idempotent upgrade to Course Standard v1.0 if Topic 0 (pub_m00) does not exist yet
+            $m0Chk = $pdo->prepare('SELECT 1 FROM lms_modules WHERE id = ? LIMIT 1');
+            $m0Chk->execute(['pub_m00']);
+            if (!$m0Chk->fetchColumn()) {
+                $pdo->prepare('UPDATE lms_classes SET syllabus_json = ?, updated_at = ? WHERE id = ?')
+                    ->execute([json_encode($syllabus, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), $now, $classId]);
+                $pdo->prepare('UPDATE lms_modules SET sort_order = sort_order + 1 WHERE class_id = ?')
+                    ->execute([$classId]);
+                $pdo->prepare(
+                    'INSERT INTO lms_modules (id, class_id, title, description, sort_order, is_published, created_at, updated_at)
+                     VALUES (?, ?, ?, ?, 0, 1, ?, ?)'
+                )->execute([
+                    'pub_m00',
+                    $classId,
+                    'Tổng quan & Định hướng học tập (000841)',
+                    'Giới thiệu học phần, lộ trình 7 tuần (150 giờ), kho dữ liệu vĩ mô chuẩn và quy chế chấm điểm 20–20–60.',
+                    $now,
+                    $now,
+                ]);
+                $iUp = $pdo->prepare(
+                    'INSERT INTO lms_items (id, class_id, module_id, item_type, title, summary, content_text, file_url, file_name, file_size, file_mime, external_url, config_json, estimated_minutes, sort_order, is_published, created_at, updated_at)
+                     VALUES (?, ?, ?, ?, ?, ?, ?, \'\', \'\', 0, \'\', ?, ?, ?, ?, 1, ?, ?)'
+                );
+                foreach ($topic0Items as $t0) {
+                    $iUp->execute([
+                        $t0['id'],
+                        $classId,
+                        $t0['mod'],
+                        $t0['type'],
+                        $t0['title'],
+                        $t0['summary'],
+                        $t0['content'],
+                        (string) ($t0['externalUrl'] ?? ''),
+                        json_encode($t0['config'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                        $t0['min'],
+                        $t0['sort'],
+                        $now,
+                        $now,
+                    ]);
+                }
+                foreach (['pub_i03_assign', 'pub_i06_assign'] as $aid) {
+                    $aStmt = $pdo->prepare('SELECT config_json FROM lms_items WHERE id = ? LIMIT 1');
+                    $aStmt->execute([$aid]);
+                    $rawCfg = (string) ($aStmt->fetchColumn() ?: '{}');
+                    $cfgArr = json_decode($rawCfg, true);
+                    if (!is_array($cfgArr)) {
+                        $cfgArr = ['maxPoints' => 10];
+                    }
+                    $cfgArr['rubric'] = $rubricStruct;
+                    $pdo->prepare('UPDATE lms_items SET config_json = ?, updated_at = ? WHERE id = ?')
+                        ->execute([json_encode($cfgArr, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), $now, $aid]);
+                }
+            }
+            return;
+        }
+    } catch (Throwable) {
+        return;
+    }
 
     $pdo->prepare(
         'INSERT INTO lms_classes (id, owner_id, course_id, title, description, semester, join_code, cover_theme, enrollment_mode, status, allow_qa, syllabus_json, created_at, updated_at)
@@ -78,6 +173,7 @@ function ensureMacroEconomicsFreeCourse(PDO $pdo): void
     ]);
 
     $modules = [
+        ['id' => 'pub_m00', 'title' => 'Tổng quan & Định hướng học tập (000841)', 'desc' => 'Giới thiệu học phần, lộ trình 7 tuần (150 giờ), kho dữ liệu vĩ mô chuẩn và quy chế chấm điểm 20–20–60.'],
         ['id' => 'pub_m01', 'title' => 'Chương 1: Khung phân tích Kinh tế Vĩ mô', 'desc' => 'Tuần 1 • 15 giờ (5g lý thuyết, 10g tự học) • CLO1, CLO5'],
         ['id' => 'pub_m02', 'title' => 'Chương 2: Đo lường Sản lượng Quốc gia', 'desc' => 'Tuần 2 • 15 giờ (5g lý thuyết, 10g tự học) • CLO1, CLO2, CLO4'],
         ['id' => 'pub_m03', 'title' => 'Chương 3: Tổng chi tiêu và Mô hình Số nhân', 'desc' => 'Tuần 3 • 15 giờ (5g lý thuyết, 10g tự học) • CLO1, CLO2, CLO4'],
@@ -103,7 +199,7 @@ function ensureMacroEconomicsFreeCourse(PDO $pdo): void
         "• Minh chứng & ví dụ thực tế (15%): Số liệu/ví dụ thực tế Việt Nam hoặc kinh tế số thuyết phục.\n" .
         "• Tính sáng tạo, trung thực (20%): Không sao chép 100% từ AI hoặc nguồn khác.";
 
-    $items = [
+    $items = array_merge($topic0Items, [
         // ================= CHƯƠNG 1 =================
         [
             'id' => 'pub_i01_art', 'mod' => 'pub_m01', 'type' => 'ARTICLE', 'min' => 15, 'sort' => 0,
@@ -343,6 +439,7 @@ function ensureMacroEconomicsFreeCourse(PDO $pdo): void
             'config' => [
                 'maxPoints' => 10,
                 'submissionHint' => 'Dán link Google Docs / Google Drive / Canva (bật quyền Ai có liên kết đều xem được)...',
+                'rubric' => $rubricStruct,
             ],
         ],
 
@@ -512,6 +609,7 @@ function ensureMacroEconomicsFreeCourse(PDO $pdo): void
             'config' => [
                 'maxPoints' => 10,
                 'submissionHint' => 'Dán link Google Docs / Canva Slides / Google Drive (chế độ công khai xem)...',
+                'rubric' => $rubricStruct,
             ],
         ],
         [
@@ -728,11 +826,11 @@ function ensureMacroEconomicsFreeCourse(PDO $pdo): void
                 ],
             ],
         ],
-    ];
+    ]);
 
     $iStmt = $pdo->prepare(
         'INSERT INTO lms_items (id, class_id, module_id, item_type, title, summary, content_text, file_url, file_name, file_size, file_mime, external_url, config_json, estimated_minutes, sort_order, is_published, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, \'\', \'\', 0, \'\', \'\', ?, ?, ?, 1, ?, ?)'
+         VALUES (?, ?, ?, ?, ?, ?, ?, \'\', \'\', 0, \'\', ?, ?, ?, ?, 1, ?, ?)'
     );
     foreach ($items as $it) {
         $iStmt->execute([
@@ -743,6 +841,7 @@ function ensureMacroEconomicsFreeCourse(PDO $pdo): void
             $it['title'],
             $it['summary'],
             $it['content'],
+            (string) ($it['externalUrl'] ?? ''),
             json_encode($it['config'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
             $it['min'],
             $it['sort'],

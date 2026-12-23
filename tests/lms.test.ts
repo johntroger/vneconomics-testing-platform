@@ -474,16 +474,19 @@ test('International LMS helpers: weighted grade, certificate code, risk classifi
   assert.ok(ics.includes('END:VCALENDAR'));
 });
 
-test('buildMacroEconomicsDemoSeed provides complete 7-chapter Open Free Course (000841)', () => {
+test('buildMacroEconomicsDemoSeed conforms to VNEconomics LMS Course Standard v1.0 (000841)', () => {
   const seed = buildMacroEconomicsDemoSeed('2026-12-23T12:00:00Z');
   assert.equal(seed.lmsClass.id, MACRO_COURSE_ID);
   assert.equal(seed.lmsClass.joinCode, MACRO_JOIN_CODE);
   assert.equal(seed.lmsClass.enrollmentMode, 'OPEN_CATALOG');
   assert.equal(seed.lmsClass.status, 'PUBLISHED');
-  assert.equal(seed.modules.length, 7);
-  assert.ok(seed.items.length >= 20);
+  assert.equal(seed.modules.length, 8);
+  assert.equal(seed.modules[0].id, 'pub_m00');
+  assert.ok(seed.items.length >= 22);
   assert.ok(seed.items.every((it) => it.isPublished));
   assert.equal(seed.lmsClass.syllabus?.learningOutcomes?.length, 5);
+  assert.ok(seed.lmsClass.syllabus?.capstoneScenario?.deliverables.length);
+  assert.ok((seed.lmsClass.syllabus?.resourcePortals?.length || 0) >= 4);
   assert.deepEqual(seed.lmsClass.syllabus?.gradingWeights, {
     quizPercent: 60,
     assignmentPercent: 20,
@@ -491,7 +494,12 @@ test('buildMacroEconomicsDemoSeed provides complete 7-chapter Open Free Course (
   });
   const assignments = seed.items.filter((it) => it.itemType === 'ASSIGNMENT');
   assert.equal(assignments.length, 2);
-  assert.ok(assignments.every((a) => a.contentText.includes('RUBRIC CHẤM ĐIỂM BÀI TẬP')));
+  for (const a of assignments) {
+    assert.ok(a.contentText.includes('RUBRIC CHẤM ĐIỂM BÀI TẬP'));
+    assert.equal(a.config.rubric?.length, 6);
+    const weightSum = (a.config.rubric || []).reduce((s, r) => s + r.weightPercent, 0);
+    assert.equal(weightSum, 100);
+  }
   const finalQuiz = seed.items.find((it) => it.id === 'pub_i07_final');
   assert.equal(finalQuiz?.config.questions?.length, 10);
 });

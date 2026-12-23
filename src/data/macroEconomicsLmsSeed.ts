@@ -3,10 +3,50 @@ import type {
   LmsClass,
   LmsItem,
   LmsModule,
+  LmsRubricCriterion,
 } from '../types/lms.ts';
 
 export const MACRO_COURSE_ID = 'pub_macro_000841';
 export const MACRO_JOIN_CODE = 'MACRO1';
+
+const MACRO_ASSIGNMENT_RUBRIC: LmsRubricCriterion[] = [
+  {
+    criterion: 'Format & trình bày',
+    weightPercent: 10,
+    maxPoints: 1.0,
+    description: 'Bố cục logic, font chữ nhất quán, bảng biểu rõ ràng, không lỗi chính tả.',
+  },
+  {
+    criterion: 'Hiểu & đáp ứng yêu cầu',
+    weightPercent: 15,
+    maxPoints: 1.5,
+    description: 'Trả lời toàn diện, đúng trọng tâm từng ý hỏi trong đề bài.',
+  },
+  {
+    criterion: 'Áp dụng kiến thức đã học',
+    weightPercent: 20,
+    maxPoints: 2.0,
+    description: 'Vận dụng chính xác công thức, mô hình và lý thuyết kinh tế vĩ mô.',
+  },
+  {
+    criterion: 'Phân tích, lập luận & tư duy',
+    weightPercent: 20,
+    maxPoints: 2.0,
+    description: 'Lập luận nhân quả chặt chẽ, có nhận định và đánh giá cá nhân sâu sắc.',
+  },
+  {
+    criterion: 'Minh chứng & ví dụ thực tế',
+    weightPercent: 15,
+    maxPoints: 1.5,
+    description: 'Dẫn nguồn số liệu thực tế Việt Nam (GSO/SBV/WB) hoặc bối cảnh kinh tế số thuyết phục.',
+  },
+  {
+    criterion: 'Tính sáng tạo & trung thực học thuật',
+    weightPercent: 20,
+    maxPoints: 2.0,
+    description: 'Trình bày sáng tạo, có trích dẫn nguồn, không sao chép nguyên văn từ AI/nguồn khác.',
+  },
+];
 
 const RUBRIC_TEXT =
   '\n\n---\n📋 RUBRIC CHẤM ĐIỂM BÀI TẬP (6 tiêu chí theo Đề cương 000841):\n' +
@@ -69,6 +109,23 @@ export function buildMacroEconomicsDemoSeed(
         { week: 'Tuần 6 (35g)', topic: 'Chương 6: Tổng cung, Tổng cầu và Cân bằng Vĩ mô', activity: 'Mô hình AS-AD + Bài tập Giữa kỳ (20%) + Quiz C6' },
         { week: 'Tuần 7 (40g)', topic: 'Chương 7: Thất nghiệp và Lạm phát', activity: 'Phillips & Fisher + Flashcards + Ôn thi Cuối kỳ (60%)' },
       ],
+      capstoneScenario: {
+        title: 'Hồ sơ theo dõi 1 nền kinh tế thực tế: Việt Nam 2024–2026',
+        description:
+          'Xuyên suốt 7 chương, bạn đóng vai chuyên viên phân tích vĩ mô theo dõi sát số liệu GDP, lạm phát, lãi suất, tỷ giá và việc làm của Việt Nam trong kỷ nguyên kinh tế số.',
+        deliverables: [
+          'Báo cáo phân rã GDP & Số nhân tài khóa (C2–C3)',
+          'Phân tích cú sốc AS–AD & Phối hợp chính sách (C4–C6)',
+          'Đề tổng hợp Cuối kỳ 7 chương (≥ 60%)',
+        ],
+      },
+      resourcePortals: [
+        { name: 'Tổng cục Thống kê (GSO)', url: 'https://www.gso.gov.vn/', category: 'Số liệu VN' },
+        { name: 'Ngân hàng Nhà nước (SBV)', url: 'https://www.sbv.gov.vn/', category: 'Tiền tệ' },
+        { name: 'World Bank Open Data', url: 'https://data.worldbank.org/country/vietnam', category: 'Quốc tế' },
+        { name: 'IMF DataMapper', url: 'https://www.imf.org/external/datamapper/', category: 'Quốc tế' },
+        { name: 'FRED Economic Data', url: 'https://fred.stlouisfed.org/', category: 'Biểu đồ' },
+      ],
     },
     createdAt: now,
     updatedAt: now,
@@ -76,11 +133,21 @@ export function buildMacroEconomicsDemoSeed(
 
   const modules: LmsModule[] = [
     {
+      id: 'pub_m00',
+      classId: MACRO_COURSE_ID,
+      title: 'Tổng quan & Định hướng học tập (000841)',
+      description: 'Giới thiệu học phần, lộ trình 7 tuần (150 giờ), kho dữ liệu vĩ mô chuẩn và quy chế chấm điểm 20–20–60.',
+      sortOrder: 0,
+      isPublished: true,
+      createdAt: now,
+      updatedAt: now,
+    },
+    {
       id: 'pub_m01',
       classId: MACRO_COURSE_ID,
       title: 'Chương 1: Khung phân tích Kinh tế Vĩ mô',
       description: 'Tuần 1 • 15 giờ (5g lý thuyết, 10g tự học) • CLO1, CLO5',
-      sortOrder: 0,
+      sortOrder: 1,
       isPublished: true,
       createdAt: now,
       updatedAt: now,
@@ -90,7 +157,7 @@ export function buildMacroEconomicsDemoSeed(
       classId: MACRO_COURSE_ID,
       title: 'Chương 2: Đo lường Sản lượng Quốc gia',
       description: 'Tuần 2 • 15 giờ (5g lý thuyết, 10g tự học) • CLO1, CLO2, CLO4',
-      sortOrder: 1,
+      sortOrder: 2,
       isPublished: true,
       createdAt: now,
       updatedAt: now,
@@ -100,7 +167,7 @@ export function buildMacroEconomicsDemoSeed(
       classId: MACRO_COURSE_ID,
       title: 'Chương 3: Tổng chi tiêu và Mô hình Số nhân',
       description: 'Tuần 3 • 15 giờ (5g lý thuyết, 10g tự học) • CLO1, CLO2, CLO4',
-      sortOrder: 2,
+      sortOrder: 3,
       isPublished: true,
       createdAt: now,
       updatedAt: now,
@@ -110,7 +177,7 @@ export function buildMacroEconomicsDemoSeed(
       classId: MACRO_COURSE_ID,
       title: 'Chương 4: Thị trường Tiền tệ và Chính sách Tiền tệ',
       description: 'Tuần 4 • 15 giờ (5g lý thuyết, 10g tự học) • CLO1, CLO5',
-      sortOrder: 3,
+      sortOrder: 4,
       isPublished: true,
       createdAt: now,
       updatedAt: now,
@@ -120,7 +187,7 @@ export function buildMacroEconomicsDemoSeed(
       classId: MACRO_COURSE_ID,
       title: 'Chương 5: Thị trường Ngoại hối và Cán cân Thanh toán',
       description: 'Tuần 5 • 15 giờ (5g lý thuyết, 10g tự học) • CLO1, CLO5',
-      sortOrder: 4,
+      sortOrder: 5,
       isPublished: true,
       createdAt: now,
       updatedAt: now,
@@ -130,7 +197,7 @@ export function buildMacroEconomicsDemoSeed(
       classId: MACRO_COURSE_ID,
       title: 'Chương 6: Tổng cung, Tổng cầu và Cân bằng Vĩ mô',
       description: 'Tuần 6 • 35 giờ (10g lý thuyết, 25g tự học) • CLO1, CLO5',
-      sortOrder: 5,
+      sortOrder: 6,
       isPublished: true,
       createdAt: now,
       updatedAt: now,
@@ -140,7 +207,7 @@ export function buildMacroEconomicsDemoSeed(
       classId: MACRO_COURSE_ID,
       title: 'Chương 7: Thất nghiệp và Lạm phát',
       description: 'Tuần 7 • 40 giờ (10g lý thuyết, 30g tự học) • CLO1, CLO2, CLO3, CLO5',
-      sortOrder: 6,
+      sortOrder: 7,
       isPublished: true,
       createdAt: now,
       updatedAt: now,
@@ -160,6 +227,35 @@ export function buildMacroEconomicsDemoSeed(
   };
 
   const items: LmsItem[] = [
+    // ================= TOPIC 0: GIỚI THIỆU =================
+    {
+      ...baseItem,
+      id: 'pub_i00_guide',
+      moduleId: 'pub_m00',
+      itemType: 'ARTICLE',
+      title: 'Hướng dẫn lộ trình học 7 tuần & Quy chế đánh giá 20–20–60',
+      summary: 'Cách học hiệu quả 150 giờ (45g lý thuyết + 105g tự học) và điều kiện nhận Chứng nhận hoàn thành.',
+      contentText:
+        '1. Cấu trúc học phần Kinh tế Vĩ mô (Mã HP: 000841 — 3 Tín chỉ):\n• 7 Chương xuyên suốt từ đo lường GDP, mô hình số nhân Keynes, thị trường tiền tệ – ngoại hối, mô hình tổng cung – tổng cầu ($AS - AD$) đến lạm phát & thất nghiệp.\n\n2. Vòng lặp học hiệu quả ở mỗi chương (chuẩn VNEconomics LMS):\n• Bước 1: Đọc Bài giảng tóm tắt & nắm chắc công thức KaTeX.\n• Bước 2: Lật Flashcards ghi nhớ chủ động trước khi làm bài.\n• Bước 3: Làm Quiz cuối chương (chấm ngay, câu sai tự lưu vào Sổ câu sai).\n• Bước 4: Nộp 2 Bài tập vận dụng thực tế Việt Nam theo bảng Rubric 6 tiêu chí.\n\n3. Trọng số điểm & Chứng nhận:\n• Quá trình (Hoàn thành học liệu): 20% | Bài tập vận dụng: 20% | Quiz & Ôn thi cuối kỳ: 60%.\n• Đạt ≥ 80% tiến độ và điểm tổng kết ≥ 4.0/10 để mở khóa Chứng nhận hoàn thành (PDF + QR xác thực).',
+      config: {},
+      estimatedMinutes: 5,
+      sortOrder: 0,
+    },
+    {
+      ...baseItem,
+      id: 'pub_i00_portals',
+      moduleId: 'pub_m00',
+      itemType: 'DOCUMENT',
+      title: 'Cổng số liệu Kinh tế Vĩ mô Việt Nam chính thức (Tổng cục Thống kê — GSO)',
+      summary: 'Tra cứu số liệu GDP, CPI, lạm phát, xuất nhập khẩu và thất nghiệp thực tế để làm Bài tập 1 & Giữa kỳ.',
+      contentText:
+        'Sử dụng cổng số liệu chính thức của Tổng cục Thống kê Việt Nam (GSO) cùng các cổng SBV, World Bank, IMF ở phần Tổng quan để trích dẫn số liệu thực tế cho Dự án theo dõi nền kinh tế Việt Nam 2024–2026.',
+      externalUrl: 'https://www.gso.gov.vn/',
+      config: {},
+      estimatedMinutes: 5,
+      sortOrder: 1,
+    },
+
     // ================= CHƯƠNG 1 =================
     {
       ...baseItem,
@@ -492,6 +588,7 @@ export function buildMacroEconomicsDemoSeed(
       config: {
         maxPoints: 10,
         submissionHint: 'Dán link Google Docs / Google Drive / Canva (bật quyền Ai có liên kết đều xem được)...',
+        rubric: MACRO_ASSIGNMENT_RUBRIC,
       },
       estimatedMinutes: 30,
       sortOrder: 2,
@@ -725,6 +822,7 @@ export function buildMacroEconomicsDemoSeed(
       config: {
         maxPoints: 10,
         submissionHint: 'Dán link Google Docs / Canva Slides / Google Drive (chế độ công khai xem)...',
+        rubric: MACRO_ASSIGNMENT_RUBRIC,
       },
       estimatedMinutes: 35,
       sortOrder: 1,

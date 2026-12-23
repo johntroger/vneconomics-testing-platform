@@ -404,6 +404,22 @@ function readDemoStore(): DemoStore {
         store.items.push(...macroSeed.items);
         store.announcements.push(...macroSeed.announcements);
         writeDemoStore(store);
+      } else if (!store.modules.some((m) => m.id === 'pub_m00')) {
+        // Idempotent upgrade to Course Standard v1.0 (Topic 0, capstone scenario, portals, rubric tables)
+        const macroSeed = buildMacroEconomicsDemoSeed();
+        const clsIdx = store.classes.findIndex((c) => c.id === MACRO_COURSE_ID);
+        if (clsIdx >= 0) {
+          store.classes[clsIdx] = { ...store.classes[clsIdx], syllabus: macroSeed.lmsClass.syllabus };
+        }
+        store.modules = [
+          ...store.modules.filter((m) => m.classId !== MACRO_COURSE_ID),
+          ...macroSeed.modules,
+        ];
+        store.items = [
+          ...store.items.filter((i) => i.classId !== MACRO_COURSE_ID),
+          ...macroSeed.items,
+        ];
+        writeDemoStore(store);
       }
       return store;
     }

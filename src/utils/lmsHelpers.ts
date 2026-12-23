@@ -467,6 +467,8 @@ export function getEffectiveSyllabus(syllabus?: LmsSyllabus | null): Required<Lm
     certificateMinCompletion: syllabus?.certificateMinCompletion ?? 80,
     certificateMinScore10: syllabus?.certificateMinScore10 ?? 5.0,
     weeklySchedule: syllabus?.weeklySchedule || [],
+    capstoneScenario: syllabus?.capstoneScenario || null,
+    resourcePortals: syllabus?.resourcePortals || [],
   };
 }
 
