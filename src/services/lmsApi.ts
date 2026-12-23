@@ -420,6 +420,17 @@ function readDemoStore(): DemoStore {
           ...macroSeed.items,
         ];
         writeDemoStore(store);
+      } else {
+        const clsIdx = store.classes.findIndex((c) => c.id === MACRO_COURSE_ID);
+        if (
+          clsIdx >= 0 &&
+          (store.classes[clsIdx].syllabus?.instructorName !== 'Ban biên tập VNEconomics' ||
+            store.classes[clsIdx].syllabus?.contactEmail !== 'info.vneconomics@gmail.com')
+        ) {
+          const macroSeed = buildMacroEconomicsDemoSeed();
+          store.classes[clsIdx] = { ...store.classes[clsIdx], syllabus: macroSeed.lmsClass.syllabus };
+          writeDemoStore(store);
+        }
       }
       return store;
     }

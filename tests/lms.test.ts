@@ -484,6 +484,8 @@ test('buildMacroEconomicsDemoSeed conforms to VNEconomics LMS Course Standard v1
   assert.equal(seed.modules[0].id, 'pub_m00');
   assert.ok(seed.items.length >= 22);
   assert.ok(seed.items.every((it) => it.isPublished));
+  assert.equal(seed.lmsClass.syllabus?.instructorName, 'Ban biên tập VNEconomics');
+  assert.equal(seed.lmsClass.syllabus?.contactEmail, 'info.vneconomics@gmail.com');
   assert.equal(seed.lmsClass.syllabus?.learningOutcomes?.length, 5);
   assert.ok(seed.lmsClass.syllabus?.capstoneScenario?.deliverables.length);
   assert.ok((seed.lmsClass.syllabus?.resourcePortals?.length || 0) >= 4);

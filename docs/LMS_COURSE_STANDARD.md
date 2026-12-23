@@ -19,7 +19,7 @@
 Mọi khóa học chuẩn bắt buộc có **3 thành phần tổng quan** hiển thị ngay trên đầu khóa học (học hỏi từ ACCEES-LMS):
 
 1. **Metadata Strip & Điều kiện đạt chuẩn:**
-   - Mã lớp (`#MACRO1`), Giảng viên phụ trách, Số tín chỉ & Tổng giờ (Lý thuyết + Tự học), Điều kiện cấp Chứng nhận PDF + QR (ví dụ: Hoàn thành `≥ 80%` hoạt động & Điểm tổng kết `≥ 4.0/10`).
+   - Mã lớp (`#MACRO1`), Giảng viên mặc định của các khóa học mở (**`Ban biên tập VNEconomics`** — `Hệ thống Học tập Mở VNEconomics`, email **`info.vneconomics@gmail.com`**), Số tín chỉ & Tổng giờ (Lý thuyết + Tự học), Điều kiện cấp Chứng nhận PDF + QR (ví dụ: Hoàn thành `≥ 80%` hoạt động & Điểm tổng kết `≥ 4.0/10`).
 2. **Tuyến dự án xuyên suốt học kỳ (`capstoneScenario` — học từ *"One Real Scenario"* của ACCEES-LMS):**
    - Một bối cảnh thực tế duy nhất xuyên suốt toàn bộ các bài tập trong học kỳ (ví dụ với Kinh tế Vĩ mô: *“Hồ sơ theo dõi 1 nền kinh tế thực tế: Việt Nam 2024–2026”*).
    - Liệt kê rõ 3–4 sản phẩm đầu ra cụ thể mà sinh viên sẽ tích lũy qua từng chương.

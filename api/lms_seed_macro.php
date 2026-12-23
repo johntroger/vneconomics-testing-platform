@@ -18,10 +18,10 @@ function ensureMacroEconomicsFreeCourse(PDO $pdo): void
     $classId = 'pub_macro_000841';
     $now = gmdate('Y-m-d\TH:i:s\Z');
     $syllabus = [
-        'instructorName' => 'ThS. Chu Bảo Hiệp & TS. Huỳnh Thanh Điền',
-        'instructorTitle' => 'Khoa Quản trị Kinh doanh — Ngành Kinh tế số (ĐH Nguyễn Tất Thành)',
+        'instructorName' => 'Ban biên tập VNEconomics',
+        'instructorTitle' => 'Hệ thống Học tập Mở VNEconomics',
         'officeHours' => '45 giờ lý thuyết + 105 giờ tự học (Tổng 150 giờ • 3 Tín chỉ)',
-        'contactEmail' => 'chu.hiep@ntt.edu.vn',
+        'contactEmail' => 'info.vneconomics@gmail.com',
         'learningOutcomes' => [
             'CLO1 (K1): Hiểu biết về các khái niệm kinh tế vĩ mô, cách tính sản lượng quốc gia, xác định sản lượng cân bằng, chính sách tài khóa – ngoại thương, tiền tệ ngân hàng, mô hình IS-LM, lạm phát và thất nghiệp.',
             'CLO2 (K2): Phân tích được đặc điểm vĩ mô trong nền kinh tế số.',
@@ -145,6 +145,19 @@ function ensureMacroEconomicsFreeCourse(PDO $pdo): void
                     $cfgArr['rubric'] = $rubricStruct;
                     $pdo->prepare('UPDATE lms_items SET config_json = ?, updated_at = ? WHERE id = ?')
                         ->execute([json_encode($cfgArr, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), $now, $aid]);
+                }
+            } else {
+                // Keep instructor contact metadata synced for existing open course rows
+                $sChk = $pdo->prepare('SELECT syllabus_json FROM lms_classes WHERE id = ? LIMIT 1');
+                $sChk->execute([$classId]);
+                $curSyl = json_decode((string) ($sChk->fetchColumn() ?: '{}'), true);
+                if (
+                    !is_array($curSyl)
+                    || ($curSyl['instructorName'] ?? '') !== 'Ban biên tập VNEconomics'
+                    || ($curSyl['contactEmail'] ?? '') !== 'info.vneconomics@gmail.com'
+                ) {
+                    $pdo->prepare('UPDATE lms_classes SET syllabus_json = ?, updated_at = ? WHERE id = ?')
+                        ->execute([json_encode($syllabus, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), $now, $classId]);
                 }
             }
             return;

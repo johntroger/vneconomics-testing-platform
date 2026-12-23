@@ -81,10 +81,10 @@ export function buildMacroEconomicsDemoSeed(
     status: 'PUBLISHED',
     allowQa: true,
     syllabus: {
-      instructorName: 'ThS. Chu Bảo Hiệp & TS. Huỳnh Thanh Điền',
-      instructorTitle: 'Khoa Quản trị Kinh doanh — Ngành Kinh tế số (ĐH Nguyễn Tất Thành)',
+      instructorName: 'Ban biên tập VNEconomics',
+      instructorTitle: 'Hệ thống Học tập Mở VNEconomics',
       officeHours: '45 giờ lý thuyết + 105 giờ tự học (Tổng 150 giờ • 3 Tín chỉ)',
-      contactEmail: 'chu.hiep@ntt.edu.vn',
+      contactEmail: 'info.vneconomics@gmail.com',
       learningOutcomes: [
         'CLO1 (K1): Hiểu biết về các khái niệm kinh tế vĩ mô, cách tính sản lượng quốc gia, xác định sản lượng cân bằng, chính sách tài khóa – ngoại thương, tiền tệ ngân hàng, mô hình IS-LM, lạm phát và thất nghiệp.',
         'CLO2 (K2): Phân tích được đặc điểm vĩ mô trong nền kinh tế số.',
