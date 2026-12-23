@@ -23,9 +23,10 @@ function ensureMicroEconomicsFreeCourse(PDO $pdo): void
         $clsChk->execute([$classId]);
         $classExists = (bool) $clsChk->fetchColumn();
         if ($classExists) {
-            $v2Chk = $pdo->prepare('SELECT 1 FROM lms_items WHERE id = ? LIMIT 1');
-            $v2Chk->execute(['mic_i00_openstax']);
-            if ($v2Chk->fetchColumn()) {
+            $v2Chk = $pdo->prepare('SELECT external_url FROM lms_items WHERE id = ? LIMIT 1');
+            $v2Chk->execute(['mic_i00_core']);
+            $curUrl = (string) ($v2Chk->fetchColumn() ?: '');
+            if ($curUrl === 'https://books.core-econ.org/the-economy/microeconomics/') {
                 return;
             }
         }
@@ -131,7 +132,7 @@ function ensureMicroEconomicsFreeCourse(PDO $pdo): void
         },
         {
           "name": "CORE Econ 2.0 (Micro)",
-          "url": "https://www.core-econ.org/the-economy/microeconomics/text/00-contents.html",
+          "url": "https://books.core-econ.org/the-economy/microeconomics/",
           "category": "Giáo trình OER"
         },
         {
@@ -308,7 +309,7 @@ function ensureMicroEconomicsFreeCourse(PDO $pdo): void
       "fileName": "",
       "fileSize": 0,
       "fileMime": "",
-      "externalUrl": "https://www.core-econ.org/the-economy/microeconomics/text/00-contents.html",
+      "externalUrl": "https://books.core-econ.org/the-economy/microeconomics/",
       "isPublished": true,
       "createdAt": "",
       "updatedAt": "",
@@ -1409,7 +1410,7 @@ function ensureMicroEconomicsFreeCourse(PDO $pdo): void
       "fileName": "",
       "fileSize": 0,
       "fileMime": "",
-      "externalUrl": "https://www.youtube.com/watch?v=JdCgu1sOPDo",
+      "externalUrl": "https://www.youtube.com/watch?v=xLSRMt-wWAM",
       "isPublished": true,
       "createdAt": "",
       "updatedAt": "",
@@ -1669,7 +1670,7 @@ function ensureMicroEconomicsFreeCourse(PDO $pdo): void
       "fileName": "",
       "fileSize": 0,
       "fileMime": "",
-      "externalUrl": "https://www.youtube.com/watch?v=xLSRMt-wWAM",
+      "externalUrl": "https://www.youtube.com/watch?v=JdCgu1sOPDo",
       "isPublished": true,
       "createdAt": "",
       "updatedAt": "",

@@ -123,7 +123,7 @@ export function buildMicroEconomicsDemoSeed(
       },
       resourcePortals: [
         { name: 'OpenStax Microeconomics 3e', url: 'https://openstax.org/details/books/principles-microeconomics-3e', category: 'Giáo trình OER' },
-        { name: 'CORE Econ 2.0 (Micro)', url: 'https://www.core-econ.org/the-economy/microeconomics/text/00-contents.html', category: 'Giáo trình OER' },
+        { name: 'CORE Econ 2.0 (Micro)', url: 'https://books.core-econ.org/the-economy/microeconomics/', category: 'Giáo trình OER' },
         { name: 'MIT OCW 14.01', url: 'https://ocw.mit.edu/courses/14-01-principles-of-microeconomics-fall-2023/', category: 'Bài giảng MIT' },
         { name: 'Khan Academy Micro', url: 'https://www.khanacademy.org/economics-finance-domain/microeconomics', category: 'Luyện tập' },
         { name: 'Tổng cục Thống kê (GSO)', url: 'https://www.gso.gov.vn/', category: 'Số liệu VN' },
@@ -287,7 +287,7 @@ export function buildMicroEconomicsDemoSeed(
       summary: 'Sách điện tử tương tác chuẩn đại học top thế giới với biểu đồ động và tình huống thực tiễn.',
       contentText:
         'CORE Econ 2.0 (Microeconomics) cung cấp các bài đọc tương tác về ra quyết định tối ưu, tương tác chiến lược (Lý thuyết trò chơi), doanh nghiệp & người tiêu dùng và thất bại thị trường.',
-      externalUrl: 'https://www.core-econ.org/the-economy/microeconomics/text/00-contents.html',
+      externalUrl: 'https://books.core-econ.org/the-economy/microeconomics/',
       config: {},
       estimatedMinutes: 5,
       sortOrder: 2,
@@ -817,7 +817,7 @@ export function buildMicroEconomicsDemoSeed(
       itemType: 'ARTICLE',
       title: 'Bài giảng Chương 5: Lý thuyết về Nhà sản xuất',
       summary: 'Video Jacob Clifford + Năng suất cận biên giảm dần, đường đẳng lượng/đẳng phí, phối hợp tối ưu & đường mở rộng sản xuất.',
-      externalUrl: 'https://www.youtube.com/watch?v=JdCgu1sOPDo',
+      externalUrl: 'https://www.youtube.com/watch?v=xLSRMt-wWAM',
       contentText:
         '1. Hàm sản xuất & Quy luật Năng suất cận biên giảm dần (Ngắn hạn):\n• Hàm sản xuất: $Q = f(K, L)$. Trong ngắn hạn, vốn $K$ cố định và lao động $L$ biến đổi.\n• Năng suất trung bình: $AP_L = \\frac{Q}{L}$. Năng suất cận biên: $MP_L = \\frac{\\Delta Q}{\\Delta L} = Q\'(L)$.\n• Quy luật năng suất cận biên giảm dần: Khi tăng dần đầu vào biến đổi ($L$) kết hợp với đầu vào cố định ($K$), từ một ngưỡng nhất định, $MP_L$ sẽ giảm dần.\n• Quan hệ hình học: Đường $MP_L$ luôn cắt đường $AP_L$ tại điểm cực đại của $AP_L$.\n\n2. Đường Đẳng lượng & Đường Đẳng phí (Dài hạn):\n• Đường đẳng lượng (Isoquant): Tập hợp các phối hợp $(K, L)$ tạo ra cùng 1 mức sản lượng $Q$. Độ dốc là Tỷ lệ thay thế kỹ thuật biên $MRTS_{LK} = -\\frac{MP_L}{MP_K}$.\n• Đường đẳng phí (Isocost): $TC = wL + rK$ (với $w$ là tiền lương, $r$ là giá thuê vốn).\n\n3. Nguyên tắc Phối hợp Sản xuất Tối ưu & Đường Mở rộng Sản xuất:\n$$\\frac{MP_L}{w} = \\frac{MP_K}{r} \\quad \\text{và} \\quad wL + rK = TC$$\n• Đường nối tất cả các điểm phối hợp đầu vào tối ưu khi doanh nghiệp tăng quy mô ngân sách gọi là Đường mở rộng sản xuất (Expansion Path).\n• Hiệu suất theo quy mô: Cho $Q = A K^\\alpha L^\\beta$: $\\alpha + \\beta > 1$ (tăng theo quy mô), $= 1$ (không đổi), $< 1$ (giảm theo quy mô).\n\n4. Ví dụ tính toán có lời giải (Worked Example):\nDoanh nghiệp có hàm sản xuất $Q = 2 K^{0{,}5} L^{0{,}5}$, giá lao động $w = 4$, giá vốn $r = 16$, tổng chi phí $TC = 320$.\n• $MP_L = K^{0{,}5} L^{-0{,}5}$, $MP_K = K^{-0{,}5} L^{0{,}5} \\implies \\frac{MP_L}{MP_K} = \\frac{K}{L}$.\n• Tối ưu: $\\frac{K}{L} = \\frac{w}{r} = \\frac{4}{16} = \\frac{1}{4} \\Rightarrow L = 4K$.\n• Thay vào $TC$: $4(4K) + 16K = 320 \\Rightarrow 32K = 320 \\Rightarrow K^* = 10, L^* = 40$, sản lượng tối đa $Q^* = 2\\sqrt{400} = 40$.\n\n5. Nguồn học liệu mở đọc thêm (OER):\n• OpenStax Principles of Microeconomics 3e — Chapter 7.2 (Production in the Short Run).',
       config: {},
@@ -943,7 +943,7 @@ export function buildMicroEconomicsDemoSeed(
       itemType: 'ARTICLE',
       title: 'Bài giảng Chương 6: Chi phí sản xuất',
       summary: 'Video Jacob Clifford + Chi phí kinh tế vs kế toán, hệ thống $TC, FC, VC, ATC, AVC, MC$ ngắn hạn & đường $LAC$ dài hạn.',
-      externalUrl: 'https://www.youtube.com/watch?v=xLSRMt-wWAM',
+      externalUrl: 'https://www.youtube.com/watch?v=JdCgu1sOPDo',
       contentText:
         '1. Chi phí Kế toán, Chi phí Cơ hội & Chi phí Kinh tế:\n• Chi phí kế toán (chi phí hiện): Các khoản chi trả thực tế bằng tiền có hóa đơn chứng từ (tiền thuê mặt bằng, lương nhân viên, nguyên liệu).\n• Chi phí ẩn: Chi phí cơ hội của nguồn lực tự có (lương chủ doanh nghiệp bỏ qua, tiền lãi vốn tự có).\n• Chi phí kinh tế = Chi phí hiện + Chi phí ẩn.\n• Lợi nhuận kinh tế = Tổng doanh thu ($TR$) − Chi phí kinh tế (luôn nhỏ hơn hoặc bằng lợi nhuận kế toán).\n\n2. Hệ thống Chi phí Ngắn hạn:\n• Tổng chi phí: $$TC = FC + VC$$\n• Chi phí bình quân: $$ATC = AFC + AVC = \\frac{TC}{Q} = \\frac{FC}{Q} + \\frac{VC}{Q}$$\n• Chi phí biên: $$MC = \\frac{\\Delta TC}{\\Delta Q} = \\frac{\\Delta VC}{\\Delta Q} = TC\'(Q)$$\n• Quy tắc hình học cực quan trọng: Đường $MC$ luôn cắt cả $AVC$ và $ATC$ tại điểm CỰC TIỂU của chúng.\n\n3. Chi phí Dài hạn & Tính kinh tế theo quy mô:\n• Đường chi phí bình quân dài hạn ($LAC$) là đường bao phía dưới của tất cả các đường $SAC$.\n• Nhánh đi xuống của $LAC$: Tính kinh tế theo quy mô (Economies of Scale — càng sản xuất lớn chi phí đơn vị càng giảm, rất rõ ở các nền tảng số như SaaS, TMĐT).\n• Nhánh đi lên của $LAC$: Tính phi kinh tế theo quy mô (do bộ máy quản lý cồng kềnh).\n\n4. Ví dụ tính toán có lời giải (Worked Example):\nDoanh nghiệp có hàm tổng chi phí ngắn hạn $TC = 2Q^2 + 10Q + 50$.\n• $FC = 50$, $VC = 2Q^2 + 10Q$.\n• $ATC = 2Q + 10 + \\frac{50}{Q}$, $AVC = 2Q + 10$, $MC = 4Q + 10$.\n• Tìm $ATC_{\\min}$: Đặt $MC = ATC \\Rightarrow 4Q + 10 = 2Q + 10 + \\frac{50}{Q} \\Rightarrow 2Q^2 = 50 \\Rightarrow Q = 5$, và $ATC_{\\min} = 4(5) + 10 = 30$.\n\n5. Nguồn học liệu mở đọc thêm (OER):\n• OpenStax Principles of Microeconomics 3e — Chapter 7 (Production, Costs, and Industry Structure).',
       config: {},

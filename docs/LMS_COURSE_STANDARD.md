@@ -64,7 +64,7 @@ Khi nhận một file Đề cương học phần mới (`.docx` hoặc `.pdf`), 
 
 1. Trích xuất **Metadata**, **CLOs**, **Lịch trình theo tuần**, **Trọng số điểm** & **Rubric** từ Đề cương `.docx`/`.pdf`.
 2. Chọn **Mã lớp 6 ký tự (`joinCode`)** duy nhất để làm URL cố định `/lms/<JOIN_CODE>`.
-3. Tìm & xác minh **Giáo trình Mở OER** (OpenStax / CORE Econ / MIT OCW / LibreTexts) + **Video YouTube học thuật còn sống** cho từng chương.
+3. Tìm & xác minh **Giáo trình Mở OER** (OpenStax / CORE Econ / MIT OCW / LibreTexts) + **Video YouTube học thuật còn sống** cho từng chương. **Bắt buộc chạy kiểm tra thực tế HTTP `200 OK` cho mọi URL và kiểm tra YouTube `oEmbed` (`200 OK` + khớp đúng tiêu đề chương) trước khi đính kèm.**
 4. Thiết kế **Dự án xuyên suốt (`capstoneScenario`)** và **6–8 Cổng dữ liệu & OER (`resourcePortals`)**.
 5. Tạo **Topic 0 (`*_m00`)** gồm Bài hướng dẫn lộ trình + Link kho dữ liệu/giáo trình mở chính.
 6. Biên soạn đầy đủ **Topic 1..N** (mỗi chương đều có: Bài giảng sâu + Video YouTube + Worked Example + 6–8 Flashcards + 6–8 câu Quiz tính giờ).

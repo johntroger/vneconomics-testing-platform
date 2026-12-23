@@ -422,7 +422,10 @@ function readDemoStore(): DemoStore {
         store.items.push(...macroSeed.items);
         store.announcements.push(...macroSeed.announcements);
         writeDemoStore(store);
-      } else if (!store.items.some((i) => i.id === 'pub_i00_openstax')) {
+      } else if (
+        !store.items.some((i) => i.id === 'pub_i00_openstax') ||
+        store.items.some((i) => i.id === 'pub_i06_art' && i.externalUrl.includes('gXWbL-xUQKU'))
+      ) {
         // Idempotent upgrade to Course Standard v2.0 (Deep OER, 7 embedded YouTube videos, 42 flashcards, timed quizzes)
         const macroSeed = buildMacroEconomicsDemoSeed();
         const clsIdx = store.classes.findIndex((c) => c.id === MACRO_COURSE_ID);
@@ -454,6 +457,19 @@ function readDemoStore(): DemoStore {
         store.modules.push(...microSeed.modules);
         store.items.push(...microSeed.items);
         store.announcements.push(...microSeed.announcements);
+        writeDemoStore(store);
+      } else if (
+        store.items.some((i) => i.id === 'mic_i00_core' && i.externalUrl.includes('00-contents.html'))
+      ) {
+        const microSeed = buildMicroEconomicsDemoSeed();
+        const clsIdx = store.classes.findIndex((c) => c.id === MICRO_COURSE_ID);
+        if (clsIdx >= 0) {
+          store.classes[clsIdx] = { ...store.classes[clsIdx], syllabus: microSeed.lmsClass.syllabus };
+        }
+        store.items = [
+          ...store.items.filter((i) => i.classId !== MICRO_COURSE_ID),
+          ...microSeed.items,
+        ];
         writeDemoStore(store);
       }
       if (!store.classes.some((c) => c.id === STAT_COURSE_ID)) {

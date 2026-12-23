@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /**
- * Idempotent Seeder & v2.0 Deep OER Upgrader for the Open Free Course:
+ * Idempotent Seeder & Deep OER v2.0 Upgrader for the Open Free Course:
  * "Kinh tế Vĩ mô (000841)" — Ban biên tập VNEconomics (info.vneconomics@gmail.com)
  * Synced 1:1 with src/data/macroEconomicsLmsSeed.ts (8 modules, 26 published items).
  */
@@ -23,9 +23,10 @@ function ensureMacroEconomicsFreeCourse(PDO $pdo): void
         $clsChk->execute([$classId]);
         $classExists = (bool) $clsChk->fetchColumn();
         if ($classExists) {
-            $v2Chk = $pdo->prepare('SELECT 1 FROM lms_items WHERE id = ? LIMIT 1');
-            $v2Chk->execute(['pub_i00_openstax']);
-            if ($v2Chk->fetchColumn()) {
+            $v2Chk = $pdo->prepare('SELECT external_url FROM lms_items WHERE id = ? LIMIT 1');
+            $v2Chk->execute(['pub_i06_art']);
+            $curUrl = (string) ($v2Chk->fetchColumn() ?: '');
+            if ($curUrl === 'https://www.youtube.com/watch?v=oLhohwfwf_U') {
                 return;
             }
         }
@@ -1629,7 +1630,7 @@ function ensureMacroEconomicsFreeCourse(PDO $pdo): void
       "fileName": "",
       "fileSize": 0,
       "fileMime": "",
-      "externalUrl": "https://www.youtube.com/watch?v=gXWbL-xUQKU",
+      "externalUrl": "https://www.youtube.com/watch?v=oLhohwfwf_U",
       "isPublished": true,
       "createdAt": "",
       "updatedAt": "",
@@ -1637,7 +1638,7 @@ function ensureMacroEconomicsFreeCourse(PDO $pdo): void
       "moduleId": "pub_m06",
       "itemType": "ARTICLE",
       "title": "Bài giảng Chương 6: Tổng cung (AS), Tổng cầu (AD) và Cân bằng Vĩ mô",
-      "summary": "Video MRU về Tổng cầu + Mô hình AD–SAS–LAS, phân tích cú sốc vĩ mô có lời giải & vai trò AI/Chuyển đổi số.",
+      "summary": "Video Khan Academy về Tổng cầu + Mô hình AD–SAS–LAS, phân tích cú sốc vĩ mô có lời giải & vai trò AI/Chuyển đổi số.",
       "contentText": "1. Đường Tổng cầu ($AD$):\nBiểu thị mối quan hệ nghịch biến giữa mức giá chung ($P$) và tổng lượng hàng hóa/dịch vụ được yêu cầu ($Y$) do 3 hiệu ứng: Hiệu ứng của cải (Pigou), Hiệu ứng lãi suất (Keynes) và Hiệu ứng tỷ giá.\n• Các yếu tố làm $AD$ dịch chuyển sang PHẢI: Tăng $C, I, G, X$; giảm thuế $T$; mở rộng cung tiền $M_s$; niềm tin người tiêu dùng/doanh nghiệp tăng.\n\n2. Đường Tổng cung ($AS$):\n• Tổng cung dài hạn ($LAS$): Đường thẳng đứng tại mức sản lượng tiềm năng $Y_p$ (không phụ thuộc vào mức giá $P$). $LAS$ chỉ dịch chuyển sang phải khi mở rộng năng lực sản xuất thực: lao động $L$, vốn vật chất $K$, tài nguyên $R$, và công nghệ / chuyển đổi số $T$.\n• Tổng cung ngắn hạn ($SAS$): Dốc lên do tiền lương danh nghĩa, giá cả và kỳ vọng lạm phát cứng nhắc trong ngắn hạn. Khi chi phí sản xuất (giá dầu, điện, nguyên liệu, tiền lương) tăng, $SAS$ dịch chuyển sang TRÁI.\n\n3. Cân bằng Vĩ mô & Ví dụ phân tích Cú sốc (Worked Example):\n▶ Tình huống: Xung đột địa chính trị làm giá dầu thô thế giới tăng vọt 40%.\n• Bước 1 (Đường nào dịch chuyển?): Chi phí đầu vào sản xuất & logistics tăng → đường $SAS$ dịch chuyển sang TRÁI ($SAS_0 \\to SAS_1$).\n• Bước 2 (Hệ quả ngắn hạn): Điểm cân bằng mới có mức giá chung $P$ TĂNG và sản lượng $Y$ GIẢM dưới $Y_p$ (thất nghiệp tăng) — hiện tượng Lạm phát đình đốn (Stagflation).\n• Bước 3 (Thế tiến thoái lưỡng nan của chính sách): Nếu kích cầu đẩy $AD$ sang phải để cứu việc làm thì lạm phát càng tăng mạnh; nếu thắt chặt kéo $AD$ sang trái để kìm lạm phát thì suy thoái sâu hơn. Giải pháp bền vững là chính sách trọng cung (giảm thuế nhiên liệu, hỗ trợ logistics, đầu tư năng lượng tái tạo) để kéo $SAS$ trở lại bên phải.\n\n4. Khoảng cách sản lượng & Góc nhìn Kinh tế số:\n• Khi $Y < Y_p$ (suy thoái): Dùng chính sách mở rộng (tăng $G$, giảm $T$, tăng $M_s$) đẩy $AD$ sang phải.\n• Khi $Y > Y_p$ (tăng trưởng nóng): Dùng chính sách thắt chặt kéo $AD$ sang trái.\n• Trong kinh tế số: Ứng dụng AI, điện toán đám mây và tự động hóa nâng cao năng suất nhân tố tổng hợp (TFP), giúp $LAS$ dịch phải (tăng trưởng dài hạn không gây lạm phát).\n\n5. Nguồn học liệu mở đọc thêm (OER):\n• OpenStax Principles of Macroeconomics 3e — Chapter 11 (The Aggregate Demand/Aggregate Supply Model) & Chapter 13 (The Neoclassical Perspective).",
       "config": {},
       "estimatedMinutes": 25,
@@ -2501,6 +2502,6 @@ MACRO_SEED_JSON;
             }
         }
     } catch (Throwable) {
-        // Non-fatal: do not block API requests if seed upgrade encounters a lock
+        // Non-fatal: do not block API requests if seed encounters a lock
     }
 }
