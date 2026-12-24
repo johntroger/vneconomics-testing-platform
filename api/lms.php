@@ -320,6 +320,47 @@ function lmsMapQa(array $row): array
     ];
 }
 
+function lmsMapReview(array $row): array
+{
+    return [
+        'id' => (string) ($row['id'] ?? ''),
+        'classId' => (string) ($row['class_id'] ?? ''),
+        'studentId' => (string) ($row['student_id'] ?? ''),
+        'studentName' => (string) ($row['student_name'] ?? ''),
+        'studentCode' => (string) ($row['student_code'] ?? ''),
+        'rating' => max(1, min(5, (int) ($row['rating'] ?? 5))),
+        'comment' => (string) ($row['comment'] ?? ''),
+        'createdAt' => (string) ($row['created_at'] ?? ''),
+        'updatedAt' => (string) ($row['updated_at'] ?? ''),
+    ];
+}
+
+function lmsBuildReviewSummary(PDO $pdo, string $classId): array
+{
+    $stmt = $pdo->prepare(
+        'SELECT rating, COUNT(*) AS cnt FROM lms_reviews WHERE class_id = ? GROUP BY rating'
+    );
+    $stmt->execute([$classId]);
+    $dist = [1 => 0, 2 => 0, 3 => 0, 4 => 0, 5 => 0];
+    $total = 0;
+    $sum = 0;
+    foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $r) {
+        $star = (int) ($r['rating'] ?? 0);
+        $cnt = (int) ($r['cnt'] ?? 0);
+        if ($star >= 1 && $star <= 5) {
+            $dist[$star] = $cnt;
+            $total += $cnt;
+            $sum += $star * $cnt;
+        }
+    }
+    $avg = $total > 0 ? round($sum / $total, 1) : 0.0;
+    return [
+        'averageRating' => $avg,
+        'totalReviews' => $total,
+        'distribution' => $dist,
+    ];
+}
+
 function lmsInstructorOwnsClass(PDO $pdo, array $auth, string $classId): array
 {
     $stmt = $pdo->prepare('SELECT * FROM lms_classes WHERE id = ? LIMIT 1');
@@ -587,7 +628,9 @@ try {
             "SELECT c.*,
                 (SELECT COUNT(*) FROM lms_modules m WHERE m.class_id = c.id AND m.is_published = 1) AS modules_count,
                 (SELECT COUNT(*) FROM lms_items i WHERE i.class_id = c.id AND i.is_published = 1) AS items_count,
-                (SELECT COUNT(*) FROM lms_enrollments e WHERE e.class_id = c.id AND e.status = 'ACTIVE') AS students_count
+                (SELECT COUNT(*) FROM lms_enrollments e WHERE e.class_id = c.id AND e.status = 'ACTIVE') AS students_count,
+                (SELECT COUNT(*) FROM lms_reviews r WHERE r.class_id = c.id) AS reviews_count,
+                (SELECT AVG(r.rating) FROM lms_reviews r WHERE r.class_id = c.id) AS avg_rating
              FROM lms_classes c
              WHERE c.enrollment_mode = 'OPEN_CATALOG' AND c.status = 'PUBLISHED'
              ORDER BY c.created_at DESC"
@@ -599,9 +642,29 @@ try {
             $mapped['modulesCount'] = (int) ($row['modules_count'] ?? 0);
             $mapped['itemsCount'] = (int) ($row['items_count'] ?? 0);
             $mapped['studentsCount'] = (int) ($row['students_count'] ?? 0);
+            $mapped['reviewsCount'] = (int) ($row['reviews_count'] ?? 0);
+            $mapped['averageRating'] = $row['avg_rating'] !== null ? round((float) $row['avg_rating'], 1) : 0.0;
             $courses[] = $mapped;
         }
         jsonResponse(['ok' => true, 'courses' => $courses]);
+    }
+
+    if ($action === 'course_reviews') {
+        $classId = trim((string) ($_GET['classId'] ?? ''));
+        if ($classId === '') {
+            jsonError('Thiếu mã khóa học (classId).', 400);
+        }
+        $summary = lmsBuildReviewSummary($pdo, $classId);
+        $rStmt = $pdo->prepare(
+            'SELECT * FROM lms_reviews WHERE class_id = ? ORDER BY updated_at DESC, created_at DESC LIMIT 200'
+        );
+        $rStmt->execute([$classId]);
+        $reviews = array_map('lmsMapReview', $rStmt->fetchAll(PDO::FETCH_ASSOC));
+        jsonResponse([
+            'ok' => true,
+            'summary' => $summary,
+            'reviews' => $reviews,
+        ]);
     }
 
     if ($action === 'lookup_class') {
@@ -1320,6 +1383,8 @@ try {
         'student_class_view',
         'save_progress',
         'post_qa',
+        'save_review',
+        'delete_review',
     ], true)) {
         $student = requireLmsStudentAuth($pdo);
         $studentId = $student['id'];
@@ -1377,6 +1442,10 @@ try {
                     $totalItemsAll += $total;
                 }
 
+                $revStmt = $pdo->prepare('SELECT COUNT(*) AS cnt, AVG(rating) AS avg_r FROM lms_reviews WHERE class_id = ?');
+                $revStmt->execute([$cid]);
+                $revRow = $revStmt->fetch(PDO::FETCH_ASSOC);
+
                 $mapped = lmsMapClass($row);
                 $mapped['enrollmentStatus'] = (string) $row['enrollment_status'];
                 $mapped['enrolledAt'] = (string) $row['enrolled_at'];
@@ -1386,6 +1455,8 @@ try {
                 $mapped['completionPercent'] = $total > 0 ? round(($completed / $total) * 100) : 0;
                 $mapped['avgQuizPercent'] = $quizCount > 0 ? round($quizPctSum / $quizCount, 1) : null;
                 $mapped['nextItemTitle'] = $nextItemTitle;
+                $mapped['reviewsCount'] = (int) ($revRow['cnt'] ?? 0);
+                $mapped['averageRating'] = isset($revRow['avg_r']) && $revRow['avg_r'] !== null ? round((float) $revRow['avg_r'], 1) : 0.0;
                 $classes[] = $mapped;
             }
 
@@ -1588,6 +1659,63 @@ try {
                     'isPinned' => false,
                     'createdAt' => $now,
                 ],
+            ]);
+        }
+
+        if ($action === 'save_review' && $method === 'POST') {
+            $body = readJsonBody();
+            $classId = trim((string) ($body['classId'] ?? ''));
+            $rating = (int) ($body['rating'] ?? 0);
+            $comment = mb_substr(trim((string) ($body['comment'] ?? '')), 0, 1500);
+            if ($classId === '') {
+                jsonError('Thiếu mã khóa học.', 400);
+            }
+            if ($rating < 1 || $rating > 5) {
+                jsonError('Số sao đánh giá phải từ 1 đến 5.', 400);
+            }
+            $cStmt = $pdo->prepare('SELECT id FROM lms_classes WHERE id = ? LIMIT 1');
+            $cStmt->execute([$classId]);
+            if (!$cStmt->fetchColumn()) {
+                jsonError('Không tìm thấy khóa học.', 404);
+            }
+            $now = lmsNowIso();
+            $exStmt = $pdo->prepare('SELECT id, created_at FROM lms_reviews WHERE class_id = ? AND student_id = ? LIMIT 1');
+            $exStmt->execute([$classId, $studentId]);
+            $ex = $exStmt->fetch(PDO::FETCH_ASSOC);
+            if ($ex) {
+                $id = (string) $ex['id'];
+                $pdo->prepare(
+                    'UPDATE lms_reviews SET student_name=?, student_code=?, rating=?, comment=?, updated_at=? WHERE id=?'
+                )->execute([$student['fullName'], $student['studentCode'], $rating, $comment, $now, $id]);
+            } else {
+                $id = lmsId('lrev');
+                $pdo->prepare(
+                    'INSERT INTO lms_reviews (id, class_id, student_id, student_name, student_code, rating, comment, created_at, updated_at)
+                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+                )->execute([$id, $classId, $studentId, $student['fullName'], $student['studentCode'], $rating, $comment, $now, $now]);
+            }
+            $outStmt = $pdo->prepare('SELECT * FROM lms_reviews WHERE id = ? LIMIT 1');
+            $outStmt->execute([$id]);
+            $summary = lmsBuildReviewSummary($pdo, $classId);
+            jsonResponse([
+                'ok' => true,
+                'review' => lmsMapReview($outStmt->fetch(PDO::FETCH_ASSOC)),
+                'summary' => $summary,
+            ]);
+        }
+
+        if ($action === 'delete_review' && $method === 'POST') {
+            $body = readJsonBody();
+            $classId = trim((string) ($body['classId'] ?? ''));
+            if ($classId === '') {
+                jsonError('Thiếu mã khóa học.', 400);
+            }
+            $pdo->prepare('DELETE FROM lms_reviews WHERE class_id = ? AND student_id = ?')
+                ->execute([$classId, $studentId]);
+            $summary = lmsBuildReviewSummary($pdo, $classId);
+            jsonResponse([
+                'ok' => true,
+                'summary' => $summary,
             ]);
         }
     }

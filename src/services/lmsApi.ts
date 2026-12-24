@@ -4,6 +4,8 @@ import type {
   LmsCatalogCourse,
   LmsClass,
   LmsClassSummary,
+  LmsCourseReview,
+  LmsCourseReviewSummary,
   LmsEnrollmentStatus,
   LmsInstructorClassDetail,
   LmsItem,
@@ -100,6 +102,7 @@ interface DemoStore {
   qaPosts: LmsQaPost[];
   progress: LmsProgressRecord[];
   enrolledClassIds: string[];
+  reviews?: LmsCourseReview[];
 }
 
 function makeId(prefix: string): string {
@@ -1517,4 +1520,118 @@ export async function instructorDeleteQa(classId: string, id: string): Promise<b
     return true;
   }
   return false;
+}
+
+// ---------------------------------------------------------------------------
+// Course Reviews & Star Ratings (Public Read, Authenticated Student Write)
+// ---------------------------------------------------------------------------
+
+export function computeReviewSummary(reviews: LmsCourseReview[]): LmsCourseReviewSummary {
+  const distribution: Record<1 | 2 | 3 | 4 | 5, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+  let sum = 0;
+  let total = 0;
+  for (const r of reviews) {
+    const star = Math.max(1, Math.min(5, Math.round(r.rating))) as 1 | 2 | 3 | 4 | 5;
+    distribution[star] += 1;
+    sum += star;
+    total += 1;
+  }
+  return {
+    averageRating: total > 0 ? Math.round((sum / total) * 10) / 10 : 0,
+    totalReviews: total,
+    distribution,
+  };
+}
+
+export async function fetchCourseReviews(classId: string): Promise<{
+  summary: LmsCourseReviewSummary;
+  reviews: LmsCourseReview[];
+}> {
+  const res = await apiRequestDetailed<{
+    ok?: boolean;
+    summary?: LmsCourseReviewSummary;
+    reviews?: LmsCourseReview[];
+  }>(`/api/lms.php?action=course_reviews&classId=${encodeURIComponent(classId)}`);
+
+  if (res.ok && res.data?.summary) {
+    return {
+      summary: res.data.summary,
+      reviews: res.data.reviews || [],
+    };
+  }
+  // Demo / offline fallback (read-only list)
+  const store = readDemoStore();
+  const list = (store.reviews || []).filter((r) => r.classId === classId);
+  return {
+    summary: computeReviewSummary(list),
+    reviews: list,
+  };
+}
+
+export async function saveCourseReview(input: {
+  classId: string;
+  rating: number;
+  comment: string;
+}): Promise<
+  | { ok: true; review: LmsCourseReview; summary: LmsCourseReviewSummary }
+  | { ok: false; error: string; requiresLogin?: boolean }
+> {
+  if (!getStoredStudentToken() || isDemoStudentSession()) {
+    return {
+      ok: false,
+      requiresLogin: true,
+      error: 'Vui lòng đăng nhập tài khoản sinh viên để đánh giá và cho sao khóa học.',
+    };
+  }
+  const res = await apiRequestDetailed<{
+    ok?: boolean;
+    review?: LmsCourseReview;
+    summary?: LmsCourseReviewSummary;
+    error?: string;
+  }>('/api/lms.php?action=save_review', {
+    method: 'POST',
+    headers: buildStudentHeaders(),
+    body: JSON.stringify(input),
+  });
+  if (res.ok && res.data?.review && res.data?.summary) {
+    return {
+      ok: true,
+      review: res.data.review,
+      summary: res.data.summary,
+    };
+  }
+  if (res.status === 401) {
+    return {
+      ok: false,
+      requiresLogin: true,
+      error: res.error || 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại để đánh giá.',
+    };
+  }
+  return { ok: false, error: res.error || 'Không thể lưu đánh giá khóa học.' };
+}
+
+export async function deleteCourseReview(classId: string): Promise<
+  | { ok: true; summary: LmsCourseReviewSummary }
+  | { ok: false; error: string; requiresLogin?: boolean }
+> {
+  if (!getStoredStudentToken() || isDemoStudentSession()) {
+    return {
+      ok: false,
+      requiresLogin: true,
+      error: 'Vui lòng đăng nhập tài khoản sinh viên để xóa đánh giá.',
+    };
+  }
+  const res = await apiRequestDetailed<{
+    ok?: boolean;
+    summary?: LmsCourseReviewSummary;
+    error?: string;
+  }>('/api/lms.php?action=delete_review', {
+    method: 'POST',
+    headers: buildStudentHeaders(),
+    body: JSON.stringify({ classId }),
+  });
+  if (res.ok && res.data?.summary) {
+    return { ok: true, summary: res.data.summary };
+  }
+  return { ok: false, error: res.error || 'Không thể xóa đánh giá.' };
 }

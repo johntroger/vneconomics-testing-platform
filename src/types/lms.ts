@@ -151,6 +151,8 @@ export interface LmsCatalogCourse extends LmsClass {
   modulesCount: number;
   itemsCount: number;
   studentsCount: number;
+  averageRating?: number;
+  reviewsCount?: number;
 }
 
 export interface LmsModule {
@@ -266,6 +268,8 @@ export interface LmsStudentDashboardClass extends LmsClass {
   completionPercent: number;
   avgQuizPercent: number | null;
   nextItemTitle: string;
+  averageRating?: number;
+  reviewsCount?: number;
 }
 
 export interface LmsStudentDashboardStats {
@@ -310,6 +314,24 @@ export interface LmsClassProgressStats {
   avgQuizPercent: number | null;
   masteredFlashcards: number;
   wrongQuestionsCount: number;
+}
+
+export interface LmsCourseReview {
+  id: string;
+  classId: string;
+  studentId: string;
+  studentName: string;
+  studentCode: string;
+  rating: number;
+  comment: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface LmsCourseReviewSummary {
+  averageRating: number;
+  totalReviews: number;
+  distribution: Record<1 | 2 | 3 | 4 | 5, number>;
 }
 
 export const LMS_COVER_THEMES: Record<

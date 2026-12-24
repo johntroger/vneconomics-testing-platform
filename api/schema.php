@@ -1787,6 +1787,20 @@ function ensureLmsSchema(PDO $pdo, string $driver): void
                 INDEX idx_lms_qa_cls_item (class_id, item_id),
                 INDEX idx_lms_qa_parent (parent_id)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+
+            "CREATE TABLE IF NOT EXISTS lms_reviews (
+                id VARCHAR(64) PRIMARY KEY,
+                class_id VARCHAR(64) NOT NULL,
+                student_id VARCHAR(64) NOT NULL,
+                student_name VARCHAR(255) NOT NULL,
+                student_code VARCHAR(64) NOT NULL DEFAULT '',
+                rating TINYINT NOT NULL,
+                comment LONGTEXT NOT NULL,
+                created_at VARCHAR(40) NOT NULL,
+                updated_at VARCHAR(40) NOT NULL,
+                UNIQUE KEY uq_lms_rev_cls_stu (class_id, student_id),
+                INDEX idx_lms_rev_cls (class_id, updated_at)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
         ];
     } else {
         $statements = [
@@ -1916,6 +1930,20 @@ function ensureLmsSchema(PDO $pdo, string $driver): void
             )",
             "CREATE INDEX IF NOT EXISTS idx_lms_qa_cls_item ON lms_qa(class_id, item_id)",
             "CREATE INDEX IF NOT EXISTS idx_lms_qa_parent ON lms_qa(parent_id)",
+
+            "CREATE TABLE IF NOT EXISTS lms_reviews (
+                id TEXT PRIMARY KEY,
+                class_id TEXT NOT NULL,
+                student_id TEXT NOT NULL,
+                student_name TEXT NOT NULL,
+                student_code TEXT NOT NULL DEFAULT '',
+                rating INTEGER NOT NULL,
+                comment TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                UNIQUE(class_id, student_id)
+            )",
+            "CREATE INDEX IF NOT EXISTS idx_lms_rev_cls ON lms_reviews(class_id, updated_at)",
         ];
     }
 

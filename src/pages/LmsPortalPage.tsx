@@ -37,6 +37,7 @@ import {
   Send,
   SlidersHorizontal,
   Sparkles,
+  Star,
   Trophy,
   User,
   Video,
@@ -50,6 +51,7 @@ import { LmsPracticeQuizPlayer } from '../components/lms/LmsPracticeQuizPlayer';
 import { LmsStudentAuthGate } from '../components/lms/LmsStudentAuthGate';
 import { H5pStandalonePlayer } from '../components/lms/H5pStandalonePlayer';
 import { LmsCertificateModal } from '../components/lms/LmsCertificateModal';
+import { LmsCourseReviewsPanel } from '../components/lms/LmsCourseReviewsPanel';
 import { useTranslation } from '../i18n';
 import {
   clearStoredStudentSession,
@@ -70,6 +72,7 @@ import {
   LMS_COVER_THEMES,
   type LmsCatalogCourse,
   type LmsClass,
+  type LmsCourseReviewSummary,
   type LmsItem,
   type LmsItemType,
   type LmsProgressRecord,
@@ -93,7 +96,7 @@ import {
 } from '../utils/lmsHelpers';
 import { runGuidedTour } from '../utils/guidedTour';
 
-type ClassSubTab = 'COURSE' | 'SYLLABUS' | 'GRADES' | 'ANNOUNCEMENTS' | 'WRONG_BOOK' | 'QA';
+type ClassSubTab = 'COURSE' | 'SYLLABUS' | 'GRADES' | 'ANNOUNCEMENTS' | 'WRONG_BOOK' | 'QA' | 'REVIEWS';
 
 const ITEM_STYLE: Record<
   LmsItemType,
@@ -186,6 +189,7 @@ export const LmsPortalPage: React.FC = () => {
   const [showRightDrawer, setShowRightDrawer] = useState(true);
   const [qaInput, setQaInput] = useState('');
   const [lessonQaInput, setLessonQaInput] = useState('');
+  const [activeReviewSummary, setActiveReviewSummary] = useState<LmsCourseReviewSummary | null>(null);
 
   // Assignment submission state
   const [assignUrl, setAssignUrl] = useState('');
@@ -262,6 +266,7 @@ export const LmsPortalPage: React.FC = () => {
   const openClass = async (classId: string, options?: { syncUrl?: boolean }) => {
     setLoadingClass(true);
     setClassSubTab('COURSE');
+    setActiveReviewSummary(null);
     const res = await fetchStudentClassView(classId);
     setLoadingClass(false);
     if (res.ok) {
@@ -961,6 +966,14 @@ export const LmsPortalPage: React.FC = () => {
                   { id: 'ANNOUNCEMENTS' as const, Icon: Megaphone, label: `${tx({ vi: 'Thông báo', en: 'Announcements', zh: '公告' })} (${activeClassView.announcements.length})` },
                   { id: 'WRONG_BOOK' as const, Icon: Sparkles, label: `${tx({ vi: 'Sổ câu làm sai', en: 'Wrong Notebook', zh: '错题本' })} (${wrongNotebookEntries.length})` },
                   { id: 'QA' as const, Icon: MessageSquare, label: `${tx({ vi: 'Hỏi đáp (Q&A)', en: 'Q&A', zh: '答疑' })} (${activeClassView.qaPosts.filter((q) => !q.parentId).length})` },
+                  {
+                    id: 'REVIEWS' as const,
+                    Icon: Star,
+                    label:
+                      activeReviewSummary && activeReviewSummary.totalReviews > 0
+                        ? `${tx({ vi: 'Đánh giá', en: 'Reviews', zh: '评价' })} (${activeReviewSummary.averageRating.toFixed(1)} ★)`
+                        : tx({ vi: 'Đánh giá', en: 'Reviews', zh: '评价' }),
+                  },
                 ]
               ).map(({ id, Icon, label }) => {
                 const active = classSubTab === id;
@@ -968,6 +981,7 @@ export const LmsPortalPage: React.FC = () => {
                   <button
                     key={id}
                     type="button"
+                    data-tour={id === 'REVIEWS' ? 'lms-tab-reviews' : undefined}
                     onClick={() => setClassSubTab(id)}
                     className={`px-3.5 py-3 text-xs font-extrabold border-b-2 flex items-center gap-1.5 whitespace-nowrap transition ${
                       active
@@ -2355,6 +2369,16 @@ export const LmsPortalPage: React.FC = () => {
                     })}
                 </div>
               )}
+
+              {/* REVIEWS & STAR RATINGS TAB */}
+              {classSubTab === 'REVIEWS' && (
+                <LmsCourseReviewsPanel
+                  classId={activeClassView.lmsClass.id}
+                  student={student}
+                  onRequireLogin={handleLogout}
+                  onSummaryChange={setActiveReviewSummary}
+                />
+              )}
             </section>
 
             {/* RIGHT DRAWER: MOODLE BLOCK DRAWER (Slim fixed width, full-height sticky) */}
@@ -2792,6 +2816,16 @@ export const LmsPortalPage: React.FC = () => {
                             <span>
                               {course.itemsCount} {tx({ vi: 'Hoạt động', en: 'Activities', zh: '活动' })}
                             </span>
+                            {(course.reviewsCount ?? 0) > 0 && (
+                              <>
+                                <span>•</span>
+                                <span className="inline-flex items-center gap-1 text-amber-600 font-extrabold">
+                                  <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                                  <span>{(course.averageRating ?? 0).toFixed(1)}</span>
+                                  <span className="text-ink-400 font-semibold">({course.reviewsCount})</span>
+                                </span>
+                              </>
+                            )}
                           </div>
                         </div>
 
@@ -3173,6 +3207,15 @@ export const LmsPortalPage: React.FC = () => {
                           {cls.nextItemTitle && !pending && (
                             <div className="text-[11px] text-ink-500 truncate">
                               {tx({ vi: 'Tiếp theo:', en: 'Next:', zh: '接下来：' })} {cls.nextItemTitle}
+                            </div>
+                          )}
+                          {(cls.reviewsCount ?? 0) > 0 && (
+                            <div className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-600">
+                              <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                              <span>{(cls.averageRating ?? 0).toFixed(1)}</span>
+                              <span className="text-ink-400 font-medium">
+                                ({cls.reviewsCount} {tx({ vi: 'đánh giá', en: 'reviews', zh: '评价' })})
+                              </span>
                             </div>
                           )}
                         </div>
