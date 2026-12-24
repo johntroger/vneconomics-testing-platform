@@ -18,6 +18,7 @@ require_once __DIR__ . '/lms_seed_macro.php';
 require_once __DIR__ . '/lms_seed_micro.php';
 require_once __DIR__ . '/lms_seed_stat.php';
 require_once __DIR__ . '/lms_seed_research.php';
+require_once __DIR__ . '/lms_seed_critical.php';
 
 applyCorsHeaders();
 
@@ -438,6 +439,7 @@ try {
     ensureMicroEconomicsFreeCourse($pdo);
     ensureBusinessStatsFreeCourse($pdo);
     ensureResearchMethodsFreeCourse($pdo);
+    ensureCriticalThinkingFreeCourse($pdo);
 
     $action = trim((string) ($_GET['action'] ?? ''));
     $method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');

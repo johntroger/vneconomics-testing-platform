@@ -35,6 +35,10 @@ import {
   buildResearchMethodsDemoSeed,
   RESEARCH_COURSE_ID,
 } from '../data/researchMethodsLmsSeed.ts';
+import {
+  buildCriticalThinkingDemoSeed,
+  CRITICAL_COURSE_ID,
+} from '../data/criticalThinkingLmsSeed.ts';
 
 const STUDENT_TOKEN_KEY = 'vne_lms_student_token';
 const STUDENT_PROFILE_KEY = 'vne_lms_student_profile';
@@ -131,9 +135,11 @@ function createInitialDemoStore(): DemoStore {
   const microSeed = buildMicroEconomicsDemoSeed(now);
   const statSeed = buildBusinessStatsDemoSeed(now);
   const researchSeed = buildResearchMethodsDemoSeed(now);
+  const criticalSeed = buildCriticalThinkingDemoSeed(now);
   return {
     enrolledClassIds: [classId],
     classes: [
+      criticalSeed.lmsClass,
       researchSeed.lmsClass,
       statSeed.lmsClass,
       microSeed.lmsClass,
@@ -179,6 +185,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     modules: [
+      ...criticalSeed.modules,
       ...researchSeed.modules,
       ...statSeed.modules,
       ...microSeed.modules,
@@ -205,6 +212,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     items: [
+      ...criticalSeed.items,
       ...researchSeed.items,
       ...statSeed.items,
       ...microSeed.items,
@@ -373,6 +381,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     announcements: [
+      ...criticalSeed.announcements,
       ...researchSeed.announcements,
       ...statSeed.announcements,
       ...microSeed.announcements,
@@ -507,6 +516,14 @@ function readDemoStore(): DemoStore {
         store.modules.push(...researchSeed.modules);
         store.items.push(...researchSeed.items);
         store.announcements.push(...researchSeed.announcements);
+        writeDemoStore(store);
+      }
+      if (!store.classes.some((c) => c.id === CRITICAL_COURSE_ID)) {
+        const criticalSeed = buildCriticalThinkingDemoSeed();
+        store.classes.unshift(criticalSeed.lmsClass);
+        store.modules.push(...criticalSeed.modules);
+        store.items.push(...criticalSeed.items);
+        store.announcements.push(...criticalSeed.announcements);
         writeDemoStore(store);
       }
       return store;
