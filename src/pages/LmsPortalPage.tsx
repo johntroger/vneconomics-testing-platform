@@ -928,12 +928,12 @@ export const LmsPortalPage: React.FC = () => {
             </div>
           </div>
 
-          {/* 3-Column Moodle Body */}
-          <div className="w-full px-3 sm:px-6 lg:px-8 py-5 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-            {/* LEFT DRAWER: MOODLE COURSE INDEX */}
+          {/* 3-Column Moodle Body (Fixed-width slim sidebars + spacious flexible center) */}
+          <div className="w-full px-3 sm:px-6 lg:px-8 py-5 flex-1 flex flex-col lg:flex-row gap-5 items-start">
+            {/* LEFT DRAWER: MOODLE COURSE INDEX (Full viewport height sticky) */}
             {showLeftDrawer && (
-              <aside className="lg:col-span-3 xl:col-span-3 bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden lg:sticky lg:top-18">
-                <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+              <aside className="w-full lg:w-[270px] xl:w-[290px] shrink-0 bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden flex flex-col lg:sticky lg:top-[72px] lg:max-h-[calc(100vh-88px)]">
+                <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between shrink-0">
                   <span className="text-xs font-extrabold uppercase tracking-wider text-ink-700">
                     {tx({ vi: 'Mục lục khóa học', en: 'Course Index', zh: '课程目录' })}
                   </span>
@@ -953,7 +953,7 @@ export const LmsPortalPage: React.FC = () => {
                   </button>
                 </div>
 
-                <div className="max-h-[70vh] overflow-y-auto divide-y divide-slate-100">
+                <div className="flex-1 min-h-0 max-h-[55vh] lg:max-h-none overflow-y-auto divide-y divide-slate-100">
                   {activeClassView.modules.map((mod) => {
                     const mItems = activeClassView.items.filter((i) => i.moduleId === mod.id);
                     const doneInMod = mItems.filter(
@@ -1004,16 +1004,8 @@ export const LmsPortalPage: React.FC = () => {
               </aside>
             )}
 
-            {/* CENTER CONTENT AREA */}
-            <section
-              className={`space-y-4 ${
-                showLeftDrawer && showRightDrawer
-                  ? 'lg:col-span-6 xl:col-span-6'
-                  : showLeftDrawer || showRightDrawer
-                    ? 'lg:col-span-9 xl:col-span-9'
-                    : 'lg:col-span-12'
-              }`}
-            >
+            {/* CENTER CONTENT AREA (Expands to fill all remaining width) */}
+            <section className="w-full flex-1 min-w-0 space-y-4">
               {/* TAB: COURSE — ACCEES-LMS HERO SYLLABUS + 3-COL TOPIC TILE GRID + ACTIVE TOPIC PANEL */}
               {classSubTab === 'COURSE' && !selectedItem && (() => {
                 const currentTopicId =
@@ -1195,8 +1187,8 @@ export const LmsPortalPage: React.FC = () => {
                         </span>
                       </div>
 
-                      {/* 3-Column ACCEES-LMS Topic Tile Grid with Circular Progress Rings */}
-                      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3.5">
+                      {/* 3-4 Column ACCEES-LMS Topic Tile Grid with Circular Progress Rings */}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-3.5">
                         {activeClassView.modules.map((mod, idx) => {
                           const mItems = activeClassView.items.filter((i) => i.moduleId === mod.id);
                           const doneCount = mItems.filter(
@@ -2305,9 +2297,9 @@ export const LmsPortalPage: React.FC = () => {
               )}
             </section>
 
-            {/* RIGHT DRAWER: MOODLE BLOCK DRAWER (Completion Ring, Deadlines, Badges, Announcements) */}
+            {/* RIGHT DRAWER: MOODLE BLOCK DRAWER (Slim fixed width, full-height sticky) */}
             {showRightDrawer && (
-              <aside className="lg:col-span-3 xl:col-span-3 space-y-4 lg:sticky lg:top-18">
+              <aside className="w-full lg:w-[270px] xl:w-[290px] shrink-0 space-y-4 lg:sticky lg:top-[72px] lg:max-h-[calc(100vh-88px)] lg:overflow-y-auto">
                 {/* Block 1: Course Completion Ring */}
                 {classStats && (
                   <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-3">
