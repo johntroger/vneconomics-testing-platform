@@ -1,5 +1,6 @@
 import { apiRequestDetailed } from './apiClient.ts';
 import { buildAdminHeaders, buildStudentHeaders } from './lmsApi.ts';
+import { connectWallet } from './lmsNftWallet.ts';
 import type { LmsCredentialBoard, LmsCredentialCheck, LmsNftNetwork, LmsNftSettings, LmsStudentRewards } from '../types/lmsRewards.ts';
 import { tx } from '../i18n/i18nService.ts';
 
@@ -18,6 +19,8 @@ type RewardsReply = LmsStudentRewards & { pointsAwarded: number };
 export const fetchStudentRewards = () => call<RewardsReply>('student_rewards', buildStudentHeaders());
 export const studentCheckIn = () => call<RewardsReply>('student_checkin', buildStudentHeaders(), {});
 export const studentSetWallet = (address: string) => call<RewardsReply>('student_set_wallet', buildStudentHeaders(), { address });
+/** Hỏi ví trên trình duyệt rồi lưu địa chỉ. Ném lỗi khi ví từ chối. */
+export const linkBrowserWallet = async () => studentSetWallet(await connectWallet());
 
 export const fetchCredentialBoard = (classId: string) =>
   call<LmsCredentialBoard>('nft_class', buildAdminHeaders(), undefined, `&classId=${encodeURIComponent(classId)}`);

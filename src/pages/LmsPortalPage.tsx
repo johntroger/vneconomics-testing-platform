@@ -49,6 +49,7 @@ import { LmsPracticeQuizPlayer } from '../components/lms/LmsPracticeQuizPlayer';
 import { LmsStudentAuthGate } from '../components/lms/LmsStudentAuthGate';
 import { H5pStandalonePlayer } from '../components/lms/H5pStandalonePlayer';
 import { LmsCertificateModal } from '../components/lms/LmsCertificateModal';
+import { LmsHeaderRewards } from '../components/lms/LmsHeaderRewards';
 import { LmsRewardsCard } from '../components/lms/LmsRewardsCard';
 import { LmsCourseReviewsPanel } from '../components/lms/LmsCourseReviewsPanel';
 import { useTranslation } from '../i18n';
@@ -67,6 +68,8 @@ import {
   studentPostQa,
   studentUpdateProfile,
 } from '../services/lmsApi';
+import { fetchStudentRewards } from '../services/lmsRewardsApi';
+import type { LmsStudentRewards } from '../types/lmsRewards';
 import { buildStudentProfilePath } from '../utils/profileUsername';
 import {
   LMS_COVER_THEMES,
@@ -205,11 +208,32 @@ export const LmsPortalPage: React.FC = () => {
     window.setTimeout(() => setToast((cur) => (cur === msg ? '' : cur)), 3000);
   };
 
+  // Điểm và ví dùng chung cho menu trên cùng và thẻ ở bảng điều khiển
+  const [rewards, setRewards] = useState<LmsStudentRewards | null>(null);
+  const [rewardsError, setRewardsError] = useState('');
   useEffect(() => {
-    const onPoints = (e: Event) => showToast(`+${(e as CustomEvent<number>).detail} VNE Points`);
+    setRewards(null);
+    setRewardsError('');
+    if (!student || isDemoStudentSession()) return;
+    let live = true;
+    const load = () =>
+      void fetchStudentRewards().then((r) => {
+        if (!live) return;
+        if (r.ok) setRewards(r.data);
+        setRewardsError(r.ok ? '' : r.error);
+      });
+    const onPoints = (e: Event) => {
+      showToast(`+${(e as CustomEvent<number>).detail} VNE Points`);
+      load();
+    };
+    load();
     window.addEventListener(LMS_POINTS_EVENT, onPoints);
-    return () => window.removeEventListener(LMS_POINTS_EVENT, onPoints);
-  }, []);
+    return () => {
+      live = false;
+      window.removeEventListener(LMS_POINTS_EVENT, onPoints);
+    };
+  }, [student?.id]);
+  const rewardsProps = { data: rewards, error: rewardsError, onData: setRewards, onToast: (msg: string) => showToast(msg) };
 
   useEffect(() => {
     const cached = getStoredStudentProfile();
@@ -404,6 +428,26 @@ export const LmsPortalPage: React.FC = () => {
           vi: 'Nhập mã lớp do giảng viên chiếu trên bảng (ví dụ: <b>VNE101</b>) rồi bấm <b>Tham gia</b> để mở toàn bộ khóa học chuẩn Moodle.',
           en: 'Enter the 6-character code shared by your instructor (e.g., <b>VNE101</b>) and click <b>Join</b> to open the Moodle-style course.',
           zh: '输入教师投影的 6 位加入码（例如：<b>VNE101</b>），点击<b>加入</b>即可进入 Moodle 风格课程。',
+        }),
+        side: 'bottom',
+      },
+      {
+        selector: '[data-tour="lms-header-points"]',
+        title: tx({ vi: 'VNE Points trên menu', en: 'VNE Points in the Menu', zh: '菜单中的 VNE Points' }),
+        description: tx({
+          vi: 'Số điểm luôn hiện ở đây. Bấm vào để điểm danh và xem hạng, kể cả khi đang học bài.',
+          en: 'Your points are always shown here. Click to check in and see your tier, even during a lesson.',
+          zh: '积分始终显示在此。即使正在学习，也可点击签到并查看等级。',
+        }),
+        side: 'bottom',
+      },
+      {
+        selector: '[data-tour="lms-header-wallet"]',
+        title: tx({ vi: 'Kết nối ví blockchain', en: 'Connect Your Blockchain Wallet', zh: '连接区块链钱包' }),
+        description: tx({
+          vi: 'Bấm để nối ví MetaMask nhận chứng chỉ NFT. Máy chưa có ví thì cửa sổ mở ra cho bạn dán địa chỉ ví.',
+          en: 'Click to connect MetaMask and receive NFT certificates. Without a wallet here, a window opens so you can paste an address.',
+          zh: '点击连接 MetaMask 以领取 NFT 证书。若本机没有钱包，将打开窗口供你粘贴地址。',
         }),
         side: 'bottom',
       },
@@ -836,11 +880,11 @@ export const LmsPortalPage: React.FC = () => {
             </div>
           </button>
 
-          <nav className="hidden md:flex items-center gap-1 ml-2">
+          <nav className="hidden lg:flex items-center gap-1 ml-2 min-w-0">
             <button
               type="button"
               onClick={goToDashboard}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition ${
                 !activeClassView
                   ? 'bg-indigo-50 text-indigo-700'
                   : 'text-ink-600 hover:bg-slate-100'
@@ -849,7 +893,7 @@ export const LmsPortalPage: React.FC = () => {
               {tx({ vi: 'Bảng điều khiển', en: 'Dashboard', zh: '控制面板' })}
             </button>
             {activeClassView && (
-              <span className="px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-bold truncate max-w-[260px]">
+              <span className="px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-bold truncate max-w-[260px] hidden xl:inline">
                 {activeClassView.lmsClass.title}
               </span>
             )}
@@ -863,11 +907,12 @@ export const LmsPortalPage: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-1.5 sm:gap-2">
+          <LmsHeaderRewards {...rewardsProps} />
           <LanguageSwitcher />
           <button
             type="button"
             onClick={startLmsTour}
-            className="px-2.5 py-1.5 rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-700 text-xs font-bold flex items-center gap-1"
+            className="px-2.5 py-1.5 rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-700 text-xs font-bold hidden sm:flex items-center gap-1"
           >
             <Compass className="w-3.5 h-3.5" />
             <span className="hidden md:inline">Tour</span>
@@ -882,19 +927,19 @@ export const LmsPortalPage: React.FC = () => {
             })}
           >
             <User className="w-3.5 h-3.5 text-brand-600 shrink-0" />
-            <span className="truncate">{student.fullName}</span>
+            <span className="truncate hidden sm:inline">{student.fullName}</span>
           </Link>
           <button
             type="button"
             onClick={handleLogout}
-            className="p-2 rounded-xl border border-slate-200 text-rose-600 hover:bg-rose-50"
+            className="hidden sm:block p-2 rounded-xl border border-slate-200 text-rose-600 hover:bg-rose-50"
             title={tx({ vi: 'Đăng xuất', en: 'Sign out', zh: '退出登录' })}
           >
             <LogOut className="w-4 h-4" />
           </button>
           <Link
             to="/"
-            className="hidden sm:inline-flex items-center px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-ink-600 hover:bg-slate-50"
+            className="hidden sm:inline-flex items-center whitespace-nowrap px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-ink-600 hover:bg-slate-50"
           >
             {tx({ vi: 'Trang chủ', en: 'Home', zh: '首页' })}
           </Link>
@@ -2728,6 +2773,15 @@ export const LmsPortalPage: React.FC = () => {
                   <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
               </div>
+              {/* Điện thoại: menu trên cùng nhường chỗ cho điểm và ví nên Tour, Đăng xuất nằm ở đây */}
+              <div className="flex sm:hidden gap-2 text-xs font-bold">
+                <button type="button" onClick={startLmsTour} className="px-3 py-2 rounded-xl bg-white/15 flex items-center gap-1.5">
+                  <Compass className="w-3.5 h-3.5" /> Tour
+                </button>
+                <button type="button" onClick={handleLogout} className="px-3 py-2 rounded-xl bg-white/15 flex items-center gap-1.5">
+                  <LogOut className="w-3.5 h-3.5" /> {tx({ vi: 'Đăng xuất', en: 'Sign out', zh: '退出登录' })}
+                </button>
+              </div>
               {/* ACCEES-LMS 4-KPI Strip */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                 <div className="p-3 rounded-2xl bg-white/10 border border-white/15">
@@ -2788,7 +2842,7 @@ export const LmsPortalPage: React.FC = () => {
             </form>
           </div>
 
-          <LmsRewardsCard key={student.id} onToast={showToast} />
+          <LmsRewardsCard {...rewardsProps} />
 
           {/* Open Free Courses Catalog (ACCEES-LMS Style + Left Filter Sidebar + max 9/page) */}
           {publicCatalog.length > 0 && (

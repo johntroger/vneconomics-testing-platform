@@ -1,27 +1,27 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { CalendarCheck, Coins, ExternalLink, Flame, Loader2, ShieldCheck, Wallet } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from '../../i18n';
 import { isDemoStudentSession } from '../../services/lmsApi';
-import { fetchStudentRewards, studentCheckIn, studentSetWallet } from '../../services/lmsRewardsApi';
-import { connectWallet, hasEvmWallet, isValidWalletInput, walletErrorText } from '../../services/lmsNftWallet';
+import { linkBrowserWallet, studentCheckIn, studentSetWallet, type ApiResult } from '../../services/lmsRewardsApi';
+import { hasEvmWallet, isValidWalletInput, walletErrorText } from '../../services/lmsNftWallet';
 import type { LmsStudentRewards } from '../../types/lmsRewards';
 import { LMS_BADGE_NAMES, LMS_TIER_TITLES, NFT_NETWORKS, artUrl, shortHex, tierProgress, tokenUrl } from '../../utils/lmsRewards';
 
+export interface LmsRewardsCardProps {
+  data: LmsStudentRewards | null;
+  error: string;
+  onData: (data: LmsStudentRewards) => void;
+  onToast: (msg: string) => void;
+}
+
 /** Thẻ của sinh viên: điểm VNE, điểm danh, ví nhận NFT và các chứng chỉ, huy hiệu đã được cấp. */
-export const LmsRewardsCard: React.FC<{ onToast: (msg: string) => void }> = ({ onToast }) => {
+export const LmsRewardsCard: React.FC<LmsRewardsCardProps> = ({ data, error, onData, onToast }) => {
   const { tx } = useTranslation();
   const demo = isDemoStudentSession();
-  const [data, setData] = useState<LmsStudentRewards | null>(null);
-  const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
   const [walletInput, setWalletInput] = useState('');
   const [editWallet, setEditWallet] = useState(false);
-
-  useEffect(() => {
-    if (demo) return;
-    void fetchStudentRewards().then((r) => (r.ok ? setData(r.data) : setError(r.error)));
-  }, [demo]);
 
   if (demo || error) {
     return (
@@ -52,25 +52,24 @@ export const LmsRewardsCard: React.FC<{ onToast: (msg: string) => void }> = ({ o
     const r = await studentCheckIn();
     setBusy('');
     if (!r.ok) return onToast(r.error);
-    setData(r.data);
+    onData(r.data);
     if (r.data.pointsAwarded > 0) {
       onToast(tx({ vi: `Điểm danh thành công: +${r.data.pointsAwarded} VNE Points`, en: `Checked in: +${r.data.pointsAwarded} VNE Points`, zh: `签到成功：+${r.data.pointsAwarded} VNE Points` }));
     }
   };
 
-  const saveWallet = async (address: string) => {
-    const r = await studentSetWallet(address);
+  const applyWallet = (r: ApiResult<LmsStudentRewards>) => {
     if (!r.ok) return onToast(r.error);
-    setData(r.data);
+    onData(r.data);
     setEditWallet(false);
     setWalletInput('');
-    onToast(address ? tx({ vi: 'Đã lưu ví nhận NFT.', en: 'Wallet saved.', zh: '钱包已保存。' }) : tx({ vi: 'Đã gỡ ví.', en: 'Wallet removed.', zh: '钱包已移除。' }));
+    onToast(r.data.wallet ? tx({ vi: 'Đã lưu ví nhận NFT.', en: 'Wallet saved.', zh: '钱包已保存。' }) : tx({ vi: 'Đã gỡ ví.', en: 'Wallet removed.', zh: '钱包已移除。' }));
   };
 
   const handleConnect = async () => {
     setBusy('wallet');
     try {
-      await saveWallet(await connectWallet());
+      applyWallet(await linkBrowserWallet());
     } catch (err) {
       onToast(walletErrorText(err));
     }
@@ -82,7 +81,7 @@ export const LmsRewardsCard: React.FC<{ onToast: (msg: string) => void }> = ({ o
     setBusy('wallet');
     const address = walletInput.trim();
     if (await isValidWalletInput(address)) {
-      await saveWallet(address);
+      applyWallet(await studentSetWallet(address));
     } else {
       onToast(tx({ vi: 'Địa chỉ ví chưa đúng. Hãy sao chép lại từ ví, bắt đầu bằng 0x.', en: 'That wallet address is not valid. Copy it again from your wallet; it starts with 0x.', zh: '钱包地址无效。请从钱包重新复制，以 0x 开头。' }));
     }
@@ -148,7 +147,7 @@ export const LmsRewardsCard: React.FC<{ onToast: (msg: string) => void }> = ({ o
               <button type="button" className="text-indigo-700 hover:underline" onClick={() => setEditWallet(true)}>
                 {tx({ vi: 'Đổi ví', en: 'Change wallet', zh: '更换钱包' })}
               </button>
-              <button type="button" className="text-ink-500 hover:underline" onClick={() => void saveWallet('')}>
+              <button type="button" className="text-ink-500 hover:underline" onClick={() => void studentSetWallet('').then(applyWallet)}>
                 {tx({ vi: 'Gỡ ví', en: 'Remove', zh: '移除' })}
               </button>
             </div>
