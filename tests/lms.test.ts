@@ -627,7 +627,7 @@ test('buildBusinessStatsDemoSeed conforms to VNEconomics LMS Deep OER Course Sta
   assert.equal(seed.lmsClass.status, 'PUBLISHED');
   assert.equal(seed.modules.length, 7);
   assert.equal(seed.modules[0].id, 'stat_m00');
-  assert.equal(seed.items.length, 23);
+  assert.equal(seed.items.length, 25);
   assert.ok(seed.items.every((it) => it.isPublished));
   assert.equal(seed.lmsClass.syllabus?.instructorName, 'Ban biên tập VNEconomics');
   assert.equal(seed.lmsClass.syllabus?.contactEmail, 'info.vneconomics@gmail.com');
@@ -640,12 +640,15 @@ test('buildBusinessStatsDemoSeed conforms to VNEconomics LMS Deep OER Course Sta
     completionPercent: 20,
   });
 
-  // All 6 chapter articles have verified YouTube video embeds
+  // Chapter 4 is split into 3 short lectures; every chapter opens with a YouTube video lecture
   const chapterArticles = seed.items.filter(
     (it) => it.itemType === 'ARTICLE' && it.moduleId !== 'stat_m00',
   );
-  assert.equal(chapterArticles.length, 6);
-  for (const art of chapterArticles) {
+  assert.equal(chapterArticles.length, 8);
+  assert.equal(chapterArticles.filter((it) => it.moduleId === 'stat_m04').length, 3);
+  const openingArticles = chapterArticles.filter((it) => it.sortOrder === 0);
+  assert.equal(openingArticles.length, 6);
+  for (const art of openingArticles) {
     assert.equal(parseVideoEmbedUrl(art.externalUrl).provider, 'YOUTUBE');
   }
 
