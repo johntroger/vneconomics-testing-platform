@@ -57,7 +57,7 @@ export function buildBusinessStatsDemoSeed(
         { week: 'Tuần 3 (15g)', topic: 'Chương 3: Tóm tắt và Trình bày Dữ liệu', activity: 'Video + Phân tổ & Biểu đồ + Bài tập 1 (20%) + Quiz C3' },
         { week: 'Tuần 4 (15g)', topic: 'Chương 4: Đo lường các Đại lượng Thống kê', activity: 'Video + Mean/Median/SD/CV + Flashcards + Quiz C4' },
         { week: 'Tuần 5 (15g)', topic: 'Chương 5: Ước lượng các Tham số Tổng thể', activity: 'Video + Khoảng tin cậy Z/t + Bài tập 2 (20%) + Quiz C5' },
-        { week: 'Tuần 6 (25g)', topic: 'Chương 6: Kiểm định Giả thuyết Thống kê', activity: 'Video + H0/H1 & p-value + 6 Flashcards + Quiz C6 + Đề Cuối kỳ (16 câu • 60%)' },
+        { week: 'Tuần 6 (25g)', topic: 'Chương 6: Kiểm định Giả thuyết Thống kê', activity: 'Video + H0/H1 & p-value + Flashcards + Quiz C6 + Đề Cuối kỳ (16 câu • 60%)' },
       ],
       capstoneScenario: {
         title: 'Dự án Phân tích Dữ liệu Khảo sát Khách hàng & Doanh thu bằng Excel / SPSS',

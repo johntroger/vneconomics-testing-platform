@@ -97,7 +97,7 @@ function ensureBusinessStatsFreeCourse(PDO $pdo): void
         {
           "week": "Tuần 6 (25g)",
           "topic": "Chương 6: Kiểm định Giả thuyết Thống kê",
-          "activity": "Video + H0/H1 & p-value + 6 Flashcards + Quiz C6 + Đề Cuối kỳ (16 câu • 60%)"
+          "activity": "Video + H0/H1 & p-value + Flashcards + Quiz C6 + Đề Cuối kỳ (16 câu • 60%)"
         }
       ],
       "capstoneScenario": {

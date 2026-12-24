@@ -60,7 +60,7 @@ export function buildMicroEconomicsDemoSeed(
         { week: 'Tuần 6 (15g)', topic: 'Chương 6: Chi phí sản xuất', activity: 'Video + Chi phí ngắn/dài hạn + Flashcards + Quiz C6' },
         { week: 'Tuần 7 (20g)', topic: 'Chương 7: Thị trường Cạnh tranh Hoàn toàn', activity: 'Video + Điểm hòa vốn/đóng cửa + Bài tập 2 (20%) + Quiz C7' },
         { week: 'Tuần 8 (20g)', topic: 'Chương 8: Thị trường Độc quyền', activity: 'Video + Phân biệt giá & DWL + Flashcards + Quiz C8' },
-        { week: 'Tuần 9 (20g)', topic: 'Chương 9: Độc quyền nhóm & Cạnh tranh Độc quyền', activity: 'Video + Lý thuyết trò chơi + 6 Flashcards + Quiz C9 + Đề Cuối kỳ (14 câu • 60%)' },
+        { week: 'Tuần 9 (20g)', topic: 'Chương 9: Độc quyền nhóm & Cạnh tranh Độc quyền', activity: 'Video + Lý thuyết trò chơi + Flashcards + Quiz C9 + Đề Cuối kỳ (14 câu • 60%)' },
       ],
       capstoneScenario: {
         title: 'Hồ sơ Phân tích Thị trường & Chiến lược Định giá cho 1 Doanh nghiệp Việt Nam',

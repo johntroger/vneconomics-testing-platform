@@ -9,7 +9,7 @@
 > 4. Kiểm tra trước và sau khi đăng (Mục 8)
 > 5. Bảo trì và nâng cấp khóa đã đăng (Mục 9)
 >
-> **Còn chờ quyết định:** mỗi chương giữ một bài giảng dài hay chia thành 2–3 bài ngắn (Mục 5.1). Khi chưa chốt, áp dụng một bài mỗi chương.
+> **Cách chia bài giảng:** mỗi chương gồm 2–3 bài ngắn (Mục 5.1). Cả 8 khóa hiện có đã theo cách này từ 24/12/2026.
 
 ---
 
@@ -147,11 +147,7 @@ Trình hiển thị `LmsRichContent` trên cổng `/lms` hỗ trợ **Rich Markd
 - Mốc 1.500–2.000 từ là mức khởi điểm để thống nhất, điều chỉnh sau khi có phản hồi của sinh viên. Không kéo dài bằng cách lặp ý.
 - Chương được phân nhiều giờ học hơn trong đề cương thì phải dài hơn tương ứng.
 
-> **Chờ quyết định — cách chia bài giảng.**
-> - **Phương án A:** một `ARTICLE` cho mỗi chương như hiện nay.
-> - **Phương án B (đề xuất):** 2–3 `ARTICLE` cho mỗi chương, mỗi bài 500–900 từ, xoay quanh một câu hỏi chính. Bài đầu bắt buộc có video, các bài sau có video khi tìm được video đúng nội dung.
->
-> Mức tối thiểu ở bảng trên tính cho **cả chương**, nên áp dụng được cho cả hai phương án.
+**Cách chia bài giảng:** mỗi chương có 2–3 `ARTICLE`, mỗi bài xoay quanh **một câu hỏi chính** nêu ngay dòng đầu. Bài đầu có video, các bài sau có video khi tìm được video đúng nội dung. Mức tối thiểu ở bảng trên tính cho **cả chương**.
 
 ### 5.2. Ma trận CLO và mức nhận thức
 
@@ -219,7 +215,7 @@ Mỗi `ASSIGNMENT` phải ghi rõ một trong ba mức ở đầu phần yêu c�
 - [ ] Mọi link và video đã được kiểm tra trong vòng 7 ngày trước khi đăng.
 - [ ] Một người khác với người soạn đã **làm thử toàn bộ quiz** và xác nhận đáp án.
 
-> **Việc kỹ thuật cần làm kèm:** `tests/php_smoke.php` hiện chưa kiểm tra LMS. Cần bổ sung bước chạy thử ở trên vào tệp này để GitHub tự chặn lỗi trước khi đăng.
+> `tests/php_smoke.php` nạp thử cả 8 khóa, còn `tests/lms.test.ts` đối chiếu bản PHP với bản TypeScript. Thêm khóa mới thì thêm vào cả hai tệp.
 
 ### 8.2. Ngay sau khi đăng
 - [ ] Mở `/api/lms.php?action=public_catalog` trên web thật: trả về `200` và có mã khóa mới.
@@ -245,13 +241,15 @@ Mỗi `ASSIGNMENT` phải ghi rõ một trong ba mức ở đầu phần yêu c�
 
 ### Tình trạng 8 khóa hiện có (24/12/2026)
 
-| Khóa | Số từ mỗi bài giảng chương | Việc cần làm để đạt v2.2 |
-| :--- | :---: | :--- |
-| `STAT01` | 305–408 | Ưu tiên 1: viết lại bài giảng, thêm hộp `[!TIP]` và `[!WARNING]` |
-| `MICRO1` | 324–454 | Ưu tiên 1: như trên (chương 1 đã có đủ hộp) |
-| `MACRO1` | 461–527 | Ưu tiên 1: như trên; chương 1 và 6 thiếu hộp `[!EXAMPLE]` |
-| `MRKT01` | 501–768 | Ưu tiên 2: tăng độ sâu, thêm hộp `[!TIP]` ở cả 9 chương |
-| `DIGM01` | 523–585 | Ưu tiên 2: tăng độ sâu |
-| `CRIT01`, `RESM01`, `INTE01` | 625–804 | Ưu tiên 3: tăng độ sâu |
+| Khóa | Mã học phần | Số chương | Số bài giảng | Số từ mỗi chương | Số câu trắc nghiệm |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| `STAT01` | 075456 | 6 | 14 | 1.717–3.565 | 60 |
+| `MICRO1` | 000840 | 9 | 18 | 1.636–1.864 | 68 |
+| `MACRO1` | 000841 | 7 | 15 | 1.604–2.217 | 67 |
+| `MRKT01` | 077275 | 9 | 18 | 1.508–1.802 | 84 |
+| `DIGM01` | 078220 | 9 | 18 | 1.570–1.702 | 81 |
+| `CRIT01` | 078515 | 5 | 14 | 1.729–2.527 | 53 |
+| `RESM01` | 077317 | 9 | 20 | 1.530–2.381 | 81 |
+| `INTE01` | 000838 | 4 | 13 | 1.586–3.983 | 55 |
 
-Cả 8 khóa đều cần bổ sung ma trận CLO, mức nhận thức của câu hỏi và mức dùng AI trong bài tập.
+Cả 8 khóa đã theo v2.2: đủ độ sâu bài giảng, câu hỏi ghi CLO và mức nhận thức, bài tập ghi mức dùng AI. Việc còn lại là một người thứ hai làm thử quiz và xác nhận đáp án (Mục 8).

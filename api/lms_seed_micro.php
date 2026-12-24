@@ -112,7 +112,7 @@ function ensureMicroEconomicsFreeCourse(PDO $pdo): void
         {
           "week": "Tuần 9 (20g)",
           "topic": "Chương 9: Độc quyền nhóm & Cạnh tranh Độc quyền",
-          "activity": "Video + Lý thuyết trò chơi + 6 Flashcards + Quiz C9 + Đề Cuối kỳ (14 câu • 60%)"
+          "activity": "Video + Lý thuyết trò chơi + Flashcards + Quiz C9 + Đề Cuối kỳ (14 câu • 60%)"
         }
       ],
       "capstoneScenario": {
