@@ -434,9 +434,8 @@ function lmsVerifyGoogleIdToken(string $idToken, string $expectedClientId): ?arr
 }
 
 try {
-    $db = getDbConnection();
-    $pdo = $db['pdo'];
-    $driver = $db['driver'];
+    $pdo = getDb();
+    $driver = getDbDriver();
     ensureLmsSchema($pdo, $driver);
     ensureMacroEconomicsFreeCourse($pdo);
     ensureMicroEconomicsFreeCourse($pdo);

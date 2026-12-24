@@ -233,7 +233,7 @@ function fetchStudentEnrolledCourses(PDO $pdo, string $studentId): array
 }
 
 try {
-    $pdo = getDbConnection();
+    $pdo = getDb();
     $action = strtolower(trim((string) ($_GET['action'] ?? '')));
     $username = normalizeRouteUsername((string) ($_GET['username'] ?? ''));
 
