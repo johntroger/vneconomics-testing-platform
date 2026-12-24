@@ -14,7 +14,7 @@ export const DIGMKT_JOIN_CODE = 'DIGM01';
  * - Bám sát 100% Đề cương học phần 078220 (3 Tín chỉ • 150 giờ • 9 Chương • 9 Tuần • 5 CLOs)
  * - 9 video YouTube học thuật đã kiểm chứng oEmbed 200 OK (Simplilearn, Elementor, Analytics Mania)
  * - 8 cổng OER & nền tảng chính thức đã kiểm chứng HTTP 200 OK (OpenStax, Rob Stokes eMarketing, Google Search Central, Skillshop, HubSpot, WordPress, Meta Blueprint, Google Trends)
- * - 54 Flashcards (6 thẻ/chương) + 60 câu Quiz tính giờ (8 quiz chương + Đề tổng hợp 12 câu)
+ * - 54 Flashcards + 81 câu Quiz tính giờ
  * - 2 Bài tập Rubric (Thuyết trình 20% & Tiểu luận Dự án 30 bước 50%)
  */
 export function buildDigitalMarketingDemoSeed(now = new Date().toISOString()): {
@@ -29,7 +29,7 @@ export function buildDigitalMarketingDemoSeed(now = new Date().toISOString()): {
     courseId: '078220',
     title: 'Digital Marketing (078220) — Khóa học Mở Miễn phí',
     description:
-      'Khóa học Mở Chuyên sâu chuẩn VNEconomics LMS v2.2 (Đề cương 078220 • 3 Tín chỉ • 9 Chương). Tích hợp bài giảng Rich Markdown + công thức đo lường KaTeX (CTR, CPC, CPA, ROAS, CLV), 9 video YouTube thực hành (WordPress Elementor, SEO, Content, Social, Google Ads, Mailchimp, GA4), 54 Flashcards, 60 câu Quiz tính giờ và dự án tích hợp đa kênh 30 bước.',
+      'Khóa học Mở Chuyên sâu chuẩn VNEconomics LMS v2.2 (Đề cương 078220 • 3 Tín chỉ • 9 Chương). Tích hợp bài giảng Rich Markdown + công thức đo lường KaTeX (CTR, CPC, CPA, ROAS, CLV), 9 video YouTube thực hành (WordPress Elementor, SEO, Content, Social, Google Ads, Mailchimp, GA4), 54 Flashcards, 81 câu Quiz tính giờ và dự án tích hợp đa kênh 30 bước.',
     semester: '3 Tín chỉ • 150 giờ • Miễn phí',
     joinCode: DIGMKT_JOIN_CODE,
     coverTheme: 'ocean-indigo',
@@ -57,15 +57,15 @@ export function buildDigitalMarketingDemoSeed(now = new Date().toISOString()): {
       certificateMinCompletion: 80,
       certificateMinScore10: 4.0,
       weeklySchedule: [
-        { week: 'Tuần 1 (15g)', topic: 'Chương 1: Tổng quan về Digital Marketing', activity: 'Video + Marketing 4.0/5.0, Multi-channel & Chiến lược + 6 Flashcards + Quiz C1' },
-        { week: 'Tuần 2 (15g)', topic: 'Chương 2: Thiết kế Website WordPress với Elementor', activity: 'Video Elementor + Landing Page chuyển đổi cao + 6 Flashcards + Quiz C2' },
-        { week: 'Tuần 3 (15g)', topic: 'Chương 3: Marketing bằng Công cụ Tìm kiếm (SEO)', activity: 'Video SEO + Crawl/Index/Rank, Từ khóa & On/Off-page + 6 Flashcards + Quiz C3' },
-        { week: 'Tuần 4 (15g)', topic: 'Chương 4: Content Marketing & Ứng dụng AI', activity: 'Video Content + Inbound/Outbound, AIDA/PAS, Viral & AI + 6 Flashcards + Quiz C4' },
-        { week: 'Tuần 5 (15g)', topic: 'Chương 5: Marketing qua Mạng Xã hội (Social Media)', activity: 'Video Social + Hệ sinh thái MXH & Đo lường + 6 Flashcards + Quiz C5' },
-        { week: 'Tuần 6 (15g)', topic: 'Chương 6: Quảng cáo Trực tuyến (Google Ads, Facebook Ads & Remarketing)', activity: 'Video Google Ads + CPM/CPC/CPA/ROAS & Quality Score + 6 Flashcards + Quiz C6' },
-        { week: 'Tuần 7 (20g)', topic: 'Chương 7: Email Marketing & Quản trị Quan hệ Khách hàng (e-CRM)', activity: 'Video Mailchimp + Open Rate/CTR, e-CRM & Mô hình IDIC + 6 Flashcards + Quiz C7' },
+        { week: 'Tuần 1 (15g)', topic: 'Chương 1: Tổng quan về Digital Marketing', activity: 'Video + Marketing 4.0/5.0, Multi-channel & Chiến lược + Flashcards + Quiz C1' },
+        { week: 'Tuần 2 (15g)', topic: 'Chương 2: Thiết kế Website WordPress với Elementor', activity: 'Video Elementor + Landing Page chuyển đổi cao + Flashcards + Quiz C2' },
+        { week: 'Tuần 3 (15g)', topic: 'Chương 3: Marketing bằng Công cụ Tìm kiếm (SEO)', activity: 'Video SEO + Crawl/Index/Rank, Từ khóa & On/Off-page + Flashcards + Quiz C3' },
+        { week: 'Tuần 4 (15g)', topic: 'Chương 4: Content Marketing & Ứng dụng AI', activity: 'Video Content + Inbound/Outbound, AIDA/PAS, Viral & AI + Flashcards + Quiz C4' },
+        { week: 'Tuần 5 (15g)', topic: 'Chương 5: Marketing qua Mạng Xã hội (Social Media)', activity: 'Video Social + Hệ sinh thái MXH & Đo lường + Flashcards + Quiz C5' },
+        { week: 'Tuần 6 (15g)', topic: 'Chương 6: Quảng cáo Trực tuyến (Google Ads, Facebook Ads & Remarketing)', activity: 'Video Google Ads + CPM/CPC/CPA/ROAS & Quality Score + Flashcards + Quiz C6' },
+        { week: 'Tuần 7 (20g)', topic: 'Chương 7: Email Marketing & Quản trị Quan hệ Khách hàng (e-CRM)', activity: 'Video Mailchimp + Open Rate/CTR, e-CRM & Mô hình IDIC + Flashcards + Quiz C7' },
         { week: 'Tuần 8 (20g)', topic: 'Chương 8: Lập Kế hoạch Digital Marketing (SOSTAC & SMART)', activity: 'Video Performance + Buyer Persona, KPI + Thuyết trình (20%) + Quiz C8' },
-        { week: 'Tuần 9 (20g)', topic: 'Chương 9: Dự án Tích hợp Đa kênh (30 Bước) & GA4', activity: 'Video GA4 + 6 Flashcards + Tiểu luận Dự án (50%) + Đề Cuối kỳ (15 câu)' },
+        { week: 'Tuần 9 (20g)', topic: 'Chương 9: Dự án Tích hợp Đa kênh (30 Bước) & GA4', activity: 'Video GA4 + Flashcards + Quiz C9 + Tiểu luận Dự án (50%) + Đề Cuối kỳ (16 câu)' },
       ],
       capstoneScenario: {
         title: 'Dự án Thực thi Hệ sinh thái Digital Marketing Đa kênh (Checklist 30 Bước)',
@@ -74,7 +74,7 @@ export function buildDigitalMarketingDemoSeed(now = new Date().toISOString()): {
         deliverables: [
           'Kế hoạch Chiến lược Digital Marketing & Slide Thuyết trình nhóm (Rubric Thuyết trình — 20%)',
           'Hệ sinh thái thực thi 30 bước: Website WordPress + SEO + GA4 + Social + Ads + Mailchimp',
-          'Tiểu luận Báo cáo Kết quả Dự án Đa kênh (Rubric Tiểu luận — 50%) & Đề Cuối kỳ 15 câu',
+          'Tiểu luận Báo cáo Kết quả Dự án Đa kênh (Rubric Tiểu luận — 50%) & Đề Cuối kỳ 16 câu',
         ],
       },
       resourcePortals: [
@@ -124,7 +124,7 @@ export function buildDigitalMarketingDemoSeed(now = new Date().toISOString()): {
       moduleId: 'dig_m00',
       itemType: 'ARTICLE',
       title: 'Hướng dẫn lộ trình học 9 tuần & Quy chế đánh giá 30–20–50',
-      summary: 'Phương pháp tự học 150 giờ theo chuẩn Deep OER v2.1 và cấu trúc 9 chương Digital Marketing 078220.',
+      summary: 'Phương pháp tự học 150 giờ theo chuẩn v2.2 và cấu trúc 9 chương Digital Marketing 078220.',
       externalUrl: '',
       contentText: '> *"Marketing không còn là về những sản phẩm bạn làm ra, mà là về những câu chuyện bạn kể và trải nghiệm số bạn tạo dựng."* — **Seth Godin**\n\n## 1. Tổng quan Học phần Digital Marketing (078220 — 3 Tín chỉ)\n- **Quy mô học phần**: 3 Tín chỉ — **150 giờ** (45 giờ lý thuyết + 105 giờ tự học trong 9 tuần, 9 chương từ nền tảng đến thực thi dự án đa kênh 30 bước).\n- **Giáo trình tham khảo chính theo Đề cương**: Hà Tuấn Anh & cs. (2022), *Digital Marketing — Từ chiến lược đến thực thi*; Philip Kotler & Gary Armstrong (2024), *Principles of Marketing*; Dave Chaffey & Fiona Ellis-Chadwick (2022), *Digital Marketing*; Rob Stokes (2013), *eMarketing*.\n- **Học liệu Mở quốc tế đối chiếu song song**: [eMarketing (Rob Stokes — OTL)](https://open.umn.edu/opentextbooks/textbooks/emarketing-the-essential-guide-to-marketing-in-a-digital-world), [OpenStax Principles of Marketing](https://openstax.org/details/books/principles-marketing), [Google Search Central SEO Guide](https://developers.google.com/search/docs/fundamentals/seo-starter-guide) và [HubSpot Academy](https://academy.hubspot.com/).\n\n## 2. Vòng lặp tự học 4 bước ở mỗi chương\n- **Bước 1**: Xem **Video YouTube thực hành** nhúng sẵn đầu mỗi chương và đọc Bài giảng Rich Markdown kèm công thức tính chỉ số KaTeX.\n- **Bước 2**: Lật trọn bộ **6 Flashcards** (54 thẻ toàn khóa) để nắm vững thuật ngữ chuẩn ngành (`SEO`, `SEM`, `CTR`, `CPC`, `ROAS`, `e-CRM`, `SOSTAC`, `GA4`).\n- **Bước 3**: Làm **Quiz phòng thi tính giờ** cuối chương (câu sai tự lưu vào *Sổ câu làm sai*).\n- **Bước 4**: Thực hiện **Bài tập Thuyết trình Kế hoạch (20%)** ở Chương 8 và **Tiểu luận Dự án Đa kênh 30 Bước (50%)** ở Chương 9.\n\n> [!NOTE] Quy chế đánh giá & Chứng nhận\n> **Trọng số điểm theo Đề cương (`QU_QC98_30-20-50_TL/BTL`)**: Làm việc nhóm / Quá trình **30%** • Thuyết trình nhóm **20%** • Tiểu luận Dự án & Kiểm tra cuối kỳ **50%**.\n> **Điều kiện cấp Chứng nhận (PDF + QR)**: Hoàn thành **≥ 80%** học liệu và điểm tổng kết **≥ 4.0/10**.',
       config: {},
@@ -2097,7 +2097,7 @@ export function buildDigitalMarketingDemoSeed(now = new Date().toISOString()): {
       authorName: 'Ban biên tập VNEconomics',
       title: 'Chào mừng đến với Khóa học Mở Miễn phí: Digital Marketing (078220)!',
       content:
-        'Khóa học được biên soạn theo chuẩn VNEconomics LMS v2.2 (3 Tín chỉ • 9 Chương • Đề cương 078220), tích hợp 9 video YouTube thực hành (WordPress Elementor, SEO, Content, Social, Google Ads, Mailchimp, GA4), giáo trình Mở Rob Stokes eMarketing & Google Search Central, 54 Flashcards, 60 câu Quiz tính giờ và Dự án đa kênh 30 bước. Hãy bắt đầu từ Tổng quan & Chương 1!',
+        'Khóa học được biên soạn theo chuẩn VNEconomics LMS v2.2 (3 Tín chỉ • 9 Chương • Đề cương 078220), tích hợp 9 video YouTube thực hành (WordPress Elementor, SEO, Content, Social, Google Ads, Mailchimp, GA4), giáo trình Mở Rob Stokes eMarketing & Google Search Central, 54 Flashcards, 81 câu Quiz tính giờ và Dự án đa kênh 30 bước. Hãy bắt đầu từ Tổng quan & Chương 1!',
       isPinned: true,
       createdAt: now,
     },

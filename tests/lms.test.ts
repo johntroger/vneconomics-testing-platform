@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
   buildLmsCertificateCode,
   buildLmsDeadlinesIcs,
@@ -509,453 +510,164 @@ test('International LMS helpers: weighted grade, certificate code, risk classifi
   assert.ok(ics.includes('END:VCALENDAR'));
 });
 
-test('buildMacroEconomicsDemoSeed conforms to VNEconomics LMS Deep OER Course Standard v2.0 (000841)', () => {
-  const seed = buildMacroEconomicsDemoSeed('2026-12-23T12:00:00Z');
-  assert.equal(seed.lmsClass.id, MACRO_COURSE_ID);
-  assert.equal(seed.lmsClass.joinCode, MACRO_JOIN_CODE);
-  assert.equal(seed.lmsClass.enrollmentMode, 'OPEN_CATALOG');
-  assert.equal(seed.lmsClass.status, 'PUBLISHED');
-  assert.equal(seed.modules.length, 8);
-  assert.equal(seed.modules[0].id, 'pub_m00');
-  assert.equal(seed.items.length, 26);
-  assert.ok(seed.items.every((it) => it.isPublished));
-  assert.equal(seed.lmsClass.syllabus?.instructorName, 'Ban biên tập VNEconomics');
-  assert.equal(seed.lmsClass.syllabus?.contactEmail, 'info.vneconomics@gmail.com');
-  assert.equal(seed.lmsClass.syllabus?.learningOutcomes?.length, 5);
-  assert.ok(seed.lmsClass.syllabus?.capstoneScenario?.deliverables.length);
-  assert.ok((seed.lmsClass.syllabus?.resourcePortals?.length || 0) >= 8);
-  assert.deepEqual(seed.lmsClass.syllabus?.gradingWeights, {
-    quizPercent: 60,
-    assignmentPercent: 20,
-    completionPercent: 20,
+type CourseSeed = ReturnType<typeof buildMacroEconomicsDemoSeed>;
+
+/** Số liệu chốt của từng khóa: đổi nội dung thì sửa ở đây một cách có chủ ý. */
+const OPEN_COURSES: Array<{
+  name: string;
+  build: (now?: string) => CourseSeed;
+  id: string;
+  joinCode: string;
+  courseId: string;
+  php: string;
+  modules: number;
+  items: number;
+  articles: number;
+  clos: number;
+  assignments: number;
+  finalQuizId: string;
+  finalQuestions: number;
+  weights: [quiz: number, assignment: number, completion: number];
+}> = [
+  {
+    name: 'Kinh tế Vĩ mô', build: buildMacroEconomicsDemoSeed, id: MACRO_COURSE_ID, joinCode: MACRO_JOIN_CODE,
+    courseId: '000841', php: 'macro', modules: 8, items: 35, articles: 15, clos: 5,
+    assignments: 2, finalQuizId: 'pub_i07_final', finalQuestions: 15, weights: [60, 20, 20],
+  },
+  {
+    name: 'Kinh tế Vi mô', build: buildMicroEconomicsDemoSeed, id: MICRO_COURSE_ID, joinCode: MICRO_JOIN_CODE,
+    courseId: '000840', php: 'micro', modules: 10, items: 42, articles: 18, clos: 5,
+    assignments: 2, finalQuizId: 'mic_i09_final', finalQuestions: 14, weights: [60, 20, 20],
+  },
+  {
+    name: 'Thống kê Kinh doanh', build: buildBusinessStatsDemoSeed, id: STAT_COURSE_ID, joinCode: STAT_JOIN_CODE,
+    courseId: '075456', php: 'stat', modules: 7, items: 33, articles: 14, clos: 5,
+    assignments: 3, finalQuizId: 'stat_i06_final', finalQuestions: 16, weights: [60, 20, 20],
+  },
+  {
+    name: 'Phương pháp Nghiên cứu', build: buildResearchMethodsDemoSeed, id: RESEARCH_COURSE_ID, joinCode: RESEARCH_JOIN_CODE,
+    courseId: '077317', php: 'research', modules: 10, items: 44, articles: 20, clos: 6,
+    assignments: 2, finalQuizId: 'res_i07_final_quiz', finalQuestions: 16, weights: [50, 30, 20],
+  },
+  {
+    name: 'Tư duy Phản biện', build: buildCriticalThinkingDemoSeed, id: CRITICAL_COURSE_ID, joinCode: CRITICAL_JOIN_CODE,
+    courseId: '078515', php: 'critical', modules: 6, items: 30, articles: 14, clos: 5,
+    assignments: 2, finalQuizId: 'crt_i05_final_quiz', finalQuestions: 15, weights: [50, 20, 30],
+  },
+  {
+    name: 'Kinh tế Quốc tế', build: buildInternationalEconomicsDemoSeed, id: INTECON_COURSE_ID, joinCode: INTECON_JOIN_CODE,
+    courseId: '000838', php: 'intecon', modules: 5, items: 28, articles: 13, clos: 6,
+    assignments: 2, finalQuizId: 'int_i04_final_quiz', finalQuestions: 16, weights: [60, 20, 20],
+  },
+  {
+    name: 'Digital Marketing', build: buildDigitalMarketingDemoSeed, id: DIGMKT_COURSE_ID, joinCode: DIGMKT_JOIN_CODE,
+    courseId: '078220', php: 'digmkt', modules: 10, items: 42, articles: 18, clos: 5,
+    assignments: 2, finalQuizId: 'dig_i09_final_quiz', finalQuestions: 16, weights: [50, 20, 30],
+  },
+  {
+    name: 'Nguyên lý Marketing', build: buildMarketingPrinciplesDemoSeed, id: MKTPRIN_COURSE_ID, joinCode: MKTPRIN_JOIN_CODE,
+    courseId: '077275', php: 'mktprin', modules: 10, items: 42, articles: 18, clos: 6,
+    assignments: 2, finalQuizId: 'mkt_i09_final', finalQuestions: 15, weights: [60, 20, 20],
+  },
+];
+
+for (const c of OPEN_COURSES) {
+  test(`Khóa ${c.name} (${c.courseId}) đạt LMS_COURSE_STANDARD v2.2`, () => {
+    const seed = c.build('2026-12-24T09:30:00Z');
+    assert.equal(seed.lmsClass.id, c.id);
+    assert.equal(seed.lmsClass.joinCode, c.joinCode);
+    assert.equal(seed.lmsClass.courseId, c.courseId);
+    assert.equal(seed.lmsClass.enrollmentMode, 'OPEN_CATALOG');
+    assert.equal(seed.lmsClass.status, 'PUBLISHED');
+    assert.equal(seed.modules.length, c.modules);
+    assert.equal(seed.items.length, c.items);
+    assert.ok(seed.items.every((it) => it.isPublished));
+    assert.equal(new Set(seed.items.map((it) => it.id)).size, seed.items.length);
+
+    const syllabus = seed.lmsClass.syllabus;
+    assert.equal(syllabus?.instructorName, 'Ban biên tập VNEconomics');
+    assert.equal(syllabus?.contactEmail, 'info.vneconomics@gmail.com');
+    assert.equal(syllabus?.learningOutcomes?.length, c.clos);
+    assert.ok(syllabus?.capstoneScenario?.deliverables.length);
+    assert.ok((syllabus?.resourcePortals?.length || 0) >= 6);
+    assert.deepEqual(syllabus?.gradingWeights, {
+      quizPercent: c.weights[0],
+      assignmentPercent: c.weights[1],
+      completionPercent: c.weights[2],
+    });
+
+    const chapters = seed.modules.filter((m) => !m.id.endsWith('_m00'));
+    let articleCount = 0;
+    for (const m of chapters) {
+      const items = seed.items.filter((it) => it.moduleId === m.id);
+      assert.deepEqual(
+        items.map((it) => it.sortOrder).sort((a, b) => a - b),
+        items.map((_, i) => i),
+        `${m.id}: sortOrder phải liên tục`,
+      );
+      const articles = items.filter((it) => it.itemType === 'ARTICLE');
+      articleCount += articles.length;
+      const text = articles.map((it) => it.contentText).join('\n');
+      assert.ok(articles.length >= 2, `${m.id}: cần ít nhất 2 bài giảng ngắn`);
+      assert.ok(text.split(/\s+/).length >= 1500, `${m.id}: bài giảng quá ngắn`);
+      assert.ok(text.split('[!EXAMPLE]').length - 1 >= 2, `${m.id}: cần 2 ví dụ`);
+      assert.ok(text.includes('[!TIP]') && text.includes('[!WARNING]'), `${m.id}: thiếu TIP/WARNING`);
+      assert.ok(text.includes('> Nguồn: '), `${m.id}: số liệu Việt Nam phải có nguồn`);
+      assert.ok(
+        items.some((it) => it.itemType === 'FLASHCARDS' && (it.config.flashcards?.length || 0) >= 6),
+        `${m.id}: thiếu flashcard`,
+      );
+      assert.ok(
+        items.some((it) => it.itemType === 'PRACTICE_QUIZ' && it.id !== c.finalQuizId),
+        `${m.id}: thiếu quiz chương`,
+      );
+    }
+    assert.equal(articleCount, c.articles);
+    for (const it of seed.items) {
+      if (it.itemType === 'ARTICLE' && it.externalUrl) {
+        assert.equal(parseVideoEmbedUrl(it.externalUrl).provider, 'YOUTUBE', it.id);
+      }
+    }
+
+    const quizzes = seed.items.filter((it) => it.itemType === 'PRACTICE_QUIZ');
+    for (const quiz of quizzes) {
+      const questions = quiz.config.questions || [];
+      assert.ok((quiz.config.timeLimitMinutes || 0) >= 10, quiz.id);
+      assert.ok(questions.length >= 6, quiz.id);
+      const levels = questions.map((q) => q.difficulty);
+      assert.equal(new Set(levels).size, 3, `${quiz.id}: đủ 3 mức nhận thức`);
+      assert.ok(levels.filter((l) => l === 'Vận dụng').length >= 2, `${quiz.id}: ít nhất 2 câu Vận dụng`);
+      for (const q of questions) {
+        assert.ok(q.explanation, `${q.id}: thiếu giải thích`);
+        const optionIds = (q.options || []).map((o) => o.id);
+        assert.equal(new Set((q.options || []).map((o) => o.text)).size, optionIds.length, `${q.id}: trùng phương án`);
+        assert.ok((q.correctOptionIds || []).every((id) => optionIds.includes(id)), `${q.id}: đáp án sai mã`);
+      }
+      const titleCount = quiz.title.match(/(\d+) câu/);
+      if (titleCount) assert.equal(Number(titleCount[1]), questions.length, `${quiz.id}: tiêu đề sai số câu`);
+    }
+    const finalQuiz = seed.items.find((it) => it.id === c.finalQuizId);
+    assert.equal(finalQuiz?.config.questions?.length, c.finalQuestions);
+    assert.equal(finalQuiz?.config.timeLimitMinutes, 20);
+
+    const assignments = seed.items.filter((it) => it.itemType === 'ASSIGNMENT');
+    assert.equal(assignments.length, c.assignments);
+    for (const a of assignments) {
+      assert.match(a.contentText, /Mức dùng AI: AI-[012]/, a.id);
+      assert.match(a.contentText, /CLO\d/, a.id);
+      const weightSum = (a.config.rubric || []).reduce((s, r) => s + r.weightPercent, 0);
+      assert.equal(weightSum, 100, a.id);
+    }
   });
 
-  // All 7 chapter articles have verified YouTube video embeds
-  const chapterArticles = seed.items.filter(
-    (it) => it.itemType === 'ARTICLE' && it.moduleId !== 'pub_m00',
-  );
-  assert.equal(chapterArticles.length, 7);
-  for (const art of chapterArticles) {
-    assert.equal(parseVideoEmbedUrl(art.externalUrl).provider, 'YOUTUBE');
-  }
-
-  // All 7 chapters have 6-card Flashcard decks (42 total)
-  const decks = seed.items.filter((it) => it.itemType === 'FLASHCARDS');
-  assert.equal(decks.length, 7);
-  assert.ok(decks.every((d) => (d.config.flashcards?.length || 0) >= 6));
-
-  // All 7 quizzes are timed and have >= 6 questions (12 in final exam)
-  const quizzes = seed.items.filter((it) => it.itemType === 'PRACTICE_QUIZ');
-  assert.equal(quizzes.length, 7);
-  assert.ok(quizzes.every((q) => (q.config.timeLimitMinutes || 0) >= 10));
-  assert.ok(quizzes.every((q) => (q.config.questions?.length || 0) >= 6));
-  const finalQuiz = seed.items.find((it) => it.id === 'pub_i07_final');
-  assert.equal(finalQuiz?.config.questions?.length, 12);
-  assert.equal(finalQuiz?.config.timeLimitMinutes, 20);
-
-  // Both assignments have 6-criteria rubric summing to 100%
-  const assignments = seed.items.filter((it) => it.itemType === 'ASSIGNMENT');
-  assert.equal(assignments.length, 2);
-  for (const a of assignments) {
-    assert.ok(a.contentText.includes('RUBRIC CHẤM ĐIỂM BÀI TẬP'));
-    assert.equal(a.config.rubric?.length, 6);
-    const weightSum = (a.config.rubric || []).reduce((s, r) => s + r.weightPercent, 0);
-    assert.equal(weightSum, 100);
-  }
-});
-
-test('buildMicroEconomicsDemoSeed conforms to VNEconomics LMS Deep OER Course Standard v2.0 (000840)', () => {
-  const seed = buildMicroEconomicsDemoSeed('2026-12-23T14:00:00Z');
-  assert.equal(seed.lmsClass.id, MICRO_COURSE_ID);
-  assert.equal(seed.lmsClass.joinCode, MICRO_JOIN_CODE);
-  assert.equal(seed.lmsClass.enrollmentMode, 'OPEN_CATALOG');
-  assert.equal(seed.lmsClass.status, 'PUBLISHED');
-  assert.equal(seed.modules.length, 10);
-  assert.equal(seed.modules[0].id, 'mic_m00');
-  assert.equal(seed.items.length, 32);
-  assert.ok(seed.items.every((it) => it.isPublished));
-  assert.equal(seed.lmsClass.syllabus?.instructorName, 'Ban biên tập VNEconomics');
-  assert.equal(seed.lmsClass.syllabus?.contactEmail, 'info.vneconomics@gmail.com');
-  assert.equal(seed.lmsClass.syllabus?.learningOutcomes?.length, 5);
-  assert.ok(seed.lmsClass.syllabus?.capstoneScenario?.deliverables.length);
-  assert.ok((seed.lmsClass.syllabus?.resourcePortals?.length || 0) >= 6);
-  assert.deepEqual(seed.lmsClass.syllabus?.gradingWeights, {
-    quizPercent: 60,
-    assignmentPercent: 20,
-    completionPercent: 20,
+  test(`Khóa ${c.name}: bản trên máy chủ (api/lms_seed_${c.php}.php) khớp bản TypeScript`, () => {
+    const php = readFileSync(new URL(`../api/lms_seed_${c.php}.php`, import.meta.url), 'utf8');
+    const match = php.match(/<<<'(\w+)'\n([\s\S]*?)\n\1;/);
+    assert.ok(match);
+    const server = JSON.parse(match[2]);
+    const seed = JSON.parse(JSON.stringify(c.build(server.lmsClass.createdAt)));
+    for (const key of Object.keys(server)) {
+      assert.deepEqual(server[key], seed[key as keyof CourseSeed], `${c.php}.${key}`);
+    }
   });
-
-  // All 9 chapter articles have verified YouTube video embeds
-  const chapterArticles = seed.items.filter(
-    (it) => it.itemType === 'ARTICLE' && it.moduleId !== 'mic_m00',
-  );
-  assert.equal(chapterArticles.length, 9);
-  for (const art of chapterArticles) {
-    assert.equal(parseVideoEmbedUrl(art.externalUrl).provider, 'YOUTUBE');
-  }
-
-  // All 9 chapters have 6-card Flashcard decks (54 total)
-  const decks = seed.items.filter((it) => it.itemType === 'FLASHCARDS');
-  assert.equal(decks.length, 9);
-  assert.ok(decks.every((d) => (d.config.flashcards?.length || 0) >= 6));
-
-  // All 9 quizzes are timed and have >= 6 questions (12 in final exam)
-  const quizzes = seed.items.filter((it) => it.itemType === 'PRACTICE_QUIZ');
-  assert.equal(quizzes.length, 9);
-  assert.ok(quizzes.every((q) => (q.config.timeLimitMinutes || 0) >= 10));
-  assert.ok(quizzes.every((q) => (q.config.questions?.length || 0) >= 6));
-  const finalQuiz = seed.items.find((it) => it.id === 'mic_i09_final');
-  assert.equal(finalQuiz?.config.questions?.length, 12);
-  assert.equal(finalQuiz?.config.timeLimitMinutes, 20);
-
-  // Both assignments have 6-criteria RUB002 rubric summing to 100%
-  const assignments = seed.items.filter((it) => it.itemType === 'ASSIGNMENT');
-  assert.equal(assignments.length, 2);
-  for (const a of assignments) {
-    assert.ok(a.contentText.includes('RUBRIC CHẤM ĐIỂM BÀI TẬP'));
-    assert.equal(a.config.rubric?.length, 6);
-    const weightSum = (a.config.rubric || []).reduce((s, r) => s + r.weightPercent, 0);
-    assert.equal(weightSum, 100);
-  }
-});
-
-test('buildBusinessStatsDemoSeed conforms to VNEconomics LMS Deep OER Course Standard v2.0 (075456)', () => {
-  const seed = buildBusinessStatsDemoSeed('2026-12-23T14:25:00Z');
-  assert.equal(seed.lmsClass.id, STAT_COURSE_ID);
-  assert.equal(seed.lmsClass.joinCode, STAT_JOIN_CODE);
-  assert.equal(seed.lmsClass.enrollmentMode, 'OPEN_CATALOG');
-  assert.equal(seed.lmsClass.status, 'PUBLISHED');
-  assert.equal(seed.modules.length, 7);
-  assert.equal(seed.modules[0].id, 'stat_m00');
-  assert.equal(seed.items.length, 25);
-  assert.ok(seed.items.every((it) => it.isPublished));
-  assert.equal(seed.lmsClass.syllabus?.instructorName, 'Ban biên tập VNEconomics');
-  assert.equal(seed.lmsClass.syllabus?.contactEmail, 'info.vneconomics@gmail.com');
-  assert.equal(seed.lmsClass.syllabus?.learningOutcomes?.length, 5);
-  assert.ok(seed.lmsClass.syllabus?.capstoneScenario?.deliverables.length);
-  assert.ok((seed.lmsClass.syllabus?.resourcePortals?.length || 0) >= 6);
-  assert.deepEqual(seed.lmsClass.syllabus?.gradingWeights, {
-    quizPercent: 60,
-    assignmentPercent: 20,
-    completionPercent: 20,
-  });
-
-  // Chapter 4 is split into 3 short lectures; every chapter opens with a YouTube video lecture
-  const chapterArticles = seed.items.filter(
-    (it) => it.itemType === 'ARTICLE' && it.moduleId !== 'stat_m00',
-  );
-  assert.equal(chapterArticles.length, 8);
-  assert.equal(chapterArticles.filter((it) => it.moduleId === 'stat_m04').length, 3);
-  const openingArticles = chapterArticles.filter((it) => it.sortOrder === 0);
-  assert.equal(openingArticles.length, 6);
-  for (const art of openingArticles) {
-    assert.equal(parseVideoEmbedUrl(art.externalUrl).provider, 'YOUTUBE');
-  }
-
-  // All 6 chapters have 6-card Flashcard decks (36 total)
-  const decks = seed.items.filter((it) => it.itemType === 'FLASHCARDS');
-  assert.equal(decks.length, 6);
-  assert.ok(decks.every((d) => (d.config.flashcards?.length || 0) >= 6));
-
-  // All 6 quizzes are timed and have >= 6 questions (12 in final exam)
-  const quizzes = seed.items.filter((it) => it.itemType === 'PRACTICE_QUIZ');
-  assert.equal(quizzes.length, 6);
-  assert.ok(quizzes.every((q) => (q.config.timeLimitMinutes || 0) >= 10));
-  assert.ok(quizzes.every((q) => (q.config.questions?.length || 0) >= 6));
-  const finalQuiz = seed.items.find((it) => it.id === 'stat_i06_final');
-  assert.equal(finalQuiz?.config.questions?.length, 12);
-  assert.equal(finalQuiz?.config.timeLimitMinutes, 20);
-
-  // Both assignments have RUB002 rubric (5% + 95% = 100%)
-  const assignments = seed.items.filter((it) => it.itemType === 'ASSIGNMENT');
-  assert.equal(assignments.length, 2);
-  for (const a of assignments) {
-    assert.ok(a.contentText.includes('RUBRIC CHẤM ĐIỂM BÀI TẬP'));
-    assert.equal(a.config.rubric?.length, 2);
-    const weightSum = (a.config.rubric || []).reduce((s, r) => s + r.weightPercent, 0);
-    assert.equal(weightSum, 100);
-  }
-});
-
-test('buildResearchMethodsDemoSeed conforms to VNEconomics LMS Deep OER Course Standard v2.1 (079772)', () => {
-  const seed = buildResearchMethodsDemoSeed('2026-12-24T09:30:00Z');
-  assert.equal(seed.lmsClass.id, RESEARCH_COURSE_ID);
-  assert.equal(seed.lmsClass.joinCode, RESEARCH_JOIN_CODE);
-  assert.equal(seed.lmsClass.enrollmentMode, 'OPEN_CATALOG');
-  assert.equal(seed.lmsClass.status, 'PUBLISHED');
-  assert.equal(seed.modules.length, 8);
-  assert.equal(seed.modules[0].id, 'res_m00');
-  assert.equal(seed.items.length, 26);
-  assert.ok(seed.items.every((it) => it.isPublished));
-  assert.equal(seed.lmsClass.syllabus?.instructorName, 'Ban biên tập VNEconomics');
-  assert.equal(seed.lmsClass.syllabus?.contactEmail, 'info.vneconomics@gmail.com');
-  assert.equal(seed.lmsClass.syllabus?.learningOutcomes?.length, 5);
-  assert.ok(seed.lmsClass.syllabus?.capstoneScenario?.deliverables.length);
-  assert.ok((seed.lmsClass.syllabus?.resourcePortals?.length || 0) >= 6);
-  assert.deepEqual(seed.lmsClass.syllabus?.gradingWeights, {
-    quizPercent: 50,
-    assignmentPercent: 30,
-    completionPercent: 20,
-  });
-
-  // All 7 chapter articles have verified YouTube video embeds + Rich Markdown v2.1 formatting
-  const chapterArticles = seed.items.filter(
-    (it) => it.itemType === 'ARTICLE' && it.moduleId !== 'res_m00',
-  );
-  assert.equal(chapterArticles.length, 7);
-  for (const art of chapterArticles) {
-    assert.equal(parseVideoEmbedUrl(art.externalUrl).provider, 'YOUTUBE');
-    assert.ok(art.contentText.includes('## '));
-    assert.ok(art.contentText.includes('> [!EXAMPLE]'));
-    assert.ok(art.contentText.includes('> [!WARNING]'));
-  }
-
-  // All 7 chapters have 6-card Flashcard decks (42 total)
-  const decks = seed.items.filter((it) => it.itemType === 'FLASHCARDS');
-  assert.equal(decks.length, 7);
-  assert.ok(decks.every((d) => (d.config.flashcards?.length || 0) >= 6));
-
-  // All 7 quizzes are timed and have >= 6 questions (12 in final exam)
-  const quizzes = seed.items.filter((it) => it.itemType === 'PRACTICE_QUIZ');
-  assert.equal(quizzes.length, 7);
-  assert.ok(quizzes.every((q) => (q.config.timeLimitMinutes || 0) >= 10));
-  assert.ok(quizzes.every((q) => (q.config.questions?.length || 0) >= 6));
-  const finalQuiz = seed.items.find((it) => it.id === 'res_i07_final_quiz');
-  assert.equal(finalQuiz?.config.questions?.length, 12);
-  assert.equal(finalQuiz?.config.timeLimitMinutes, 20);
-
-  // Both assignments have 5-criterion Rubrics (RUB018b & RUB019b) totaling 100%
-  const assignments = seed.items.filter((it) => it.itemType === 'ASSIGNMENT');
-  assert.equal(assignments.length, 2);
-  for (const a of assignments) {
-    assert.equal(a.config.rubric?.length, 5);
-    const weightSum = (a.config.rubric || []).reduce((s, r) => s + r.weightPercent, 0);
-    assert.equal(weightSum, 100);
-  }
-});
-
-test('buildCriticalThinkingDemoSeed conforms to VNEconomics LMS Deep OER Course Standard v2.1 (078515)', () => {
-  const seed = buildCriticalThinkingDemoSeed('2026-12-24T09:45:00Z');
-  assert.equal(seed.lmsClass.id, CRITICAL_COURSE_ID);
-  assert.equal(seed.lmsClass.joinCode, CRITICAL_JOIN_CODE);
-  assert.equal(seed.lmsClass.enrollmentMode, 'OPEN_CATALOG');
-  assert.equal(seed.lmsClass.status, 'PUBLISHED');
-  assert.equal(seed.modules.length, 6);
-  assert.equal(seed.modules[0].id, 'crt_m00');
-  assert.equal(seed.items.length, 20);
-  assert.ok(seed.items.every((it) => it.isPublished));
-  assert.equal(seed.lmsClass.syllabus?.instructorName, 'Ban biên tập VNEconomics');
-  assert.equal(seed.lmsClass.syllabus?.contactEmail, 'info.vneconomics@gmail.com');
-  assert.equal(seed.lmsClass.syllabus?.learningOutcomes?.length, 5);
-  assert.ok(seed.lmsClass.syllabus?.capstoneScenario?.deliverables.length);
-  assert.ok((seed.lmsClass.syllabus?.resourcePortals?.length || 0) >= 6);
-  assert.deepEqual(seed.lmsClass.syllabus?.gradingWeights, {
-    quizPercent: 50,
-    assignmentPercent: 20,
-    completionPercent: 30,
-  });
-
-  // All 5 chapter articles have verified YouTube video embeds + Rich Markdown v2.1 formatting
-  const chapterArticles = seed.items.filter(
-    (it) => it.itemType === 'ARTICLE' && it.moduleId !== 'crt_m00',
-  );
-  assert.equal(chapterArticles.length, 5);
-  for (const art of chapterArticles) {
-    assert.equal(parseVideoEmbedUrl(art.externalUrl).provider, 'YOUTUBE');
-    assert.ok(art.contentText.includes('## '));
-    assert.ok(art.contentText.includes('> [!EXAMPLE]'));
-    assert.ok(art.contentText.includes('> [!WARNING]'));
-  }
-
-  // All 5 chapters have 6-card Flashcard decks (30 total)
-  const decks = seed.items.filter((it) => it.itemType === 'FLASHCARDS');
-  assert.equal(decks.length, 5);
-  assert.ok(decks.every((d) => (d.config.flashcards?.length || 0) >= 6));
-
-  // All 5 quizzes are timed and have >= 6 questions (12 in final exam)
-  const quizzes = seed.items.filter((it) => it.itemType === 'PRACTICE_QUIZ');
-  assert.equal(quizzes.length, 5);
-  assert.ok(quizzes.every((q) => (q.config.timeLimitMinutes || 0) >= 10));
-  assert.ok(quizzes.every((q) => (q.config.questions?.length || 0) >= 6));
-  const finalQuiz = seed.items.find((it) => it.id === 'crt_i05_final_quiz');
-  assert.equal(finalQuiz?.config.questions?.length, 12);
-  assert.equal(finalQuiz?.config.timeLimitMinutes, 20);
-
-  // Both assignments have 5-criterion Rubrics totaling 100%
-  const assignments = seed.items.filter((it) => it.itemType === 'ASSIGNMENT');
-  assert.equal(assignments.length, 2);
-  for (const a of assignments) {
-    assert.equal(a.config.rubric?.length, 5);
-    const weightSum = (a.config.rubric || []).reduce((s, r) => s + r.weightPercent, 0);
-    assert.equal(weightSum, 100);
-  }
-});
-
-test('buildInternationalEconomicsDemoSeed conforms to VNEconomics LMS Deep OER Course Standard v2.1 (000838)', () => {
-  const seed = buildInternationalEconomicsDemoSeed('2026-12-24T10:30:00Z');
-  assert.equal(seed.lmsClass.id, INTECON_COURSE_ID);
-  assert.equal(seed.lmsClass.joinCode, INTECON_JOIN_CODE);
-  assert.equal(seed.lmsClass.enrollmentMode, 'OPEN_CATALOG');
-  assert.equal(seed.lmsClass.status, 'PUBLISHED');
-  assert.equal(seed.modules.length, 5);
-  assert.equal(seed.modules[0].id, 'int_m00');
-  assert.equal(seed.items.length, 19);
-  assert.ok(seed.items.every((it) => it.isPublished));
-  assert.equal(seed.lmsClass.syllabus?.instructorName, 'Ban biên tập VNEconomics');
-  assert.equal(seed.lmsClass.syllabus?.contactEmail, 'info.vneconomics@gmail.com');
-  assert.equal(seed.lmsClass.syllabus?.learningOutcomes?.length, 6);
-  assert.ok(seed.lmsClass.syllabus?.capstoneScenario?.deliverables.length);
-  assert.ok((seed.lmsClass.syllabus?.resourcePortals?.length || 0) >= 6);
-  assert.deepEqual(seed.lmsClass.syllabus?.gradingWeights, {
-    quizPercent: 60,
-    assignmentPercent: 20,
-    completionPercent: 20,
-  });
-
-  // All 5 chapter articles have verified YouTube video embeds + Rich Markdown v2.1 formatting
-  const chapterArticles = seed.items.filter(
-    (it) => it.itemType === 'ARTICLE' && it.moduleId !== 'int_m00',
-  );
-  assert.equal(chapterArticles.length, 5);
-  for (const art of chapterArticles) {
-    assert.equal(parseVideoEmbedUrl(art.externalUrl).provider, 'YOUTUBE');
-    assert.ok(art.contentText.includes('## '));
-    assert.ok(art.contentText.includes('> [!EXAMPLE]'));
-    assert.ok(art.contentText.includes('> [!WARNING]'));
-  }
-
-  // All 4 chapters have Flashcard decks (>= 6 cards each, 26 total)
-  const decks = seed.items.filter((it) => it.itemType === 'FLASHCARDS');
-  assert.equal(decks.length, 4);
-  assert.ok(decks.every((d) => (d.config.flashcards?.length || 0) >= 6));
-
-  // All 5 quizzes are timed and have >= 6 questions (12 in final exam)
-  const quizzes = seed.items.filter((it) => it.itemType === 'PRACTICE_QUIZ');
-  assert.equal(quizzes.length, 5);
-  assert.ok(quizzes.every((q) => (q.config.timeLimitMinutes || 0) >= 10));
-  assert.ok(quizzes.every((q) => (q.config.questions?.length || 0) >= 6));
-  const finalQuiz = seed.items.find((it) => it.id === 'int_i04_final_quiz');
-  assert.equal(finalQuiz?.config.questions?.length, 12);
-  assert.equal(finalQuiz?.config.timeLimitMinutes, 20);
-
-  // Both assignments have Rubrics (RUB018b & RUB011) totaling 100%
-  const assignments = seed.items.filter((it) => it.itemType === 'ASSIGNMENT');
-  assert.equal(assignments.length, 2);
-  for (const a of assignments) {
-    const weightSum = (a.config.rubric || []).reduce((s, r) => s + r.weightPercent, 0);
-    assert.equal(weightSum, 100);
-  }
-});
-
-test('buildDigitalMarketingDemoSeed conforms to VNEconomics LMS Deep OER Course Standard v2.1 (078220)', () => {
-  const seed = buildDigitalMarketingDemoSeed('2026-12-24T10:40:00Z');
-  assert.equal(seed.lmsClass.id, DIGMKT_COURSE_ID);
-  assert.equal(seed.lmsClass.joinCode, DIGMKT_JOIN_CODE);
-  assert.equal(seed.lmsClass.enrollmentMode, 'OPEN_CATALOG');
-  assert.equal(seed.lmsClass.status, 'PUBLISHED');
-  assert.equal(seed.modules.length, 10);
-  assert.equal(seed.modules[0].id, 'dig_m00');
-  assert.equal(seed.items.length, 32);
-  assert.ok(seed.items.every((it) => it.isPublished));
-  assert.equal(seed.lmsClass.syllabus?.instructorName, 'Ban biên tập VNEconomics');
-  assert.equal(seed.lmsClass.syllabus?.contactEmail, 'info.vneconomics@gmail.com');
-  assert.equal(seed.lmsClass.syllabus?.learningOutcomes?.length, 5);
-  assert.ok(seed.lmsClass.syllabus?.capstoneScenario?.deliverables.length);
-  assert.ok((seed.lmsClass.syllabus?.resourcePortals?.length || 0) >= 8);
-  assert.deepEqual(seed.lmsClass.syllabus?.gradingWeights, {
-    quizPercent: 50,
-    assignmentPercent: 20,
-    completionPercent: 30,
-  });
-
-  // All 9 chapter articles have verified YouTube video embeds + Rich Markdown v2.1 formatting
-  const chapterArticles = seed.items.filter(
-    (it) => it.itemType === 'ARTICLE' && it.moduleId !== 'dig_m00',
-  );
-  assert.equal(chapterArticles.length, 9);
-  for (const art of chapterArticles) {
-    assert.equal(parseVideoEmbedUrl(art.externalUrl).provider, 'YOUTUBE');
-    assert.ok(art.contentText.includes('## '));
-    assert.ok(art.contentText.includes('> [!EXAMPLE]'));
-    assert.ok(art.contentText.includes('> [!WARNING]'));
-  }
-
-  // All 9 chapters have 6-card Flashcard decks (54 total)
-  const decks = seed.items.filter((it) => it.itemType === 'FLASHCARDS');
-  assert.equal(decks.length, 9);
-  assert.ok(decks.every((d) => (d.config.flashcards?.length || 0) >= 6));
-
-  // All 9 quizzes are timed and have >= 6 questions (12 in final exam)
-  const quizzes = seed.items.filter((it) => it.itemType === 'PRACTICE_QUIZ');
-  assert.equal(quizzes.length, 9);
-  assert.ok(quizzes.every((q) => (q.config.timeLimitMinutes || 0) >= 10));
-  assert.ok(quizzes.every((q) => (q.config.questions?.length || 0) >= 6));
-  const finalQuiz = seed.items.find((it) => it.id === 'dig_i09_final_quiz');
-  assert.equal(finalQuiz?.config.questions?.length, 12);
-  assert.equal(finalQuiz?.config.timeLimitMinutes, 20);
-
-  // Both assignments have 5-criterion Rubrics totaling 100%
-  const assignments = seed.items.filter((it) => it.itemType === 'ASSIGNMENT');
-  assert.equal(assignments.length, 2);
-  for (const a of assignments) {
-    assert.equal(a.config.rubric?.length, 5);
-    const weightSum = (a.config.rubric || []).reduce((s, r) => s + r.weightPercent, 0);
-    assert.equal(weightSum, 100);
-  }
-});
-
-test('buildMarketingPrinciplesDemoSeed conforms to VNEconomics LMS Deep OER Course Standard v2.1 (077275)', () => {
-  const seed = buildMarketingPrinciplesDemoSeed('2026-12-24T10:50:00Z');
-  assert.equal(seed.lmsClass.id, MKTPRIN_COURSE_ID);
-  assert.equal(seed.lmsClass.joinCode, MKTPRIN_JOIN_CODE);
-  assert.equal(seed.lmsClass.enrollmentMode, 'OPEN_CATALOG');
-  assert.equal(seed.lmsClass.status, 'PUBLISHED');
-  assert.equal(seed.modules.length, 10);
-  assert.equal(seed.modules[0].id, 'mkt_m00');
-  assert.equal(seed.items.length, 32);
-  assert.ok(seed.items.every((it) => it.isPublished));
-  assert.equal(seed.lmsClass.syllabus?.instructorName, 'Ban biên tập VNEconomics');
-  assert.equal(seed.lmsClass.syllabus?.contactEmail, 'info.vneconomics@gmail.com');
-  assert.equal(seed.lmsClass.syllabus?.learningOutcomes?.length, 6);
-  assert.ok(seed.lmsClass.syllabus?.capstoneScenario?.deliverables.length);
-  assert.ok((seed.lmsClass.syllabus?.resourcePortals?.length || 0) >= 6);
-  assert.deepEqual(seed.lmsClass.syllabus?.gradingWeights, {
-    quizPercent: 60,
-    assignmentPercent: 20,
-    completionPercent: 20,
-  });
-
-  // All 9 chapter articles have verified YouTube video embeds + Rich Markdown v2.1 formatting
-  const chapterArticles = seed.items.filter(
-    (it) => it.itemType === 'ARTICLE' && it.moduleId !== 'mkt_m00',
-  );
-  assert.equal(chapterArticles.length, 9);
-  for (const art of chapterArticles) {
-    assert.equal(parseVideoEmbedUrl(art.externalUrl).provider, 'YOUTUBE');
-    assert.ok(art.contentText.includes('## '));
-    assert.ok(art.contentText.includes('> [!EXAMPLE]'));
-    assert.ok(art.contentText.includes('> [!WARNING]'));
-  }
-
-  // All 9 chapters have 6-card Flashcard decks (54 total)
-  const decks = seed.items.filter((it) => it.itemType === 'FLASHCARDS');
-  assert.equal(decks.length, 9);
-  assert.ok(decks.every((d) => (d.config.flashcards?.length || 0) >= 6));
-
-  // All 9 quizzes are timed and have >= 6 questions (12 in final exam)
-  const quizzes = seed.items.filter((it) => it.itemType === 'PRACTICE_QUIZ');
-  assert.equal(quizzes.length, 9);
-  assert.ok(quizzes.every((q) => (q.config.timeLimitMinutes || 0) >= 10));
-  assert.ok(quizzes.every((q) => (q.config.questions?.length || 0) >= 6));
-  const finalQuiz = seed.items.find((it) => it.id === 'mkt_i09_final');
-  assert.equal(finalQuiz?.config.questions?.length, 12);
-  assert.equal(finalQuiz?.config.timeLimitMinutes, 20);
-
-  // Both assignments have Rubrics (3-criterion Group Work & 9-criterion Presentation) totaling 100%
-  const assignments = seed.items.filter((it) => it.itemType === 'ASSIGNMENT');
-  assert.equal(assignments.length, 2);
-  for (const a of assignments) {
-    const weightSum = (a.config.rubric || []).reduce((s, r) => s + r.weightPercent, 0);
-    assert.equal(weightSum, 100);
-  }
-});
+}

@@ -12,6 +12,9 @@ require_once __DIR__ . '/../api/media.php';
 require_once __DIR__ . '/../api/mailer.php';
 require_once __DIR__ . '/../api/game.php';
 require_once __DIR__ . '/../api/discussion.php';
+foreach (glob(__DIR__ . '/../api/lms_seed_*.php') ?: [] as $lmsSeedFile) {
+    require_once $lmsSeedFile;
+}
 
 $tmpDb = tempnam(sys_get_temp_dir(), 'vne_ci_') . '.sqlite';
 try {
@@ -25,6 +28,23 @@ try {
     ensureGameSchema($pdo, 'sqlite');
     ensurePollSchema($pdo, 'sqlite');
     ensureDiscussionSchema($pdo, 'sqlite');
+
+    // Nạp 8 khóa học mở như api/lms.php vẫn làm ở mỗi lượt gọi
+    ensureLmsSchema($pdo, 'sqlite');
+    $lmsSeeders = [
+        'ensureMacroEconomicsFreeCourse', 'ensureMicroEconomicsFreeCourse', 'ensureBusinessStatsFreeCourse',
+        'ensureResearchMethodsFreeCourse', 'ensureCriticalThinkingFreeCourse', 'ensureInternationalEconomicsFreeCourse',
+        'ensureDigitalMarketingFreeCourse', 'ensureMarketingPrinciplesFreeCourse',
+    ];
+    foreach ($lmsSeeders as $lmsSeeder) {
+        $lmsSeeder($pdo);
+    }
+    $lmsCourses = (int) $pdo->query("SELECT COUNT(*) FROM lms_classes WHERE enrollment_mode = 'OPEN_CATALOG'")->fetchColumn();
+    $lmsEmpty = (int) $pdo->query('SELECT COUNT(*) FROM lms_modules m WHERE NOT EXISTS (SELECT 1 FROM lms_items i WHERE i.module_id = m.id)')->fetchColumn();
+    if ($lmsCourses !== count($lmsSeeders) || $lmsEmpty > 0) {
+        fwrite(STDERR, "LMS seed check failed: {$lmsCourses} open courses, {$lmsEmpty} empty modules.\n");
+        exit(1);
+    }
 
     $hasFastFlag = (bool) $pdo
         ->query("SELECT 1 FROM schema_migrations WHERE version = 'v2026_12_09_01_scale_indexes' LIMIT 1")

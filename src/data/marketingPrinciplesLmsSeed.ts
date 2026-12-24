@@ -14,7 +14,7 @@ export const MKTPRIN_JOIN_CODE = 'MRKT01';
  * - Bám sát 100% Đề cương học phần 077275 (3 Tín chỉ • 150 giờ • 9 Chương • 9 Tuần • 6 CLOs)
  * - 9 video YouTube học thuật đã kiểm chứng oEmbed 200 OK (Professor Wolters, Business School 101, EPM, Simplilearn, Pragmatic Leaders, Mike Clayton, Dr. Manis)
  * - 6 cổng OER & tài nguyên uy tín đã kiểm chứng HTTP 200 OK (OpenStax, Open Textbook Library UMN, LibreTexts Marketing, HubSpot Academy, Google Trends, Think with Google)
- * - 54 Flashcards (6 thẻ/chương) + 60 câu Quiz tính giờ (8 quiz chương + Đề tổng hợp 12 câu)
+ * - 54 Flashcards + 84 câu Quiz tính giờ
  * - 2 Bài tập Rubric (Làm việc nhóm 10% & Thuyết trình Giữa kỳ 20% theo Phụ lục 2 Đề cương)
  */
 export function buildMarketingPrinciplesDemoSeed(now = new Date().toISOString()): {
@@ -29,7 +29,7 @@ export function buildMarketingPrinciplesDemoSeed(now = new Date().toISOString())
     courseId: '077275',
     title: 'Nguyên lý Marketing (077275) — Khóa học Mở Miễn phí',
     description:
-      'Khóa học Mở Chuyên sâu chuẩn VNEconomics LMS v2.2 (Đề cương 077275 • 3 Tín chỉ • 9 Chương). Hệ thống hóa nền tảng Marketing hiện đại theo Kotler & Armstrong: Giá trị khách hàng & PESTEL, Hành vi B2C & B2B, STP, Chiến lược 4Ps (Sản phẩm, Định giá có công thức KaTeX, Phân phối, IMC) và Digital Marketing. Tích hợp 9 video YouTube, 54 Flashcards, 60 câu Quiz tính giờ và 2 dự án Rubric.',
+      'Khóa học Mở Chuyên sâu chuẩn VNEconomics LMS v2.2 (Đề cương 077275 • 3 Tín chỉ • 9 Chương). Hệ thống hóa nền tảng Marketing hiện đại theo Kotler & Armstrong: Giá trị khách hàng & PESTEL, Hành vi B2C & B2B, STP, Chiến lược 4Ps (Sản phẩm, Định giá có công thức KaTeX, Phân phối, IMC) và Digital Marketing. Tích hợp 9 video YouTube, 54 Flashcards, 84 câu Quiz tính giờ và 2 dự án Rubric.',
     semester: '3 Tín chỉ • 150 giờ • Miễn phí',
     joinCode: MKTPRIN_JOIN_CODE,
     coverTheme: 'emerald-forest',
@@ -58,15 +58,15 @@ export function buildMarketingPrinciplesDemoSeed(now = new Date().toISOString())
       certificateMinCompletion: 80,
       certificateMinScore10: 4.0,
       weeklySchedule: [
-        { week: 'Tuần 1 (20g)', topic: 'Chương 1: Marketing và Giá trị Khách hàng', activity: 'Video 4Ps + Quy trình Marketing, CRM, PESTEL & Vi mô + 6 Flashcards + Quiz C1' },
-        { week: 'Tuần 2 (15g)', topic: 'Chương 2: Hành vi Mua hàng Người tiêu dùng (B2C)', activity: 'Video B2C + 4 nhóm yếu tố, Quy trình mua 5 bước & Đạo đức + 6 Flashcards + Quiz C2' },
-        { week: 'Tuần 3 (15g)', topic: 'Chương 3: Hành vi Mua hàng Doanh nghiệp (B2B)', activity: 'Video B2B + Buying Center, Quy trình 8 bước & e-Procurement + 6 Flashcards + Quiz C3' },
-        { week: 'Tuần 4 (25g)', topic: 'Chương 4: Phân khúc – Thị trường Mục tiêu – Định vị (STP)', activity: 'Video STP + Tiêu chí phân khúc, Bản đồ nhận thức & Khác biệt hóa + 6 Flashcards + Quiz C4' },
-        { week: 'Tuần 5 (15g)', topic: 'Chương 5: Sản phẩm, Dịch vụ và Giá trị Cung cấp', activity: 'Video PLC + 3 cấp độ SP, Danh mục rộng/dài/sâu, Thương hiệu & Bao bì + 6 Flashcards + Quiz C5' },
-        { week: 'Tuần 6 (15g)', topic: 'Chương 6: Định giá Sản phẩm và Dịch vụ', activity: 'Video Định giá + Công thức Hòa vốn/Cộng chi phí, Hớt váng vs Thâm nhập + 6 Flashcards + Quiz C6' },
-        { week: 'Tuần 7 (15g)', topic: 'Chương 7: Kênh Phân phối: Chuyển giao Giá trị', activity: 'Video Place + Cấp độ kênh 0–3, Xung đột kênh & Đa kênh (Omnichannel) + 6 Flashcards + Quiz C7' },
+        { week: 'Tuần 1 (20g)', topic: 'Chương 1: Marketing và Giá trị Khách hàng', activity: 'Video 4Ps + Quy trình Marketing, CRM, PESTEL & Vi mô + Flashcards + Quiz C1' },
+        { week: 'Tuần 2 (15g)', topic: 'Chương 2: Hành vi Mua hàng Người tiêu dùng (B2C)', activity: 'Video B2C + 4 nhóm yếu tố, Quy trình mua 5 bước & Đạo đức + Flashcards + Quiz C2' },
+        { week: 'Tuần 3 (15g)', topic: 'Chương 3: Hành vi Mua hàng Doanh nghiệp (B2B)', activity: 'Video B2B + Buying Center, Quy trình 8 bước & e-Procurement + Flashcards + Quiz C3' },
+        { week: 'Tuần 4 (25g)', topic: 'Chương 4: Phân khúc – Thị trường Mục tiêu – Định vị (STP)', activity: 'Video STP + Tiêu chí phân khúc, Bản đồ nhận thức & Khác biệt hóa + Flashcards + Quiz C4' },
+        { week: 'Tuần 5 (15g)', topic: 'Chương 5: Sản phẩm, Dịch vụ và Giá trị Cung cấp', activity: 'Video PLC + 3 cấp độ SP, Danh mục rộng/dài/sâu, Thương hiệu & Bao bì + Flashcards + Quiz C5' },
+        { week: 'Tuần 6 (15g)', topic: 'Chương 6: Định giá Sản phẩm và Dịch vụ', activity: 'Video Định giá + Công thức Hòa vốn/Cộng chi phí, Hớt váng vs Thâm nhập + Flashcards + Quiz C6' },
+        { week: 'Tuần 7 (15g)', topic: 'Chương 7: Kênh Phân phối: Chuyển giao Giá trị', activity: 'Video Place + Cấp độ kênh 0–3, Xung đột kênh & Đa kênh (Omnichannel) + Flashcards + Quiz C7' },
         { week: 'Tuần 8 (15g)', topic: 'Chương 8: Truyền thông Marketing Tích hợp (IMC)', activity: 'Video IMC + 5 công cụ IMC, Đẩy/Kéo + Bài tập Nhóm (10%) + Quiz C8' },
-        { week: 'Tuần 9 (15g)', topic: 'Chương 9: Digital Marketing & Tổng hợp', activity: 'Video Digital + Chỉ số CPM/CTR/CPC/CR/ROI + Thuyết trình (20%) + Đề Cuối kỳ (15 câu)' },
+        { week: 'Tuần 9 (15g)', topic: 'Chương 9: Digital Marketing & Tổng hợp', activity: 'Video Digital + Chỉ số CPM/CTR/CPC/CR/ROI + Quiz C9 + Thuyết trình (20%) + Đề Cuối kỳ (15 câu)' },
       ],
       capstoneScenario: {
         title: 'Dự án Chiến lược Marketing Mix (STP + 4Ps + Digital) cho Thương hiệu Việt',
@@ -2155,7 +2155,7 @@ export function buildMarketingPrinciplesDemoSeed(now = new Date().toISOString())
       authorName: 'Ban biên tập VNEconomics',
       title: 'Chào mừng đến với Khóa học Mở Miễn phí: Nguyên lý Marketing (077275)',
       content:
-        'Khóa học được biên soạn theo chuẩn VNEconomics LMS v2.2 (3 Tín chỉ • 9 Chương • Đề cương 077275), tích hợp 9 video YouTube học thuật, giáo trình Mở OpenStax & UMN, 54 Flashcards, 60 câu Quiz tính giờ (kèm công thức định giá/hòa vốn/KPI KaTeX) và 2 bài tập Rubric thực chiến. Chúc bạn học tập hiệu quả!',
+        'Khóa học được biên soạn theo chuẩn VNEconomics LMS v2.2 (3 Tín chỉ • 9 Chương • Đề cương 077275), tích hợp 9 video YouTube học thuật, giáo trình Mở OpenStax & UMN, 54 Flashcards, 84 câu Quiz tính giờ và 2 bài tập Rubric thực chiến. Chúc bạn học tập hiệu quả!',
       isPinned: true,
       createdAt: now,
     },

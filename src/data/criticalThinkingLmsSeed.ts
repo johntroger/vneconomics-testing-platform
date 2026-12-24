@@ -14,7 +14,7 @@ export const CRITICAL_JOIN_CODE = 'CRIT01';
  * - Bám sát 100% Đề cương học phần 078515 (2 Tín chỉ • 100 giờ • 5 Chương • 9 Tuần • 5 CLOs)
  * - 5 video YouTube học thuật đã kiểm chứng oEmbed 200 OK (TED-Ed, CrashCourse, Wi-Phi, HBR)
  * - 6 cổng OER & tài liệu mở đã kiểm chứng HTTP 200 OK
- * - 30 Flashcards (6 thẻ/chương) + 36 câu Quiz tính giờ (6 câu/chương + Đề tổng hợp 12 câu)
+ * - 30 Flashcards + 53 câu Quiz tính giờ
  * - 2 Bài tập Rubric (Thuyết trình nhóm 20% & Tiểu luận nhóm 50%)
  */
 export function buildCriticalThinkingDemoSeed(now = new Date().toISOString()): {
@@ -29,7 +29,7 @@ export function buildCriticalThinkingDemoSeed(now = new Date().toISOString()): {
     courseId: '078515',
     title: 'Tư duy Phản biện (078515) — Khóa học Mở Miễn phí',
     description:
-      'Khóa học Mở Chuyên sâu chuẩn VNEconomics LMS v2.2 (Đề cương 078515 • 2 Tín chỉ • 5 Chương). Tích hợp bài giảng định dạng học thuật Rich Markdown, 5 video YouTube chuẩn quốc tế (TED-Ed, CrashCourse, Wireless Philosophy, HBR), giáo trình Mở Open Textbook Library & Stanford SEP, 30 Flashcards, 36 câu Quiz tính giờ và 2 bài tập Rubric.',
+      'Khóa học Mở Chuyên sâu chuẩn VNEconomics LMS v2.2 (Đề cương 078515 • 2 Tín chỉ • 5 Chương). Tích hợp bài giảng định dạng học thuật Rich Markdown, 5 video YouTube chuẩn quốc tế (TED-Ed, CrashCourse, Wireless Philosophy, HBR), giáo trình Mở Open Textbook Library & Stanford SEP, 30 Flashcards, 53 câu Quiz tính giờ và 2 bài tập Rubric.',
     semester: '2 Tín chỉ • 100 giờ • Miễn phí',
     joinCode: CRITICAL_JOIN_CODE,
     coverTheme: 'rose-coral',
@@ -57,11 +57,11 @@ export function buildCriticalThinkingDemoSeed(now = new Date().toISOString()): {
       certificateMinCompletion: 80,
       certificateMinScore10: 4.0,
       weeklySchedule: [
-        { week: 'Tuần 1–2 (25g)', topic: 'Chương 1: Giới thiệu & Các phương pháp Tư duy Giải quyết Vấn đề', activity: 'Video TED-Ed + Đặt câu hỏi, Mind Map, Design Thinking + 6 Flashcards + Quiz C1' },
-        { week: 'Tuần 3 (10g)', topic: 'Chương 2: Lý thuyết Lập luận & Đánh giá Lập luận', activity: 'Video CrashCourse #2 + Cấu trúc Tiền đề–Kết luận + 6 Flashcards + Quiz C2' },
-        { week: 'Tuần 4–5 (20g)', topic: 'Chương 3: Lỗi Lập luận, Ngụy biện & Biện pháp Tu từ', activity: 'Video Wi-Phi + 12 lỗi ngụy biện & Tu từ + 6 Flashcards + Quiz C3 + Bài tập Thuyết trình (20%)' },
-        { week: 'Tuần 6 (15g)', topic: 'Chương 4: Chứng minh Lập luận — Diễn dịch, Quy nạp & Viết luận', activity: 'Video CrashCourse #3 + Diễn dịch/Quy nạp & 4 Quy luật logic + 6 Flashcards + Quiz C4' },
-        { week: 'Tuần 7–9 (30g)', topic: 'Chương 5: Vấn đề, Giải quyết Vấn đề & Ứng dụng Tư duy Phản biện', activity: 'Video 5 Whys + Quy trình giải quyết vấn đề + Tiểu luận (50%) + Đề Cuối kỳ (15 câu)' },
+        { week: 'Tuần 1–2 (25g)', topic: 'Chương 1: Giới thiệu & Các phương pháp Tư duy Giải quyết Vấn đề', activity: 'Video TED-Ed + Đặt câu hỏi, Mind Map, Design Thinking + Flashcards + Quiz C1' },
+        { week: 'Tuần 3 (10g)', topic: 'Chương 2: Lý thuyết Lập luận & Đánh giá Lập luận', activity: 'Video CrashCourse #2 + Cấu trúc Tiền đề–Kết luận + Flashcards + Quiz C2' },
+        { week: 'Tuần 4–5 (20g)', topic: 'Chương 3: Lỗi Lập luận, Ngụy biện & Biện pháp Tu từ', activity: 'Video Wi-Phi + 12 lỗi ngụy biện & Tu từ + Flashcards + Quiz C3 + Bài tập Thuyết trình (20%)' },
+        { week: 'Tuần 6 (15g)', topic: 'Chương 4: Chứng minh Lập luận — Diễn dịch, Quy nạp & Viết luận', activity: 'Video CrashCourse #3 + Diễn dịch/Quy nạp & 4 Quy luật logic + Flashcards + Quiz C4' },
+        { week: 'Tuần 7–9 (30g)', topic: 'Chương 5: Vấn đề, Giải quyết Vấn đề & Ứng dụng Tư duy Phản biện', activity: 'Video 5 Whys + Quy trình giải quyết vấn đề + Quiz C5 + Tiểu luận (50%) + Đề Cuối kỳ (15 câu)' },
       ],
       capstoneScenario: {
         title: 'Hồ sơ Phản biện & Giải quyết một Vấn đề Xã hội / Thương mại Điện tử Đa chiều',
@@ -168,7 +168,7 @@ export function buildCriticalThinkingDemoSeed(now = new Date().toISOString()): {
       moduleId: 'crt_m00',
       itemType: 'ARTICLE',
       title: 'Hướng dẫn lộ trình học 9 tuần & Quy chế đánh giá 30–20–50',
-      summary: 'Phương pháp tự học 100 giờ theo chuẩn Deep OER v2.1 và cấu trúc 5 chương Tư duy Phản biện 078515.',
+      summary: 'Phương pháp tự học 100 giờ theo chuẩn v2.2 và cấu trúc 5 chương Tư duy Phản biện 078515.',
       externalUrl: '',
       contentText: '> *"Giáo dục không phải là học thuộc lòng các sự kiện, mà là rèn luyện trí óc để biết cách tư duy."* — **Albert Einstein**\n\n## 1. Tổng quan Học phần Tư duy Phản biện (078515 — 2 Tín chỉ)\n- **Quy mô học phần**: 2 Tín chỉ — **100 giờ** (15 giờ lý thuyết + 30 giờ thực hành + 55 giờ tự học trong 9 tuần).\n- **Giáo trình tham khảo chính theo Đề cương**: Roy Van Den Brink-Budgen (Đinh Hồng Phúc dịch, 2020), *Tư duy phản biện dành cho sinh viên* (NXB ĐHQG TP.HCM); Tracy Bowell, Robert Cowan & Gary Kemp (2020), *Critical Thinking: A Concise Guide*; Brooke Noel Moore & Richard Parker (2016), *Critical Thinking*.\n- **Học liệu Mở quốc tế đối chiếu song song**: [Introduction to Logic and Critical Thinking (Open Textbook Library)](https://open.umn.edu/opentextbooks/textbooks/introduction-to-logic-and-critical-thinking), [Stanford Encyclopedia of Philosophy — Critical Thinking](https://plato.stanford.edu/entries/critical-thinking/) và bộ thẻ trực quan [Your Logical Fallacy Is](https://yourlogicalfallacyis.com/).\n\n## 2. Vòng lặp tự học 4 bước ở mỗi chương\n- **Bước 1**: Xem **Video YouTube học thuật** nhúng sẵn đầu mỗi chương và đọc Bài giảng Rich Markdown kèm tình huống thực tế.\n- **Bước 2**: Lật trọn bộ **6 Flashcards** để phản xạ nhanh khi nhận diện cấu trúc lập luận và lỗi ngụy biện.\n- **Bước 3**: Vào **Phòng thi tính giờ** làm Quiz cuối chương (câu sai tự động lưu vào *Sổ câu làm sai*).\n- **Bước 4**: Hoàn thiện **Bài tập Thuyết trình nhóm (20%)** và **Tiểu luận Phản biện (50%)** theo đúng bảng Rubric.\n\n> [!NOTE] Quy chế đánh giá & Chứng nhận\n> **Trọng số điểm theo Đề cương (`QU_QC98_30-20-50_TL/BTL`)**: Chuyên cần / Quá trình **30%** • Thuyết trình nhóm **20%** • Tiểu luận & Đánh giá cuối kỳ **50%**.\n> **Điều kiện cấp Chứng nhận (PDF + QR)**: Hoàn thành **≥ 80%** học liệu và điểm tổng kết **≥ 4.0/10**.',
       config: {},
@@ -1505,7 +1505,7 @@ export function buildCriticalThinkingDemoSeed(now = new Date().toISOString()): {
       authorName: 'Ban biên tập VNEconomics',
       title: 'Chào mừng đến với Khóa học Mở Miễn phí: Tư duy Phản biện (078515)!',
       content:
-        'Khóa học được biên soạn theo chuẩn VNEconomics LMS v2.2 (2 Tín chỉ • 5 Chương • Đề cương 078515), tích hợp 5 video YouTube học thuật (TED-Ed, CrashCourse, Wi-Phi, HBR), giáo trình Mở Open Textbook Library & Stanford SEP, 30 Flashcards, 36 câu Quiz tính giờ và 2 Bài tập Rubric. Hãy bắt đầu từ Tổng quan & Chương 1!',
+        'Khóa học được biên soạn theo chuẩn VNEconomics LMS v2.2 (2 Tín chỉ • 5 Chương • Đề cương 078515), tích hợp 5 video YouTube học thuật (TED-Ed, CrashCourse, Wi-Phi, HBR), giáo trình Mở Open Textbook Library & Stanford SEP, 30 Flashcards, 53 câu Quiz tính giờ và 2 Bài tập Rubric. Hãy bắt đầu từ Tổng quan & Chương 1!',
       isPinned: true,
       createdAt: now,
     },

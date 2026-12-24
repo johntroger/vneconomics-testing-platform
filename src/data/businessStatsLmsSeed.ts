@@ -3,31 +3,10 @@ import type {
   LmsClass,
   LmsItem,
   LmsModule,
-  LmsRubricCriterion,
 } from '../types/lms.ts';
 
 export const STAT_COURSE_ID = 'pub_stat_075456';
 export const STAT_JOIN_CODE = 'STAT01';
-
-const STAT_ASSIGNMENT_RUBRIC: LmsRubricCriterion[] = [
-  {
-    criterion: 'Hình thức / trình bày',
-    weightPercent: 5,
-    maxPoints: 0.5,
-    description: 'Trình bày rõ ràng, logic, khoa học, bảng biểu và đồ thị có tiêu đề, đơn vị đo đầy đủ.',
-  },
-  {
-    criterion: 'Nội dung (theo Barem điểm)',
-    weightPercent: 95,
-    maxPoints: 9.5,
-    description: 'Chọn đúng thang đo/công thức thống kê, tính toán chính xác bằng Excel/SPSS, diễn giải ý nghĩa hỗ trợ ra quyết định kinh doanh thuyết phục và đảm bảo trung thực dữ liệu.',
-  },
-];
-
-const RUBRIC_TEXT =
-  '\n\n---\n📋 RUBRIC CHẤM ĐIỂM BÀI TẬP (RUB002 — theo Đề cương 075456):\n' +
-  '• Hình thức / trình bày (5% — 0,5đ): Rõ ràng, logic, khoa học.\n' +
-  '• Nội dung (95% — 9,5đ): Đảm bảo đạt 100% theo Barem điểm (đúng phương pháp, tính toán chính xác trên Excel/SPSS, diễn giải ý nghĩa kinh doanh rõ ràng).';
 
 export interface BusinessStatsDemoSeed {
   lmsClass: LmsClass;
@@ -45,7 +24,7 @@ export function buildBusinessStatsDemoSeed(
     courseId: '075456',
     title: 'Thống kê Kinh doanh (075456) — Khóa học Mở Miễn phí',
     description:
-      'Khóa học Mở Chuyên sâu chuẩn VNEconomics LMS v2.2 (Đề cương 075456 • 2 Tín chỉ • 6 Chương). Tích hợp bài giảng & công thức KaTeX kèm hàm Excel/SPSS, 6 video YouTube Crash Course Statistics, giáo trình Mở OpenStax Business Statistics 2e & OpenIntro, 36 Flashcards, 6 phòng thi Quiz tính giờ và 2 Bài tập Rubric RUB002.',
+      'Khóa học Mở Chuyên sâu chuẩn VNEconomics LMS v2.2 (Đề cương 075456 • 2 Tín chỉ • 6 Chương). Tích hợp bài giảng & công thức KaTeX kèm hàm Excel/SPSS, 6 video YouTube Crash Course Statistics, giáo trình Mở OpenStax Business Statistics 2e & OpenIntro, 36 Flashcards, 7 phòng thi Quiz tính giờ, 2 bài tập theo rubric RUB002 và 1 đề tự luận ôn cuối kỳ.',
     semester: '2 Tín chỉ • 100 giờ • Miễn phí',
     joinCode: STAT_JOIN_CODE,
     coverTheme: 'royal-violet',
@@ -73,12 +52,12 @@ export function buildBusinessStatsDemoSeed(
       certificateMinCompletion: 80,
       certificateMinScore10: 4.0,
       weeklySchedule: [
-        { week: 'Tuần 1 (15g)', topic: 'Chương 1: Giới thiệu Ứng dụng Thống kê Kinh doanh', activity: 'Video + 4 Thang đo & Mã hóa + 6 Flashcards + Quiz C1' },
-        { week: 'Tuần 2 (15g)', topic: 'Chương 2: Thu thập Dữ liệu', activity: 'Video + Phương pháp chọn mẫu + 6 Flashcards + Quiz C2' },
+        { week: 'Tuần 1 (15g)', topic: 'Chương 1: Giới thiệu Ứng dụng Thống kê Kinh doanh', activity: 'Video + 4 Thang đo & Mã hóa + Flashcards + Quiz C1' },
+        { week: 'Tuần 2 (15g)', topic: 'Chương 2: Thu thập Dữ liệu', activity: 'Video + Phương pháp chọn mẫu + Flashcards + Quiz C2' },
         { week: 'Tuần 3 (15g)', topic: 'Chương 3: Tóm tắt và Trình bày Dữ liệu', activity: 'Video + Phân tổ & Biểu đồ + Bài tập 1 (20%) + Quiz C3' },
-        { week: 'Tuần 4 (15g)', topic: 'Chương 4: Đo lường các Đại lượng Thống kê', activity: 'Video + Mean/Median/SD/CV + 6 Flashcards + Quiz C4' },
+        { week: 'Tuần 4 (15g)', topic: 'Chương 4: Đo lường các Đại lượng Thống kê', activity: 'Video + Mean/Median/SD/CV + Flashcards + Quiz C4' },
         { week: 'Tuần 5 (15g)', topic: 'Chương 5: Ước lượng các Tham số Tổng thể', activity: 'Video + Khoảng tin cậy Z/t + Bài tập 2 (20%) + Quiz C5' },
-        { week: 'Tuần 6 (25g)', topic: 'Chương 6: Kiểm định Giả thuyết Thống kê', activity: 'Video + H0/H1 & p-value + 6 Flashcards + Đề Cuối kỳ (15 câu • 60%)' },
+        { week: 'Tuần 6 (25g)', topic: 'Chương 6: Kiểm định Giả thuyết Thống kê', activity: 'Video + H0/H1 & p-value + 6 Flashcards + Quiz C6 + Đề Cuối kỳ (16 câu • 60%)' },
       ],
       capstoneScenario: {
         title: 'Dự án Phân tích Dữ liệu Khảo sát Khách hàng & Doanh thu bằng Excel / SPSS',
@@ -87,7 +66,7 @@ export function buildBusinessStatsDemoSeed(
         deliverables: [
           'Bảng mã hóa biến, bảng phân tổ & bộ biểu đồ trực quan (C1–C3)',
           'Báo cáo Thống kê mô tả, Ước lượng khoảng tin cậy & Kiểm định giả thuyết (C4–C6)',
-          'Đề tổng hợp Cuối kỳ 15 câu bao phủ 6 chương (≥ 60%)',
+          'Đề tổng hợp Cuối kỳ 16 câu bao phủ 6 chương (≥ 60%)',
         ],
       },
       resourcePortals: [
@@ -1269,6 +1248,36 @@ export function buildBusinessStatsDemoSeed(
     },
     {
       ...baseItem,
+      id: 'stat_i06_essay',
+      moduleId: 'stat_m06',
+      itemType: 'ASSIGNMENT',
+      title: 'Đề tự luận ôn thi cuối kỳ (90 phút, theo hình thức thi của đề cương)',
+      summary: 'Bài tự luận bốn câu bao phủ mô tả dữ liệu, ước lượng, kiểm định và tính trung thực khi báo cáo.',
+      externalUrl: '',
+      contentText: '> **Mức dùng AI: AI-0 (không dùng AI).** Bạn tự làm toàn bộ bài. Nếu bị nghi ngờ, bạn cần giải thích được từng bước trong bài nộp.\n\n## Đề tự luận ôn thi cuối kỳ (90 phút • Đóng góp CLO1, CLO2, CLO3, CLO4, CLO5)\n\nĐề cương quy định thi cuối kỳ bằng **tự luận**. Đề này giúp bạn tập viết lời giải đầy đủ. Hãy đặt đồng hồ 90 phút, được dùng máy tính tay và bảng phân phối, không dùng phần mềm. Dữ liệu trong đề là giả định.\n\n**Tình huống:** một chuỗi quà lưu niệm chọn ngẫu nhiên 10 hóa đơn trong tuần, giá trị (nghìn đồng): 120, 150, 180, 160, 140, 200, 170, 150, 130, 400.\n\n**Câu 1 (3 điểm).**\n- Nêu thang đo của: giá trị hóa đơn, hình thức thanh toán, mức hài lòng từ 1 đến 5.\n- Tính trung bình, trung vị, độ lệch chuẩn mẫu của giá trị hóa đơn.\n- Hóa đơn 400 ảnh hưởng thế nào đến ba con số trên? Nên dùng con số nào để mô tả "hóa đơn điển hình"?\n\n**Câu 2 (2,5 điểm).** Một mẫu khác gồm 64 hóa đơn có trung bình 172 và độ lệch chuẩn 40 nghìn đồng.\n- Lập khoảng tin cậy 95% cho giá trị trung bình của mọi hóa đơn.\n- Giải thích khoảng này bằng lời cho chủ cửa hàng, không dùng thuật ngữ.\n\n**Câu 3 (3 điểm).** Quản lý nói giá trị hóa đơn trung bình của chuỗi là 160 nghìn đồng. Dùng mẫu ở câu 2, mức ý nghĩa 5%:\n- Viết giả thuyết không và đối thuyết hai phía.\n- Tính giá trị kiểm định, kết luận.\n- Nêu sai lầm loại I trong tình huống này bằng lời.\n\n**Câu 4 (1,5 điểm).** Quản lý đề nghị bỏ các hóa đơn dưới 150 nghìn đồng khỏi mẫu "để báo cáo đẹp hơn". Bạn trả lời thế nào? Nêu ảnh hưởng đến kết quả và cách báo cáo trung thực.\n\n## Yêu cầu bài nộp\n\nGhi công thức, thay số, kết quả kèm đơn vị và **một câu kết luận** cho mỗi ý. Nộp ảnh chụp bài viết tay hoặc Google Docs ở chế độ ai có liên kết đều xem được.',
+      config: {
+        maxPoints: 10,
+        submissionHint: 'Dán link Google Docs / Google Sheets / Google Drive (bật quyền Ai có liên kết đều xem được)...',
+        rubric: [
+          {
+            criterion: 'Hình thức / trình bày',
+            weightPercent: 5,
+            maxPoints: 0.5,
+            description: 'Trình bày rõ ràng, logic, khoa học, bảng biểu và đồ thị có tiêu đề, đơn vị đo đầy đủ.',
+          },
+          {
+            criterion: 'Nội dung (theo Barem điểm)',
+            weightPercent: 95,
+            maxPoints: 9.5,
+            description: 'Chọn đúng thang đo/công thức thống kê, tính toán chính xác bằng Excel/SPSS, diễn giải ý nghĩa hỗ trợ ra quyết định kinh doanh thuyết phục và đảm bảo trung thực dữ liệu.',
+          },
+        ],
+      },
+      estimatedMinutes: 90,
+      sortOrder: 3,
+    },
+    {
+      ...baseItem,
       id: 'stat_i06_quiz',
       moduleId: 'stat_m06',
       itemType: 'PRACTICE_QUIZ',
@@ -1374,14 +1383,14 @@ export function buildBusinessStatsDemoSeed(
         shuffleQuestions: true,
       },
       estimatedMinutes: 15,
-      sortOrder: 3,
+      sortOrder: 4,
     },
     {
       ...baseItem,
       id: 'stat_i06_final',
       moduleId: 'stat_m06',
       itemType: 'PRACTICE_QUIZ',
-      title: 'Đề Ôn tập Tổng hợp Cuối kỳ (15 câu bao phủ 6 Chương • 20 phút • 60%)',
+      title: 'Đề Ôn tập Tổng hợp Cuối kỳ (16 câu bao phủ 6 Chương • 20 phút • 60%)',
       summary: 'Phòng thi tính giờ tổng hợp chuẩn Đề cương Thống kê Kinh doanh 075456.',
       externalUrl: '',
       contentText: '',
@@ -1615,10 +1624,25 @@ export function buildBusinessStatsDemoSeed(
             difficulty: 'Thông hiểu',
             chapterCategory: 'Chương 2',
           },
+          {
+            id: 'stf_90',
+            type: 'SINGLE_CHOICE',
+            content: '[C2] Bạn nhận ra 8 phiếu trong mẫu do một bạn cùng nhóm tự điền. Cách xử lý đúng là:',
+            options: [
+              { id: 'b', text: 'Giữ lại vì 8 phiếu không ảnh hưởng nhiều' },
+              { id: 'a', text: 'Loại 8 phiếu này, ghi rõ cỡ mẫu còn lại và nói với nhóm lý do' },
+              { id: 'd', text: 'Loại 8 phiếu nhưng vẫn báo cáo cỡ mẫu cũ' },
+              { id: 'c', text: 'Giữ lại nhưng sửa cho các mức trả lời khác nhau' },
+            ],
+            correctOptionIds: ['a'],
+            explanation: 'Phiếu tự điền là dữ liệu bịa đặt. Phải loại và báo cáo đúng cỡ mẫu còn lại, dù kết quả kém đẹp hơn.',
+            difficulty: 'Vận dụng',
+            chapterCategory: 'Chương 2',
+          },
         ],
       },
       estimatedMinutes: 20,
-      sortOrder: 4,
+      sortOrder: 5,
     },
   ];
 
@@ -1627,9 +1651,9 @@ export function buildBusinessStatsDemoSeed(
       id: 'pub_ann_stat_1',
       classId: STAT_COURSE_ID,
       authorName: 'Ban biên tập VNEconomics',
-      title: 'Chào mừng đến với Khóa học Mở Miễn phí: Thống kê Kinh doanh (075456) — Chuẩn Deep OER v2.0',
+      title: 'Chào mừng đến với Khóa học Mở Miễn phí: Thống kê Kinh doanh (075456) — Chuẩn v2.2',
       content:
-        'Khóa học được biên soạn chuẩn VNEconomics LMS v2.2 (2 Tín chỉ • 6 Chương • Đề cương 075456), tích hợp 6 video YouTube Crash Course Statistics, ví dụ tính toán & hàm Excel/SPSS, giáo trình Mở OpenStax Business Statistics 2e & OpenIntro, 36 Flashcards, 6 phòng thi Quiz tính giờ và 2 Bài tập Rubric RUB002.\n• Điều kiện cấp Chứng nhận hoàn thành (PDF + QR): Hoàn thành tối thiểu 80% hoạt động và đạt điểm tổng kết ≥ 4.0/10.',
+        'Khóa học được biên soạn chuẩn VNEconomics LMS v2.2 (2 Tín chỉ • 6 Chương • Đề cương 075456), tích hợp 6 video YouTube Crash Course Statistics, ví dụ tính toán & hàm Excel/SPSS, giáo trình Mở OpenStax Business Statistics 2e & OpenIntro, 36 Flashcards, 7 phòng thi Quiz tính giờ, 2 bài tập theo rubric RUB002 và 1 đề tự luận ôn cuối kỳ.\n• Điều kiện cấp Chứng nhận hoàn thành (PDF + QR): Hoàn thành tối thiểu 80% hoạt động và đạt điểm tổng kết ≥ 4.0/10.',
       isPinned: true,
       createdAt: now,
     },

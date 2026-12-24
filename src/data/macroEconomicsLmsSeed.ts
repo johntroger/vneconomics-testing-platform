@@ -3,59 +3,10 @@ import type {
   LmsClass,
   LmsItem,
   LmsModule,
-  LmsRubricCriterion,
 } from '../types/lms.ts';
 
 export const MACRO_COURSE_ID = 'pub_macro_000841';
 export const MACRO_JOIN_CODE = 'MACRO1';
-
-const MACRO_ASSIGNMENT_RUBRIC: LmsRubricCriterion[] = [
-  {
-    criterion: 'Format & trình bày',
-    weightPercent: 10,
-    maxPoints: 1.0,
-    description: 'Bố cục logic, font chữ nhất quán, bảng biểu rõ ràng, không lỗi chính tả.',
-  },
-  {
-    criterion: 'Hiểu & đáp ứng yêu cầu',
-    weightPercent: 15,
-    maxPoints: 1.5,
-    description: 'Trả lời toàn diện, đúng trọng tâm từng ý hỏi trong đề bài.',
-  },
-  {
-    criterion: 'Áp dụng kiến thức đã học',
-    weightPercent: 20,
-    maxPoints: 2.0,
-    description: 'Vận dụng chính xác công thức, mô hình và lý thuyết kinh tế vĩ mô.',
-  },
-  {
-    criterion: 'Phân tích, lập luận & tư duy',
-    weightPercent: 20,
-    maxPoints: 2.0,
-    description: 'Lập luận nhân quả chặt chẽ, có nhận định và đánh giá cá nhân sâu sắc.',
-  },
-  {
-    criterion: 'Minh chứng & ví dụ thực tế',
-    weightPercent: 15,
-    maxPoints: 1.5,
-    description: 'Dẫn nguồn số liệu thực tế Việt Nam (GSO/SBV/WB) hoặc bối cảnh kinh tế số thuyết phục.',
-  },
-  {
-    criterion: 'Tính sáng tạo & trung thực học thuật',
-    weightPercent: 20,
-    maxPoints: 2.0,
-    description: 'Trình bày sáng tạo, có trích dẫn nguồn, không sao chép nguyên văn từ AI/nguồn khác.',
-  },
-];
-
-const RUBRIC_TEXT =
-  '\n\n---\n📋 RUBRIC CHẤM ĐIỂM BÀI TẬP (6 tiêu chí theo Đề cương 000841):\n' +
-  '• Format & trình bày (10%): Bố cục logic, font chữ nhất quán, không lỗi chính tả.\n' +
-  '• Hiểu & đáp ứng yêu cầu (15%): Trả lời toàn diện, đúng trọng tâm câu hỏi.\n' +
-  '• Áp dụng kiến thức đã học (20%): Vận dụng chính xác công thức & lý thuyết kinh tế vĩ mô.\n' +
-  '• Phân tích, lập luận & tư duy (20%): Lập luận chặt chẽ, có nhận định cá nhân.\n' +
-  '• Minh chứng & ví dụ thực tế (15%): Số liệu/ví dụ thực tế Việt Nam hoặc kinh tế số thuyết phục.\n' +
-  '• Tính sáng tạo, trung thực (20%): Không sao chép 100% từ AI hoặc nguồn khác.';
 
 export interface MacroEconomicsDemoSeed {
   lmsClass: LmsClass;
@@ -73,7 +24,7 @@ export function buildMacroEconomicsDemoSeed(
     courseId: '000841',
     title: 'Kinh tế Vĩ mô (000841) — Khóa học Mở Miễn phí',
     description:
-      'Khóa học Mở Chuyên sâu chuẩn VNEconomics LMS v2.2 (Đề cương 000841 • 3 Tín chỉ • 7 Chương). Tích hợp bài giảng chi tiết & ví dụ tính toán có lời giải KaTeX, 7 video YouTube học thuật (MRU & Crash Course), giáo trình mở OpenStax / CORE Econ / MIT OCW, 42 Flashcards, 7 bài Quiz phòng thi tính giờ và 2 Bài tập Rubric 6 tiêu chí.',
+      'Khóa học Mở Chuyên sâu chuẩn VNEconomics LMS v2.2 (Đề cương 000841 • 3 Tín chỉ • 7 Chương). Tích hợp bài giảng chi tiết & ví dụ tính toán có lời giải KaTeX, 7 video YouTube học thuật (MRU & Crash Course), giáo trình mở OpenStax / CORE Econ / MIT OCW, 42 Flashcards, 8 bài Quiz phòng thi tính giờ và 2 Bài tập Rubric 6 tiêu chí.',
     semester: '3 Tín chỉ • 150 giờ • Miễn phí',
     joinCode: MACRO_JOIN_CODE,
     coverTheme: 'ocean-indigo',
@@ -101,13 +52,13 @@ export function buildMacroEconomicsDemoSeed(
       certificateMinCompletion: 80,
       certificateMinScore10: 4.0,
       weeklySchedule: [
-        { week: 'Tuần 1 (15g)', topic: 'Chương 1: Khung phân tích Kinh tế Vĩ mô', activity: 'Video + Bài giảng sâu + 6 Flashcards + Quiz C1 (6 câu)' },
-        { week: 'Tuần 2 (15g)', topic: 'Chương 2: Đo lường Sản lượng Quốc gia', activity: 'Video MRU + Ví dụ GDP/GNP + 6 Flashcards + Quiz C2 (6 câu)' },
-        { week: 'Tuần 3 (15g)', topic: 'Chương 3: Tổng chi tiêu và Mô hình Số nhân', activity: 'Video + Số nhân Keynes + 6 Flashcards + Quiz C3 + Bài tập 1 (20%)' },
-        { week: 'Tuần 4 (15g)', topic: 'Chương 4: Thị trường Tiền tệ và Chính sách Tiền tệ', activity: 'Video + NHTW & IS-LM + 6 Flashcards + Quiz C4 (6 câu)' },
-        { week: 'Tuần 5 (15g)', topic: 'Chương 5: Thị trường Ngoại hối & Cán cân Thanh toán', activity: 'Video + Tỷ giá & BOP + 6 Flashcards + Quiz C5 (6 câu)' },
+        { week: 'Tuần 1 (15g)', topic: 'Chương 1: Khung phân tích Kinh tế Vĩ mô', activity: 'Video + Bài giảng sâu + Flashcards + Quiz C1' },
+        { week: 'Tuần 2 (15g)', topic: 'Chương 2: Đo lường Sản lượng Quốc gia', activity: 'Video MRU + Ví dụ GDP/GNP + Flashcards + Quiz C2' },
+        { week: 'Tuần 3 (15g)', topic: 'Chương 3: Tổng chi tiêu và Mô hình Số nhân', activity: 'Video + Số nhân Keynes + Flashcards + Quiz C3 + Bài tập 1 (20%)' },
+        { week: 'Tuần 4 (15g)', topic: 'Chương 4: Thị trường Tiền tệ và Chính sách Tiền tệ', activity: 'Video + NHTW & IS-LM + Flashcards + Quiz C4' },
+        { week: 'Tuần 5 (15g)', topic: 'Chương 5: Thị trường Ngoại hối & Cán cân Thanh toán', activity: 'Video + Tỷ giá & BOP + Flashcards + Quiz C5' },
         { week: 'Tuần 6 (35g)', topic: 'Chương 6: Tổng cung, Tổng cầu và Cân bằng Vĩ mô', activity: 'Video MRU + AS-AD + 6 Flashcards + Bài tập Giữa kỳ (20%) + Quiz C6' },
-        { week: 'Tuần 7 (40g)', topic: 'Chương 7: Thất nghiệp và Lạm phát', activity: 'Video + Phillips & Fisher + 6 Flashcards + Đề Cuối kỳ (15 câu • 60%)' },
+        { week: 'Tuần 7 (40g)', topic: 'Chương 7: Thất nghiệp và Lạm phát', activity: 'Video + Phillips & Fisher + Flashcards + Quiz C7 + Đề Cuối kỳ (15 câu • 60%)' },
       ],
       capstoneScenario: {
         title: 'Hồ sơ theo dõi 1 nền kinh tế thực tế: Việt Nam 2024–2026',
@@ -1878,9 +1829,9 @@ export function buildMacroEconomicsDemoSeed(
       id: 'pub_ann_macro_1',
       classId: MACRO_COURSE_ID,
       authorName: 'Ban biên tập VNEconomics',
-      title: 'Chào mừng đến với Khóa học Mở Miễn phí: Kinh tế Vĩ mô (000841) — Chuẩn Deep OER v2.0',
+      title: 'Chào mừng đến với Khóa học Mở Miễn phí: Kinh tế Vĩ mô (000841) — Chuẩn v2.2',
       content:
-        'Khóa học được biên soạn chuẩn VNEconomics LMS v2.2 (3 Tín chỉ • 7 Chương • Ngành Kinh tế số), tích hợp 7 video YouTube học thuật, ví dụ tính toán có lời giải, giáo trình Mở OpenStax/CORE Econ/MIT OCW, 42 Flashcards, 7 phòng thi Quiz tính giờ và 2 Bài tập Rubric 6 tiêu chí.\n• Điều kiện cấp Chứng nhận hoàn thành (PDF + QR): Hoàn thành tối thiểu 80% hoạt động và đạt điểm tổng kết ≥ 4.0/10.',
+        'Khóa học được biên soạn chuẩn VNEconomics LMS v2.2 (3 Tín chỉ • 7 Chương • Ngành Kinh tế số), tích hợp 7 video YouTube học thuật, ví dụ tính toán có lời giải, giáo trình Mở OpenStax/CORE Econ/MIT OCW, 42 Flashcards, 8 phòng thi Quiz tính giờ và 2 Bài tập Rubric 6 tiêu chí.\n• Điều kiện cấp Chứng nhận hoàn thành (PDF + QR): Hoàn thành tối thiểu 80% hoạt động và đạt điểm tổng kết ≥ 4.0/10.',
       isPinned: true,
       createdAt: now,
     },

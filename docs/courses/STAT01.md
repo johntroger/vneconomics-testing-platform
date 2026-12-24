@@ -76,6 +76,7 @@
 | `stf_13` | Đề Ôn tập Tổng hợp Cuối kỳ | CLO2 | Vận dụng |
 | `stf_14` | Đề Ôn tập Tổng hợp Cuối kỳ | CLO2 | Vận dụng |
 | `stf_15` | Đề Ôn tập Tổng hợp Cuối kỳ | CLO5 | Thông hiểu |
+| `stf_90` | Đề Ôn tập Tổng hợp Cuối kỳ | CLO5 | Vận dụng |
 
 ## Tổng hợp số câu theo CLO
 
@@ -85,7 +86,7 @@
 | CLO2 | 4 |
 | CLO3 | 7 |
 | CLO4 | 12 |
-| CLO5 | 4 |
+| CLO5 | 5 |
 
 CLO có ít hoặc không có câu trắc nghiệm được đánh giá qua tiêu chí rubric của các bài tập dưới đây.
 
@@ -95,3 +96,4 @@ CLO có ít hoặc không có câu trắc nghiệm được đánh giá qua tiê
 | :--- | :--- | :--- | :--- |
 | `stat_i03_assign` | Bài tập 1 (20% — Tuần 1–9): Thiết kế Bảng dữ liệu, Phân tổ & Biểu đồ bằng Excel | CLO1, CLO2, CLO3, CLO4, CLO5 | AI-1 |
 | `stat_i05_assign` | Bài tập 2 (20% — Tuần 5–9): Ước lượng Khoảng tin cậy & Kiểm định Giả thuyết Kinh doanh | CLO1, CLO3, CLO4, CLO5 | AI-1 |
+| `stat_i06_essay` | Đề tự luận ôn thi cuối kỳ (90 phút, theo hình thức thi của đề cương) | CLO1, CLO2, CLO3, CLO4, CLO5 | AI-0 |

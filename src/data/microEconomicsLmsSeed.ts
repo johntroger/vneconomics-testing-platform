@@ -3,59 +3,10 @@ import type {
   LmsClass,
   LmsItem,
   LmsModule,
-  LmsRubricCriterion,
 } from '../types/lms.ts';
 
 export const MICRO_COURSE_ID = 'pub_micro_000840';
 export const MICRO_JOIN_CODE = 'MICRO1';
-
-const MICRO_ASSIGNMENT_RUBRIC: LmsRubricCriterion[] = [
-  {
-    criterion: 'Format và trình bày',
-    weightPercent: 10,
-    maxPoints: 1.0,
-    description: 'Thứ tự các ý trả lời sắp xếp hợp lý, font chữ, cỡ chữ, căn lề nhất quán, không lỗi chính tả.',
-  },
-  {
-    criterion: 'Hiểu và đáp ứng yêu cầu câu hỏi',
-    weightPercent: 15,
-    maxPoints: 1.5,
-    description: 'Hiểu đầy đủ yêu cầu, trả lời toàn diện, đúng trọng tâm từng ý hỏi.',
-  },
-  {
-    criterion: 'Áp dụng kiến thức đã học',
-    weightPercent: 20,
-    maxPoints: 2.0,
-    description: 'Kiến thức chính xác, đầy đủ, có chiều sâu; vận dụng tốt công thức và lý thuyết kinh tế vi mô.',
-  },
-  {
-    criterion: 'Phân tích, lập luận và tư duy',
-    weightPercent: 20,
-    maxPoints: 2.0,
-    description: 'Phân tích logic, lập luận chặt chẽ, có nhận định và đánh giá cá nhân.',
-  },
-  {
-    criterion: 'Minh chứng và ví dụ',
-    weightPercent: 15,
-    maxPoints: 1.5,
-    description: 'Ví dụ phù hợp, thực tế tại Việt Nam hoặc doanh nghiệp kinh tế số, minh chứng thuyết phục và cập nhật.',
-  },
-  {
-    criterion: 'Tính sáng tạo, trung thực',
-    weightPercent: 20,
-    maxPoints: 2.0,
-    description: 'Không sao chép câu trả lời từ AI hoặc từ người khác; có trích dẫn nguồn rõ ràng.',
-  },
-];
-
-const RUBRIC_TEXT =
-  '\n\n---\n📋 RUBRIC CHẤM ĐIỂM BÀI TẬP (RUB002 — 6 tiêu chí theo Đề cương 000840):\n' +
-  '• Format và trình bày (10%): Bố cục logic, font chữ nhất quán, không lỗi chính tả.\n' +
-  '• Hiểu và đáp ứng yêu cầu câu hỏi (15%): Trả lời toàn diện, đúng trọng tâm.\n' +
-  '• Áp dụng kiến thức đã học (20%): Vận dụng chính xác mô hình & công thức kinh tế vi mô.\n' +
-  '• Phân tích, lập luận và tư duy (20%): Lập luận chặt chẽ, có nhận định cá nhân.\n' +
-  '• Minh chứng và ví dụ (15%): Số liệu/ví dụ thực tế doanh nghiệp Việt Nam thuyết phục.\n' +
-  '• Tính sáng tạo, trung thực (20%): Không sao chép 100% từ AI hoặc nguồn khác.';
 
 export interface MicroEconomicsDemoSeed {
   lmsClass: LmsClass;
@@ -73,7 +24,7 @@ export function buildMicroEconomicsDemoSeed(
     courseId: '000840',
     title: 'Kinh tế Vi mô (000840) — Khóa học Mở Miễn phí',
     description:
-      'Khóa học Mở Chuyên sâu chuẩn VNEconomics LMS v2.2 (Đề cương 000840 • 3 Tín chỉ • 9 Chương). Tích hợp bài giảng chi tiết & ví dụ tính toán có lời giải KaTeX, 9 video YouTube học thuật (Crash Course, Jacob Clifford & Khan Academy), giáo trình mở OpenStax / CORE Econ / MIT OCW 14.01, 54 Flashcards, 9 bài Quiz phòng thi tính giờ và 2 Bài tập Rubric RUB002.',
+      'Khóa học Mở Chuyên sâu chuẩn VNEconomics LMS v2.2 (Đề cương 000840 • 3 Tín chỉ • 9 Chương). Tích hợp bài giảng chi tiết & ví dụ tính toán có lời giải KaTeX, 9 video YouTube học thuật (Crash Course, Jacob Clifford & Khan Academy), giáo trình mở OpenStax / CORE Econ / MIT OCW 14.01, 54 Flashcards, 10 bài Quiz phòng thi tính giờ và 2 Bài tập Rubric RUB002.',
     semester: '3 Tín chỉ • 150 giờ • Miễn phí',
     joinCode: MICRO_JOIN_CODE,
     coverTheme: 'emerald-forest',
@@ -101,15 +52,15 @@ export function buildMicroEconomicsDemoSeed(
       certificateMinCompletion: 80,
       certificateMinScore10: 4.0,
       weeklySchedule: [
-        { week: 'Tuần 1 (15g)', topic: 'Chương 1: Nhập môn Kinh tế Vi mô', activity: 'Video + Bài giảng PPF + 6 Flashcards + Quiz C1' },
-        { week: 'Tuần 2 (15g)', topic: 'Chương 2: Cung, Cầu và Giá thị trường', activity: 'Video + Cân bằng cung–cầu + 6 Flashcards + Quiz C2' },
-        { week: 'Tuần 3 (15g)', topic: 'Chương 3: Sự co giãn & Can thiệp của Chính phủ', activity: 'Video + Co giãn & Thuế + 6 Flashcards + Quiz C3 + Bài tập 1 (20%)' },
-        { week: 'Tuần 4 (15g)', topic: 'Chương 4: Lý thuyết Lựa chọn của Người tiêu dùng', activity: 'Video + Hữu dụng & Ngân sách + 6 Flashcards + Quiz C4' },
-        { week: 'Tuần 5 (15g)', topic: 'Chương 5: Lý thuyết về Nhà sản xuất', activity: 'Video + Đẳng lượng/Đẳng phí + 6 Flashcards + Quiz C5' },
-        { week: 'Tuần 6 (15g)', topic: 'Chương 6: Chi phí sản xuất', activity: 'Video + Chi phí ngắn/dài hạn + 6 Flashcards + Quiz C6' },
+        { week: 'Tuần 1 (15g)', topic: 'Chương 1: Nhập môn Kinh tế Vi mô', activity: 'Video + Bài giảng PPF + Flashcards + Quiz C1' },
+        { week: 'Tuần 2 (15g)', topic: 'Chương 2: Cung, Cầu và Giá thị trường', activity: 'Video + Cân bằng cung–cầu + Flashcards + Quiz C2' },
+        { week: 'Tuần 3 (15g)', topic: 'Chương 3: Sự co giãn & Can thiệp của Chính phủ', activity: 'Video + Co giãn & Thuế + Flashcards + Quiz C3 + Bài tập 1 (20%)' },
+        { week: 'Tuần 4 (15g)', topic: 'Chương 4: Lý thuyết Lựa chọn của Người tiêu dùng', activity: 'Video + Hữu dụng & Ngân sách + Flashcards + Quiz C4' },
+        { week: 'Tuần 5 (15g)', topic: 'Chương 5: Lý thuyết về Nhà sản xuất', activity: 'Video + Đẳng lượng/Đẳng phí + Flashcards + Quiz C5' },
+        { week: 'Tuần 6 (15g)', topic: 'Chương 6: Chi phí sản xuất', activity: 'Video + Chi phí ngắn/dài hạn + Flashcards + Quiz C6' },
         { week: 'Tuần 7 (20g)', topic: 'Chương 7: Thị trường Cạnh tranh Hoàn toàn', activity: 'Video + Điểm hòa vốn/đóng cửa + Bài tập 2 (20%) + Quiz C7' },
-        { week: 'Tuần 8 (20g)', topic: 'Chương 8: Thị trường Độc quyền', activity: 'Video + Phân biệt giá & DWL + 6 Flashcards + Quiz C8' },
-        { week: 'Tuần 9 (20g)', topic: 'Chương 9: Độc quyền nhóm & Cạnh tranh Độc quyền', activity: 'Video + Lý thuyết trò chơi + 6 Flashcards + Đề Cuối kỳ (14 câu • 60%)' },
+        { week: 'Tuần 8 (20g)', topic: 'Chương 8: Thị trường Độc quyền', activity: 'Video + Phân biệt giá & DWL + Flashcards + Quiz C8' },
+        { week: 'Tuần 9 (20g)', topic: 'Chương 9: Độc quyền nhóm & Cạnh tranh Độc quyền', activity: 'Video + Lý thuyết trò chơi + 6 Flashcards + Quiz C9 + Đề Cuối kỳ (14 câu • 60%)' },
       ],
       capstoneScenario: {
         title: 'Hồ sơ Phân tích Thị trường & Chiến lược Định giá cho 1 Doanh nghiệp Việt Nam',
@@ -256,7 +207,7 @@ export function buildMicroEconomicsDemoSeed(
       moduleId: 'mic_m00',
       itemType: 'ARTICLE',
       title: 'Hướng dẫn lộ trình học 9 tuần & Quy chế đánh giá 20–20–60',
-      summary: 'Phương pháp tự học 150 giờ theo chuẩn Deep OER v2.0 và cấu trúc 9 chương Kinh tế Vi mô 000840.',
+      summary: 'Phương pháp tự học 150 giờ theo chuẩn v2.2 và cấu trúc 9 chương Kinh tế Vi mô 000840.',
       externalUrl: '',
       contentText: '## 1. Tổng quan Học phần Kinh tế Vi mô (Mã HP: 000840 — 3 Tín chỉ)\n- 9 Chương đi từ nền tảng Cung – Cầu, Co giãn, Hành vi người tiêu dùng & nhà sản xuất, Chi phí sản xuất đến 4 cấu trúc thị trường (Cạnh tranh hoàn toàn, Độc quyền, Độc quyền nhóm, Cạnh tranh độc quyền).\n- **Giáo trình tham khảo chính theo Đề cương**: Lê Bảo Lâm, Nguyễn Như Ý & cs. (2024), Kinh tế vi mô (NXB Kinh tế TP.HCM); N. Gregory Mankiw (2022).\n- **Học liệu Mở quốc tế đối chiếu song song**: OpenStax Principles of Microeconomics 3e (CC-BY 4.0), CORE Econ 2.0 và MIT OCW 14.01.\n\n## 2. Vòng lặp tự học 4 bước ở mỗi chương\n- **Bước 1**: Xem Video YouTube học thuật nhúng sẵn đầu mỗi chương và đọc Bài giảng + Ví dụ giải bài tập KaTeX.\n- **Bước 2**: Lật trọn bộ 6 Flashcards để khắc sâu công thức & quy tắc tối ưu hóa.\n- **Bước 3**: Vào Phòng thi tính giờ làm Quiz cuối chương (chấm ngay, câu sai tự lưu vào Sổ câu sai).\n- **Bước 4**: Nộp 2 Bài tập vận dụng gắn với Dự án phân tích doanh nghiệp Việt Nam theo bảng Rubric RUB002.\n\n## 3. Quy chế đánh giá & Chứng nhận\n- **Quá trình (*Hoàn thành học liệu*)**: 20% | Bài tập vận dụng: 20% | Quiz & Thi cuối kỳ: 60%.\n- Đạt ≥ 80% tiến độ và điểm tổng kết ≥ 4.0/10 để nhận Chứng nhận hoàn thành (PDF + QR xác thực).',
       config: {},
@@ -2040,9 +1991,9 @@ export function buildMicroEconomicsDemoSeed(
       id: 'pub_ann_micro_1',
       classId: MICRO_COURSE_ID,
       authorName: 'Ban biên tập VNEconomics',
-      title: 'Chào mừng đến với Khóa học Mở Miễn phí: Kinh tế Vi mô (000840) — Chuẩn Deep OER v2.0',
+      title: 'Chào mừng đến với Khóa học Mở Miễn phí: Kinh tế Vi mô (000840) — Chuẩn v2.2',
       content:
-        'Khóa học được biên soạn chuẩn VNEconomics LMS v2.2 (3 Tín chỉ • 9 Chương • Đề cương 000840), tích hợp 9 video YouTube học thuật, ví dụ tính toán có lời giải KaTeX, giáo trình Mở OpenStax/CORE Econ/MIT OCW 14.01, 54 Flashcards, 9 phòng thi Quiz tính giờ và 2 Bài tập Rubric RUB002.\n• Điều kiện cấp Chứng nhận hoàn thành (PDF + QR): Hoàn thành tối thiểu 80% hoạt động và đạt điểm tổng kết ≥ 4.0/10.',
+        'Khóa học được biên soạn chuẩn VNEconomics LMS v2.2 (3 Tín chỉ • 9 Chương • Đề cương 000840), tích hợp 9 video YouTube học thuật, ví dụ tính toán có lời giải KaTeX, giáo trình Mở OpenStax/CORE Econ/MIT OCW 14.01, 54 Flashcards, 10 phòng thi Quiz tính giờ và 2 Bài tập Rubric RUB002.\n• Điều kiện cấp Chứng nhận hoàn thành (PDF + QR): Hoàn thành tối thiểu 80% hoạt động và đạt điểm tổng kết ≥ 4.0/10.',
       isPinned: true,
       createdAt: now,
     },
