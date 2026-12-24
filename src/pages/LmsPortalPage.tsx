@@ -17,8 +17,6 @@ import {
   ExternalLink,
   FileText,
   GraduationCap,
-  LayoutGrid,
-  LayoutList,
   Layers,
   Link2,
   ListChecks,
@@ -64,10 +62,10 @@ import {
   lookupLmsClassByCode,
   saveStudentProgress,
   studentJoinClass,
-  studentLeaveClass,
   studentPostQa,
   studentUpdateProfile,
 } from '../services/lmsApi';
+import { buildStudentProfilePath } from '../utils/profileUsername';
 import {
   LMS_COVER_THEMES,
   type LmsCatalogCourse,
@@ -166,20 +164,13 @@ export const LmsPortalPage: React.FC = () => {
     totalItems: 0,
     overallPercent: 0,
   });
-  const [loadingDashboard, setLoadingDashboard] = useState(false);
   const [joinInput, setJoinInput] = useState((routeJoinCode || '').toUpperCase());
   const [joining, setJoining] = useState(false);
-  const [courseFilter, setCourseFilter] = useState<'ALL' | 'IN_PROGRESS' | 'NOT_STARTED' | 'COMPLETED'>('ALL');
-  const [courseSort, setCourseSort] = useState<'RECENT' | 'NAME' | 'PROGRESS'>('RECENT');
-  const [courseSearch, setCourseSearch] = useState('');
-  const [viewMode, setViewMode] = useState<'GRID' | 'LIST'>('GRID');
-  const [coursePage, setCoursePage] = useState(1);
   const [catalogPage, setCatalogPage] = useState(1);
   const [catalogSearch, setCatalogSearch] = useState('');
   const [catalogEnrollFilter, setCatalogEnrollFilter] = useState<'ALL' | 'ENROLLED' | 'NOT_ENROLLED'>('ALL');
   const [catalogCreditFilter, setCatalogCreditFilter] = useState<string>('ALL');
   const [catalogSort, setCatalogSort] = useState<'NEWEST' | 'NAME' | 'ITEMS' | 'RATING'>('NEWEST');
-  const coursesSectionRef = useRef<HTMLElement | null>(null);
   const catalogSectionRef = useRef<HTMLElement | null>(null);
   const LMS_COURSES_PER_PAGE = 9;
 
@@ -221,7 +212,6 @@ export const LmsPortalPage: React.FC = () => {
   }, []);
 
   const loadDashboard = async () => {
-    setLoadingDashboard(true);
     const [res, catalog] = await Promise.all([
       fetchStudentDashboard(),
       fetchPublicLmsCatalog(),
@@ -229,7 +219,6 @@ export const LmsPortalPage: React.FC = () => {
     setClasses(res.classes);
     setStats(res.stats);
     setPublicCatalog(catalog);
-    setLoadingDashboard(false);
     return res.classes;
   };
 
@@ -557,33 +546,6 @@ export const LmsPortalPage: React.FC = () => {
     return { all: classes.length, inProgress, notStarted, completed };
   }, [classes]);
 
-  const filteredDashboardClasses = useMemo(() => {
-    const q = courseSearch.trim().toLowerCase();
-    const list = classes.filter((c) => {
-      if (courseFilter === 'COMPLETED' && c.completionPercent < 100) return false;
-      if (courseFilter === 'IN_PROGRESS' && (c.completionPercent === 0 || c.completionPercent >= 100)) return false;
-      if (courseFilter === 'NOT_STARTED' && c.completionPercent > 0) return false;
-      if (q && !c.title.toLowerCase().includes(q) && !c.joinCode.toLowerCase().includes(q)) {
-        return false;
-      }
-      return true;
-    });
-    if (courseSort === 'NAME') {
-      return [...list].sort((a, b) => a.title.localeCompare(b.title));
-    }
-    if (courseSort === 'PROGRESS') {
-      return [...list].sort((a, b) => b.completionPercent - a.completionPercent);
-    }
-    return list;
-  }, [classes, courseFilter, courseSearch, courseSort]);
-
-  const totalCoursePages = Math.max(1, Math.ceil(filteredDashboardClasses.length / LMS_COURSES_PER_PAGE));
-  const safeCoursePage = Math.min(coursePage, totalCoursePages);
-  const paginatedDashboardClasses = useMemo(() => {
-    const start = (safeCoursePage - 1) * LMS_COURSES_PER_PAGE;
-    return filteredDashboardClasses.slice(start, start + LMS_COURSES_PER_PAGE);
-  }, [filteredDashboardClasses, safeCoursePage]);
-
   const catalogCounts = useMemo(() => {
     const enrolledIds = new Set(classes.map((c) => c.id));
     const enrolled = publicCatalog.filter((c) => enrolledIds.has(c.id)).length;
@@ -643,10 +605,6 @@ export const LmsPortalPage: React.FC = () => {
   }, [filteredCatalog, safeCatalogPage]);
 
   useEffect(() => {
-    setCoursePage(1);
-  }, [courseFilter, courseSearch, courseSort]);
-
-  useEffect(() => {
     setCatalogPage(1);
   }, [catalogSearch, catalogEnrollFilter, catalogCreditFilter, catalogSort]);
 
@@ -669,9 +627,6 @@ export const LmsPortalPage: React.FC = () => {
     pages.push(total);
     return pages;
   };
-
-  const hasActiveCourseFilters =
-    courseFilter !== 'ALL' || courseSearch.trim() !== '' || courseSort !== 'RECENT';
 
   const wrongNotebookEntries = useMemo(() => {
     if (!activeClassView) return [];
@@ -899,19 +854,18 @@ export const LmsPortalPage: React.FC = () => {
             <Compass className="w-3.5 h-3.5" />
             <span className="hidden md:inline">Tour</span>
           </button>
-          <button
-            type="button"
-            onClick={() => {
-              setProfName(student.fullName);
-              setProfCode(student.studentCode);
-              setProfClass(student.className);
-              setProfileOpen(true);
-            }}
-            className="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-ink-800 flex items-center gap-1.5 max-w-[170px]"
+          <Link
+            to={buildStudentProfilePath(student.email)}
+            className="px-2.5 py-1.5 rounded-xl border border-brand-200 bg-brand-50 hover:bg-brand-100 text-xs font-bold text-brand-700 flex items-center gap-1.5 max-w-[190px] transition"
+            title={tx({
+              vi: 'Mở trang cá nhân & khóa học đã đăng ký',
+              en: 'Open personal profile & enrolled courses',
+              zh: '打开个人主页与已报名课程',
+            })}
           >
-            <User className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+            <User className="w-3.5 h-3.5 text-brand-600 shrink-0" />
             <span className="truncate">{student.fullName}</span>
-          </button>
+          </Link>
           <button
             type="button"
             onClick={handleLogout}
@@ -950,13 +904,12 @@ export const LmsPortalPage: React.FC = () => {
                 <div className="space-y-1 min-w-0">
                   {/* Breadcrumb */}
                   <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-white/85 font-semibold">
-                    <button
-                      type="button"
-                      onClick={goToDashboard}
+                    <Link
+                      to={buildStudentProfilePath(student.email)}
                       className="hover:underline"
                     >
                       {tx({ vi: 'Khóa học của tôi', en: 'My Courses', zh: '我的课程' })}
-                    </button>
+                    </Link>
                     <span>/</span>
                     <button
                       type="button"
@@ -2731,15 +2684,31 @@ export const LmsPortalPage: React.FC = () => {
           )}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
             <div className="lg:col-span-7 rounded-3xl bg-gradient-to-r from-blue-900 via-blue-800 to-indigo-800 border-b-4 border-orange-500 text-white p-6 shadow-md flex flex-col justify-between gap-4">
-              <div>
-                <div className="text-[10px] font-extrabold uppercase tracking-widest text-orange-300">
-                  {tx({ vi: 'KHÔNG GIAN HỌC TẬP CÁ NHÂN • VNECONOMICS LMS', en: 'PERSONAL LEARNING SPACE • VNECONOMICS LMS', zh: '个人学习空间 • VNECONOMICS LMS' })}
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <div className="text-[10px] font-extrabold uppercase tracking-widest text-orange-300">
+                    {tx({ vi: 'KHÔNG GIAN HỌC TẬP CÁ NHÂN • VNECONOMICS LMS', en: 'PERSONAL LEARNING SPACE • VNECONOMICS LMS', zh: '个人学习空间 • VNECONOMICS LMS' })}
+                  </div>
+                  <h1 className="text-2xl font-extrabold mt-1">{student.fullName}</h1>
+                  <div className="text-xs text-white/85 mt-0.5">
+                    {student.studentCode ? `MSSV: ${student.studentCode}` : student.email}
+                    {student.className ? ` • ${student.className}` : ''}
+                  </div>
                 </div>
-                <h1 className="text-2xl font-extrabold mt-1">{student.fullName}</h1>
-                <div className="text-xs text-white/85 mt-0.5">
-                  {student.studentCode ? `MSSV: ${student.studentCode}` : student.email}
-                  {student.className ? ` • ${student.className}` : ''}
-                </div>
+                <Link
+                  to={buildStudentProfilePath(student.email)}
+                  className="px-3.5 py-2 rounded-xl bg-white text-blue-900 hover:bg-orange-50 text-xs font-extrabold inline-flex items-center gap-1.5 shadow-sm transition shrink-0"
+                >
+                  <User className="w-3.5 h-3.5 text-orange-600" />
+                  <span>
+                    {tx({
+                      vi: `Khóa học của tôi (${classes.length})`,
+                      en: `My Courses (${classes.length})`,
+                      zh: `我的课程 (${classes.length})`,
+                    })}
+                  </span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
               </div>
               {/* ACCEES-LMS 4-KPI Strip */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
@@ -3208,391 +3177,41 @@ export const LmsPortalPage: React.FC = () => {
             </section>
           )}
 
-          {/* Enrolled Courses: Left Filter Sidebar + Paginated Grid (max 9 courses / page) */}
+          {/* Enrolled LMS courses now live inside the student personal profile (/sv/:username) */}
           <section
-            ref={coursesSectionRef}
             data-tour="lms-classes-grid"
-            className="flex flex-col lg:flex-row gap-5 items-start"
+            className="rounded-2xl bg-white border border-brand-200/80 shadow-soft p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
           >
-            {/* LEFT FILTER SIDEBAR */}
-            <aside
-              data-tour="lms-classes-filter"
-              className="w-full lg:w-[270px] xl:w-[290px] shrink-0 lg:sticky lg:top-[72px] rounded-2xl bg-white border border-slate-200 shadow-xs p-4 space-y-4"
-            >
-              <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
-                <div className="flex items-center gap-2">
-                  <span className="w-7 h-7 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center">
-                    <SlidersHorizontal className="w-3.5 h-3.5" />
-                  </span>
-                  <h2 className="text-sm font-extrabold text-ink-900">
-                    {tx({ vi: 'Bộ lọc khóa học', en: 'Course Filters', zh: '课程筛选' })}
-                  </h2>
-                </div>
-                {hasActiveCourseFilters && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCourseFilter('ALL');
-                      setCourseSearch('');
-                      setCourseSort('RECENT');
-                    }}
-                    className="inline-flex items-center gap-1 text-[11px] font-bold text-orange-600 hover:text-orange-700"
-                  >
-                    <RotateCcw className="w-3 h-3" />
-                    <span>{tx({ vi: 'Đặt lại', en: 'Reset', zh: '重置' })}</span>
-                  </button>
-                )}
-              </div>
-
-              {/* Search */}
-              <div className="space-y-1.5">
-                <label className="text-[11px] font-bold uppercase tracking-wider text-ink-500 block">
-                  {tx({ vi: 'Tìm kiếm', en: 'Search', zh: '搜索' })}
-                </label>
-                <div className="relative">
-                  <Search className="w-3.5 h-3.5 text-ink-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="text"
-                    value={courseSearch}
-                    onChange={(e) => setCourseSearch(e.target.value)}
-                    placeholder={tx({ vi: 'Tìm tên hoặc mã lớp...', en: 'Search courses or code...', zh: '搜索课程或代码...' })}
-                    className="w-full pl-8 pr-8 py-2 rounded-xl border border-slate-300 bg-slate-50/60 focus:bg-white text-xs outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition"
-                  />
-                  {courseSearch && (
-                    <button
-                      type="button"
-                      onClick={() => setCourseSearch('')}
-                      aria-label={tx({ vi: 'Xóa từ khóa', en: 'Clear search', zh: '清除关键词' })}
-                      className="p-0.5 text-ink-400 hover:text-ink-700 absolute right-2 top-1/2 -translate-y-1/2"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              {/* Status filter vertical list */}
-              <div className="space-y-1.5">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-ink-500">
-                  {tx({ vi: 'Trạng thái học tập', en: 'Learning Status', zh: '学习状态' })}
-                </div>
-                <div className="space-y-1">
-                  {(
-                    [
-                      ['ALL', tx({ vi: 'Tất cả khóa học', en: 'All courses', zh: '全部课程' }), dashboardCounts.all, 'bg-blue-500'],
-                      ['IN_PROGRESS', tx({ vi: 'Đang học', en: 'In Progress', zh: '学习中' }), dashboardCounts.inProgress, 'bg-amber-500'],
-                      ['NOT_STARTED', tx({ vi: 'Chưa bắt đầu', en: 'Not Started', zh: '未开始' }), dashboardCounts.notStarted, 'bg-slate-400'],
-                      ['COMPLETED', tx({ vi: 'Hoàn thành', en: 'Completed', zh: '已完成' }), dashboardCounts.completed, 'bg-emerald-500'],
-                    ] as const
-                  ).map(([val, lbl, cnt, dotClass]) => (
-                    <button
-                      key={val}
-                      type="button"
-                      onClick={() => setCourseFilter(val)}
-                      className={`w-full px-3 py-2 rounded-xl text-xs font-bold flex items-center justify-between gap-2 transition ${
-                        courseFilter === val
-                          ? 'bg-blue-700 text-white shadow-xs'
-                          : 'bg-slate-50 text-ink-700 hover:bg-slate-100'
-                      }`}
-                    >
-                      <span className="flex items-center gap-2 min-w-0">
-                        <span
-                          className={`w-2 h-2 rounded-full shrink-0 ${
-                            courseFilter === val ? 'bg-white' : dotClass
-                          }`}
-                        />
-                        <span className="truncate">{lbl}</span>
-                      </span>
-                      <span
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold shrink-0 ${
-                          courseFilter === val ? 'bg-white/20 text-white' : 'bg-white text-ink-600 border border-slate-200'
-                        }`}
-                      >
-                        {cnt}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Sort */}
-              <div className="space-y-1.5">
-                <label className="text-[11px] font-bold uppercase tracking-wider text-ink-500 block">
-                  {tx({ vi: 'Sắp xếp theo', en: 'Sort by', zh: '排序方式' })}
-                </label>
-                <select
-                  value={courseSort}
-                  onChange={(e) => setCourseSort(e.target.value as 'RECENT' | 'NAME' | 'PROGRESS')}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50/60 text-xs font-bold text-ink-700 outline-none focus:border-blue-500"
-                >
-                  <option value="RECENT">{tx({ vi: 'Truy cập gần nhất', en: 'Recently accessed', zh: '最近访问' })}</option>
-                  <option value="NAME">{tx({ vi: 'Tên khóa học (A–Z)', en: 'Course name (A–Z)', zh: '课程名称 (A–Z)' })}</option>
-                  <option value="PROGRESS">{tx({ vi: 'Tiến độ cao nhất', en: 'Highest progress', zh: '进度最高' })}</option>
-                </select>
-              </div>
-
-              {/* View mode */}
-              <div className="space-y-1.5 pt-2 border-t border-slate-100">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-ink-500">
-                  {tx({ vi: 'Chế độ hiển thị', en: 'View Mode', zh: '显示模式' })}
-                </div>
-                <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100 border border-slate-200">
-                  <button
-                    type="button"
-                    onClick={() => setViewMode('GRID')}
-                    className={`py-1.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition ${
-                      viewMode === 'GRID' ? 'bg-blue-700 text-white shadow-xs' : 'text-ink-600 hover:bg-white/60'
-                    }`}
-                  >
-                    <LayoutGrid className="w-3.5 h-3.5" />
-                    <span>{tx({ vi: 'Lưới', en: 'Grid', zh: '网格' })}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setViewMode('LIST')}
-                    className={`py-1.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition ${
-                      viewMode === 'LIST' ? 'bg-blue-700 text-white shadow-xs' : 'text-ink-600 hover:bg-white/60'
-                    }`}
-                  >
-                    <LayoutList className="w-3.5 h-3.5" />
-                    <span>{tx({ vi: 'Danh sách', en: 'List', zh: '列表' })}</span>
-                  </button>
-                </div>
-              </div>
-
-              <div className="text-[11px] text-ink-500 bg-slate-50 border border-slate-200/70 rounded-xl px-3 py-2 leading-relaxed">
+            <div className="space-y-1">
+              <h2 className="text-sm sm:text-base font-extrabold text-ink-900">
                 {tx({
-                  vi: 'Mỗi trang hiển thị tối đa 9 khóa học. Tự động phân trang khi có nhiều hơn 9 khóa.',
-                  en: 'Displays up to 9 courses per page. Pagination activates automatically above 9 courses.',
-                  zh: '每页最多显示 9 门课程，超过 9 门时自动分页。',
+                  vi: `Khóa học bạn đã đăng ký (${classes.length}) nằm tại Trang cá nhân`,
+                  en: `Your enrolled courses (${classes.length}) live in your Personal Profile`,
+                  zh: `您已报名的课程 (${classes.length}) 已移至个人主页`,
                 })}
-              </div>
-            </aside>
-
-            {/* RIGHT COURSE LIST + PAGINATION */}
-            <div className="w-full flex-1 min-w-0 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-                <div>
-                  <h2 className="text-base font-extrabold text-ink-900">
-                    {tx({ vi: 'Các khóa học của bạn', en: 'Your Enrolled Courses', zh: '我的课程' })}
-                  </h2>
-                  <p className="text-[11px] text-ink-500">
-                    {filteredDashboardClasses.length === 0
-                      ? tx({ vi: '0 khóa học phù hợp', en: '0 matching courses', zh: '0 门匹配课程' })
-                      : tx({
-                          vi: `Hiển thị ${(safeCoursePage - 1) * LMS_COURSES_PER_PAGE + 1}–${Math.min(safeCoursePage * LMS_COURSES_PER_PAGE, filteredDashboardClasses.length)} / ${filteredDashboardClasses.length} khóa học`,
-                          en: `Showing ${(safeCoursePage - 1) * LMS_COURSES_PER_PAGE + 1}–${Math.min(safeCoursePage * LMS_COURSES_PER_PAGE, filteredDashboardClasses.length)} of ${filteredDashboardClasses.length} courses`,
-                          zh: `显示第 ${(safeCoursePage - 1) * LMS_COURSES_PER_PAGE + 1}–${Math.min(safeCoursePage * LMS_COURSES_PER_PAGE, filteredDashboardClasses.length)} / 共 ${filteredDashboardClasses.length} 门课程`,
-                        })}
-                  </p>
-                </div>
-                {filteredDashboardClasses.length > 0 && (
-                  <span className="px-2.5 py-1 rounded-full bg-blue-50 border border-blue-200 text-blue-800 text-[11px] font-extrabold">
-                    {tx({
-                      vi: `Trang ${safeCoursePage} / ${totalCoursePages}`,
-                      en: `Page ${safeCoursePage} / ${totalCoursePages}`,
-                      zh: `第 ${safeCoursePage} / ${totalCoursePages} 页`,
-                    })}
-                  </span>
-                )}
-              </div>
-
-              {loadingDashboard ? (
-                <div className="p-10 rounded-2xl bg-white border border-slate-200 text-center text-xs text-ink-500 flex items-center justify-center gap-2">
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  {tx({ vi: 'Đang tải danh sách khóa học...', en: 'Loading courses...', zh: '正在加载课程...' })}
-                </div>
-              ) : filteredDashboardClasses.length === 0 ? (
-                <div className="p-12 rounded-3xl bg-white border border-dashed border-slate-300 text-center space-y-2">
-                  <GraduationCap className="w-10 h-10 text-indigo-300 mx-auto" />
-                  <div className="text-sm font-bold text-ink-800">
-                    {tx({ vi: 'Không tìm thấy khóa học phù hợp', en: 'No matching courses found', zh: '未找到匹配的课程' })}
-                  </div>
-                  {hasActiveCourseFilters && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCourseFilter('ALL');
-                        setCourseSearch('');
-                        setCourseSort('RECENT');
-                      }}
-                      className="mt-1 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-blue-700 text-white text-xs font-bold hover:bg-blue-800"
-                    >
-                      <RotateCcw className="w-3.5 h-3.5" />
-                      <span>{tx({ vi: 'Xóa bộ lọc', en: 'Clear filters', zh: '清除筛选' })}</span>
-                    </button>
-                  )}
-                </div>
-              ) : (
-                <>
-                  <div
-                    className={
-                      viewMode === 'GRID'
-                        ? 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4'
-                        : 'space-y-3'
-                    }
-                  >
-                    {paginatedDashboardClasses.map((cls) => {
-                  const theme = LMS_COVER_THEMES[cls.coverTheme] || LMS_COVER_THEMES['ocean-indigo'];
-                  const pending = cls.enrollmentStatus === 'PENDING';
-                  return (
-                    <div
-                      key={cls.id}
-                      className={`rounded-2xl bg-white border border-slate-200 overflow-hidden shadow-xs hover:shadow-md transition ${
-                        viewMode === 'LIST' ? 'flex flex-col sm:flex-row items-stretch' : 'flex flex-col'
-                      }`}
-                    >
-                      <div
-                        className={`p-4 bg-gradient-to-r ${theme.gradient} text-white space-y-2 ${
-                          viewMode === 'LIST' ? 'sm:w-64 shrink-0 flex flex-col justify-between' : ''
-                        }`}
-                      >
-                        <div className="flex items-center justify-between text-[11px]">
-                          <span className="px-2 py-0.5 rounded bg-white/20 font-semibold">
-                            {cls.semester || 'LMS'}
-                          </span>
-                          <span className="font-mono font-bold">{cls.joinCode}</span>
-                        </div>
-                        <h3 className="text-base font-extrabold line-clamp-2">{cls.title}</h3>
-                      </div>
-                      <div className="p-4 flex-1 flex flex-col justify-between gap-4">
-                        <div className="space-y-2">
-                          <div className="flex items-center justify-between text-xs font-bold">
-                            <span className="text-ink-600">{tx({ vi: 'Tiến độ học', en: 'Progress', zh: '学习进度' })}</span>
-                            <span className="text-indigo-700">
-                              {cls.completedItems}/{cls.totalItems} ({cls.completionPercent}%)
-                            </span>
-                          </div>
-                          <div className="h-2 bg-slate-200 rounded-full overflow-hidden">
-                            <div
-                              className="h-full bg-indigo-600 rounded-full transition-all"
-                              style={{ width: `${cls.completionPercent}%` }}
-                            />
-                          </div>
-                          {cls.nextItemTitle && !pending && (
-                            <div className="text-[11px] text-ink-500 truncate">
-                              {tx({ vi: 'Tiếp theo:', en: 'Next:', zh: '接下来：' })} {cls.nextItemTitle}
-                            </div>
-                          )}
-                          {(cls.reviewsCount ?? 0) > 0 && (
-                            <div className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-600">
-                              <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                              <span>{(cls.averageRating ?? 0).toFixed(1)}</span>
-                              <span className="text-ink-400 font-medium">
-                                ({cls.reviewsCount} {tx({ vi: 'đánh giá', en: 'reviews', zh: '评价' })})
-                              </span>
-                            </div>
-                          )}
-                        </div>
-                        <div className="flex items-center gap-2">
-                          {pending ? (
-                            <span className="flex-1 py-2 rounded-xl bg-amber-100 text-amber-800 text-xs font-bold text-center">
-                              {tx({ vi: 'Đang chờ giảng viên duyệt', en: 'Pending Approval', zh: '等待教师审核' })}
-                            </span>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => openClass(cls.id)}
-                              className={`flex-1 py-2.5 rounded-xl text-white text-xs font-extrabold transition shadow-xs ${
-                                cls.completionPercent >= 100
-                                  ? 'bg-emerald-600 hover:bg-emerald-700'
-                                  : cls.completionPercent > 0
-                                    ? 'bg-blue-700 hover:bg-blue-800'
-                                    : 'bg-orange-600 hover:bg-orange-700'
-                              }`}
-                            >
-                              {cls.completionPercent >= 100
-                                ? tx({ vi: 'Xem lại & Chứng nhận →', en: 'Review & Certificate →', zh: '复习与证书 →' })
-                                : cls.completionPercent > 0
-                                  ? tx({ vi: 'Tiếp tục học →', en: 'Continue Learning →', zh: '继续学习 →' })
-                                  : tx({ vi: 'Bắt đầu học →', en: 'Start Learning →', zh: '开始学习 →' })}
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              if (!window.confirm(tx({ vi: 'Rời khỏi khóa học này?', en: 'Leave this course?', zh: '确认退出该课程？' }))) return;
-                              await studentLeaveClass(cls.id);
-                              await loadDashboard();
-                            }}
-                            className="p-2 rounded-xl border border-slate-200 text-ink-400 hover:text-rose-600 hover:bg-rose-50"
-                            title={tx({ vi: 'Rời lớp', en: 'Leave course', zh: '退出课程' })}
-                          >
-                            <X className="w-4 h-4" />
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  );
+              </h2>
+              <p className="text-xs text-ink-500">
+                {tx({
+                  vi: 'Quản lý toàn bộ khóa học đã ghi danh, theo dõi tiến độ và vào học tiếp ngay tại đường dẫn cá nhân riêng của bạn.',
+                  en: 'Manage all enrolled courses, track your progress, and continue learning from your dedicated personal profile URL.',
+                  zh: '在您的专属个人主页链接中管理全部已报名课程、追踪进度并继续学习。',
                 })}
-                  </div>
-
-                  {totalCoursePages > 1 && (
-                    <nav
-                      aria-label={tx({ vi: 'Phân trang khóa học', en: 'Course pagination', zh: '课程分页' })}
-                      className="flex flex-wrap items-center justify-between gap-3 pt-2"
-                    >
-                      <div className="text-xs text-ink-500 font-medium">
-                        {tx({
-                          vi: `Trang ${safeCoursePage} / ${totalCoursePages} • Tối đa ${LMS_COURSES_PER_PAGE} khóa/trang`,
-                          en: `Page ${safeCoursePage} of ${totalCoursePages} • Up to ${LMS_COURSES_PER_PAGE} per page`,
-                          zh: `第 ${safeCoursePage} / ${totalCoursePages} 页 • 每页最多 ${LMS_COURSES_PER_PAGE} 门`,
-                        })}
-                      </div>
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          disabled={safeCoursePage <= 1}
-                          onClick={() => {
-                            setCoursePage((p) => Math.max(1, p - 1));
-                            coursesSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                          }}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-ink-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed"
-                        >
-                          <ChevronLeft className="w-3.5 h-3.5" />
-                          <span>{tx({ vi: 'Trước', en: 'Prev', zh: '上一页' })}</span>
-                        </button>
-                        {getPageNumbers(safeCoursePage, totalCoursePages).map((pg, idx) =>
-                          pg === '...' ? (
-                            <span key={`crs-dots-${idx}`} className="px-1.5 text-xs text-ink-400">
-                              …
-                            </span>
-                          ) : (
-                            <button
-                              key={`crs-pg-${pg}`}
-                              type="button"
-                              onClick={() => {
-                                setCoursePage(pg);
-                                coursesSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                              }}
-                              className={`min-w-[32px] h-8 px-2 rounded-xl text-xs font-extrabold transition ${
-                                pg === safeCoursePage
-                                  ? 'bg-blue-700 text-white shadow-xs'
-                                  : 'bg-white border border-slate-200 text-ink-700 hover:bg-slate-50'
-                              }`}
-                            >
-                              {pg}
-                            </button>
-                          ),
-                        )}
-                        <button
-                          type="button"
-                          disabled={safeCoursePage >= totalCoursePages}
-                          onClick={() => {
-                            setCoursePage((p) => Math.min(totalCoursePages, p + 1));
-                            coursesSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                          }}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-ink-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed"
-                        >
-                          <span>{tx({ vi: 'Sau', en: 'Next', zh: '下一页' })}</span>
-                          <ChevronRight className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </nav>
-                  )}
-                </>
-              )}
+              </p>
             </div>
+            <Link
+              to={buildStudentProfilePath(student.email)}
+              className="px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5 shadow-sm transition shrink-0 whitespace-nowrap"
+            >
+              <User className="w-4 h-4" />
+              <span>
+                {tx({
+                  vi: 'Mở Trang cá nhân',
+                  en: 'Open My Profile',
+                  zh: '打开个人主页',
+                })}{' '}({buildStudentProfilePath(student.email)})
+              </span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
           </section>
         </main>
       )}

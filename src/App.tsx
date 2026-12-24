@@ -83,6 +83,16 @@ const FounderPage = lazy(() =>
     default: m.FounderPage,
   })),
 );
+const InstructorProfilePage = lazy(() =>
+  import('./pages/InstructorProfilePage').then((m) => ({
+    default: m.InstructorProfilePage,
+  })),
+);
+const StudentProfilePage = lazy(() =>
+  import('./pages/StudentProfilePage').then((m) => ({
+    default: m.StudentProfilePage,
+  })),
+);
 
 const RouteLoadingFallback: React.FC = () => {
   const { t } = useTranslation();
@@ -151,6 +161,8 @@ export const App: React.FC = () => {
             <Route path="/guide" element={<Navigate to="/huong-dan" replace />} />
             <Route path="/founder" element={<FounderPage />} />
             <Route path="/gioi-thieu" element={<Navigate to="/founder" replace />} />
+            <Route path="/gv/:username" element={<InstructorProfilePage />} />
+            <Route path="/sv/:username" element={<StudentProfilePage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>

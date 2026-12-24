@@ -153,6 +153,7 @@ import { SystemLoadBanner } from '../components/common/SystemLoadBanner';
 import { useSystemLoadGuard } from '../hooks/useSystemLoadGuard';
 import { AdminTourMenu } from '../components/admin/AdminTourMenu';
 import { LanguageSwitcher } from '../components/common/LanguageSwitcher';
+import { buildInstructorProfilePath } from '../utils/profileUsername';
 import { useTranslation } from '../i18n';
 import { ADMIN_TAB_REGISTRY, getLocalizedAdminTabLabel, type AdminTabId } from '../data/adminGuideRegistry';
 import {
@@ -1129,6 +1130,23 @@ export const AdminDashboardPage: React.FC = () => {
               onStartOverviewTour={startOverviewTour}
               onStartSpecificTabTour={startSpecificTabTour}
             />
+
+            <Link
+              to={buildInstructorProfilePath(instructorUser?.email || (isDemoMode ? 'demo' : ''))}
+              target="_blank"
+              rel="noopener noreferrer"
+              title={tx({
+                vi: 'Mở trang cá nhân giảng viên (/gv/...)',
+                en: 'Open your Instructor Profile page (/gv/...)',
+                zh: '打开教师个人主页 (/gv/...)',
+              })}
+              className="h-9 px-2.5 2xl:px-3 rounded-xl border border-support-200 bg-support-50 text-support-700 text-xs font-bold flex items-center gap-1.5 hover:bg-support-100 shrink-0 whitespace-nowrap"
+            >
+              <GraduationCap className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden 2xl:inline">
+                {tx({ vi: 'Trang cá nhân', en: 'My Profile', zh: '个人主页' })}
+              </span>
+            </Link>
 
             <Link
               to={`/huong-dan#${ADMIN_TAB_REGISTRY.find((t) => t.id === activeTab)?.guideAnchor ?? 'buoc-1'}`}
