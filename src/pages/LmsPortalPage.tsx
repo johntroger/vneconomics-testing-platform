@@ -175,6 +175,10 @@ export const LmsPortalPage: React.FC = () => {
   const [viewMode, setViewMode] = useState<'GRID' | 'LIST'>('GRID');
   const [coursePage, setCoursePage] = useState(1);
   const [catalogPage, setCatalogPage] = useState(1);
+  const [catalogSearch, setCatalogSearch] = useState('');
+  const [catalogEnrollFilter, setCatalogEnrollFilter] = useState<'ALL' | 'ENROLLED' | 'NOT_ENROLLED'>('ALL');
+  const [catalogCreditFilter, setCatalogCreditFilter] = useState<string>('ALL');
+  const [catalogSort, setCatalogSort] = useState<'NEWEST' | 'NAME' | 'ITEMS' | 'RATING'>('NEWEST');
   const coursesSectionRef = useRef<HTMLElement | null>(null);
   const catalogSectionRef = useRef<HTMLElement | null>(null);
   const LMS_COURSES_PER_PAGE = 9;
@@ -410,9 +414,9 @@ export const LmsPortalPage: React.FC = () => {
         selector: '[data-tour="lms-open-catalog"]',
         title: tx({ vi: 'Kho Khóa học Mở Miễn phí', en: 'Open Free Course Catalog', zh: '公开免费课程目录' }),
         description: tx({
-          vi: 'Các khóa học chuẩn Đề cương được mở miễn phí cho mọi sinh viên. Bấm <b>Ghi danh miễn phí</b> để vào học ngay không cần mã lớp.',
-          en: 'Syllabus-aligned courses open free to every student. Click <b>Enroll for Free</b> to start immediately with no join code.',
-          zh: '按课程大纲编写的公开免费课程，所有学生点击<b>免费报名学习</b>即可立即开课，无需加入码。',
+          vi: 'Dùng <b>bộ lọc bên trái</b> để tìm kiếm, lọc theo trạng thái ghi danh / số tín chỉ và sắp xếp. Mỗi trang hiển thị tối đa <b>9 khóa mở</b> và tự động phân trang khi có nhiều hơn 9 khóa.',
+          en: 'Use the <b>left filter sidebar</b> to search, filter by enrollment or credits, and sort. Displays up to <b>9 open courses per page</b> with automatic pagination.',
+          zh: '使用<b>左侧筛选栏</b>搜索、按报名状态或学分筛选并排序。每页最多显示 <b>9 门公开课</b>并自动分页。',
         }),
         side: 'bottom',
       },
@@ -580,16 +584,77 @@ export const LmsPortalPage: React.FC = () => {
     return filteredDashboardClasses.slice(start, start + LMS_COURSES_PER_PAGE);
   }, [filteredDashboardClasses, safeCoursePage]);
 
-  const totalCatalogPages = Math.max(1, Math.ceil(publicCatalog.length / LMS_COURSES_PER_PAGE));
+  const catalogCounts = useMemo(() => {
+    const enrolledIds = new Set(classes.map((c) => c.id));
+    const enrolled = publicCatalog.filter((c) => enrolledIds.has(c.id)).length;
+    return {
+      all: publicCatalog.length,
+      enrolled,
+      notEnrolled: Math.max(0, publicCatalog.length - enrolled),
+    };
+  }, [publicCatalog, classes]);
+
+  const catalogCreditOptions = useMemo(() => {
+    const set = new Set<string>();
+    for (const c of publicCatalog) {
+      const m = (c.semester || '').match(/\d+\s*Tín chỉ/i);
+      if (m) set.add(m[0].trim());
+    }
+    return Array.from(set).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  }, [publicCatalog]);
+
+  const filteredCatalog = useMemo(() => {
+    const q = catalogSearch.trim().toLowerCase();
+    const enrolledIds = new Set(classes.map((c) => c.id));
+    const list = publicCatalog.filter((c) => {
+      const isEnr = enrolledIds.has(c.id);
+      if (catalogEnrollFilter === 'ENROLLED' && !isEnr) return false;
+      if (catalogEnrollFilter === 'NOT_ENROLLED' && isEnr) return false;
+      if (catalogCreditFilter !== 'ALL' && !(c.semester || '').toLowerCase().includes(catalogCreditFilter.toLowerCase())) {
+        return false;
+      }
+      if (
+        q &&
+        !c.title.toLowerCase().includes(q) &&
+        !c.joinCode.toLowerCase().includes(q) &&
+        !(c.description || '').toLowerCase().includes(q)
+      ) {
+        return false;
+      }
+      return true;
+    });
+    if (catalogSort === 'NAME') {
+      return [...list].sort((a, b) => a.title.localeCompare(b.title));
+    }
+    if (catalogSort === 'ITEMS') {
+      return [...list].sort((a, b) => b.itemsCount - a.itemsCount);
+    }
+    if (catalogSort === 'RATING') {
+      return [...list].sort((a, b) => (b.averageRating ?? 0) - (a.averageRating ?? 0));
+    }
+    return list;
+  }, [publicCatalog, classes, catalogSearch, catalogEnrollFilter, catalogCreditFilter, catalogSort]);
+
+  const totalCatalogPages = Math.max(1, Math.ceil(filteredCatalog.length / LMS_COURSES_PER_PAGE));
   const safeCatalogPage = Math.min(catalogPage, totalCatalogPages);
   const paginatedCatalog = useMemo(() => {
     const start = (safeCatalogPage - 1) * LMS_COURSES_PER_PAGE;
-    return publicCatalog.slice(start, start + LMS_COURSES_PER_PAGE);
-  }, [publicCatalog, safeCatalogPage]);
+    return filteredCatalog.slice(start, start + LMS_COURSES_PER_PAGE);
+  }, [filteredCatalog, safeCatalogPage]);
 
   useEffect(() => {
     setCoursePage(1);
   }, [courseFilter, courseSearch, courseSort]);
+
+  useEffect(() => {
+    setCatalogPage(1);
+  }, [catalogSearch, catalogEnrollFilter, catalogCreditFilter, catalogSort]);
+
+  const hasActiveCatalogFilters =
+    catalogEnrollFilter !== 'ALL' ||
+    catalogCreditFilter !== 'ALL' ||
+    catalogSearch.trim() !== '' ||
+    catalogSort !== 'NEWEST';
 
   const getPageNumbers = (current: number, total: number): (number | '...')[] => {
     if (total <= 7) {
@@ -2736,9 +2801,9 @@ export const LmsPortalPage: React.FC = () => {
             </form>
           </div>
 
-          {/* Open Free Courses Catalog (ACCEES-LMS Style) */}
+          {/* Open Free Courses Catalog (ACCEES-LMS Style + Left Filter Sidebar + max 9/page) */}
           {publicCatalog.length > 0 && (
-            <section ref={catalogSectionRef} className="space-y-3" data-tour="lms-open-catalog">
+            <section ref={catalogSectionRef} className="space-y-4" data-tour="lms-open-catalog">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <span className="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-xs">
@@ -2762,12 +2827,208 @@ export const LmsPortalPage: React.FC = () => {
                   </div>
                 </div>
                 <span className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold uppercase tracking-wider">
-                  {publicCatalog.length} {tx({ vi: 'khóa mở', en: 'open', zh: '门公开课' })}
+                  {filteredCatalog.length} / {publicCatalog.length} {tx({ vi: 'khóa mở', en: 'open', zh: '门公开课' })}
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-                {paginatedCatalog.map((course) => {
+              <div className="flex flex-col lg:flex-row gap-5 items-start">
+                {/* LEFT FILTER SIDEBAR FOR OPEN FREE COURSES */}
+                <aside
+                  data-tour="lms-open-catalog-filter"
+                  className="w-full lg:w-[270px] xl:w-[290px] shrink-0 lg:sticky lg:top-[72px] rounded-2xl bg-white border border-emerald-200 shadow-xs p-4 space-y-4"
+                >
+                  <div className="flex items-center justify-between gap-2 pb-3 border-b border-emerald-100">
+                    <div className="flex items-center gap-2">
+                      <span className="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center">
+                        <SlidersHorizontal className="w-3.5 h-3.5" />
+                      </span>
+                      <h3 className="text-sm font-extrabold text-ink-900">
+                        {tx({ vi: 'Bộ lọc khóa mở', en: 'Open Course Filters', zh: '公开课筛选' })}
+                      </h3>
+                    </div>
+                    {hasActiveCatalogFilters && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCatalogSearch('');
+                          setCatalogEnrollFilter('ALL');
+                          setCatalogCreditFilter('ALL');
+                          setCatalogSort('NEWEST');
+                        }}
+                        className="inline-flex items-center gap-1 text-[11px] font-bold text-orange-600 hover:text-orange-700"
+                      >
+                        <RotateCcw className="w-3 h-3" />
+                        <span>{tx({ vi: 'Đặt lại', en: 'Reset', zh: '重置' })}</span>
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Search */}
+                  <div className="space-y-1.5">
+                    <label className="text-[11px] font-bold uppercase tracking-wider text-ink-500 block">
+                      {tx({ vi: 'Tìm kiếm', en: 'Search', zh: '搜索' })}
+                    </label>
+                    <div className="relative">
+                      <Search className="w-3.5 h-3.5 text-ink-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="text"
+                        value={catalogSearch}
+                        onChange={(e) => setCatalogSearch(e.target.value)}
+                        placeholder={tx({ vi: 'Tìm môn học hoặc mã lớp...', en: 'Search course or code...', zh: '搜索课程或代码...' })}
+                        className="w-full pl-8 pr-8 py-2 rounded-xl border border-slate-300 bg-slate-50/60 focus:bg-white text-xs outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition"
+                      />
+                      {catalogSearch && (
+                        <button
+                          type="button"
+                          onClick={() => setCatalogSearch('')}
+                          aria-label={tx({ vi: 'Xóa từ khóa', en: 'Clear search', zh: '清除关键词' })}
+                          className="p-0.5 text-ink-400 hover:text-ink-700 absolute right-2 top-1/2 -translate-y-1/2"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Enrollment status */}
+                  <div className="space-y-1.5">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-ink-500">
+                      {tx({ vi: 'Trạng thái ghi danh', en: 'Enrollment Status', zh: '报名状态' })}
+                    </div>
+                    <div className="space-y-1">
+                      {(
+                        [
+                          ['ALL', tx({ vi: 'Tất cả khóa mở', en: 'All open courses', zh: '全部公开课' }), catalogCounts.all, 'bg-emerald-500'],
+                          ['ENROLLED', tx({ vi: 'Đã ghi danh', en: 'Enrolled', zh: '已报名' }), catalogCounts.enrolled, 'bg-blue-500'],
+                          ['NOT_ENROLLED', tx({ vi: 'Chưa ghi danh', en: 'Not enrolled', zh: '未报名' }), catalogCounts.notEnrolled, 'bg-orange-500'],
+                        ] as const
+                      ).map(([val, lbl, cnt, dotClass]) => (
+                        <button
+                          key={val}
+                          type="button"
+                          onClick={() => setCatalogEnrollFilter(val)}
+                          className={`w-full px-3 py-2 rounded-xl text-xs font-bold flex items-center justify-between gap-2 transition ${
+                            catalogEnrollFilter === val
+                              ? 'bg-emerald-600 text-white shadow-xs'
+                              : 'bg-slate-50 text-ink-700 hover:bg-slate-100'
+                          }`}
+                        >
+                          <span className="flex items-center gap-2 min-w-0">
+                            <span
+                              className={`w-2 h-2 rounded-full shrink-0 ${
+                                catalogEnrollFilter === val ? 'bg-white' : dotClass
+                              }`}
+                            />
+                            <span className="truncate">{lbl}</span>
+                          </span>
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold shrink-0 ${
+                              catalogEnrollFilter === val
+                                ? 'bg-white/20 text-white'
+                                : 'bg-white text-ink-600 border border-slate-200'
+                            }`}
+                          >
+                            {cnt}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Credits filter */}
+                  {catalogCreditOptions.length > 0 && (
+                    <div className="space-y-1.5">
+                      <div className="text-[11px] font-bold uppercase tracking-wider text-ink-500">
+                        {tx({ vi: 'Số tín chỉ', en: 'Credits', zh: '学分' })}
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setCatalogCreditFilter('ALL')}
+                          className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition ${
+                            catalogCreditFilter === 'ALL'
+                              ? 'bg-emerald-600 text-white shadow-xs'
+                              : 'bg-slate-100 text-ink-700 hover:bg-slate-200'
+                          }`}
+                        >
+                          {tx({ vi: 'Tất cả', en: 'All', zh: '全部' })}
+                        </button>
+                        {catalogCreditOptions.map((opt) => (
+                          <button
+                            key={opt}
+                            type="button"
+                            onClick={() => setCatalogCreditFilter(opt)}
+                            className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition ${
+                              catalogCreditFilter === opt
+                                ? 'bg-emerald-600 text-white shadow-xs'
+                                : 'bg-slate-100 text-ink-700 hover:bg-slate-200'
+                            }`}
+                          >
+                            {opt}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Sort */}
+                  <div className="space-y-1.5 pt-2 border-t border-emerald-100">
+                    <label className="text-[11px] font-bold uppercase tracking-wider text-ink-500 block">
+                      {tx({ vi: 'Sắp xếp theo', en: 'Sort by', zh: '排序方式' })}
+                    </label>
+                    <select
+                      value={catalogSort}
+                      onChange={(e) => setCatalogSort(e.target.value as 'NEWEST' | 'NAME' | 'ITEMS' | 'RATING')}
+                      className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50/60 text-xs font-bold text-ink-700 outline-none focus:border-emerald-500"
+                    >
+                      <option value="NEWEST">{tx({ vi: 'Mới nhất', en: 'Newest', zh: '最新上线' })}</option>
+                      <option value="NAME">{tx({ vi: 'Tên khóa học (A–Z)', en: 'Course name (A–Z)', zh: '课程名称 (A–Z)' })}</option>
+                      <option value="ITEMS">{tx({ vi: 'Nhiều hoạt động nhất', en: 'Most activities', zh: '活动数量最多' })}</option>
+                      <option value="RATING">{tx({ vi: 'Đánh giá cao nhất', en: 'Highest rated', zh: '评分最高' })}</option>
+                    </select>
+                  </div>
+
+                  <div className="text-[11px] text-ink-500 bg-emerald-50/50 border border-emerald-100 rounded-xl px-3 py-2 leading-relaxed">
+                    {tx({
+                      vi: 'Mỗi trang hiển thị tối đa 9 khóa mở. Tự động thêm trang mới khi có nhiều hơn 9 khóa.',
+                      en: 'Shows up to 9 open courses per page. Pagination activates automatically above 9 courses.',
+                      zh: '每页最多显示 9 门公开课，超过 9 门时自动分页。',
+                    })}
+                  </div>
+                </aside>
+
+                {/* RIGHT CATALOG GRID + PAGINATION */}
+                <div className="w-full flex-1 min-w-0 space-y-4">
+                  {filteredCatalog.length === 0 ? (
+                    <div className="p-10 rounded-3xl bg-white border border-dashed border-emerald-200 text-center space-y-2">
+                      <Sparkles className="w-9 h-9 text-emerald-300 mx-auto" />
+                      <div className="text-sm font-bold text-ink-800">
+                        {tx({
+                          vi: 'Không tìm thấy khóa học mở phù hợp',
+                          en: 'No matching open courses found',
+                          zh: '未找到匹配的公开课程',
+                        })}
+                      </div>
+                      {hasActiveCatalogFilters && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCatalogSearch('');
+                            setCatalogEnrollFilter('ALL');
+                            setCatalogCreditFilter('ALL');
+                            setCatalogSort('NEWEST');
+                          }}
+                          className="mt-1 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700"
+                        >
+                          <RotateCcw className="w-3.5 h-3.5" />
+                          <span>{tx({ vi: 'Xóa bộ lọc', en: 'Clear filters', zh: '清除筛选' })}</span>
+                        </button>
+                      )}
+                    </div>
+                  ) : (
+                    <>
+                      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                        {paginatedCatalog.map((course) => {
                   const theme = LMS_COVER_THEMES[course.coverTheme] || LMS_COVER_THEMES['ocean-indigo'];
                   const alreadyEnrolled = classes.some((c) => c.id === course.id);
                   const isEnrolling = enrollingCode === course.joinCode;
@@ -2884,9 +3145,9 @@ export const LmsPortalPage: React.FC = () => {
                 <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                   <div className="text-xs text-ink-500 font-medium">
                     {tx({
-                      vi: `Hiển thị ${(safeCatalogPage - 1) * LMS_COURSES_PER_PAGE + 1}–${Math.min(safeCatalogPage * LMS_COURSES_PER_PAGE, publicCatalog.length)} / ${publicCatalog.length} khóa mở`,
-                      en: `Showing ${(safeCatalogPage - 1) * LMS_COURSES_PER_PAGE + 1}–${Math.min(safeCatalogPage * LMS_COURSES_PER_PAGE, publicCatalog.length)} of ${publicCatalog.length} open courses`,
-                      zh: `显示第 ${(safeCatalogPage - 1) * LMS_COURSES_PER_PAGE + 1}–${Math.min(safeCatalogPage * LMS_COURSES_PER_PAGE, publicCatalog.length)} / 共 ${publicCatalog.length} 门公开课`,
+                      vi: `Hiển thị ${(safeCatalogPage - 1) * LMS_COURSES_PER_PAGE + 1}–${Math.min(safeCatalogPage * LMS_COURSES_PER_PAGE, filteredCatalog.length)} / ${filteredCatalog.length} khóa mở`,
+                      en: `Showing ${(safeCatalogPage - 1) * LMS_COURSES_PER_PAGE + 1}–${Math.min(safeCatalogPage * LMS_COURSES_PER_PAGE, filteredCatalog.length)} of ${filteredCatalog.length} open courses`,
+                      zh: `显示第 ${(safeCatalogPage - 1) * LMS_COURSES_PER_PAGE + 1}–${Math.min(safeCatalogPage * LMS_COURSES_PER_PAGE, filteredCatalog.length)} / 共 ${filteredCatalog.length} 门公开课`,
                     })}
                   </div>
                   <div className="flex items-center gap-1.5">
@@ -2940,6 +3201,10 @@ export const LmsPortalPage: React.FC = () => {
                   </div>
                 </div>
               )}
+                    </>
+                  )}
+                </div>
+              </div>
             </section>
           )}
 
