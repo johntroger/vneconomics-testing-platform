@@ -18,6 +18,7 @@ import {
   X,
 } from 'lucide-react';
 import { LanguageSwitcher } from '../components/common/LanguageSwitcher';
+import { useLmsTranslations } from '../hooks/useLmsTranslations';
 import { useTranslation } from '../i18n';
 import {
   studentJoinClass,
@@ -29,6 +30,7 @@ import {
   type StudentProfileResponse,
 } from '../services/profileApi';
 import { LMS_COVER_THEMES, type LmsCoverTheme } from '../types/lms';
+import { localizeLmsClass } from '../utils/lmsLocalize';
 import { normalizeProfileUsername } from '../utils/profileUsername';
 
 type CourseStatusFilter = 'ALL' | 'IN_PROGRESS' | 'COMPLETED' | 'NOT_STARTED';
@@ -47,7 +49,16 @@ export const StudentProfilePage: React.FC = () => {
   const normalizedUsername = normalizeProfileUsername(routeUsername);
 
   const [loading, setLoading] = useState(true);
-  const [data, setData] = useState<StudentProfileResponse | null>(null);
+  const [rawData, setData] = useState<StudentProfileResponse | null>(null);
+  const lmsDict = useLmsTranslations();
+  const data = useMemo(
+    () =>
+      rawData && {
+        ...rawData,
+        enrolledCourses: rawData.enrolledCourses.map((c) => localizeLmsClass(c, lmsDict)),
+      },
+    [rawData, lmsDict],
+  );
   const [notFoundError, setNotFoundError] = useState('');
   const [copied, setCopied] = useState(false);
   const [toast, setToast] = useState('');
@@ -134,9 +145,9 @@ export const StudentProfilePage: React.FC = () => {
       setJoinInput('');
       showToast(
         tx({
-          vi: `Đã ghi danh vào khóa "${res.lmsClass.title}".`,
-          en: `Enrolled in "${res.lmsClass.title}".`,
-          zh: `已成功加入课程“${res.lmsClass.title}”。`,
+          vi: `Đã ghi danh vào khóa "${localizeLmsClass(res.lmsClass, lmsDict).title}".`,
+          en: `Enrolled in "${localizeLmsClass(res.lmsClass, lmsDict).title}".`,
+          zh: `已成功加入课程“${localizeLmsClass(res.lmsClass, lmsDict).title}”。`,
         }),
       );
       await loadProfile();

@@ -1,4 +1,10 @@
-import { apiRequestDetailed, getStoredAdminToken, resolveApiUrl } from './apiClient.ts';
+import {
+  apiRequestDetailed,
+  getStoredAdminToken,
+  localizeServerMessage,
+  resolveApiUrl,
+} from './apiClient.ts';
+import { tx } from '../i18n/i18nService.ts';
 import type {
   LmsAnnouncement,
   LmsCatalogCourse,
@@ -602,7 +608,7 @@ export function loginAsDemoStudent(): LmsStudentUser {
     id: 'demo_student_01',
     email: 'sinhvien.demo@vneconomics.com',
     studentCode: 'SV2026001',
-    fullName: 'Sinh viên Học thử (Demo)',
+    fullName: tx({ vi: 'Sinh viên Học thử (Demo)', en: 'Demo Student', zh: '体验学生（演示）' }),
     className: 'K26-ECO1',
     authProvider: 'DEMO',
     createdAt: new Date().toISOString(),
@@ -639,7 +645,7 @@ export async function studentRegister(input: {
     setStoredStudentSession(res.data.token, res.data.student);
     return { ok: true, student: res.data.student };
   }
-  return { ok: false, error: res.error || 'Không thể đăng ký tài khoản sinh viên.' };
+  return { ok: false, error: res.error || tx({ vi: 'Không thể đăng ký tài khoản sinh viên.', en: 'Could not register the student account.', zh: '无法注册学生账号。' }) };
 }
 
 export async function studentLogin(input: {
@@ -654,7 +660,7 @@ export async function studentLogin(input: {
     setStoredStudentSession(res.data.token, res.data.student);
     return { ok: true, student: res.data.student };
   }
-  return { ok: false, error: res.error || 'Email hoặc mật khẩu không chính xác.' };
+  return { ok: false, error: res.error || tx({ vi: 'Email hoặc mật khẩu không chính xác.', en: 'Incorrect email or password.', zh: '邮箱或密码不正确。' }) };
 }
 
 export async function studentGoogleLogin(
@@ -668,7 +674,7 @@ export async function studentGoogleLogin(
     setStoredStudentSession(res.data.token, res.data.student);
     return { ok: true, student: res.data.student };
   }
-  return { ok: false, error: res.error || 'Đăng nhập Google thất bại.' };
+  return { ok: false, error: res.error || tx({ vi: 'Đăng nhập Google thất bại.', en: 'Google sign-in failed.', zh: 'Google 登录失败。' }) };
 }
 
 export async function fetchStudentMe(): Promise<LmsStudentUser | null> {
@@ -699,7 +705,7 @@ export async function studentUpdateProfile(input: {
 }): Promise<{ ok: true; student: LmsStudentUser } | { ok: false; error: string }> {
   if (isDemoStudentSession()) {
     const cur = getStoredStudentProfile();
-    if (!cur) return { ok: false, error: 'Chưa đăng nhập.' };
+    if (!cur) return { ok: false, error: tx({ vi: 'Chưa đăng nhập.', en: 'You are not signed in.', zh: '尚未登录。' }) };
     const updated = { ...cur, ...input };
     setStoredStudentSession('DEMO_STUDENT_TOKEN', updated);
     return { ok: true, student: updated };
@@ -716,7 +722,7 @@ export async function studentUpdateProfile(input: {
     setStoredStudentSession(res.data.token, res.data.student);
     return { ok: true, student: res.data.student };
   }
-  return { ok: false, error: res.error || 'Cập nhật hồ sơ thất bại.' };
+  return { ok: false, error: res.error || tx({ vi: 'Cập nhật hồ sơ thất bại.', en: 'Could not update the profile.', zh: '更新个人资料失败。' }) };
 }
 
 // ---------------------------------------------------------------------------
@@ -745,7 +751,7 @@ export async function lookupLmsClassByCode(
   joinCode: string,
 ): Promise<{ ok: true; lmsClass: LmsClass & { studentsCount?: number } } | { ok: false; error: string }> {
   const clean = joinCode.trim().toUpperCase();
-  if (!clean) return { ok: false, error: 'Vui lòng nhập mã lớp.' };
+  if (!clean) return { ok: false, error: tx({ vi: 'Vui lòng nhập mã lớp.', en: 'Please enter a class code.', zh: '请输入班级代码。' }) };
   const res = await apiRequestDetailed<{ ok?: boolean; lmsClass?: LmsClass & { studentsCount?: number }; error?: string }>(
     `/api/lms.php?action=lookup_class&joinCode=${encodeURIComponent(clean)}`,
   );
@@ -755,7 +761,7 @@ export async function lookupLmsClassByCode(
   const demo = readDemoStore();
   const found = demo.classes.find((c) => c.joinCode.toUpperCase() === clean);
   if (found) return { ok: true, lmsClass: { ...found, studentsCount: 28 } };
-  return { ok: false, error: res.error || 'Không tìm thấy lớp ôn tập với mã này.' };
+  return { ok: false, error: res.error || tx({ vi: 'Không tìm thấy lớp ôn tập với mã này.', en: 'No class found with this code.', zh: '未找到该代码对应的班级。' }) };
 }
 
 // ---------------------------------------------------------------------------
@@ -837,7 +843,7 @@ export async function studentJoinClass(
   if (isDemoStudentSession()) {
     const store = readDemoStore();
     const found = store.classes.find((c) => c.joinCode.toUpperCase() === clean);
-    if (!found) return { ok: false, error: 'Chế độ Demo chỉ có lớp mẫu VNE101 hoặc khóa mở MACRO1 / MICRO1 / STAT01.' };
+    if (!found) return { ok: false, error: tx({ vi: 'Chế độ Demo chỉ có lớp mẫu VNE101 hoặc khóa mở MACRO1 / MICRO1 / STAT01.', en: 'Demo mode only has the VNE101 sample class and the open courses.', zh: '演示模式仅提供示例班级 VNE101 和公开课程。' }) };
     if (!store.enrolledClassIds.includes(found.id)) {
       store.enrolledClassIds.push(found.id);
       writeDemoStore(store);
@@ -858,7 +864,7 @@ export async function studentJoinClass(
   if (res.ok && res.data?.lmsClass) {
     return { ok: true, status: res.data.status || 'ACTIVE', lmsClass: res.data.lmsClass };
   }
-  return { ok: false, error: res.error || 'Không thể tham gia lớp.' };
+  return { ok: false, error: res.error || tx({ vi: 'Không thể tham gia lớp.', en: 'Could not join the class.', zh: '无法加入班级。' }) };
 }
 
 export async function studentLeaveClass(classId: string): Promise<boolean> {
@@ -882,7 +888,7 @@ export async function fetchStudentClassView(
   if (isDemoStudentSession()) {
     const store = readDemoStore();
     const cls = store.classes.find((c) => c.id === classId);
-    if (!cls) return { ok: false, error: 'Không tìm thấy lớp mẫu.' };
+    if (!cls) return { ok: false, error: tx({ vi: 'Không tìm thấy lớp mẫu.', en: 'Sample class not found.', zh: '未找到示例班级。' }) };
     return {
       ok: true,
       data: {
@@ -903,7 +909,7 @@ export async function fetchStudentClassView(
   if (res.ok && res.data?.lmsClass) {
     return { ok: true, data: res.data };
   }
-  return { ok: false, error: res.error || 'Không thể tải dữ liệu lớp học.' };
+  return { ok: false, error: res.error || tx({ vi: 'Không thể tải dữ liệu lớp học.', en: 'Could not load the class.', zh: '无法加载班级数据。' }) };
 }
 
 export async function saveStudentProgress(input: {
@@ -1014,7 +1020,7 @@ export async function studentPostQa(input: {
   if (res.ok && res.data?.qaPost) {
     return { ok: true, qaPost: res.data.qaPost };
   }
-  return { ok: false, error: res.error || 'Không thể gửi câu hỏi.' };
+  return { ok: false, error: res.error || tx({ vi: 'Không thể gửi câu hỏi.', en: 'Could not send the question.', zh: '无法发送问题。' }) };
 }
 
 // ---------------------------------------------------------------------------
@@ -1084,8 +1090,8 @@ export async function instructorCreateLmsClass(
     store.modules.push({
       id: makeId('demo_mod'),
       classId: cls.id,
-      title: 'Chương 1: Tài liệu tổng quan & Đề cương ôn tập',
-      description: 'Thêm slide bài giảng, PDF hoặc bài quiz ôn tập vào đây.',
+      title: tx({ vi: 'Chương 1: Tài liệu tổng quan & Đề cương ôn tập', en: 'Chapter 1: Overview & Study Guide', zh: '第 1 章：概览资料与复习提纲' }),
+      description: tx({ vi: 'Thêm slide bài giảng, PDF hoặc bài quiz ôn tập vào đây.', en: 'Add lecture slides, PDFs or review quizzes here.', zh: '在此添加课件、PDF 或复习测验。' }),
       sortOrder: 0,
       isPublished: true,
       createdAt: now,
@@ -1104,7 +1110,7 @@ export async function instructorCreateLmsClass(
       },
     };
   }
-  return { ok: false, error: res.error || 'Không thể tạo lớp LMS.' };
+  return { ok: false, error: res.error || tx({ vi: 'Không thể tạo lớp LMS.', en: 'Could not create the LMS class.', zh: '无法创建 LMS 班级。' }) };
 }
 
 export async function instructorUpdateLmsClass(
@@ -1130,7 +1136,7 @@ export async function instructorUpdateLmsClass(
       return { ok: true, lmsClass: store.classes[idx] };
     }
   }
-  return { ok: false, error: res.error || 'Cập nhật lớp LMS thất bại.' };
+  return { ok: false, error: res.error || tx({ vi: 'Cập nhật lớp LMS thất bại.', en: 'Could not update the LMS class.', zh: '更新 LMS 班级失败。' }) };
 }
 
 export async function instructorDeleteLmsClass(classId: string): Promise<boolean> {
@@ -1182,7 +1188,7 @@ export async function fetchInstructorLmsClassDetail(
             studentId: 'demo_student_01',
             email: 'sinhvien.demo@vneconomics.com',
             studentCode: 'SV2026001',
-            fullName: 'Sinh viên Học thử (Demo)',
+            fullName: tx({ vi: 'Sinh viên Học thử (Demo)', en: 'Demo Student', zh: '体验学生（演示）' }),
             className: 'K26-ECO1',
             status: 'ACTIVE',
             enrolledAt: cls.createdAt,
@@ -1198,7 +1204,7 @@ export async function fetchInstructorLmsClassDetail(
       },
     };
   }
-  return { ok: false, error: res.error || 'Không thể tải chi tiết lớp LMS.' };
+  return { ok: false, error: res.error || tx({ vi: 'Không thể tải chi tiết lớp LMS.', en: 'Could not load the LMS class details.', zh: '无法加载 LMS 班级详情。' }) };
 }
 
 export async function instructorSaveModule(
@@ -1384,9 +1390,11 @@ export async function instructorUploadH5p(
         totalBytes: Number(data.totalBytes || 0),
       };
     }
-    return { ok: false, error: data?.error || 'Không thể tải gói .h5p lên.' };
+    return { ok: false, error:
+        (data?.error && (await localizeServerMessage(String(data.error)))) ||
+        tx({ vi: 'Không thể tải gói .h5p lên.', en: 'Could not upload the .h5p package.', zh: '无法上传 .h5p 包。' }) };
   } catch {
-    return { ok: false, error: 'Lỗi kết nối máy chủ khi tải gói .h5p.' };
+    return { ok: false, error: tx({ vi: 'Lỗi kết nối máy chủ khi tải gói .h5p.', en: 'Connection error while uploading the .h5p package.', zh: '上传 .h5p 包时连接服务器出错。' }) };
   }
 }
 

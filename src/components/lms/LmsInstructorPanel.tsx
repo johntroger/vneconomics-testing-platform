@@ -1171,7 +1171,7 @@ export const LmsInstructorPanel: React.FC<LmsInstructorPanelProps> = ({ selected
                         type="text"
                         value={sylDraft.instructorName}
                         onChange={(e) => setSylDraft((p) => ({ ...p, instructorName: e.target.value }))}
-                        placeholder="TS. Nguyễn Văn A"
+                        placeholder={tx({ vi: 'TS. Nguyễn Văn A', en: 'Dr. Jane Smith', zh: '王伟 博士' })}
                         className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
                       />
                     </div>
@@ -1181,7 +1181,7 @@ export const LmsInstructorPanel: React.FC<LmsInstructorPanelProps> = ({ selected
                         type="text"
                         value={sylDraft.instructorTitle}
                         onChange={(e) => setSylDraft((p) => ({ ...p, instructorTitle: e.target.value }))}
-                        placeholder="Khoa Kinh tế"
+                        placeholder={tx({ vi: 'Khoa Kinh tế', en: 'Faculty of Economics', zh: '经济学院' })}
                         className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
                       />
                     </div>
@@ -1191,7 +1191,7 @@ export const LmsInstructorPanel: React.FC<LmsInstructorPanelProps> = ({ selected
                         type="text"
                         value={sylDraft.officeHours}
                         onChange={(e) => setSylDraft((p) => ({ ...p, officeHours: e.target.value }))}
-                        placeholder="Thứ 3 & Thứ 5 (14h–16h)"
+                        placeholder={tx({ vi: 'Thứ 3 & Thứ 5 (14h–16h)', en: 'Tue & Thu (2–4 pm)', zh: '周二、周四 (14:00–16:00)' })}
                         className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
                       />
                     </div>
@@ -1345,7 +1345,7 @@ export const LmsInstructorPanel: React.FC<LmsInstructorPanelProps> = ({ selected
                             setNewCloText('');
                           }
                         }}
-                        placeholder="VD: CLO1: Phân tích được mô hình cung cầu và cân bằng thị trường..."
+                        placeholder={tx({ vi: 'VD: CLO1: Phân tích được mô hình cung cầu và cân bằng thị trường...', en: 'E.g. CLO1: Analyse supply, demand and market equilibrium...', zh: '例：CLO1：能够分析供需模型与市场均衡……' })}
                         className="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs"
                       />
                       <button

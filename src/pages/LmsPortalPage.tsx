@@ -52,6 +52,7 @@ import { LmsCertificateModal } from '../components/lms/LmsCertificateModal';
 import { LmsHeaderRewards } from '../components/lms/LmsHeaderRewards';
 import { LmsRewardsCard } from '../components/lms/LmsRewardsCard';
 import { LmsCourseReviewsPanel } from '../components/lms/LmsCourseReviewsPanel';
+import { useLmsTranslations } from '../hooks/useLmsTranslations';
 import { useTranslation } from '../i18n';
 import {
   LMS_POINTS_EVENT,
@@ -70,6 +71,7 @@ import {
 } from '../services/lmsApi';
 import { fetchStudentRewards } from '../services/lmsRewardsApi';
 import type { LmsStudentRewards } from '../types/lmsRewards';
+import { localizeLmsClass, localizeLmsContent } from '../utils/lmsLocalize';
 import { buildStudentProfilePath } from '../utils/profileUsername';
 import {
   LMS_COVER_THEMES,
@@ -157,10 +159,10 @@ export const LmsPortalPage: React.FC = () => {
   const [toast, setToast] = useState('');
 
   // Dashboard state
-  const [classes, setClasses] = useState<LmsStudentDashboardClass[]>([]);
-  const [publicCatalog, setPublicCatalog] = useState<LmsCatalogCourse[]>([]);
+  const [rawClasses, setClasses] = useState<LmsStudentDashboardClass[]>([]);
+  const [rawCatalog, setPublicCatalog] = useState<LmsCatalogCourse[]>([]);
   const [enrollingCode, setEnrollingCode] = useState('');
-  const [inviteCourse, setInviteCourse] = useState<(LmsClass & { studentsCount?: number }) | null>(null);
+  const [rawInviteCourse, setInviteCourse] = useState<(LmsClass & { studentsCount?: number }) | null>(null);
   const lastOpenedCodeRef = useRef<string>('');
   const [stats, setStats] = useState<LmsStudentDashboardStats>({
     enrolledCount: 0,
@@ -180,7 +182,26 @@ export const LmsPortalPage: React.FC = () => {
   const LMS_COURSES_PER_PAGE = 9;
 
   // Active class state (Moodle 4.5 + ACCEES-LMS Tile Grid)
-  const [activeClassView, setActiveClassView] = useState<LmsStudentClassView | null>(null);
+  const [rawClassView, setActiveClassView] = useState<LmsStudentClassView | null>(null);
+
+  // Dữ liệu gốc là tiếng Việt; mọi phần hiển thị bên dưới dùng bản theo ngôn ngữ đang chọn.
+  const lmsDict = useLmsTranslations(rawClassView?.lmsClass.joinCode);
+  const classes = useMemo(
+    () => rawClasses.map((c) => localizeLmsClass(c, lmsDict)),
+    [rawClasses, lmsDict],
+  );
+  const publicCatalog = useMemo(
+    () => rawCatalog.map((c) => localizeLmsClass(c, lmsDict)),
+    [rawCatalog, lmsDict],
+  );
+  const inviteCourse = useMemo(
+    () => rawInviteCourse && localizeLmsClass(rawInviteCourse, lmsDict),
+    [rawInviteCourse, lmsDict],
+  );
+  const activeClassView = useMemo(
+    () => rawClassView && localizeLmsContent(rawClassView, lmsDict),
+    [rawClassView, lmsDict],
+  );
   const [loadingClass, setLoadingClass] = useState(false);
   const [classSubTab, setClassSubTab] = useState<ClassSubTab>('COURSE');
   const [selectedItemId, setSelectedItemId] = useState<string>(''); // '' = Course Topics Tile Grid
@@ -350,9 +371,9 @@ export const LmsPortalPage: React.FC = () => {
       await loadDashboard();
       showToast(
         tx({
-          vi: `Đã ghi danh miễn phí vào "${res.lmsClass.title}"!`,
-          en: `Enrolled free in "${res.lmsClass.title}"!`,
-          zh: `已免费报名“${res.lmsClass.title}”！`,
+          vi: `Đã ghi danh miễn phí vào "${localizeLmsClass(res.lmsClass, lmsDict).title}"!`,
+          en: `Enrolled free in "${localizeLmsClass(res.lmsClass, lmsDict).title}"!`,
+          zh: `已免费报名“${localizeLmsClass(res.lmsClass, lmsDict).title}”！`,
         }),
       );
       if (res.status === 'ACTIVE') {
@@ -376,9 +397,9 @@ export const LmsPortalPage: React.FC = () => {
       if (res.status === 'ACTIVE') {
         showToast(
           tx({
-            vi: `Đã tham gia lớp "${res.lmsClass.title}"!`,
-            en: `Joined "${res.lmsClass.title}"!`,
-            zh: `已加入班级“${res.lmsClass.title}”！`,
+            vi: `Đã tham gia lớp "${localizeLmsClass(res.lmsClass, lmsDict).title}"!`,
+            en: `Joined "${localizeLmsClass(res.lmsClass, lmsDict).title}"!`,
+            zh: `已加入班级“${localizeLmsClass(res.lmsClass, lmsDict).title}”！`,
           }),
         );
         await openClass(res.lmsClass.id);
@@ -2674,9 +2695,9 @@ export const LmsPortalPage: React.FC = () => {
                       if (res.status === 'ACTIVE') {
                         showToast(
                           tx({
-                            vi: `Đã ghi danh vào "${res.lmsClass.title}"!`,
-                            en: `Enrolled in "${res.lmsClass.title}"!`,
-                            zh: `已加入“${res.lmsClass.title}”！`,
+                            vi: `Đã ghi danh vào "${localizeLmsClass(res.lmsClass, lmsDict).title}"!`,
+                            en: `Enrolled in "${localizeLmsClass(res.lmsClass, lmsDict).title}"!`,
+                            zh: `已加入“${localizeLmsClass(res.lmsClass, lmsDict).title}”！`,
                           }),
                         );
                         await openClass(res.lmsClass.id);

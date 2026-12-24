@@ -8,6 +8,7 @@ import {
   Quote,
 } from 'lucide-react';
 import { MathText } from '../common/MathText';
+import { tx, useTranslation } from '../../i18n';
 import {
   parseRichBlocks,
   parseRichInline,
@@ -26,38 +27,38 @@ const CALLOUT_STYLES: Record<
   {
     wrapper: string;
     titleColor: string;
-    defaultTitle: string;
+    defaultTitle: { vi: string; en: string; zh: string };
     Icon: React.FC<{ className?: string }>;
   }
 > = {
   NOTE: {
     wrapper: 'bg-indigo-50/70 border-indigo-400 text-ink-800',
     titleColor: 'text-indigo-800',
-    defaultTitle: 'Ghi chú học thuật',
+    defaultTitle: { vi: 'Ghi chú học thuật', en: 'Academic note', zh: '学术笔记' },
     Icon: BookOpen,
   },
   TIP: {
     wrapper: 'bg-emerald-50/70 border-emerald-400 text-ink-800',
     titleColor: 'text-emerald-800',
-    defaultTitle: 'Mẹo học & Góc nhìn thực tiễn',
+    defaultTitle: { vi: 'Mẹo học & Góc nhìn thực tiễn', en: 'Study tip & real-world view', zh: '学习技巧与现实视角' },
     Icon: Lightbulb,
   },
   WARNING: {
     wrapper: 'bg-amber-50/80 border-amber-400 text-ink-800',
     titleColor: 'text-amber-900',
-    defaultTitle: 'Lưu ý & Lỗi hay gặp khi thi',
+    defaultTitle: { vi: 'Lưu ý & Lỗi hay gặp khi thi', en: 'Watch out: common exam mistakes', zh: '注意：考试常见错误' },
     Icon: AlertTriangle,
   },
   EXAMPLE: {
     wrapper: 'bg-sky-50/75 border-sky-400 text-ink-800',
     titleColor: 'text-sky-900',
-    defaultTitle: 'Ví dụ tính toán có lời giải',
+    defaultTitle: { vi: 'Ví dụ tính toán có lời giải', en: 'Worked example', zh: '例题详解' },
     Icon: Calculator,
   },
   QUOTE: {
     wrapper: 'bg-slate-50 border-slate-400 text-ink-700 italic',
     titleColor: 'text-slate-700 not-italic',
-    defaultTitle: 'Trích dẫn kinh điển',
+    defaultTitle: { vi: 'Trích dẫn kinh điển', en: 'Classic quotation', zh: '经典引文' },
     Icon: Quote,
   },
 };
@@ -169,7 +170,7 @@ const renderBlock = (block: RichBlock, idx: number): React.ReactNode => {
         >
           <div className={`flex items-center gap-2 text-xs sm:text-sm font-extrabold ${style.titleColor}`}>
             <Icon className="w-4 h-4 shrink-0" />
-            <span>{block.title || style.defaultTitle}</span>
+            <span>{block.title || tx(style.defaultTitle)}</span>
           </div>
           {block.lines.length > 0 && (
             <div className="space-y-1 text-sm leading-relaxed">
@@ -274,6 +275,7 @@ const renderBlock = (block: RichBlock, idx: number): React.ReactNode => {
 };
 
 const LmsRichContentInner: React.FC<LmsRichContentProps> = ({ text, className = '' }) => {
+  useTranslation(); // vẽ lại tiêu đề hộp mặc định khi đổi ngôn ngữ
   const blocks = useMemo(() => parseRichBlocks(text), [text]);
   if (blocks.length === 0) return null;
 

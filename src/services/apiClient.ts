@@ -5,7 +5,7 @@ import type {
   ExamAttempt,
   Question,
 } from '../types/exam';
-import { tx } from '../i18n/i18nService.ts';
+import { getLanguage, tx } from '../i18n/i18nService.ts';
 
 export interface PlatformSnapshot {
   courses: Course[];
@@ -275,6 +275,14 @@ export interface ApiDetailedResponse<T> {
   error?: string;
 }
 
+/** Máy chủ PHP trả lỗi bằng tiếng Việt: đổi sang ngôn ngữ người dùng đang chọn. */
+export async function localizeServerMessage(message: string): Promise<string> {
+  const lang = getLanguage();
+  if (lang === 'vi') return message;
+  const { translateServerMessage } = await import('../i18n/serverMessages.ts');
+  return translateServerMessage(message, lang);
+}
+
 export async function apiRequestDetailed<T>(
   path: string,
   options: RequestInit = {},
@@ -328,6 +336,9 @@ export async function apiRequestDetailed<T>(
       retryAfterSec?: number;
       featureKey?: string;
     };
+    if (typeof json?.error === 'string') {
+      json.error = await localizeServerMessage(json.error);
+    }
     if (res.status === 503 && json?.loadShed && typeof window !== 'undefined') {
       try {
         window.dispatchEvent(

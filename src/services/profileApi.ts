@@ -6,6 +6,7 @@ import {
   getStoredStudentToken,
   isDemoStudentSession,
 } from './lmsApi.ts';
+import { tx } from '../i18n/i18nService.ts';
 import { extractUsernameFromEmail, normalizeProfileUsername } from '../utils/profileUsername.ts';
 
 export interface InstructorProfileCourse {
@@ -140,7 +141,7 @@ export async function fetchInstructorProfile(
       profile: {
         id: 'DEMO_INSTRUCTOR',
         username: 'demo',
-        fullName: 'Giảng viên Demo',
+        fullName: tx({ vi: 'Giảng viên Demo', en: 'Demo Instructor', zh: '演示教师' }),
         avatarUrl: '',
         role: 'DEMO',
         createdAt: '',

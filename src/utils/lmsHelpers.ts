@@ -1,3 +1,4 @@
+import { tx } from '../i18n/i18nService.ts';
 import type { Question } from '../types/exam.ts';
 import type {
   LmsBadge,
@@ -648,27 +649,27 @@ export async function exportLmsRosterXlsx(
 ): Promise<void> {
   const XLSX = await import('xlsx');
   const rows = enrollments.map((e, idx) => ({
-    STT: idx + 1,
-    MSSV: e.studentCode || '-',
-    'Họ và tên': e.fullName,
-    Lớp: e.className || '-',
+    [tx({ vi: 'STT', en: 'No.', zh: '序号' })]: idx + 1,
+    [tx({ vi: 'MSSV', en: 'Student ID', zh: '学号' })]: e.studentCode || '-',
+    [tx({ vi: 'Họ và tên', en: 'Full name', zh: '姓名' })]: e.fullName,
+    [tx({ vi: 'Lớp', en: 'Class', zh: '班级' })]: e.className || '-',
     Email: e.email,
-    'Trạng thái':
+    [tx({ vi: 'Trạng thái', en: 'Status', zh: '状态' })]:
       e.status === 'ACTIVE'
-        ? 'Đang học'
+        ? tx({ vi: 'Đang học', en: 'Active', zh: '学习中' })
         : e.status === 'PENDING'
-          ? 'Chờ duyệt'
-          : 'Đã gỡ',
-    'Bài đã hoàn thành': `${e.completedItems}/${e.totalItems}`,
-    'Tiến độ (%)': `${e.completionPercent}%`,
-    'Điểm ôn tập TB (%)': e.avgQuizPercent !== null ? `${e.avgQuizPercent}%` : '-',
-    'Ngày tham gia': e.enrolledAt ? e.enrolledAt.slice(0, 10) : '-',
-    'Truy cập gần nhất': e.lastAccessedAt ? e.lastAccessedAt.slice(0, 16).replace('T', ' ') : '-',
+          ? tx({ vi: 'Chờ duyệt', en: 'Pending', zh: '待审核' })
+          : tx({ vi: 'Đã gỡ', en: 'Removed', zh: '已移除' }),
+    [tx({ vi: 'Bài đã hoàn thành', en: 'Items completed', zh: '已完成课时' })]: `${e.completedItems}/${e.totalItems}`,
+    [tx({ vi: 'Tiến độ (%)', en: 'Progress (%)', zh: '进度 (%)' })]: `${e.completionPercent}%`,
+    [tx({ vi: 'Điểm ôn tập TB (%)', en: 'Average quiz score (%)', zh: '测验平均分 (%)' })]: e.avgQuizPercent !== null ? `${e.avgQuizPercent}%` : '-',
+    [tx({ vi: 'Ngày tham gia', en: 'Joined on', zh: '加入日期' })]: e.enrolledAt ? e.enrolledAt.slice(0, 10) : '-',
+    [tx({ vi: 'Truy cập gần nhất', en: 'Last visit', zh: '最近访问' })]: e.lastAccessedAt ? e.lastAccessedAt.slice(0, 16).replace('T', ' ') : '-',
   }));
 
   const ws = XLSX.utils.json_to_sheet(rows);
   const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, 'TienDoLMS');
+  XLSX.utils.book_append_sheet(wb, ws, tx({ vi: 'TienDoLMS', en: 'LMS Progress', zh: 'LMS 学习进度' }));
   const safeCode = (cls.joinCode || 'LMS').replace(/[^A-Za-z0-9_-]/g, '');
-  XLSX.writeFile(wb, `VNE_LMS_TienDo_${safeCode}.xlsx`);
+  XLSX.writeFile(wb, `VNE_LMS_${tx({ vi: 'TienDo', en: 'Progress', zh: 'Progress' })}_${safeCode}.xlsx`);
 }

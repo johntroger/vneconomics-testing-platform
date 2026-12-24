@@ -288,8 +288,16 @@ export const LmsItemEditorModal: React.FC<LmsItemEditorModalProps> = ({
     if (!title.trim()) {
       setTitle(
         importChapter === 'ALL'
-          ? `Quiz ôn tập (${snapped.length} câu)`
-          : `Quiz: ${importChapter} (${snapped.length} câu)`,
+          ? tx({
+              vi: `Quiz ôn tập (${snapped.length} câu)`,
+              en: `Review quiz (${snapped.length} questions)`,
+              zh: `复习测验（${snapped.length} 题）`,
+            })
+          : tx({
+              vi: `Quiz: ${importChapter} (${snapped.length} câu)`,
+              en: `Quiz: ${importChapter} (${snapped.length} questions)`,
+              zh: `测验：${importChapter}（${snapped.length} 题）`,
+            }),
       );
     }
   };
@@ -313,7 +321,13 @@ export const LmsItemEditorModal: React.FC<LmsItemEditorModalProps> = ({
     const cards = convertQuestionsToFlashcards(filtered.slice(0, importCount));
     setFlashcards((prev) => [...prev, ...cards]);
     if (!title.trim()) {
-      setTitle(`Flashcards ôn tập (${cards.length} thẻ)`);
+      setTitle(
+        tx({
+          vi: `Flashcards ôn tập (${cards.length} thẻ)`,
+          en: `Review flashcards (${cards.length} cards)`,
+          zh: `复习卡片（${cards.length} 张）`,
+        }),
+      );
     }
   };
 
@@ -421,7 +435,7 @@ export const LmsItemEditorModal: React.FC<LmsItemEditorModalProps> = ({
         sortOrder: initialItem?.sortOrder,
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Lưu thất bại.');
+      setError(err instanceof Error ? err.message : tx({ vi: 'Lưu thất bại.', en: 'Could not save.', zh: '保存失败。' }));
     } finally {
       setSaving(false);
     }
@@ -653,7 +667,7 @@ export const LmsItemEditorModal: React.FC<LmsItemEditorModalProps> = ({
                 >
                   <button
                     type="button"
-                    onClick={() => insertRichSnippet('## ', '', 'Tiêu đề mục')}
+                    onClick={() => insertRichSnippet('## ', '', tx({ vi: 'Tiêu đề mục', en: 'Section heading', zh: '章节标题' }))}
                     title={tx({ vi: 'Tiêu đề mục (##)', en: 'Section Heading (##)', zh: '章节标题 (##)' })}
                     className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-bold text-ink-700 hover:bg-emerald-50 hover:text-emerald-800"
                   >
@@ -662,7 +676,7 @@ export const LmsItemEditorModal: React.FC<LmsItemEditorModalProps> = ({
                   </button>
                   <button
                     type="button"
-                    onClick={() => insertRichSnippet('**', '**', 'chữ in đậm')}
+                    onClick={() => insertRichSnippet('**', '**', tx({ vi: 'chữ in đậm', en: 'bold text', zh: '粗体文字' }))}
                     title={tx({ vi: 'In đậm (**...**)', en: 'Bold (**...**)', zh: '粗体 (**...**)' })}
                     className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-bold text-ink-700 hover:bg-emerald-50 hover:text-emerald-800"
                   >
@@ -670,7 +684,7 @@ export const LmsItemEditorModal: React.FC<LmsItemEditorModalProps> = ({
                   </button>
                   <button
                     type="button"
-                    onClick={() => insertRichSnippet('*', '*', 'chữ in nghiêng')}
+                    onClick={() => insertRichSnippet('*', '*', tx({ vi: 'chữ in nghiêng', en: 'italic text', zh: '斜体文字' }))}
                     title={tx({ vi: 'In nghiêng (*...*)', en: 'Italic (*...*)', zh: '斜体 (*...*)' })}
                     className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-bold text-ink-700 hover:bg-emerald-50 hover:text-emerald-800"
                   >
@@ -678,7 +692,7 @@ export const LmsItemEditorModal: React.FC<LmsItemEditorModalProps> = ({
                   </button>
                   <button
                     type="button"
-                    onClick={() => insertRichSnippet('\n> ', '', 'Trích dẫn hoặc nhận định quan trọng')}
+                    onClick={() => insertRichSnippet('\n> ', '', tx({ vi: 'Trích dẫn hoặc nhận định quan trọng', en: 'Quotation or key statement', zh: '引文或重要论断' }))}
                     title={tx({ vi: 'Trích dẫn (> ...)', en: 'Blockquote (> ...)', zh: '引用 (> ...)' })}
                     className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-bold text-ink-700 hover:bg-emerald-50 hover:text-emerald-800"
                   >
@@ -687,7 +701,7 @@ export const LmsItemEditorModal: React.FC<LmsItemEditorModalProps> = ({
                   </button>
                   <button
                     type="button"
-                    onClick={() => insertRichSnippet('\n> [!EXAMPLE] Ví dụ tính toán\n> ', '', 'Nội dung ví dụ và lời giải...')}
+                    onClick={() => insertRichSnippet(tx({ vi: '\n> [!EXAMPLE] Ví dụ tính toán\n> ', en: '\n> [!EXAMPLE] Worked example\n> ', zh: '\n> [!EXAMPLE] 例题\n> ' }), '', tx({ vi: 'Nội dung ví dụ và lời giải...', en: 'Example and solution...', zh: '例题内容与解答……' }))}
                     title={tx({ vi: 'Hộp ví dụ / lưu ý', en: 'Example Callout Box', zh: '示例框' })}
                     className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-bold text-sky-700 hover:bg-sky-50"
                   >
@@ -696,7 +710,7 @@ export const LmsItemEditorModal: React.FC<LmsItemEditorModalProps> = ({
                   </button>
                   <button
                     type="button"
-                    onClick={() => insertRichSnippet('\n- ', '', 'Ý chính cần ghi nhớ')}
+                    onClick={() => insertRichSnippet('\n- ', '', tx({ vi: 'Ý chính cần ghi nhớ', en: 'Key point to remember', zh: '需要记住的要点' }))}
                     title={tx({ vi: 'Danh sách gạch đầu dòng', en: 'Bullet List', zh: '无序列表' })}
                     className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-bold text-ink-700 hover:bg-emerald-50 hover:text-emerald-800"
                   >
@@ -704,7 +718,7 @@ export const LmsItemEditorModal: React.FC<LmsItemEditorModalProps> = ({
                   </button>
                   <button
                     type="button"
-                    onClick={() => insertRichSnippet('[', '](https://openstax.org/)', 'Đọc thêm tài liệu gốc')}
+                    onClick={() => insertRichSnippet('[', '](https://openstax.org/)', tx({ vi: 'Đọc thêm tài liệu gốc', en: 'Read the original source', zh: '阅读原始资料' }))}
                     title={tx({ vi: 'Chèn link đọc thêm', en: 'Insert Reading Link', zh: '插入扩展阅读链接' })}
                     className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-bold text-indigo-700 hover:bg-indigo-50"
                   >
@@ -726,7 +740,11 @@ export const LmsItemEditorModal: React.FC<LmsItemEditorModalProps> = ({
                   rows={7}
                   value={contentText}
                   onChange={(e) => setContentText(e.target.value)}
-                  placeholder="## 1. Khái niệm cốt lõi&#10;- **Chi phí cơ hội** (*Opportunity Cost*): ...&#10;> Trích dẫn hoặc lưu ý quan trọng&#10;- Đọc thêm: [OpenStax 3e](https://openstax.org/) • Công thức: $Q_d = Q_s$"
+                  placeholder={tx({
+                    vi: '## 1. Khái niệm cốt lõi\n- **Chi phí cơ hội** (*Opportunity Cost*): ...\n> Trích dẫn hoặc lưu ý quan trọng\n- Đọc thêm: [OpenStax 3e](https://openstax.org/) • Công thức: $Q_d = Q_s$',
+                    en: '## 1. Core concepts\n- **Opportunity cost**: ...\n> Quotation or key note\n- Further reading: [OpenStax 3e](https://openstax.org/)',
+                    zh: '## 1. 核心概念\n- **机会成本** (*Opportunity Cost*): ...\n> 引文或重要提示\n- 延伸阅读：[OpenStax 3e](https://openstax.org/)',
+                  })}
                   className="w-full px-3 py-2 rounded-lg border border-emerald-200 bg-white text-xs font-mono"
                 />
               </div>
@@ -1049,7 +1067,7 @@ export const LmsItemEditorModal: React.FC<LmsItemEditorModalProps> = ({
                     rows={2}
                     value={externalUrl}
                     onChange={(e) => setExternalUrl(e.target.value)}
-                    placeholder={'https://h5p.org/h5p/embed/617  hoặc  <iframe src="https://..."></iframe>'}
+                    placeholder={`https://h5p.org/h5p/embed/617  ${tx({ vi: 'hoặc', en: 'or', zh: '或' })}  <iframe src="https://..."></iframe>`}
                     className="w-full px-3 py-2 rounded-lg border border-cyan-200 bg-white text-xs font-mono"
                   />
                   {h5pPreview.isValid && (
@@ -1158,7 +1176,13 @@ export const LmsItemEditorModal: React.FC<LmsItemEditorModalProps> = ({
                   setSelectedExamId(eid);
                   const found = exams.find((x) => x.id === eid);
                   if (found && !title.trim()) {
-                    setTitle(`Bài kiểm tra: ${found.title}`);
+                    setTitle(
+                      tx({
+                        vi: `Bài kiểm tra: ${found.title}`,
+                        en: `Exam: ${found.title}`,
+                        zh: `考试：${found.title}`,
+                      }),
+                    );
                   }
                 }}
                 className="w-full px-3 py-2 rounded-lg border border-violet-200 bg-white text-xs"

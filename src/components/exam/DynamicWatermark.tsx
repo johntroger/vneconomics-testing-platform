@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from '../../i18n';
 import { computeForensicCode } from '../../utils/antiScreenshot';
 
 interface DynamicWatermarkProps {
@@ -25,13 +26,14 @@ export const DynamicWatermark: React.FC<DynamicWatermarkProps> = ({
     return () => window.clearInterval(id);
   }, []);
 
+  const { tx } = useTranslation();
   const forensicCode = useMemo(
     () => computeForensicCode(studentCode, attemptId, deviceToken),
     [attemptId, deviceToken, studentCode],
   );
 
   const primaryStamp = `${studentCode} • ${studentName} • ${clock} • #${forensicCode}`;
-  const secondaryStamp = `#${forensicCode} • ${studentCode} • BẢO MẬT ĐỀ THI • ${clock}`;
+  const secondaryStamp = `#${forensicCode} • ${studentCode} • ${tx({ vi: 'BẢO MẬT ĐỀ THI', en: 'CONFIDENTIAL EXAM', zh: '试卷保密' })} • ${clock}`;
 
   return (
     <div
