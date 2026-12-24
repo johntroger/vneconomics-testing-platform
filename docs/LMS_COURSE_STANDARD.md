@@ -1,6 +1,15 @@
-# Hồ Sơ Biên Tập & Chuẩn Thiết Kế Khóa Học VNEconomics LMS (v2.1 — Deep OER & Rich Academic Formatting)
+# Hồ Sơ Biên Tập & Chuẩn Thiết Kế Khóa Học VNEconomics LMS (v2.2)
 
 > Bộ chuẩn này kết hợp mô hình **ACCEES-LMS (Moodle 5.3 LTS + Competency-Based Education)**, cấu trúc **Đề cương học phần đại học Việt Nam** (Tín chỉ, CLO, Rubric, trọng số 20–20–60 hoặc 30–40–30), **4 lớp Học liệu Mở quốc tế (OER — giấy phép CC-BY / công khai hợp pháp)** và **Chuẩn Trình bày Học thuật Rich Markdown + KaTeX** để mọi khóa học biên tập từ đề cương đều đẹp như giáo trình số quốc tế và đủ chiều sâu cho sinh viên tự học 100%.
+
+> **Thay đổi so với v2.1**
+> 1. Độ sâu tối thiểu của bài giảng (Mục 5.1)
+> 2. Ma trận CLO và mức nhận thức cho từng câu hỏi (Mục 5.2)
+> 3. Quy định dùng AI và liêm chính học thuật (Mục 6)
+> 4. Kiểm tra trước và sau khi đăng (Mục 8)
+> 5. Bảo trì và nâng cấp khóa đã đăng (Mục 9)
+>
+> **Còn chờ quyết định:** mỗi chương giữ một bài giảng dài hay chia thành 2–3 bài ngắn (Mục 5.1). Khi chưa chốt, áp dụng một bài mỗi chương.
 
 ---
 
@@ -36,7 +45,7 @@ Khi nhận một file Đề cương học phần mới (`.docx` hoặc `.pdf`), 
 
 ---
 
-## 3. Chuẩn Trình bày & Định dạng Nội dung Bài giảng (Rich Academic Formatting — v2.1)
+## 3. Chuẩn Trình bày & Định dạng Nội dung Bài giảng (Rich Academic Formatting)
 
 Trình hiển thị `LmsRichContent` trên cổng `/lms` hỗ trợ **Rich Markdown + Callout Boxes + Bảng so sánh + Link đọc thêm an toàn + KaTeX**. Khi biên tập nội dung `contentText` cho `ARTICLE`, `VIDEO`, `ASSIGNMENT`, `DOCUMENT` và `H5P`, **bắt buộc áp dụng hệ thống định dạng chuẩn dưới đây** để tránh khối chữ thuần đơn điệu:
 
@@ -66,7 +75,9 @@ Trình hiển thị `LmsRichContent` trên cổng `/lms` hỗ trợ **Rich Markd
 3. **Anchor text rõ nghĩa:** Không viết `[bấm vào đây](...)` hoặc dán URL trần dài ngoằng; hãy viết tên nguồn cụ thể (VD: `[OpenStax Principles of Microeconomics 3e](https://openstax.org/details/books/principles-microeconomics-3e)`).
 4. **An toàn XSS:** Trình hiển thị chỉ cho phép `https://`, `http://`, `mailto:` và tự động mở tab mới (`target="_blank" rel="noopener noreferrer"`).
 
-### 3.3. Khuôn mẫu Chuẩn cho 1 Bài giảng (`ARTICLE`) v2.1
+### 3.3. Khuôn mẫu Chuẩn cho 1 Bài giảng (`ARTICLE`)
+
+> Khuôn mẫu dưới đây minh họa **cách trình bày**, đã rút gọn. Độ dài và số ví dụ thực tế theo Mục 5.1.
 
 ```markdown
 > *"Kinh tế học là khoa học nghiên cứu cách xã hội quản lý các nguồn lực khan hiếm."* — **N. Gregory Mankiw**
@@ -114,25 +125,133 @@ Trình hiển thị `LmsRichContent` trên cổng `/lms` hỗ trợ **Rich Markd
 
 ## 5. Vòng lặp Học liệu Chuẩn cho Mỗi Chương (`TOPIC 01 .. TOPIC N`)
 
-| Thứ tự | Loại hoạt động (`itemType`) | Vai trò sư phạm | Tiêu chuẩn v2.1 |
+| Thứ tự | Loại hoạt động (`itemType`) | Vai trò sư phạm | Tiêu chuẩn |
 | :---: | :--- | :--- | :--- |
-| 1 | `ARTICLE` (+ nhúng YouTube) | **Bài giảng chuyên sâu + Video** | Nhúng 1 video YouTube học thuật đã xác minh + trình bày **Rich Markdown** (`##`, `**bold**`, `*italic*`, `> trích dẫn`, `> [!EXAMPLE]`, `> [!TIP]`, `> [!WARNING]`) + công thức KaTeX + **link đọc thêm OER đã kiểm tra 200 OK** |
+| 1 | `ARTICLE` (+ nhúng YouTube) | **Bài giảng chuyên sâu + Video** | Nhúng 1 video YouTube học thuật đã xác minh + trình bày **Rich Markdown** (`##`, `**bold**`, `*italic*`, `> trích dẫn`, `> [!EXAMPLE]`, `> [!TIP]`, `> [!WARNING]`) + công thức KaTeX + **link đọc thêm OER đã kiểm tra 200 OK**; độ sâu theo **Mục 5.1** |
 | 2 | `DOCUMENT` *(tùy chọn)* | **Tài liệu & Kho dữ liệu** | Chỉ gắn link ngoài (OpenStax, CORE Econ, GSO, IMF, Drive...) — không upload file trực tiếp |
 | 3 | `FLASHCARDS` | **Ghi nhớ chủ động** | **6–8 thẻ/chương** ở tất cả các chương (khái niệm, công thức, bẫy trắc nghiệm) |
-| 4 | `PRACTICE_QUIZ` | **Kiểm tra nhanh tính giờ** | **6–8 câu/chương** (3 mức nhận thức) mở sang **phòng thi toàn màn hình có đếm ngược (`timeLimitMinutes`)**, gắn cờ xem lại, tự nộp khi hết giờ & lưu Sổ câu sai |
-| 5 | `ASSIGNMENT` *(các mốc đánh giá)* | **Bài tập vận dụng Rubric** | Gắn vào *Dự án xuyên suốt*, nộp link (Google Docs/Canva/Drive), bắt buộc có mảng `rubric` (tổng 100%) hiển thị trước khi nộp |
+| 4 | `PRACTICE_QUIZ` | **Kiểm tra nhanh tính giờ** | **6–8 câu/chương** (3 mức nhận thức, ghi CLO và mức độ theo **Mục 5.2**) mở sang **phòng thi toàn màn hình có đếm ngược (`timeLimitMinutes`)**, gắn cờ xem lại, tự nộp khi hết giờ & lưu Sổ câu sai |
+| 5 | `ASSIGNMENT` *(các mốc đánh giá)* | **Bài tập vận dụng Rubric** | Gắn vào *Dự án xuyên suốt*, nộp link (Google Docs/Canva/Drive), bắt buộc có mảng `rubric` (tổng 100%) hiển thị trước khi nộp và ghi rõ **mức dùng AI** (Mục 6) |
 | 6 | `H5P` *(tùy chọn nâng cao)* | **Tương tác đa phương tiện** | Nhúng link `h5p.org` miễn phí hoặc upload gói `.h5p` lên Cloudflare R2 (tài khoản Premium) |
+
+### 5.1. Độ sâu tối thiểu của bài giảng
+
+| Tiêu chí | Mức tối thiểu cho mỗi chương |
+| :--- | :--- |
+| Độ dài phần bài giảng | **1.500–2.000 từ** (đếm theo khoảng trắng, không tính flashcard và quiz) |
+| Ví dụ giải từng bước (`[!EXAMPLE]`) | **2 ví dụ**; chương có công thức thì cả hai phải có số liệu và lời giải |
+| Góc nhìn Việt Nam (`[!TIP]`) | **1 hộp**, nêu tên doanh nghiệp, chính sách hoặc số liệu cụ thể, kèm nguồn và năm |
+| Lỗi hay gặp khi đi thi (`[!WARNING]`) | **1 hộp**, giải thích vì sao sai |
+| Bao phủ đề cương | Mọi mục nhỏ của chương trong đề cương đều có phần giải thích, không chỉ nhắc tên |
+
+- Mốc 1.500–2.000 từ là mức khởi điểm để thống nhất, điều chỉnh sau khi có phản hồi của sinh viên. Không kéo dài bằng cách lặp ý.
+- Chương được phân nhiều giờ học hơn trong đề cương thì phải dài hơn tương ứng.
+
+> **Chờ quyết định — cách chia bài giảng.**
+> - **Phương án A:** một `ARTICLE` cho mỗi chương như hiện nay.
+> - **Phương án B (đề xuất):** 2–3 `ARTICLE` cho mỗi chương, mỗi bài 500–900 từ, xoay quanh một câu hỏi chính. Bài đầu bắt buộc có video, các bài sau có video khi tìm được video đúng nội dung.
+>
+> Mức tối thiểu ở bảng trên tính cho **cả chương**, nên áp dụng được cho cả hai phương án.
+
+### 5.2. Ma trận CLO và mức nhận thức
+
+Mỗi khóa có một bảng ma trận lưu tại `docs/courses/<JOIN_CODE>.md`, mỗi câu hỏi và mỗi bài tập là một dòng:
+
+| Mã câu / bài | Chương | CLO | Mức nhận thức |
+| :--- | :---: | :---: | :--- |
+| `mkt_q1_1` | 1 | CLO1 | Nhận biết |
+| `mkt_q6_4` | 6 | CLO1 | Vận dụng |
+
+*(Hai dòng trên chỉ minh họa cách ghi.)*
+
+- Mỗi câu hỏi gắn **đúng 1 CLO chính** và **1 mức**: *Nhận biết*, *Thông hiểu* hoặc *Vận dụng*. Mức này cũng được ghi vào trường `difficulty` của câu hỏi.
+- **Quiz chương:** có đủ 3 mức, trong đó ít nhất 2 câu *Vận dụng*.
+- **Đề cuối kỳ:** mỗi CLO đo được bằng trắc nghiệm có ít nhất 2 câu.
+- CLO về kỹ năng hoặc thái độ thường khó đo bằng trắc nghiệm. Các CLO này phải được gắn với một tiêu chí rubric cụ thể trong bài tập.
+- CLO nào chưa có câu hỏi hoặc tiêu chí rubric thì khóa **chưa được đăng**.
 
 ---
 
-## 6. Checklist 9 Bước Quy Đổi Đề Cương Mới → Khóa Học Chuẩn v2.1
+## 6. Dùng AI & Liêm chính Học thuật
+
+Mỗi `ASSIGNMENT` phải ghi rõ một trong ba mức ở đầu phần yêu cầu:
+
+| Mức | Sinh viên được làm | Phù hợp với |
+| :--- | :--- | :--- |
+| **AI-0 — Không dùng AI** | Tự làm toàn bộ | Bài đo năng lực nền tảng, bài tính toán |
+| **AI-1 — AI hỗ trợ** | Dùng AI để gợi ý, sửa văn phong, tìm lỗi; nội dung và lập luận do sinh viên viết | Mức mặc định cho bài tập và dự án |
+| **AI-2 — AI là công cụ chính** | Dùng AI tạo sản phẩm; chấm ở cách ra đề bài cho AI, kiểm chứng và chỉnh sửa | Bài về content, quảng cáo, phân tích dữ liệu |
+
+- **Khai báo bắt buộc với AI-1 và AI-2**, đặt cuối bài nộp: *công cụ đã dùng, dùng vào việc gì, đã kiểm chứng và sửa những gì*.
+- Sinh viên chịu trách nhiệm về mọi số liệu và trích dẫn trong bài. **Nguồn không tồn tại** bị xử lý như lỗi liêm chính, dù do AI tạo ra.
+- Bài nộp trích dẫn theo **APA 7**.
+- Không dùng kết quả của công cụ phát hiện AI làm căn cứ duy nhất để trừ điểm. Khi nghi ngờ, yêu cầu sinh viên giải thích trực tiếp hoặc nộp bản nháp.
+- Nếu quy chế của trường hoặc khoa khác với mục này thì **theo quy chế của trường**.
+- **Phía biên tập:** nội dung do AI hỗ trợ soạn phải được người phụ trách kiểm tra số liệu, công thức và đáp án trước khi đăng.
+
+---
+
+## 7. Checklist Quy Đổi Đề Cương Mới → Khóa Học Chuẩn
 
 1. Trích xuất **Metadata**, **CLOs**, **Lịch trình theo tuần**, **Trọng số điểm** & **Rubric** từ Đề cương `.docx`/`.pdf`.
 2. Chọn **Mã lớp 6 ký tự (`joinCode`)** duy nhất để làm URL cố định `/lms/<JOIN_CODE>`.
 3. Tìm & xác minh **Giáo trình Mở OER** (OpenStax / CORE Econ / MIT OCW / LibreTexts) + **Video YouTube học thuật còn sống** cho từng chương. **Bắt buộc chạy kiểm tra thực tế HTTP `200 OK` cho mọi URL (bao gồm cả link inline trong bài giảng) và kiểm tra YouTube `oEmbed` (`200 OK` + khớp đúng tiêu đề chương) trước khi đính kèm.**
 4. Thiết kế **Dự án xuyên suốt (`capstoneScenario`)** và **6–8 Cổng dữ liệu & OER (`resourcePortals`)**.
 5. Tạo **Topic 0 (`*_m00`)** gồm Bài hướng dẫn lộ trình (định dạng Rich Markdown) + Link kho dữ liệu/giáo trình mở chính.
-6. Biên soạn đầy đủ **Topic 1..N** theo **Khuôn mẫu v2.1** (mỗi chương đều có: Bài giảng Rich Markdown với in đậm, in nghiêng, trích dẫn, hộp `[!EXAMPLE]` / `[!TIP]` / `[!WARNING]`, link đọc thêm đã xác minh + Video YouTube + 6–8 Flashcards + 6–8 câu Quiz tính giờ).
-7. Thiết kế **1–2 Bài tập vận dụng (`ASSIGNMENT`)** trình bày rõ yêu cầu bằng Rich Markdown kèm mảng `rubric` cấu trúc (tổng 100%) bám sát Đề cương.
-8. Thêm **Đề Ôn tập Tổng hợp Cuối kỳ (≥ 12–15 câu tính giờ)** ở chương cuối, viết seeder idempotent (PHP + TypeScript fallback) và unit test xác minh đạt chuẩn v2.1.
+6. Biên soạn đầy đủ **Topic 1..N** theo **Khuôn mẫu Mục 3.3 và độ sâu Mục 5.1** (mỗi chương đều có: Bài giảng Rich Markdown với in đậm, in nghiêng, trích dẫn, hộp `[!EXAMPLE]` / `[!TIP]` / `[!WARNING]`, link đọc thêm đã xác minh + Video YouTube + 6–8 Flashcards + 6–8 câu Quiz tính giờ).
+7. Thiết kế **1–2 Bài tập vận dụng (`ASSIGNMENT`)** trình bày rõ yêu cầu bằng Rich Markdown kèm mảng `rubric` cấu trúc (tổng 100%) bám sát Đề cương, ghi rõ **mức dùng AI** (Mục 6).
+8. Thêm **Đề Ôn tập Tổng hợp Cuối kỳ (≥ 12–15 câu tính giờ)** ở chương cuối, viết seeder idempotent (PHP + TypeScript fallback) và unit test xác minh đạt chuẩn; hoàn thành **ma trận CLO** (Mục 5.2).
 9. Kiểm tra hiển thị thực tế trên `LmsRichContent` (không lỗi công thức KaTeX, không lộ cú pháp thừa, mọi link bấm mở được).
+10. Đi hết **Mục 8** trước và sau khi đăng.
+
+---
+
+## 8. Kiểm tra Trước & Sau khi Đăng
+
+**Lý do:** ngày 24/12/2026, API LMS trên web trả lỗi 500 vì hai lỗi PHP mà bước kiểm tra tự động không phát hiện: hai tệp seeder trùng tên hàm, và `api/lms.php` gọi một hàm không tồn tại. Kiểm tra cú pháp (`php -l`) không bắt được cả hai loại lỗi này.
+
+### 8.1. Trước khi đăng
+- [ ] `npm run typecheck`, `npm test` và `npm run build` đều đạt.
+- [ ] Mỗi seeder PHP có **tên hàm, `classId` và mã item kiểm tra riêng**. Khi sao chép từ khóa cũ, phải đổi đủ cả ba.
+- [ ] Chạy thử `api/lms.php?action=public_catalog` với **tất cả các khóa cùng lúc** trên cơ sở dữ liệu trống: trả về `200` và đủ số khóa.
+- [ ] Gọi lại lần thứ hai: số khóa, chương và học liệu **không thay đổi**.
+- [ ] Số chương và học liệu của bản PHP **khớp** với bản TypeScript.
+- [ ] Mọi link và video đã được kiểm tra trong vòng 7 ngày trước khi đăng.
+- [ ] Một người khác với người soạn đã **làm thử toàn bộ quiz** và xác nhận đáp án.
+
+> **Việc kỹ thuật cần làm kèm:** `tests/php_smoke.php` hiện chưa kiểm tra LMS. Cần bổ sung bước chạy thử ở trên vào tệp này để GitHub tự chặn lỗi trước khi đăng.
+
+### 8.2. Ngay sau khi đăng
+- [ ] Mở `/api/lms.php?action=public_catalog` trên web thật: trả về `200` và có mã khóa mới.
+- [ ] Mở `/lms/<JOIN_CODE>`, ghi danh bằng tài khoản thử, mở 1 bài giảng, làm 1 quiz và kiểm tra tiến độ được lưu.
+- [ ] Mở thử 1 khóa cũ để chắc chắn không bị ảnh hưởng.
+- [ ] Nếu có bước không đạt: đăng lại bản trước đó rồi mới tìm nguyên nhân.
+
+---
+
+## 9. Bảo trì & Nâng cấp Khóa Đã Đăng
+
+| Việc | Khi nào | Tiêu chuẩn |
+| :--- | :--- | :--- |
+| Kiểm tra lại toàn bộ link và video | Trước mỗi học kỳ | Link hỏng được thay trong 7 ngày, sửa cả bản TypeScript và PHP |
+| Rà số liệu Việt Nam, chính sách, giao diện công cụ | Mỗi năm một lần | Số liệu ghi rõ năm; phần lỗi thời được cập nhật |
+| Đối chiếu đề cương | Khi khoa ban hành đề cương mới | CLO, trọng số và lịch tuần khớp bản mới |
+| Xem câu hỏi có tỷ lệ sai bất thường và góp ý của sinh viên | Cuối mỗi học kỳ | Sửa câu mơ hồ hoặc sai đáp án |
+| Nâng cấp theo chuẩn mới | Khi hồ sơ này lên phiên bản | Có danh sách khóa cần nâng cấp và thứ tự làm |
+
+- Mỗi khóa ghi **phiên bản chuẩn đang áp dụng** và **ngày rà soát gần nhất** trong `docs/courses/<JOIN_CODE>.md`.
+- Seeder hiện bỏ qua khóa đã có trên máy chủ. Khi sửa nội dung khóa đã đăng, phải **đổi điều kiện kiểm tra phiên bản trong seeder**, nếu không nội dung mới sẽ không lên web.
+- Không đổi mã của học liệu đã đăng, vì tiến độ của sinh viên gắn với mã đó.
+
+### Tình trạng 8 khóa hiện có (24/12/2026)
+
+| Khóa | Số từ mỗi bài giảng chương | Việc cần làm để đạt v2.2 |
+| :--- | :---: | :--- |
+| `STAT01` | 305–408 | Ưu tiên 1: viết lại bài giảng, thêm hộp `[!TIP]` và `[!WARNING]` |
+| `MICRO1` | 324–454 | Ưu tiên 1: như trên (chương 1 đã có đủ hộp) |
+| `MACRO1` | 461–527 | Ưu tiên 1: như trên; chương 1 và 6 thiếu hộp `[!EXAMPLE]` |
+| `MRKT01` | 501–768 | Ưu tiên 2: tăng độ sâu, thêm hộp `[!TIP]` ở cả 9 chương |
+| `DIGM01` | 523–585 | Ưu tiên 2: tăng độ sâu |
+| `CRIT01`, `RESM01`, `INTE01` | 625–804 | Ưu tiên 3: tăng độ sâu |
+
+Cả 8 khóa đều cần bổ sung ma trận CLO, mức nhận thức của câu hỏi và mức dùng AI trong bài tập.
