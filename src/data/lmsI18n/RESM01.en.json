@@ -609,7 +609,7 @@
 "2bndctc0wye": "Which set of EFA figures MEETS the standard for moving on to regression analysis?",
 "1ggxc98rzc1": "KMO = 0.81, Sig. = 0.000, Eigenvalue = 1.24, TVE = 64.5%, every Factor Loading ≥ 0.55",
 "ha16ory9ok": "KMO = 0.75, Sig. = 0.000, but TVE = 38%",
-"17ymwsxqfer": "This set meets every threshold: KMO ∈ [0.5, 1], Sig. < 0.05, Eigenvalue ≥ 1, TVE ≥ 50% and Loading ≥ 0.50.",
+"3avzgd16se": "This set meets every threshold: KMO ∈ [0.5, 1], Sig. < 0.05, Eigenvalue ≥ 1, TVE ≥ 50% and Loading ≥ 0.50.",
 "njpw0nj3fu": "In multiple linear regression, which measure is used to check for Multicollinearity?",
 "1vrwlzzs3db": "VIF measures how much variance is inflated by multicollinearity (VIF < 2 or < 5 is satisfactory).",
 "1vl0v5iqpc8": "The ANOVA table of a regression has `Sig. F = 0.000` and `Adjusted R² = 0.58`. Which statement is accurate?",

@@ -2085,7 +2085,7 @@ export function buildResearchMethodsDemoSeed(now = new Date().toISOString()): {
               { id: 'd', text: 'KMO = 0.68, Sig. = 0.25, Factor Loading = 0.32' },
             ],
             correctOptionIds: ['b'],
-            explanation: 'Đáp án B thỏa mãn toàn bộ ngưỡng: KMO ∈ [0.5, 1], Sig. < 0.05, Eigenvalue ≥ 1, TVE ≥ 50% và Loading ≥ 0.50.',
+            explanation: 'Bộ chỉ số này thỏa mãn toàn bộ ngưỡng: KMO ∈ [0.5, 1], Sig. < 0.05, Eigenvalue ≥ 1, TVE ≥ 50% và Loading ≥ 0.50.',
             difficulty: 'Thông hiểu',
             chapterCategory: 'Chương 9',
           },

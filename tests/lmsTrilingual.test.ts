@@ -133,3 +133,22 @@ test('every jsonError() message of the PHP API has English and Chinese versions'
   assert.ok(checked > 300, `chỉ đọc được ${checked} thông báo`);
   assert.deepEqual(missing, [], `Thêm vào src/i18n/serverMessages.ts:\n${missing.join('\n')}`);
 });
+
+test('explanations that name an option letter point at the correct option', async () => {
+  const wrong: string[] = [];
+  for (const course of await loadCourses()) {
+    for (const lang of ['vi', 'en', 'zh']) {
+      const view =
+        lang === 'vi' ? course : localizeLmsContent(course, readDict(course.lmsClass.joinCode, lang));
+      for (const item of view.items) {
+        for (const q of item.config.questions ?? []) {
+          const m = /(?:[Pp]hương án|[Đđ]áp án|[Ll]ựa chọn|[Cc]âu|[Oo]ption|[Aa]nswer|选项|答案)\s*([A-D])(?![\p{L}\d])/u.exec(q.explanation ?? '');
+          if (!m || !q.options) continue;
+          const named = q.options['ABCD'.indexOf(m[1])];
+          if (!named || !q.correctOptionIds?.includes(named.id)) wrong.push(`${lang} ${item.id}/${q.id}: ${m[0]}`);
+        }
+      }
+    }
+  }
+  assert.deepEqual(wrong, []);
+});

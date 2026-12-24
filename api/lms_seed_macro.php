@@ -27,6 +27,15 @@ function ensureMacroEconomicsFreeCourse(PDO $pdo): void
             $v2Chk = $pdo->prepare('SELECT 1 FROM lms_items WHERE id = ? LIMIT 1');
             $v2Chk->execute(['pub_i07_quiz']);
             if ($v2Chk->fetchColumn()) {
+                // Lời giải cũ chỉ sai phương án: chỉ thay câu đó, giữ nguyên phần giảng viên đã sửa
+                $old = 'Phương án B nêu một sự kiện';
+                $fixChk = $pdo->prepare('SELECT config_json FROM lms_items WHERE id = ? AND config_json LIKE ?');
+                $fixChk->execute(['pub_i01_quiz', "%$old%"]);
+                $cfg = $fixChk->fetchColumn();
+                if (is_string($cfg)) {
+                    $pdo->prepare('UPDATE lms_items SET config_json = ?, updated_at = ? WHERE id = ?')
+                        ->execute([str_replace($old, 'Nhận định này nêu một sự kiện', $cfg), $now, 'pub_i01_quiz']);
+                }
                 return;
             }
         }
@@ -557,7 +566,7 @@ function ensureMacroEconomicsFreeCourse(PDO $pdo): void
             "correctOptionIds": [
               "b"
             ],
-            "explanation": "Phương án B nêu một sự kiện định lượng có thể kiểm chứng đúng/sai bằng số liệu thống kê (Thực chứng).",
+            "explanation": "Nhận định này nêu một sự kiện định lượng có thể kiểm chứng đúng/sai bằng số liệu thống kê (Thực chứng).",
             "difficulty": "Thông hiểu",
             "chapterCategory": "Chương 1"
           },

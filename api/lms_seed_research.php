@@ -27,6 +27,15 @@ function ensureResearchMethodsFreeCourse(PDO $pdo): void
             $v2Chk = $pdo->prepare('SELECT 1 FROM lms_items WHERE id = ? LIMIT 1');
             $v2Chk->execute(['res_i09_quiz']);
             if ($v2Chk->fetchColumn()) {
+                // Lời giải cũ chỉ sai phương án: chỉ thay câu đó, giữ nguyên phần giảng viên đã sửa
+                $old = 'Đáp án B thỏa mãn toàn bộ ngưỡng';
+                $fixChk = $pdo->prepare('SELECT config_json FROM lms_items WHERE id = ? AND config_json LIKE ?');
+                $fixChk->execute(['res_i07_final_quiz', "%$old%"]);
+                $cfg = $fixChk->fetchColumn();
+                if (is_string($cfg)) {
+                    $pdo->prepare('UPDATE lms_items SET config_json = ?, updated_at = ? WHERE id = ?')
+                        ->execute([str_replace($old, 'Bộ chỉ số này thỏa mãn toàn bộ ngưỡng', $cfg), $now, 'res_i07_final_quiz']);
+                }
                 return;
             }
         }
@@ -3702,7 +3711,7 @@ function ensureResearchMethodsFreeCourse(PDO $pdo): void
             "correctOptionIds": [
               "b"
             ],
-            "explanation": "Đáp án B thỏa mãn toàn bộ ngưỡng: KMO ∈ [0.5, 1], Sig. < 0.05, Eigenvalue ≥ 1, TVE ≥ 50% và Loading ≥ 0.50.",
+            "explanation": "Bộ chỉ số này thỏa mãn toàn bộ ngưỡng: KMO ∈ [0.5, 1], Sig. < 0.05, Eigenvalue ≥ 1, TVE ≥ 50% và Loading ≥ 0.50.",
             "difficulty": "Thông hiểu",
             "chapterCategory": "Chương 9"
           },

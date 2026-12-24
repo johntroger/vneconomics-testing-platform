@@ -352,7 +352,7 @@ export function buildMacroEconomicsDemoSeed(
               { id: 'd', text: 'Thuế thu nhập cá nhân hiện nay là quá bất công' },
             ],
             correctOptionIds: ['b'],
-            explanation: 'Phương án B nêu một sự kiện định lượng có thể kiểm chứng đúng/sai bằng số liệu thống kê (Thực chứng).',
+            explanation: 'Nhận định này nêu một sự kiện định lượng có thể kiểm chứng đúng/sai bằng số liệu thống kê (Thực chứng).',
             difficulty: 'Thông hiểu',
             chapterCategory: 'Chương 1',
           },

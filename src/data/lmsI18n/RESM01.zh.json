@@ -609,7 +609,7 @@
 "2bndctc0wye": "下列哪组 EFA 指标达到标准，可以进入回归分析？",
 "1ggxc98rzc1": "KMO = 0.81，Sig. = 0.000，Eigenvalue = 1.24，TVE = 64.5%，所有 Factor Loading ≥ 0.55",
 "ha16ory9ok": "KMO = 0.75，Sig. = 0.000，但 TVE = 38%",
-"17ymwsxqfer": "这组指标满足全部界限值：KMO ∈ [0.5, 1]，Sig. < 0.05，Eigenvalue ≥ 1，TVE ≥ 50%，Loading ≥ 0.50。",
+"3avzgd16se": "这组指标满足全部界限值：KMO ∈ [0.5, 1]，Sig. < 0.05，Eigenvalue ≥ 1，TVE ≥ 50%，Loading ≥ 0.50。",
 "njpw0nj3fu": "在多元线性回归中，用哪个指标检查多重共线性 (Multicollinearity)？",
 "1vrwlzzs3db": "VIF 衡量多重共线性使方差膨胀的程度（VIF < 2 或 < 5 为合格）。",
 "1vl0v5iqpc8": "回归的 ANOVA 表中 `Sig. F = 0.000`，`Adjusted R² = 0.58`。哪个说法准确？",
