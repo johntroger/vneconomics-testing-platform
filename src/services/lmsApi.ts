@@ -424,9 +424,10 @@ function readDemoStore(): DemoStore {
         writeDemoStore(store);
       } else if (
         !store.items.some((i) => i.id === 'pub_i00_openstax') ||
-        store.items.some((i) => i.id === 'pub_i06_art' && i.externalUrl.includes('gXWbL-xUQKU'))
+        store.items.some((i) => i.id === 'pub_i06_art' && i.externalUrl.includes('gXWbL-xUQKU')) ||
+        store.items.some((i) => i.id === 'pub_i01_art' && !i.contentText.includes('## '))
       ) {
-        // Idempotent upgrade to Course Standard v2.0 (Deep OER, 7 embedded YouTube videos, 42 flashcards, timed quizzes)
+        // Idempotent upgrade to Course Standard v2.1 (Deep OER + Rich Academic Formatting)
         const macroSeed = buildMacroEconomicsDemoSeed();
         const clsIdx = store.classes.findIndex((c) => c.id === MACRO_COURSE_ID);
         if (clsIdx >= 0) {
@@ -459,7 +460,8 @@ function readDemoStore(): DemoStore {
         store.announcements.push(...microSeed.announcements);
         writeDemoStore(store);
       } else if (
-        store.items.some((i) => i.id === 'mic_i00_core' && i.externalUrl.includes('00-contents.html'))
+        store.items.some((i) => i.id === 'mic_i00_core' && i.externalUrl.includes('00-contents.html')) ||
+        store.items.some((i) => i.id === 'mic_i01_art' && !i.contentText.includes('## '))
       ) {
         const microSeed = buildMicroEconomicsDemoSeed();
         const clsIdx = store.classes.findIndex((c) => c.id === MICRO_COURSE_ID);
@@ -478,6 +480,13 @@ function readDemoStore(): DemoStore {
         store.modules.push(...statSeed.modules);
         store.items.push(...statSeed.items);
         store.announcements.push(...statSeed.announcements);
+        writeDemoStore(store);
+      } else if (store.items.some((i) => i.id === 'stat_i01_art' && !i.contentText.includes('## '))) {
+        const statSeed = buildBusinessStatsDemoSeed();
+        store.items = [
+          ...store.items.filter((i) => i.classId !== STAT_COURSE_ID),
+          ...statSeed.items,
+        ];
         writeDemoStore(store);
       }
       return store;

@@ -1,6 +1,6 @@
 # Quy tắc Bắt buộc Kiểm tra Link Tồn tại trước khi Đính kèm vào Khóa học LMS
 
-Bất cứ khi nào tạo mới hoặc cập nhật khóa học, tài liệu, cổng dữ liệu (`resourcePortals`) hoặc video YouTube (`externalUrl`) trên hệ thống LMS:
+Bất cứ khi nào tạo mới hoặc cập nhật khóa học, tài liệu, cổng dữ liệu (`resourcePortals`), link đọc thêm gắn trong bài giảng (`[Tên nguồn](https://...)` trong `contentText`) hoặc video YouTube (`externalUrl`) trên hệ thống LMS:
 
 1. **Tuyệt đối không gắn link chưa kiểm chứng thực tế:** Không được copy mù URL từ kết quả tìm kiếm hoặc đoán đường dẫn con (ví dụ `/text/00-contents.html`) mà chưa chạy kiểm tra HTTP thực tế.
 2. **Kiểm tra HTTP cho mọi link tài liệu & cổng dữ liệu:**

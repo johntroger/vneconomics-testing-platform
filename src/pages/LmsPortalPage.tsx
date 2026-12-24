@@ -40,6 +40,7 @@ import {
 } from 'lucide-react';
 import { LanguageSwitcher } from '../components/common/LanguageSwitcher';
 import { MathText } from '../components/common/MathText';
+import { LmsRichContent } from '../components/lms/LmsRichContent';
 import { LmsFlashcardDeck } from '../components/lms/LmsFlashcardDeck';
 import { LmsPracticeQuizPlayer } from '../components/lms/LmsPracticeQuizPlayer';
 import { LmsStudentAuthGate } from '../components/lms/LmsStudentAuthGate';
@@ -1514,6 +1515,11 @@ export const LmsPortalPage: React.FC = () => {
                               {tx({ vi: 'Chưa có đường dẫn tài liệu.', en: 'No document link attached yet.', zh: '暂无资料链接。' })}
                             </div>
                           ) : null}
+                          {selectedItem.contentText && (
+                            <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200">
+                              <LmsRichContent text={selectedItem.contentText} />
+                            </div>
+                          )}
                         </div>
                       );
                     })()}
@@ -1547,8 +1553,8 @@ export const LmsPortalPage: React.FC = () => {
                             )
                           )}
                           {selectedItem.contentText && (
-                            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-sm text-ink-800 whitespace-pre-line leading-relaxed">
-                              <MathText text={selectedItem.contentText} />
+                            <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200">
+                              <LmsRichContent text={selectedItem.contentText} />
                             </div>
                           )}
                         </div>
@@ -1572,8 +1578,8 @@ export const LmsPortalPage: React.FC = () => {
                             </div>
                           )}
                           {selectedItem.contentText && (
-                            <div className="prose max-w-none text-sm sm:text-base text-ink-800 whitespace-pre-line leading-relaxed">
-                              <MathText text={selectedItem.contentText} />
+                            <div className="max-w-none">
+                              <LmsRichContent text={selectedItem.contentText} />
                             </div>
                           )}
                         </div>
@@ -1634,8 +1640,8 @@ export const LmsPortalPage: React.FC = () => {
                       return (
                         <div className="space-y-5">
                           {selectedItem.contentText && (
-                            <div className="p-4 sm:p-5 rounded-2xl bg-orange-50/50 border border-orange-200 text-sm text-ink-800 whitespace-pre-line leading-relaxed">
-                              <MathText text={selectedItem.contentText} />
+                            <div className="p-4 sm:p-5 rounded-2xl bg-orange-50/50 border border-orange-200">
+                              <LmsRichContent text={selectedItem.contentText} />
                             </div>
                           )}
 
@@ -1853,8 +1859,8 @@ export const LmsPortalPage: React.FC = () => {
                             </div>
                           )}
                           {selectedItem.contentText && (
-                            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-sm text-ink-800 whitespace-pre-line leading-relaxed">
-                              <MathText text={selectedItem.contentText} />
+                            <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200">
+                              <LmsRichContent text={selectedItem.contentText} />
                             </div>
                           )}
                         </div>

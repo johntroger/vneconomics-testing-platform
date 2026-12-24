@@ -1,18 +1,24 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Bold,
   BookOpen,
   Calendar,
   ClipboardCheck,
   Crown,
   ExternalLink,
   FileText,
+  Heading2,
+  Italic,
   Layers,
   Link2,
+  List,
   ListChecks,
   Loader2,
   Lock,
   Plus,
   Puzzle,
+  Quote,
+  Sigma,
   Sparkles,
   Trash2,
   Upload,
@@ -20,7 +26,7 @@ import {
   X,
 } from 'lucide-react';
 import { ModalTourButton } from '../common/ModalTourButton';
-import { MathText } from '../common/MathText';
+import { LmsRichContent } from './LmsRichContent';
 import { LMS_ITEM_MODAL_STEPS, MODAL_TOUR_IDS } from '../../data/modalGuidedTours';
 import { useTranslation } from '../../i18n';
 import type { Course, Exam, Question } from '../../types/exam';
@@ -136,6 +142,25 @@ export const LmsItemEditorModal: React.FC<LmsItemEditorModalProps> = ({
   const [title, setTitle] = useState(initialItem?.title || '');
   const [summary, setSummary] = useState(initialItem?.summary || '');
   const [contentText, setContentText] = useState(initialItem?.contentText || '');
+  const articleTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  const insertRichSnippet = (prefix: string, suffix = '', placeholder = '') => {
+    const el = articleTextareaRef.current;
+    if (!el) {
+      setContentText((prev) => `${prev}${prev && !prev.endsWith('\n') ? '\n' : ''}${prefix}${placeholder}${suffix}`);
+      return;
+    }
+    const start = el.selectionStart ?? contentText.length;
+    const end = el.selectionEnd ?? contentText.length;
+    const selected = contentText.slice(start, end) || placeholder;
+    const next = `${contentText.slice(0, start)}${prefix}${selected}${suffix}${contentText.slice(end)}`;
+    setContentText(next);
+    requestAnimationFrame(() => {
+      el.focus();
+      const cursorStart = start + prefix.length;
+      el.setSelectionRange(cursorStart, cursorStart + selected.length);
+    });
+  };
   const [externalUrl, setExternalUrl] = useState(initialItem?.externalUrl || initialItem?.fileUrl || '');
   const [estimatedMinutes, setEstimatedMinutes] = useState(initialItem?.estimatedMinutes || 10);
   const [isPublished, setIsPublished] = useState(initialItem ? initialItem.isPublished : true);
@@ -614,28 +639,103 @@ export const LmsItemEditorModal: React.FC<LmsItemEditorModalProps> = ({
                 )}
               </div>
 
-              <label className="text-xs font-bold text-emerald-900 block">
-                {tx({
-                  vi: 'Nội dung bài đọc (hỗ trợ công thức LaTeX: $...$ và $$...$$)',
-                  en: 'Article Content (supports LaTeX math: $...$ and $$...$$)',
-                  zh: '讲义内容（支持 LaTeX 公式：$...$ 与 $$...$$）',
-                })}
-              </label>
-              <textarea
-                rows={6}
-                value={contentText}
-                onChange={(e) => setContentText(e.target.value)}
-                placeholder="VD: Điều kiện cân bằng là $Q_d = Q_s$ ..."
-                className="w-full px-3 py-2 rounded-lg border border-emerald-200 bg-white text-xs font-mono"
-              />
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-emerald-900 block">
+                  {tx({
+                    vi: 'Nội dung bài đọc (hỗ trợ in đậm, in nghiêng, trích dẫn, bảng, link đọc thêm & LaTeX $...$)',
+                    en: 'Article Content (supports bold, italic, quotes, tables, links & LaTeX $...$)',
+                    zh: '讲义内容（支持粗体、斜体、引用、表格、链接与 LaTeX $...$）',
+                  })}
+                </label>
+                <div
+                  data-tour="lms-item-rich-toolbar"
+                  className="flex flex-wrap items-center gap-1 p-1.5 rounded-lg bg-white border border-emerald-200"
+                >
+                  <button
+                    type="button"
+                    onClick={() => insertRichSnippet('## ', '', 'Tiêu đề mục')}
+                    title={tx({ vi: 'Tiêu đề mục (##)', en: 'Section Heading (##)', zh: '章节标题 (##)' })}
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-bold text-ink-700 hover:bg-emerald-50 hover:text-emerald-800"
+                  >
+                    <Heading2 className="w-3.5 h-3.5" />
+                    <span>H2</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => insertRichSnippet('**', '**', 'chữ in đậm')}
+                    title={tx({ vi: 'In đậm (**...**)', en: 'Bold (**...**)', zh: '粗体 (**...**)' })}
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-bold text-ink-700 hover:bg-emerald-50 hover:text-emerald-800"
+                  >
+                    <Bold className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => insertRichSnippet('*', '*', 'chữ in nghiêng')}
+                    title={tx({ vi: 'In nghiêng (*...*)', en: 'Italic (*...*)', zh: '斜体 (*...*)' })}
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-bold text-ink-700 hover:bg-emerald-50 hover:text-emerald-800"
+                  >
+                    <Italic className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => insertRichSnippet('\n> ', '', 'Trích dẫn hoặc nhận định quan trọng')}
+                    title={tx({ vi: 'Trích dẫn (> ...)', en: 'Blockquote (> ...)', zh: '引用 (> ...)' })}
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-bold text-ink-700 hover:bg-emerald-50 hover:text-emerald-800"
+                  >
+                    <Quote className="w-3.5 h-3.5" />
+                    <span>{tx({ vi: 'Trích dẫn', en: 'Quote', zh: '引用' })}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => insertRichSnippet('\n> [!EXAMPLE] Ví dụ tính toán\n> ', '', 'Nội dung ví dụ và lời giải...')}
+                    title={tx({ vi: 'Hộp ví dụ / lưu ý', en: 'Example Callout Box', zh: '示例框' })}
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-bold text-sky-700 hover:bg-sky-50"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>{tx({ vi: 'Hộp ví dụ', en: 'Callout', zh: '提示框' })}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => insertRichSnippet('\n- ', '', 'Ý chính cần ghi nhớ')}
+                    title={tx({ vi: 'Danh sách gạch đầu dòng', en: 'Bullet List', zh: '无序列表' })}
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-bold text-ink-700 hover:bg-emerald-50 hover:text-emerald-800"
+                  >
+                    <List className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => insertRichSnippet('[', '](https://openstax.org/)', 'Đọc thêm tài liệu gốc')}
+                    title={tx({ vi: 'Chèn link đọc thêm', en: 'Insert Reading Link', zh: '插入扩展阅读链接' })}
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-bold text-indigo-700 hover:bg-indigo-50"
+                  >
+                    <Link2 className="w-3.5 h-3.5" />
+                    <span>{tx({ vi: 'Link', en: 'Link', zh: '链接' })}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => insertRichSnippet('$', '$', 'Q_d = Q_s')}
+                    title={tx({ vi: 'Chèn công thức LaTeX', en: 'Insert LaTeX Formula', zh: '插入 LaTeX 公式' })}
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-bold text-violet-700 hover:bg-violet-50"
+                  >
+                    <Sigma className="w-3.5 h-3.5" />
+                    <span>LaTeX</span>
+                  </button>
+                </div>
+                <textarea
+                  ref={articleTextareaRef}
+                  rows={7}
+                  value={contentText}
+                  onChange={(e) => setContentText(e.target.value)}
+                  placeholder="## 1. Khái niệm cốt lõi&#10;- **Chi phí cơ hội** (*Opportunity Cost*): ...&#10;> Trích dẫn hoặc lưu ý quan trọng&#10;- Đọc thêm: [OpenStax 3e](https://openstax.org/) • Công thức: $Q_d = Q_s$"
+                  className="w-full px-3 py-2 rounded-lg border border-emerald-200 bg-white text-xs font-mono"
+                />
+              </div>
               {contentText.trim() && (
-                <div className="p-3 rounded-lg bg-white border border-emerald-200">
-                  <div className="text-[10px] font-bold uppercase text-emerald-700 mb-1">
-                    {tx({ vi: 'Xem trước hiển thị', en: 'Live Preview', zh: '实时预览' })}
+                <div className="p-3.5 rounded-xl bg-white border border-emerald-200">
+                  <div className="text-[10px] font-bold uppercase text-emerald-700 mb-2">
+                    {tx({ vi: 'Xem trước hiển thị sinh viên', en: 'Student Live Preview', zh: '学生端实时预览' })}
                   </div>
-                  <div className="text-xs text-ink-800 whitespace-pre-line leading-relaxed">
-                    <MathText text={contentText} />
-                  </div>
+                  <LmsRichContent text={contentText} className="text-xs sm:text-sm" />
                 </div>
               )}
             </div>

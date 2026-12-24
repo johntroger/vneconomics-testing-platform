@@ -519,6 +519,20 @@ export const LMS_ITEM_MODAL_STEPS: GuidedTourStep[] = [
     side: 'bottom',
   }),
   createDynamicStep({
+    selector: '[data-tour="lms-item-rich-toolbar"]',
+    title: {
+      vi: 'Định dạng bài giảng & Chèn link đọc thêm',
+      en: 'Format Lesson & Insert Reading Links',
+      zh: '排版讲义与插入扩展阅读链接',
+    },
+    description: {
+      vi: 'Dùng thanh công cụ nhanh để <b>in đậm</b>, <i>in nghiêng</i>, tạo <b>hộp trích dẫn / hộp ví dụ</b>, gắn <b>link đọc thêm</b> và chèn công thức <b>LaTeX</b>. Khung xem trước bên dưới sẽ hiển thị đúng như sinh viên nhìn thấy.<div class="vne-tour-tip">💡 Mẹo: Luôn kiểm tra link đọc thêm mở được trước khi lưu để sinh viên không gặp trang lỗi.</div>',
+      en: 'Use the quick toolbar to add <b>bold</b>, <i>italic</i>, <b>quotes / example callout boxes</b>, <b>reading links</b>, and <b>LaTeX</b> formulas with instant live preview.',
+      zh: '使用快捷工具栏添加<b>粗体</b>、<i>斜体</i>、<b>引用/示例框</b>、<b>扩展阅读链接</b>和 <b>LaTeX</b> 公式，并可在下方实时预览学生端效果。',
+    },
+    side: 'top',
+  }),
+  createDynamicStep({
     selector: '[data-tour="lms-item-submit"]',
     title: {
       vi: 'Bước 2: Lưu vào Chương học',
