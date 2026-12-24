@@ -19,8 +19,10 @@ interface Course {
   qaPosts?: LmsQaPost[];
 }
 
-const readDict = (name: string, lang: string): LmsTranslations =>
-  JSON.parse(fs.readFileSync(path.join(DICTS, `${name}.${lang}.json`), 'utf8'));
+function readDict(name: string, lang: string): LmsTranslations {
+  const file = path.join(DICTS, `${name}.${lang}.json`);
+  return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {};
+}
 
 /** Nhãn phân loại câu hỏi, không hiển thị cho người học. */
 const HIDDEN_FIELDS = ['difficulty', 'chapterCategory'];
@@ -44,7 +46,7 @@ async function loadCourses(): Promise<Course[]> {
 
 test('every LMS course is fully translated into English and Chinese', async () => {
   const courses = await loadCourses();
-  assert.equal(courses.length, 8);
+  assert.ok(courses.length >= 8);
   for (const course of courses) {
     const code = course.lmsClass.joinCode;
     for (const lang of ['en', 'zh']) {
@@ -53,6 +55,21 @@ test('every LMS course is fully translated into English and Chinese', async () =
       assert.deepEqual(missing, [], `${code} thiếu bản dịch ${lang}:\n${missing.join('\n')}`);
     }
   }
+});
+
+test('every course on the server has English and Chinese dictionaries', async () => {
+  const api = path.resolve(process.cwd(), 'api');
+  const seeded = (await loadCourses()).map((c) => c.lmsClass.joinCode);
+  const missing: string[] = [];
+  for (const file of fs.readdirSync(api).filter((f) => /^lms_seed_.*\.php$/.test(f))) {
+    const code = /"joinCode":\s*"([^"]+)"/.exec(fs.readFileSync(path.join(api, file), 'utf8'))?.[1];
+    assert.ok(code, `${file}: không tìm thấy joinCode`);
+    if (!seeded.includes(code)) missing.push(`${file}: ${code} chưa có tệp src/data/*LmsSeed.ts`);
+    for (const lang of ['en', 'zh']) {
+      if (!fs.existsSync(path.join(DICTS, `${code}.${lang}.json`))) missing.push(`${code}.${lang}.json`);
+    }
+  }
+  assert.deepEqual(missing, [], `Khóa mới phải đủ ba ngôn ngữ (LMS_COURSE_STANDARD, Mục 3.4):\n${missing.join('\n')}`);
 });
 
 test('LMS course dictionaries pair en with zh and keep each language pure', () => {

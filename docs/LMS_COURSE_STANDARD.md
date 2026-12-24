@@ -8,6 +8,7 @@
 > 3. Quy định dùng AI và liêm chính học thuật (Mục 6)
 > 4. Kiểm tra trước và sau khi đăng (Mục 8)
 > 5. Bảo trì và nâng cấp khóa đã đăng (Mục 9)
+> 6. Mọi khóa phải đủ ba ngôn ngữ Việt, Anh, Trung trước khi đăng (Mục 3.4, bổ sung 24/12/2026)
 >
 > **Cách chia bài giảng:** mỗi chương gồm 2–3 bài ngắn (Mục 5.1). Cả 8 khóa hiện có đã theo cách này từ 24/12/2026.
 
@@ -112,6 +113,23 @@ Trình hiển thị `LmsRichContent` trên cổng `/lms` hỗ trợ **Rich Markd
 
 ---
 
+### 3.4. Bắt buộc đủ ba ngôn ngữ (Việt – Anh – Trung)
+
+**Khóa mới chưa đủ ba ngôn ngữ thì chưa được đăng.** `npm test` chạy trước mỗi lần đăng và sẽ chặn khóa còn thiếu bản dịch.
+
+- **Bản gốc là tiếng Việt**, soạn trong tệp seed. Bản tiếng Anh và tiếng Trung giản thể đặt trong `src/data/lmsI18n/<JOIN_CODE>.en.json` và `<JOIN_CODE>.zh.json`; tên khóa và phần giới thiệu đặt trong `catalog.en.json` và `catalog.zh.json`.
+- **Phải dịch toàn bộ phần người học nhìn thấy:** tên và mô tả khóa, đề cương (CLO, lịch tuần, dự án xuyên suốt, tên cổng dữ liệu), chương, bài giảng, flashcard, câu hỏi, phương án, lời giải, đáp án câu điền từ, đề bài tập, rubric và thông báo.
+- **Không trộn ngôn ngữ:** bản Anh không có dấu tiếng Việt hoặc chữ Hán; bản Trung không có dấu tiếng Việt, được giữ thuật ngữ tiếng Anh.
+- **Giữ nguyên** số liệu, công thức, link, định dạng Markdown, thứ tự phương án và mã học liệu. Chỉ đổi cách viết số theo ngôn ngữ (tiếng Việt `1.500,5`, tiếng Anh và tiếng Trung `1,500.5`).
+- **Thuật ngữ thống nhất trong cả khóa**, theo cách dùng của giáo trình chuẩn ở mỗi ngôn ngữ.
+- **Lời giải không gọi phương án bằng chữ cái** ("Đáp án B…"). Hãy nêu nội dung phương án, vì chữ cái dễ sai khi đổi thứ tự.
+- **Sửa một câu tiếng Việt thì sửa cả hai bản dịch trong cùng lần đăng.**
+- Nên có người giỏi mỗi ngôn ngữ đọc duyệt; ghi kết quả vào `docs/courses/<JOIN_CODE>.md`. Thiếu bước này không chặn việc đăng.
+
+Cách tạo khóa cho từng câu dịch: xem `.agents/rules/trilingual-i18n-sync.md`, mục 3.
+
+---
+
 ## 4. Cấu trúc Khối Tổng quan (`Syllabus` + `TOPIC 0: Tổng quan & Định hướng`)
 
 1. **Metadata Strip & Điều kiện đạt chuẩn:** Mã lớp (`#MACRO1`), Giảng viên (`Ban biên tập VNEconomics`), Số tín chỉ & Tổng giờ, Điều kiện cấp Chứng nhận PDF + QR (`≥ 80%` hoàn thành & điểm tổng kết `≥ 4.0/10`).
@@ -197,8 +215,9 @@ Mỗi `ASSIGNMENT` phải ghi rõ một trong ba mức ở đầu phần yêu c�
 6. Biên soạn đầy đủ **Topic 1..N** theo **Khuôn mẫu Mục 3.3 và độ sâu Mục 5.1** (mỗi chương đều có: Bài giảng Rich Markdown với in đậm, in nghiêng, trích dẫn, hộp `[!EXAMPLE]` / `[!TIP]` / `[!WARNING]`, link đọc thêm đã xác minh + Video YouTube + 6–8 Flashcards + 6–8 câu Quiz tính giờ).
 7. Thiết kế **1–2 Bài tập vận dụng (`ASSIGNMENT`)** trình bày rõ yêu cầu bằng Rich Markdown kèm mảng `rubric` cấu trúc (tổng 100%) bám sát Đề cương, ghi rõ **mức dùng AI** (Mục 6).
 8. Thêm **Đề Ôn tập Tổng hợp Cuối kỳ (≥ 12–15 câu tính giờ)** ở chương cuối, viết seeder idempotent (PHP + TypeScript fallback) và unit test xác minh đạt chuẩn; hoàn thành **ma trận CLO** (Mục 5.2).
-9. Kiểm tra hiển thị thực tế trên `LmsRichContent` (không lỗi công thức KaTeX, không lộ cú pháp thừa, mọi link bấm mở được).
-10. Đi hết **Mục 8** trước và sau khi đăng.
+9. Dịch **toàn bộ khóa sang tiếng Anh và tiếng Trung** theo Mục 3.4.
+10. Kiểm tra hiển thị thực tế trên `LmsRichContent` **bằng cả ba ngôn ngữ** (không lỗi công thức KaTeX, không lộ cú pháp thừa, mọi link bấm mở được).
+11. Đi hết **Mục 8** trước và sau khi đăng.
 
 ---
 
@@ -212,7 +231,7 @@ Mỗi `ASSIGNMENT` phải ghi rõ một trong ba mức ở đầu phần yêu c�
 - [ ] Chạy thử `api/lms.php?action=public_catalog` với **tất cả các khóa cùng lúc** trên cơ sở dữ liệu trống: trả về `200` và đủ số khóa.
 - [ ] Gọi lại lần thứ hai: số khóa, chương và học liệu **không thay đổi**.
 - [ ] Số chương và học liệu của bản PHP **khớp** với bản TypeScript.
-- [ ] Mọi câu tiếng Việt của khóa có bản **tiếng Anh và tiếng Trung** trong `src/data/lmsI18n/` (`tests/lmsTrilingual.test.ts` liệt kê câu còn thiếu).
+- [ ] **Bắt buộc:** mọi câu tiếng Việt của khóa có bản **tiếng Anh và tiếng Trung** trong `src/data/lmsI18n/` (`tests/lmsTrilingual.test.ts` liệt kê câu còn thiếu).
 - [ ] Mọi link và video đã được kiểm tra trong vòng 7 ngày trước khi đăng.
 - [ ] Một người khác với người soạn đã **làm thử toàn bộ quiz** và xác nhận đáp án.
 
@@ -221,6 +240,7 @@ Mỗi `ASSIGNMENT` phải ghi rõ một trong ba mức ở đầu phần yêu c�
 ### 8.2. Ngay sau khi đăng
 - [ ] Mở `/api/lms.php?action=public_catalog` trên web thật: trả về `200` và có mã khóa mới.
 - [ ] Mở `/lms/<JOIN_CODE>`, ghi danh bằng tài khoản thử, mở 1 bài giảng, làm 1 quiz và kiểm tra tiến độ được lưu.
+- [ ] Đổi sang EN rồi ZH, mở lại bài giảng và quiz đó: không còn câu tiếng Việt.
 - [ ] Mở thử 1 khóa cũ để chắc chắn không bị ảnh hưởng.
 - [ ] Nếu có bước không đạt: đăng lại bản trước đó rồi mới tìm nguyên nhân.
 
@@ -253,4 +273,4 @@ Mỗi `ASSIGNMENT` phải ghi rõ một trong ba mức ở đầu phần yêu c�
 | `RESM01` | 077317 | 9 | 20 | 1.530–2.381 | 81 |
 | `INTE01` | 000838 | 4 | 13 | 1.586–3.983 | 55 |
 
-Cả 8 khóa đã theo v2.2: đủ độ sâu bài giảng, câu hỏi ghi CLO và mức nhận thức, bài tập ghi mức dùng AI. Việc còn lại là một người thứ hai làm thử quiz và xác nhận đáp án (Mục 8).
+Cả 8 khóa đã theo v2.2 và có đủ ba ngôn ngữ (bản dịch chưa có người đọc duyệt): đủ độ sâu bài giảng, câu hỏi ghi CLO và mức nhận thức, bài tập ghi mức dùng AI. Việc còn lại là một người thứ hai làm thử quiz và xác nhận đáp án (Mục 8).
