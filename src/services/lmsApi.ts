@@ -47,6 +47,10 @@ import {
   buildDigitalMarketingDemoSeed,
   DIGMKT_COURSE_ID,
 } from '../data/digitalMarketingLmsSeed.ts';
+import {
+  buildMarketingPrinciplesDemoSeed,
+  MKTPRIN_COURSE_ID,
+} from '../data/marketingPrinciplesLmsSeed.ts';
 
 const STUDENT_TOKEN_KEY = 'vne_lms_student_token';
 const STUDENT_PROFILE_KEY = 'vne_lms_student_profile';
@@ -146,9 +150,11 @@ function createInitialDemoStore(): DemoStore {
   const criticalSeed = buildCriticalThinkingDemoSeed(now);
   const inteconSeed = buildInternationalEconomicsDemoSeed(now);
   const digmktSeed = buildDigitalMarketingDemoSeed(now);
+  const mktprinSeed = buildMarketingPrinciplesDemoSeed(now);
   return {
     enrolledClassIds: [classId],
     classes: [
+      mktprinSeed.lmsClass,
       digmktSeed.lmsClass,
       inteconSeed.lmsClass,
       criticalSeed.lmsClass,
@@ -197,6 +203,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     modules: [
+      ...mktprinSeed.modules,
       ...digmktSeed.modules,
       ...inteconSeed.modules,
       ...criticalSeed.modules,
@@ -226,6 +233,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     items: [
+      ...mktprinSeed.items,
       ...digmktSeed.items,
       ...inteconSeed.items,
       ...criticalSeed.items,
@@ -397,6 +405,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     announcements: [
+      ...mktprinSeed.announcements,
       ...digmktSeed.announcements,
       ...inteconSeed.announcements,
       ...criticalSeed.announcements,
@@ -558,6 +567,14 @@ function readDemoStore(): DemoStore {
         store.modules.push(...digmktSeed.modules);
         store.items.push(...digmktSeed.items);
         store.announcements.push(...digmktSeed.announcements);
+        writeDemoStore(store);
+      }
+      if (!store.classes.some((c) => c.id === MKTPRIN_COURSE_ID)) {
+        const mktprinSeed = buildMarketingPrinciplesDemoSeed();
+        store.classes.unshift(mktprinSeed.lmsClass);
+        store.modules.push(...mktprinSeed.modules);
+        store.items.push(...mktprinSeed.items);
+        store.announcements.push(...mktprinSeed.announcements);
         writeDemoStore(store);
       }
       return store;
