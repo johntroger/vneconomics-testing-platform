@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { GoogleSignInButton } from '../admin/GoogleSignInButton';
 import { LanguageSwitcher } from '../common/LanguageSwitcher';
+import { useLmsTranslations } from '../../hooks/useLmsTranslations';
 import { useTranslation } from '../../i18n';
 import {
   fetchLmsStudentAuthConfig,
@@ -21,6 +22,7 @@ import {
   studentRegister,
 } from '../../services/lmsApi';
 import { LMS_COVER_THEMES, type LmsClass, type LmsStudentUser } from '../../types/lms';
+import { localizeLmsText } from '../../utils/lmsLocalize';
 
 interface LmsStudentAuthGateProps {
   pendingJoinCode?: string;
@@ -32,6 +34,7 @@ export const LmsStudentAuthGate: React.FC<LmsStudentAuthGateProps> = ({
   onAuthenticated,
 }) => {
   const { tx } = useTranslation();
+  const courseDict = useLmsTranslations();
   const [mode, setMode] = useState<'LOGIN' | 'REGISTER'>('LOGIN');
   const [googleClientId, setGoogleClientId] = useState('');
   const [previewClass, setPreviewClass] = useState<(LmsClass & { studentsCount?: number }) | null>(null);
@@ -149,7 +152,7 @@ export const LmsStudentAuthGate: React.FC<LmsStudentAuthGateProps> = ({
                 <div className="text-[10px] font-bold uppercase tracking-wider text-white/80">
                   {tx({ vi: 'Bạn đang được mời tham gia lớp', en: 'You are invited to join', zh: '您受邀加入班级' })}
                 </div>
-                <div className="text-lg font-extrabold">{previewClass.title}</div>
+                <div className="text-lg font-extrabold">{localizeLmsText(previewClass.title, courseDict)}</div>
                 <div className="flex items-center gap-3 text-xs text-white/90">
                   <span className="font-mono font-bold px-2 py-0.5 rounded bg-white/20">
                     {previewClass.joinCode}
