@@ -14,6 +14,7 @@ require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/admin_auth.php';
 require_once __DIR__ . '/media.php';
 require_once __DIR__ . '/r2_storage.php';
+require_once __DIR__ . '/lms_credentials.php';
 require_once __DIR__ . '/lms_seed_macro.php';
 require_once __DIR__ . '/lms_seed_micro.php';
 require_once __DIR__ . '/lms_seed_stat.php';
@@ -437,6 +438,7 @@ try {
     $pdo = getDb();
     $driver = getDbDriver();
     ensureLmsSchema($pdo, $driver);
+    ensureLmsCredentialSchema($pdo, $driver);
     ensureMacroEconomicsFreeCourse($pdo);
     ensureMicroEconomicsFreeCourse($pdo);
     ensureBusinessStatsFreeCourse($pdo);
@@ -448,6 +450,11 @@ try {
 
     $action = trim((string) ($_GET['action'] ?? ''));
     $method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
+
+    // Điểm VNE, chứng chỉ và huy hiệu NFT (api/lms_points.php, api/lms_credentials.php)
+    lmsHandlePublicCredentialAction($pdo, $action);
+    lmsHandleStudentRewardAction($pdo, $action, $method);
+    lmsHandleInstructorCredentialAction($pdo, $action, $method);
 
     // =========================================================================
     // 1. STUDENT AUTHENTICATION ENDPOINTS
@@ -1318,6 +1325,7 @@ try {
             }
 
             $outStmt = $pdo->prepare('SELECT * FROM lms_progress WHERE id = ? LIMIT 1');
+            lmsPointsForItem($pdo, $studentId, $classId, $itemId, true);
             $outStmt->execute([$id]);
             jsonResponse(['ok' => true, 'progress' => lmsMapProgress($outStmt->fetch(PDO::FETCH_ASSOC))]);
         }
@@ -1627,8 +1635,9 @@ try {
             }
 
             $outStmt = $pdo->prepare('SELECT * FROM lms_progress WHERE id = ? LIMIT 1');
+            $pointsAwarded = $status === 'COMPLETED' ? lmsPointsForItem($pdo, $studentId, $classId, $itemId) : 0;
             $outStmt->execute([$id]);
-            jsonResponse(['ok' => true, 'progress' => lmsMapProgress($outStmt->fetch(PDO::FETCH_ASSOC))]);
+            jsonResponse(['ok' => true, 'progress' => lmsMapProgress($outStmt->fetch(PDO::FETCH_ASSOC)), 'pointsAwarded' => $pointsAwarded]);
         }
 
         if ($action === 'post_qa' && $method === 'POST') {

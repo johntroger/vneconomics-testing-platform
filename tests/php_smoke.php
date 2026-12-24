@@ -15,6 +15,7 @@ require_once __DIR__ . '/../api/discussion.php';
 foreach (glob(__DIR__ . '/../api/lms_seed_*.php') ?: [] as $lmsSeedFile) {
     require_once $lmsSeedFile;
 }
+require __DIR__ . '/php_lms_credentials.php';
 
 $tmpDb = tempnam(sys_get_temp_dir(), 'vne_ci_') . '.sqlite';
 try {

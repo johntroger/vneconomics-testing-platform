@@ -78,6 +78,11 @@ const LmsPortalPage = lazy(() =>
     default: m.LmsPortalPage,
   })),
 );
+const VerifyCredentialPage = lazy(() =>
+  import('./pages/VerifyCredentialPage').then((m) => ({
+    default: m.VerifyCredentialPage,
+  })),
+);
 const FounderPage = lazy(() =>
   import('./pages/FounderPage').then((m) => ({
     default: m.FounderPage,
@@ -154,6 +159,8 @@ export const App: React.FC = () => {
             <Route path="/thao-luan-nhom/:pin" element={<GroupDiscussionPage />} />
             <Route path="/lms" element={<LmsPortalPage />} />
             <Route path="/lms/:joinCode" element={<LmsPortalPage />} />
+            <Route path="/verify" element={<VerifyCredentialPage />} />
+            <Route path="/verify/:code" element={<VerifyCredentialPage />} />
             <Route path="/on-tap" element={<Navigate to="/lms" replace />} />
             <Route path="/tra-cuu" element={<StudentPassportPage />} />
             <Route path="/passport" element={<Navigate to="/tra-cuu" replace />} />

@@ -1246,6 +1246,46 @@ export function buildAdminTabTourSteps(activeTab: AdminTabId): GuidedTourStep[] 
           }),
           side: 'top',
         },
+        {
+          selector: '[data-tour="lms-tab-CREDENTIALS"]',
+          title: tx({ vi: 'Bước 3: Cấp chứng chỉ và huy hiệu NFT', en: 'Step 3: Issue NFT Certificates and Badges', zh: '第 3 步：签发 NFT 证书与徽章' }),
+          description: tx({
+            vi: 'Mở mục này để xem sinh viên nào đã đủ điều kiện, cấp chứng chỉ có trang xác thực và gửi bản NFT vào ví của sinh viên.',
+            en: 'Open this tab to see who qualifies, issue certificates with a verification page, and send the NFT to each student wallet.',
+            zh: '打开此标签可查看达标学生，签发带验证页面的证书，并将 NFT 发送至学生钱包。',
+          }),
+          side: 'bottom',
+        },
+        {
+          selector: '[data-tour="lms-nft-contract"]',
+          title: tx({ vi: 'Chuẩn bị một lần: tạo hợp đồng NFT', en: 'One-Time Setup: Create the NFT Contract', zh: '一次性准备：创建 NFT 合约' }),
+          description: tx({
+            vi: 'Quản trị viên cài ví MetaMask, xin ETH thử nghiệm miễn phí rồi bấm <b>Tạo hợp đồng</b>. Chỉ làm một lần cho mọi lớp.',
+            en: 'The administrator installs MetaMask, gets free test ETH, and clicks <b>Create contract</b>. This is done once for all classes.',
+            zh: '管理员安装 MetaMask，免费领取测试 ETH，然后点击<b>创建合约</b>。所有班级只需操作一次。',
+          }),
+          side: 'bottom',
+        },
+        {
+          selector: '[data-tour="lms-nft-issue"]',
+          title: tx({ vi: 'Duyệt và cấp', en: 'Review and Issue', zh: '审核并签发' }),
+          description: tx({
+            vi: 'Đánh dấu chứng chỉ hoặc huy hiệu cho từng sinh viên rồi bấm <b>Cấp</b>. Trang xác thực có hiệu lực ngay, kể cả khi sinh viên chưa có ví.',
+            en: 'Tick certificates or badges for each student, then click <b>Issue</b>. The verification page works right away, even without a wallet.',
+            zh: '为每位学生勾选证书或徽章，然后点击<b>签发</b>。即使学生没有钱包，验证页面也立即生效。',
+          }),
+          side: 'top',
+        },
+        {
+          selector: '[data-tour="lms-nft-mint"]',
+          title: tx({ vi: 'Gửi NFT vào ví sinh viên', en: 'Send NFTs to Student Wallets', zh: '发送 NFT 至学生钱包' }),
+          description: tx({
+            vi: 'Bấm <b>Gửi NFT bằng ví của tôi</b> và xác nhận trong MetaMask. Cấp nhầm thì bấm <b>Thu hồi</b> ở đúng dòng đó.',
+            en: 'Click <b>Send NFTs with my wallet</b> and confirm in MetaMask. If one was issued by mistake, click <b>Revoke</b> on its row.',
+            zh: '点击<b>用我的钱包发送 NFT</b> 并在 MetaMask 中确认。如签发有误，在该行点击<b>撤销</b>。',
+          }),
+          side: 'top',
+        },
       ];
 
     default: {

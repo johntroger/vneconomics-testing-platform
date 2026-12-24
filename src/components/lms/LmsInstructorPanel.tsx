@@ -35,6 +35,7 @@ import {
   Save,
   Search,
   Send,
+  ShieldCheck,
   SlidersHorizontal,
   Trash2,
   Users,
@@ -82,9 +83,10 @@ import {
   getDeadlineStatus,
   getEffectiveSyllabus,
 } from '../../utils/lmsHelpers';
+import { LmsCredentialsTab } from './LmsCredentialsTab';
 import { LmsItemEditorModal } from './LmsItemEditorModal';
 
-type WorkspaceTab = 'CURRICULUM' | 'SYLLABUS' | 'GRADES' | 'STUDENTS' | 'ANNOUNCEMENTS' | 'QA';
+type WorkspaceTab = 'CURRICULUM' | 'SYLLABUS' | 'GRADES' | 'STUDENTS' | 'ANNOUNCEMENTS' | 'QA' | 'CREDENTIALS';
 
 const ACTIVITY_META: Record<
   LmsItemType,
@@ -827,6 +829,12 @@ export const LmsInstructorPanel: React.FC<LmsInstructorPanelProps> = ({ selected
                   label: tx({ vi: 'Hỏi đáp (Q&A)', en: 'Q&A Forum', zh: '课程答疑' }),
                   count: rootQaPosts.filter((q) => !q.isResolved).length,
                 },
+                {
+                  id: 'CREDENTIALS' as const,
+                  Icon: ShieldCheck,
+                  label: tx({ vi: 'Chứng chỉ NFT', en: 'NFT Certificates', zh: 'NFT 证书' }),
+                  count: null,
+                },
               ]
             ).map(({ id, Icon, label, count }) => {
               const active = workspaceTab === id;
@@ -834,6 +842,7 @@ export const LmsInstructorPanel: React.FC<LmsInstructorPanelProps> = ({ selected
                 <button
                   key={id}
                   type="button"
+                  data-tour={`lms-tab-${id}`}
                   onClick={() => setWorkspaceTab(id)}
                   className={`px-3.5 py-3 text-xs font-extrabold border-b-2 flex items-center gap-1.5 whitespace-nowrap transition ${
                     active
@@ -843,13 +852,15 @@ export const LmsInstructorPanel: React.FC<LmsInstructorPanelProps> = ({ selected
                 >
                   <Icon className="w-3.5 h-3.5" />
                   <span>{label}</span>
-                  <span
-                    className={`px-1.5 py-0.5 rounded-full text-[10px] ${
-                      active ? 'bg-indigo-100 text-indigo-700' : 'bg-slate-100 text-ink-500'
-                    }`}
-                  >
-                    {count}
-                  </span>
+                  {count !== null && (
+                    <span
+                      className={`px-1.5 py-0.5 rounded-full text-[10px] ${
+                        active ? 'bg-indigo-100 text-indigo-700' : 'bg-slate-100 text-ink-500'
+                      }`}
+                    >
+                      {count}
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -863,6 +874,8 @@ export const LmsInstructorPanel: React.FC<LmsInstructorPanelProps> = ({ selected
           </div>
         ) : (
           <>
+            {workspaceTab === 'CREDENTIALS' && <LmsCredentialsTab classId={detail.lmsClass.id} />}
+
             {/* SUB-TAB 1: MOODLE COURSE TOPICS & ACTIVITIES */}
             {workspaceTab === 'CURRICULUM' && (
               <div data-tour="lms-curriculum-area" className="space-y-4">
