@@ -49,9 +49,11 @@ import { LmsPracticeQuizPlayer } from '../components/lms/LmsPracticeQuizPlayer';
 import { LmsStudentAuthGate } from '../components/lms/LmsStudentAuthGate';
 import { H5pStandalonePlayer } from '../components/lms/H5pStandalonePlayer';
 import { LmsCertificateModal } from '../components/lms/LmsCertificateModal';
+import { LmsRewardsCard } from '../components/lms/LmsRewardsCard';
 import { LmsCourseReviewsPanel } from '../components/lms/LmsCourseReviewsPanel';
 import { useTranslation } from '../i18n';
 import {
+  LMS_POINTS_EVENT,
   clearStoredStudentSession,
   fetchPublicLmsCatalog,
   fetchStudentClassView,
@@ -202,6 +204,12 @@ export const LmsPortalPage: React.FC = () => {
     setToast(msg);
     window.setTimeout(() => setToast((cur) => (cur === msg ? '' : cur)), 3000);
   };
+
+  useEffect(() => {
+    const onPoints = (e: Event) => showToast(`+${(e as CustomEvent<number>).detail} VNE Points`);
+    window.addEventListener(LMS_POINTS_EVENT, onPoints);
+    return () => window.removeEventListener(LMS_POINTS_EVENT, onPoints);
+  }, []);
 
   useEffect(() => {
     const cached = getStoredStudentProfile();
@@ -398,6 +406,16 @@ export const LmsPortalPage: React.FC = () => {
           zh: '输入教师投影的 6 位加入码（例如：<b>VNE101</b>），点击<b>加入</b>即可进入 Moodle 风格课程。',
         }),
         side: 'bottom',
+      },
+      {
+        selector: '[data-tour="lms-rewards"]',
+        title: tx({ vi: 'VNE Points và chứng chỉ NFT', en: 'VNE Points and NFT Certificates', zh: 'VNE Points 与 NFT 证书' }),
+        description: tx({
+          vi: 'Hoàn thành bài học và <b>điểm danh mỗi ngày</b> để tích điểm, lên hạng. Lưu <b>địa chỉ ví</b> tại đây để nhận chứng chỉ và huy hiệu dạng NFT khi giảng viên cấp.',
+          en: 'Finish lessons and <b>check in daily</b> to earn points and climb tiers. Save your <b>wallet address</b> here to receive certificates and badges as NFTs when your instructor issues them.',
+          zh: '完成课程并<b>每日签到</b>即可累积积分、提升等级。在此保存<b>钱包地址</b>，教师签发后即可领取 NFT 证书与徽章。',
+        }),
+        side: 'top',
       },
       {
         selector: '[data-tour="lms-open-catalog"]',
@@ -2769,6 +2787,8 @@ export const LmsPortalPage: React.FC = () => {
               </div>
             </form>
           </div>
+
+          <LmsRewardsCard key={student.id} onToast={showToast} />
 
           {/* Open Free Courses Catalog (ACCEES-LMS Style + Left Filter Sidebar + max 9/page) */}
           {publicCatalog.length > 0 && (

@@ -64,6 +64,9 @@ return [
     //     'public_base_url' => 'https://cdn.vneconomics.com', // or https://pub-xxxx.r2.dev
     // ],
 
+    // Optional: own RPC nodes for reading LMS NFT certificates (public nodes are used by default)
+    // 'nft_rpc_urls' => ['sepolia' => ['https://YOUR_RPC_NODE'], 'base' => ['https://YOUR_RPC_NODE']],
+
     // SMTP configuration (native TLS/SSL socket client in mailer.php, falls back to mail())
     'smtp' => [
         'enabled' => false,

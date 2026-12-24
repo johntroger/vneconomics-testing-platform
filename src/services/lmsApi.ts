@@ -55,6 +55,8 @@ import {
 const STUDENT_TOKEN_KEY = 'vne_lms_student_token';
 const STUDENT_PROFILE_KEY = 'vne_lms_student_profile';
 const DEMO_STORE_KEY = 'vne_lms_demo_store_v1';
+/** Phát khi máy chủ vừa cộng VNE Points; detail là số điểm. */
+export const LMS_POINTS_EVENT = 'vne:lms-points';
 
 // ---------------------------------------------------------------------------
 // Student token storage (completely separate from instructor Bearer token)
@@ -100,12 +102,12 @@ export function isDemoStudentSession(): boolean {
   return token === 'DEMO_STUDENT_TOKEN';
 }
 
-function buildStudentHeaders(): Record<string, string> {
+export function buildStudentHeaders(): Record<string, string> {
   const token = getStoredStudentToken();
   return token ? { 'X-Student-Token': token } : {};
 }
 
-function buildAdminHeaders(): Record<string, string> {
+export function buildAdminHeaders(): Record<string, string> {
   const token = getStoredAdminToken();
   return token ? { Authorization: `Bearer ${token}`, 'X-Admin-Token': token } : {};
 }
@@ -959,7 +961,7 @@ export async function saveStudentProgress(input: {
     return rec;
   }
 
-  const res = await apiRequestDetailed<{ ok?: boolean; progress?: LmsProgressRecord }>(
+  const res = await apiRequestDetailed<{ ok?: boolean; progress?: LmsProgressRecord; pointsAwarded?: number }>(
     '/api/lms.php?action=save_progress',
     {
       method: 'POST',
@@ -967,6 +969,9 @@ export async function saveStudentProgress(input: {
       body: JSON.stringify(input),
     },
   );
+  if (res.ok && res.data?.pointsAwarded) {
+    window.dispatchEvent(new CustomEvent(LMS_POINTS_EVENT, { detail: res.data.pointsAwarded }));
+  }
   return res.ok && res.data?.progress ? res.data.progress : null;
 }
 

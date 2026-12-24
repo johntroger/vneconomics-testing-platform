@@ -2,6 +2,10 @@ import React, { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { Award, Printer, ShieldCheck, X } from 'lucide-react';
 import { useTranslation } from '../../i18n';
+import { fetchStudentRewards } from '../../services/lmsRewardsApi';
+import { isDemoStudentSession } from '../../services/lmsApi';
+import type { LmsCredential } from '../../types/lmsRewards';
+import { verifyUrl } from '../../utils/lmsRewards';
 import type { LmsClass, LmsStudentUser } from '../../types/lms';
 import { buildLmsCertificateCode, type WeightedCourseGrade } from '../../utils/lmsHelpers';
 
@@ -18,17 +22,29 @@ export const LmsCertificateModal: React.FC<LmsCertificateModalProps> = ({
   grade,
   onClose,
 }) => {
-  const { tx } = useTranslation();
+  const { tx, intlLocale } = useTranslation();
   const [qrUrl, setQrUrl] = useState('');
-  const certCode = buildLmsCertificateCode(lmsClass.joinCode, student.studentCode, student.id);
-  const issueDate = new Date().toLocaleDateString('vi-VN');
+  // Có bản giảng viên đã cấp thì dùng mã xác thực thật; chưa có thì chỉ là mã tham chiếu
+  const [issued, setIssued] = useState<LmsCredential | null>(null);
+  const certCode = issued?.code ?? buildLmsCertificateCode(lmsClass.joinCode, student.studentCode, student.id);
+  const issueDate = (issued ? new Date(issued.issuedAt) : new Date()).toLocaleDateString(intlLocale);
 
   useEffect(() => {
-    const verifyUrl = `${window.location.origin}/lms/${lmsClass.joinCode}?cert=${certCode}`;
-    void QRCode.toDataURL(verifyUrl, { width: 160, margin: 1 })
+    if (isDemoStudentSession()) return;
+    void fetchStudentRewards().then((r) => {
+      if (!r.ok) return;
+      setIssued(r.data.credentials.find((c) => c.classId === lmsClass.id && c.kind === 'CERTIFICATE' && c.status === 'ISSUED') ?? null);
+    });
+  }, [lmsClass.id]);
+
+  useEffect(() => {
+    const url = issued
+      ? verifyUrl(issued.code, window.location.origin)
+      : `${window.location.origin}/lms/${lmsClass.joinCode}`;
+    void QRCode.toDataURL(url, { width: 160, margin: 1 })
       .then((u) => setQrUrl(u))
       .catch(() => setQrUrl(''));
-  }, [lmsClass.joinCode, certCode]);
+  }, [lmsClass.joinCode, issued]);
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 overflow-y-auto print:bg-white print:p-0">
@@ -89,7 +105,7 @@ export const LmsCertificateModal: React.FC<LmsCertificateModalProps> = ({
 
             <div className="py-3 border-y border-slate-200 space-y-1">
               <div className="text-2xl sm:text-3xl font-extrabold text-indigo-800">
-                {student.fullName}
+                {issued?.studentName ?? student.fullName}
               </div>
               <div className="text-xs font-semibold text-ink-500">
                 {student.studentCode ? `MSSV: ${student.studentCode}` : student.email}
@@ -132,11 +148,22 @@ export const LmsCertificateModal: React.FC<LmsCertificateModalProps> = ({
               <div className="flex items-center gap-3">
                 <div className="text-right text-[10px] text-ink-500 space-y-0.5">
                   <div className="font-bold text-ink-700">
-                    {tx({ vi: 'Mã xác thực', en: 'Verification ID', zh: '防伪验证码' })}
+                    {issued
+                      ? tx({ vi: 'Mã xác thực', en: 'Verification ID', zh: '防伪验证码' })
+                      : tx({ vi: 'Mã tham chiếu', en: 'Reference ID', zh: '参考编号' })}
                   </div>
                   <div className="font-mono font-extrabold text-indigo-700 text-xs">
                     {certCode}
                   </div>
+                  {!issued && (
+                    <div className="max-w-[180px]">
+                      {tx({
+                        vi: 'Giảng viên chưa cấp mã xác thực cho bản này',
+                        en: 'Not yet issued with a verification code by the instructor',
+                        zh: '教师尚未为此证书签发验证码',
+                      })}
+                    </div>
+                  )}
                 </div>
                 {qrUrl && (
                   <img

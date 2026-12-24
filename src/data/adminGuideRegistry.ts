@@ -35,9 +35,18 @@ export interface GuideReleaseNote {
   highlights: string[];
 }
 
-export const GUIDE_VERSION = '2026.12.21';
+export const GUIDE_VERSION = '2026.12.24';
 
 export const GUIDE_RELEASE_NOTES: GuideReleaseNote[] = [
+  {
+    date: '24/12/2026',
+    title: 'VNE Points, chứng chỉ và huy hiệu NFT trong LMS',
+    highlights: [
+      'Sinh viên tích VNE Points tại /lms: hoàn thành bài học +10, điểm danh mỗi ngày +20, nhận chứng chỉ khóa học +120, với bốn hạng.',
+      'Mục "Chứng chỉ NFT" trong mỗi lớp LMS: thầy/cô duyệt sinh viên đủ điều kiện, cấp chứng chỉ và huy hiệu, rồi gửi bản NFT vào ví sinh viên trên mạng thử nghiệm (miễn phí).',
+      'Trang công khai /verify/<mã> để nhà tuyển dụng hoặc bất kỳ ai kiểm tra chứng chỉ, có mã QR in sẵn trên chứng chỉ đã cấp.',
+    ],
+  },
   {
     date: '21/12/2026',
     title: 'Ra mắt mục 12. LMS & Cổng Ôn tập Sinh viên (/lms)',
@@ -314,6 +323,7 @@ export const ADMIN_TAB_REGISTRY: AdminTabGuideSpec[] = [
       'Bấm "Chiếu QR & Mã lớp" để sinh viên quét mã vào /lms (có thể tự đăng ký bằng Email/Mật khẩu hoặc Google).',
       'Trong mục "Nội dung & Tài liệu", thêm Chương/Module rồi bấm "+ Thêm tài liệu / bài ôn" để tải PDF/Slide, dán link Video, soạn bài đọc KaTeX, hoặc rút Quiz & Flashcards 1-chạm từ Tab 2.',
       'Theo dõi tiến độ từng sinh viên, trả lời câu hỏi ở mục "Hỏi đáp bài học" và bấm "Xuất Excel tiến độ (.xlsx)".',
+      'Mở mục "Chứng chỉ NFT" của lớp để duyệt sinh viên đủ điều kiện, bấm "Cấp", rồi bấm "Gửi NFT bằng ví của tôi" để đưa chứng chỉ vào ví sinh viên.',
     ],
     exampleTitle: 'Ví dụ minh họa — Mở lớp ôn tập Giữa kỳ Kinh tế Vi mô',
     exampleLines: [
