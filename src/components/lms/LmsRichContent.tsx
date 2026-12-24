@@ -264,7 +264,7 @@ const renderBlock = (block: RichBlock, idx: number): React.ReactNode => {
         <pre
           key={key}
           tabIndex={0}
-          className="overflow-x-auto rounded-xl bg-slate-900 text-slate-100 px-4 py-3.5 text-xs sm:text-[13px] leading-relaxed font-mono"
+          className="overflow-x-auto rounded-xl bg-slate-900 text-slate-100 px-4 py-3.5 text-xs sm:text-[13px] leading-relaxed font-mono [font-variant-ligatures:none]"
         >
           <code>{block.code}</code>
         </pre>
