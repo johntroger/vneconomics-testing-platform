@@ -54,6 +54,7 @@ import {
   DIGMKT_COURSE_ID,
 } from '../data/digitalMarketingLmsSeed.ts';
 import { buildEcommerceDemoSeed, ECOM_COURSE_ID } from '../data/ecommerceLmsSeed.ts';
+import { BLOCKCHAIN_COURSE_ID, buildBlockchainDemoSeed } from '../data/blockchainLmsSeed.ts';
 import {
   buildMarketingPrinciplesDemoSeed,
   MKTPRIN_COURSE_ID,
@@ -160,11 +161,13 @@ function createInitialDemoStore(): DemoStore {
   const inteconSeed = buildInternationalEconomicsDemoSeed(now);
   const digmktSeed = buildDigitalMarketingDemoSeed(now);
   const ecomSeed = buildEcommerceDemoSeed(now);
+  const blockchainSeed = buildBlockchainDemoSeed(now);
   const mktprinSeed = buildMarketingPrinciplesDemoSeed(now);
   return {
     enrolledClassIds: [classId],
     classes: [
       mktprinSeed.lmsClass,
+      blockchainSeed.lmsClass,
       ecomSeed.lmsClass,
       digmktSeed.lmsClass,
       inteconSeed.lmsClass,
@@ -217,6 +220,7 @@ function createInitialDemoStore(): DemoStore {
       ...mktprinSeed.modules,
       ...digmktSeed.modules,
       ...ecomSeed.modules,
+      ...blockchainSeed.modules,
       ...inteconSeed.modules,
       ...criticalSeed.modules,
       ...researchSeed.modules,
@@ -248,6 +252,7 @@ function createInitialDemoStore(): DemoStore {
       ...mktprinSeed.items,
       ...digmktSeed.items,
       ...ecomSeed.items,
+      ...blockchainSeed.items,
       ...inteconSeed.items,
       ...criticalSeed.items,
       ...researchSeed.items,
@@ -421,6 +426,7 @@ function createInitialDemoStore(): DemoStore {
       ...mktprinSeed.announcements,
       ...digmktSeed.announcements,
       ...ecomSeed.announcements,
+      ...blockchainSeed.announcements,
       ...inteconSeed.announcements,
       ...criticalSeed.announcements,
       ...researchSeed.announcements,
@@ -597,6 +603,14 @@ function readDemoStore(): DemoStore {
         store.modules.push(...ecomSeed.modules);
         store.items.push(...ecomSeed.items);
         store.announcements.push(...ecomSeed.announcements);
+        writeDemoStore(store);
+      }
+      if (!store.classes.some((c) => c.id === BLOCKCHAIN_COURSE_ID)) {
+        const blockchainSeed = buildBlockchainDemoSeed();
+        store.classes.unshift(blockchainSeed.lmsClass);
+        store.modules.push(...blockchainSeed.modules);
+        store.items.push(...blockchainSeed.items);
+        store.announcements.push(...blockchainSeed.announcements);
         writeDemoStore(store);
       }
       return store;

@@ -259,6 +259,17 @@ const renderBlock = (block: RichBlock, idx: number): React.ReactNode => {
         </div>
       );
 
+    case 'code':
+      return (
+        <pre
+          key={key}
+          tabIndex={0}
+          className="overflow-x-auto rounded-xl bg-slate-900 text-slate-100 px-4 py-3.5 text-xs sm:text-[13px] leading-relaxed font-mono"
+        >
+          <code>{block.code}</code>
+        </pre>
+      );
+
     case 'hr':
       return <hr key={key} className="border-t border-slate-200 my-2" />;
 

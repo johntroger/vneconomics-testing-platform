@@ -10,7 +10,7 @@
 > 5. Bảo trì và nâng cấp khóa đã đăng (Mục 9)
 > 6. Mọi khóa phải đủ ba ngôn ngữ Việt, Anh, Trung trước khi đăng (Mục 3.4, bổ sung 24/12/2026)
 >
-> **Cách chia bài giảng:** mỗi chương gồm 2–3 bài ngắn (Mục 5.1). Cả 9 khóa hiện có đã theo cách này từ 24/12/2026.
+> **Cách chia bài giảng:** mỗi chương gồm 2–3 bài ngắn (Mục 5.1). Cả 10 khóa hiện có đã theo cách này từ 24/12/2026.
 
 ---
 
@@ -68,6 +68,7 @@ Trình hiển thị `LmsRichContent` trên cổng `/lms` hỗ trợ **Rich Markd
 | **Bảng so sánh** | `\| Tiêu chí \| Mô hình A \| Mô hình B \|` | So sánh cấu trúc thị trường, chính sách, phân phối xác suất... |
 | **Link đọc thêm trực tiếp trong bài** | `[OpenStax Ch. 2 — Choice in a World of Scarcity](https://...)` | Gắn link OER / dữ liệu mở trực tiếp để sinh viên bấm mở sang tab mới đọc sâu |
 | **Công thức Toán (KaTeX)** | Inline `$Q_d = a - bP$` hoặc Block `$$E_d = \frac{\%\Delta Q}{\%\Delta P}$$` | Giữ nguyên vẹn ký hiệu toán học (`_`, `*`, `\frac`, `\sum`, `\sigma`...) |
+| **Khối mã lập trình** | ` ```solidity ` ở dòng riêng, các dòng mã, rồi ` ``` ` ở dòng riêng | Hiển thị mã nhiều dòng, giữ nguyên khoảng trắng. Mã phải chạy thử được và giống hệt nhau ở cả ba ngôn ngữ |
 | **Đường kẻ phân tách** | `---` | Tách phần lý thuyết và phần nguồn đọc thêm cuối bài |
 
 ### 3.2. Quy tắc Bắt buộc về Link Đọc Thêm gắn trong Bài giảng
@@ -235,7 +236,7 @@ Mỗi `ASSIGNMENT` phải ghi rõ một trong ba mức ở đầu phần yêu c�
 - [ ] Mọi link và video đã được kiểm tra trong vòng 7 ngày trước khi đăng.
 - [ ] Một người khác với người soạn đã **làm thử toàn bộ quiz** và xác nhận đáp án.
 
-> `tests/php_smoke.php` nạp thử cả 9 khóa, còn `tests/lms.test.ts` đối chiếu bản PHP với bản TypeScript. Thêm khóa mới thì thêm vào cả hai tệp.
+> `tests/php_smoke.php` nạp thử cả 10 khóa, còn `tests/lms.test.ts` đối chiếu bản PHP với bản TypeScript. Thêm khóa mới thì thêm vào cả hai tệp.
 
 ### 8.2. Ngay sau khi đăng
 - [ ] Mở `/api/lms.php?action=public_catalog` trên web thật: trả về `200` và có mã khóa mới.
@@ -260,7 +261,7 @@ Mỗi `ASSIGNMENT` phải ghi rõ một trong ba mức ở đầu phần yêu c�
 - Seeder hiện bỏ qua khóa đã có trên máy chủ. Khi sửa nội dung khóa đã đăng, phải **đổi điều kiện kiểm tra phiên bản trong seeder**, nếu không nội dung mới sẽ không lên web.
 - Không đổi mã của học liệu đã đăng, vì tiến độ của sinh viên gắn với mã đó.
 
-### Tình trạng 9 khóa hiện có (24/12/2026)
+### Tình trạng 10 khóa hiện có (24/12/2026)
 
 | Khóa | Mã học phần | Số chương | Số bài giảng | Số từ mỗi chương | Số câu trắc nghiệm |
 | :--- | :---: | :---: | :---: | :---: | :---: |
@@ -273,5 +274,6 @@ Mỗi `ASSIGNMENT` phải ghi rõ một trong ba mức ở đầu phần yêu c�
 | `RESM01` | 077317 | 9 | 20 | 1.530–2.381 | 81 |
 | `INTE01` | 000838 | 4 | 13 | 1.586–3.983 | 55 |
 | `ECOM01` | 075450 | 6 | 17 | 1.839–2.749 | 64 |
+| `BLOC01` | 079782 | 6 | 18 | 2.531–2.803 | 64 |
 
-Cả 9 khóa đã theo v2.2 và có đủ ba ngôn ngữ (bản dịch chưa có người đọc duyệt): đủ độ sâu bài giảng, câu hỏi ghi CLO và mức nhận thức, bài tập ghi mức dùng AI. Việc còn lại là một người thứ hai làm thử quiz và xác nhận đáp án (Mục 8).
+Cả 10 khóa đã theo v2.2 và có đủ ba ngôn ngữ (bản dịch chưa có người đọc duyệt): đủ độ sâu bài giảng, câu hỏi ghi CLO và mức nhận thức, bài tập ghi mức dùng AI. Việc còn lại là một người thứ hai làm thử quiz và xác nhận đáp án (Mục 8).

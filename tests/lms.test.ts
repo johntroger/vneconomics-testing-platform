@@ -65,6 +65,11 @@ import {
   ECOM_COURSE_ID,
   ECOM_JOIN_CODE,
 } from '../src/data/ecommerceLmsSeed.ts';
+import {
+  BLOCKCHAIN_COURSE_ID,
+  BLOCKCHAIN_JOIN_CODE,
+  buildBlockchainDemoSeed,
+} from '../src/data/blockchainLmsSeed.ts';
 
 test('parseVideoEmbedUrl handles YouTube, youtu.be, shorts, Vimeo, Google Drive, and invalid URLs', () => {
   assert.deepEqual(
@@ -578,6 +583,11 @@ const OPEN_COURSES: Array<{
     name: 'Thương mại điện tử', build: buildEcommerceDemoSeed, id: ECOM_COURSE_ID, joinCode: ECOM_JOIN_CODE,
     courseId: '075450', php: 'ecommerce', modules: 7, items: 35, articles: 17, clos: 5,
     assignments: 2, finalQuizId: 'ecm_i06_final_quiz', finalQuestions: 16, weights: [60, 20, 20],
+  },
+  {
+    name: 'Blockchain trong kinh tế số', build: buildBlockchainDemoSeed, id: BLOCKCHAIN_COURSE_ID,
+    joinCode: BLOCKCHAIN_JOIN_CODE, courseId: '079782', php: 'blockchain', modules: 7, items: 37, articles: 18, clos: 5,
+    assignments: 3, finalQuizId: 'bcd_i06_final_quiz', finalQuestions: 16, weights: [30, 50, 20],
   },
 ];
 

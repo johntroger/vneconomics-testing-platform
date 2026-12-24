@@ -90,3 +90,15 @@ test('parseRichInline preserves LaTeX formulas while parsing bold, italic, code,
   const hasUnsafe = nodes.some((n) => n.type === 'link' && n.href.startsWith('javascript:'));
   assert.equal(hasUnsafe, false);
 });
+
+test('parseRichBlocks keeps fenced code blocks verbatim', () => {
+  const blocks = parseRichBlocks(
+    'Đoạn mở đầu\n```solidity\n// SPDX-License-Identifier: MIT\n\ncontract A {\n    uint256 x = 10 ** 18; // $a$ **b**\n}\n```\n- Ý sau khối mã',
+  );
+  assert.deepEqual(blocks.map((b) => b.type), ['paragraph', 'code', 'ul']);
+  assert.deepEqual(blocks[1], {
+    type: 'code',
+    lang: 'solidity',
+    code: '// SPDX-License-Identifier: MIT\n\ncontract A {\n    uint256 x = 10 ** 18; // $a$ **b**\n}',
+  });
+});

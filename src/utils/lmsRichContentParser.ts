@@ -43,6 +43,7 @@ export type RichBlock =
   | { type: 'ol'; items: string[] }
   | { type: 'table'; headers: string[]; rows: string[][] }
   | { type: 'hr' }
+  | { type: 'code'; lang: string; code: string }
   | { type: 'paragraph'; text: string };
 
 export type RichInlineNode =
@@ -97,6 +98,20 @@ export function parseRichBlocks(raw: string): RichBlock[] {
     // Bỏ qua dòng trống
     if (!trimmed) {
       i++;
+      continue;
+    }
+
+    // 0. Khối mã lập trình ```solidity ... ``` (giữ nguyên khoảng trắng, không phân tích Markdown bên trong)
+    const fenceMatch = trimmed.match(/^```([\w+-]*)$/);
+    if (fenceMatch) {
+      const codeLines: string[] = [];
+      i++;
+      while (i < lines.length && lines[i].trim() !== '```') {
+        codeLines.push(lines[i]);
+        i++;
+      }
+      i++; // bỏ qua dòng đóng khối
+      blocks.push({ type: 'code', lang: fenceMatch[1], code: codeLines.join('\n') });
       continue;
     }
 
@@ -201,6 +216,7 @@ export function parseRichBlocks(raw: string): RichBlock[] {
       const cur = lines[i].trim();
       if (
         !cur ||
+        /^```[\w+-]*$/.test(cur) ||
         /^(?:---+|\*\*\*+)$/.test(cur) ||
         /^#{1,4}\s+/.test(cur) ||
         /^>\s?/.test(cur) ||
