@@ -43,6 +43,10 @@ import {
   buildInternationalEconomicsDemoSeed,
   INTECON_COURSE_ID,
 } from '../data/internationalEconomicsLmsSeed.ts';
+import {
+  buildDigitalMarketingDemoSeed,
+  DIGMKT_COURSE_ID,
+} from '../data/digitalMarketingLmsSeed.ts';
 
 const STUDENT_TOKEN_KEY = 'vne_lms_student_token';
 const STUDENT_PROFILE_KEY = 'vne_lms_student_profile';
@@ -141,9 +145,11 @@ function createInitialDemoStore(): DemoStore {
   const researchSeed = buildResearchMethodsDemoSeed(now);
   const criticalSeed = buildCriticalThinkingDemoSeed(now);
   const inteconSeed = buildInternationalEconomicsDemoSeed(now);
+  const digmktSeed = buildDigitalMarketingDemoSeed(now);
   return {
     enrolledClassIds: [classId],
     classes: [
+      digmktSeed.lmsClass,
       inteconSeed.lmsClass,
       criticalSeed.lmsClass,
       researchSeed.lmsClass,
@@ -191,6 +197,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     modules: [
+      ...digmktSeed.modules,
       ...inteconSeed.modules,
       ...criticalSeed.modules,
       ...researchSeed.modules,
@@ -219,6 +226,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     items: [
+      ...digmktSeed.items,
       ...inteconSeed.items,
       ...criticalSeed.items,
       ...researchSeed.items,
@@ -389,6 +397,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     announcements: [
+      ...digmktSeed.announcements,
       ...inteconSeed.announcements,
       ...criticalSeed.announcements,
       ...researchSeed.announcements,
@@ -541,6 +550,14 @@ function readDemoStore(): DemoStore {
         store.modules.push(...inteconSeed.modules);
         store.items.push(...inteconSeed.items);
         store.announcements.push(...inteconSeed.announcements);
+        writeDemoStore(store);
+      }
+      if (!store.classes.some((c) => c.id === DIGMKT_COURSE_ID)) {
+        const digmktSeed = buildDigitalMarketingDemoSeed();
+        store.classes.unshift(digmktSeed.lmsClass);
+        store.modules.push(...digmktSeed.modules);
+        store.items.push(...digmktSeed.items);
+        store.announcements.push(...digmktSeed.announcements);
         writeDemoStore(store);
       }
       return store;
