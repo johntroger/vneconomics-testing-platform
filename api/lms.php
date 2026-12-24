@@ -22,6 +22,7 @@ require_once __DIR__ . '/lms_seed_research.php';
 require_once __DIR__ . '/lms_seed_critical.php';
 require_once __DIR__ . '/lms_seed_intecon.php';
 require_once __DIR__ . '/lms_seed_digmkt.php';
+require_once __DIR__ . '/lms_seed_ecommerce.php';
 require_once __DIR__ . '/lms_seed_mktprin.php';
 
 applyCorsHeaders();
@@ -447,6 +448,7 @@ try {
     ensureInternationalEconomicsFreeCourse($pdo);
     ensureDigitalMarketingFreeCourse($pdo);
     ensureMarketingPrinciplesFreeCourse($pdo);
+    ensureEcommerceFreeCourse($pdo);
 
     $action = trim((string) ($_GET['action'] ?? ''));
     $method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');

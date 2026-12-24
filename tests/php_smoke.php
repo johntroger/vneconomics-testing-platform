@@ -30,12 +30,13 @@ try {
     ensurePollSchema($pdo, 'sqlite');
     ensureDiscussionSchema($pdo, 'sqlite');
 
-    // Nạp 8 khóa học mở như api/lms.php vẫn làm ở mỗi lượt gọi
+    // Nạp 9 khóa học mở như api/lms.php vẫn làm ở mỗi lượt gọi
     ensureLmsSchema($pdo, 'sqlite');
     $lmsSeeders = [
         'ensureMacroEconomicsFreeCourse', 'ensureMicroEconomicsFreeCourse', 'ensureBusinessStatsFreeCourse',
         'ensureResearchMethodsFreeCourse', 'ensureCriticalThinkingFreeCourse', 'ensureInternationalEconomicsFreeCourse',
         'ensureDigitalMarketingFreeCourse', 'ensureMarketingPrinciplesFreeCourse',
+        'ensureEcommerceFreeCourse',
     ];
     foreach ($lmsSeeders as $lmsSeeder) {
         $lmsSeeder($pdo);

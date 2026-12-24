@@ -60,6 +60,11 @@ import {
   DIGMKT_COURSE_ID,
   DIGMKT_JOIN_CODE,
 } from '../src/data/digitalMarketingLmsSeed.ts';
+import {
+  buildEcommerceDemoSeed,
+  ECOM_COURSE_ID,
+  ECOM_JOIN_CODE,
+} from '../src/data/ecommerceLmsSeed.ts';
 
 test('parseVideoEmbedUrl handles YouTube, youtu.be, shorts, Vimeo, Google Drive, and invalid URLs', () => {
   assert.deepEqual(
@@ -568,6 +573,11 @@ const OPEN_COURSES: Array<{
     name: 'Nguyên lý Marketing', build: buildMarketingPrinciplesDemoSeed, id: MKTPRIN_COURSE_ID, joinCode: MKTPRIN_JOIN_CODE,
     courseId: '077275', php: 'mktprin', modules: 10, items: 42, articles: 18, clos: 6,
     assignments: 2, finalQuizId: 'mkt_i09_final', finalQuestions: 15, weights: [60, 20, 20],
+  },
+  {
+    name: 'Thương mại điện tử', build: buildEcommerceDemoSeed, id: ECOM_COURSE_ID, joinCode: ECOM_JOIN_CODE,
+    courseId: '075450', php: 'ecommerce', modules: 7, items: 35, articles: 17, clos: 5,
+    assignments: 2, finalQuizId: 'ecm_i06_final_quiz', finalQuestions: 16, weights: [60, 20, 20],
   },
 ];
 

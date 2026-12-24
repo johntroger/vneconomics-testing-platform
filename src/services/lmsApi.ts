@@ -53,6 +53,7 @@ import {
   buildDigitalMarketingDemoSeed,
   DIGMKT_COURSE_ID,
 } from '../data/digitalMarketingLmsSeed.ts';
+import { buildEcommerceDemoSeed, ECOM_COURSE_ID } from '../data/ecommerceLmsSeed.ts';
 import {
   buildMarketingPrinciplesDemoSeed,
   MKTPRIN_COURSE_ID,
@@ -158,11 +159,13 @@ function createInitialDemoStore(): DemoStore {
   const criticalSeed = buildCriticalThinkingDemoSeed(now);
   const inteconSeed = buildInternationalEconomicsDemoSeed(now);
   const digmktSeed = buildDigitalMarketingDemoSeed(now);
+  const ecomSeed = buildEcommerceDemoSeed(now);
   const mktprinSeed = buildMarketingPrinciplesDemoSeed(now);
   return {
     enrolledClassIds: [classId],
     classes: [
       mktprinSeed.lmsClass,
+      ecomSeed.lmsClass,
       digmktSeed.lmsClass,
       inteconSeed.lmsClass,
       criticalSeed.lmsClass,
@@ -213,6 +216,7 @@ function createInitialDemoStore(): DemoStore {
     modules: [
       ...mktprinSeed.modules,
       ...digmktSeed.modules,
+      ...ecomSeed.modules,
       ...inteconSeed.modules,
       ...criticalSeed.modules,
       ...researchSeed.modules,
@@ -243,6 +247,7 @@ function createInitialDemoStore(): DemoStore {
     items: [
       ...mktprinSeed.items,
       ...digmktSeed.items,
+      ...ecomSeed.items,
       ...inteconSeed.items,
       ...criticalSeed.items,
       ...researchSeed.items,
@@ -415,6 +420,7 @@ function createInitialDemoStore(): DemoStore {
     announcements: [
       ...mktprinSeed.announcements,
       ...digmktSeed.announcements,
+      ...ecomSeed.announcements,
       ...inteconSeed.announcements,
       ...criticalSeed.announcements,
       ...researchSeed.announcements,
@@ -583,6 +589,14 @@ function readDemoStore(): DemoStore {
         store.modules.push(...mktprinSeed.modules);
         store.items.push(...mktprinSeed.items);
         store.announcements.push(...mktprinSeed.announcements);
+        writeDemoStore(store);
+      }
+      if (!store.classes.some((c) => c.id === ECOM_COURSE_ID)) {
+        const ecomSeed = buildEcommerceDemoSeed();
+        store.classes.unshift(ecomSeed.lmsClass);
+        store.modules.push(...ecomSeed.modules);
+        store.items.push(...ecomSeed.items);
+        store.announcements.push(...ecomSeed.announcements);
         writeDemoStore(store);
       }
       return store;
