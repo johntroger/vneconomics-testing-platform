@@ -3,6 +3,7 @@ import type {
   LmsClass,
   LmsItem,
   LmsModule,
+  LmsQaPost,
   LmsSyllabus,
 } from '../types/lms.ts';
 
@@ -31,6 +32,11 @@ type Tr = <T extends string | undefined>(text: T) => T;
 
 function makeTr(dict: LmsTranslations): Tr {
   return (text) => (text ? ((dict[lmsTextKey(text)] ?? text) as typeof text) : text);
+}
+
+/** Dịch một câu lẻ, ví dụ tên khóa học trên chứng chỉ. */
+export function localizeLmsText(text: string, dict: LmsTranslations | null): string {
+  return dict ? makeTr(dict)(text) : text;
 }
 
 function localizeSyllabus(s: LmsSyllabus, tr: Tr): LmsSyllabus {
@@ -118,6 +124,7 @@ export interface LmsCourseContent {
   modules: LmsModule[];
   items: LmsItem[];
   announcements: LmsAnnouncement[];
+  qaPosts?: LmsQaPost[];
 }
 
 export function localizeLmsContent<T extends LmsCourseContent>(
@@ -140,6 +147,11 @@ export function localizeLmsContent<T extends LmsCourseContent>(
       authorName: tr(a.authorName),
       title: tr(a.title),
       content: tr(a.content),
+    })),
+    qaPosts: view.qaPosts?.map((q) => ({
+      ...q,
+      authorName: tr(q.authorName),
+      content: tr(q.content),
     })),
   };
 }

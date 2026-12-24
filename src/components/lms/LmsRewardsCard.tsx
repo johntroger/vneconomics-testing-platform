@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { CalendarCheck, Coins, ExternalLink, Flame, Loader2, ShieldCheck, Wallet } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useLmsTranslations } from '../../hooks/useLmsTranslations';
 import { useTranslation } from '../../i18n';
 import { isDemoStudentSession } from '../../services/lmsApi';
 import { linkBrowserWallet, studentCheckIn, studentSetWallet, type ApiResult } from '../../services/lmsRewardsApi';
 import { hasEvmWallet, isValidWalletInput, walletErrorText } from '../../services/lmsNftWallet';
 import type { LmsStudentRewards } from '../../types/lmsRewards';
+import { localizeLmsText } from '../../utils/lmsLocalize';
 import { LMS_BADGE_NAMES, LMS_TIER_TITLES, NFT_NETWORKS, artUrl, shortHex, tierProgress, tokenUrl } from '../../utils/lmsRewards';
 
 export interface LmsRewardsCardProps {
@@ -18,6 +20,7 @@ export interface LmsRewardsCardProps {
 /** Thẻ của sinh viên: điểm VNE, điểm danh, ví nhận NFT và các chứng chỉ, huy hiệu đã được cấp. */
 export const LmsRewardsCard: React.FC<LmsRewardsCardProps> = ({ data, error, onData, onToast }) => {
   const { tx } = useTranslation();
+  const lmsDict = useLmsTranslations();
   const demo = isDemoStudentSession();
   const [busy, setBusy] = useState('');
   const [walletInput, setWalletInput] = useState('');
@@ -207,7 +210,7 @@ export const LmsRewardsCard: React.FC<LmsRewardsCardProps> = ({ data, error, onD
                   <img src={artUrl(c.code)} alt="" className="w-11 h-11 rounded-lg shrink-0" loading="lazy" />
                   <div className="min-w-0 flex-1">
                     <Link to={`/verify/${c.code}`} className="text-xs font-bold text-ink-900 hover:underline block truncate">
-                      {c.kind === 'CERTIFICATE' || !c.badgeId ? tx({ vi: 'Chứng chỉ', en: 'Certificate', zh: '证书' }) : tx(LMS_BADGE_NAMES[c.badgeId])}: {c.courseTitle}
+                      {c.kind === 'CERTIFICATE' || !c.badgeId ? tx({ vi: 'Chứng chỉ', en: 'Certificate', zh: '证书' }) : tx(LMS_BADGE_NAMES[c.badgeId])}: {localizeLmsText(c.courseTitle, lmsDict)}
                     </Link>
                     <span className="text-[11px] text-ink-500">
                       {c.status === 'REVOKED'

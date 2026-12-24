@@ -1244,7 +1244,7 @@ export async function instructorSaveModule(
     writeDemoStore(store);
     return { ok: true, module: mod };
   }
-  return { ok: false, error: res.error || 'Không thể lưu chương.' };
+  return { ok: false, error: res.error || tx({ vi: 'Không thể lưu chương.', en: 'Could not save the chapter.', zh: '无法保存章节。' }) };
 }
 
 export async function instructorDeleteModule(classId: string, moduleId: string): Promise<boolean> {
@@ -1311,7 +1311,7 @@ export async function instructorSaveItem(
     writeDemoStore(store);
     return { ok: true, item };
   }
-  return { ok: false, error: res.error || 'Không thể lưu tài liệu / bài ôn.' };
+  return { ok: false, error: res.error || tx({ vi: 'Không thể lưu tài liệu / bài ôn.', en: 'Could not save the material.', zh: '无法保存学习资料。' }) };
 }
 
 export async function instructorDeleteItem(classId: string, itemId: string): Promise<boolean> {
@@ -1418,7 +1418,7 @@ export async function instructorSaveAnnouncement(input: {
     const ann: LmsAnnouncement = {
       id: makeId('demo_ann'),
       classId: input.classId,
-      authorName: 'Giảng viên',
+      authorName: tx({ vi: 'Giảng viên', en: 'Instructor', zh: '讲师' }),
       title: input.title,
       content: input.content,
       isPinned: Boolean(input.isPinned),
@@ -1428,7 +1428,7 @@ export async function instructorSaveAnnouncement(input: {
     writeDemoStore(store);
     return { ok: true, announcement: ann };
   }
-  return { ok: false, error: res.error || 'Không thể đăng thông báo.' };
+  return { ok: false, error: res.error || tx({ vi: 'Không thể đăng thông báo.', en: 'Could not post the announcement.', zh: '无法发布公告。' }) };
 }
 
 export async function instructorDeleteAnnouncement(classId: string, id: string): Promise<boolean> {
@@ -1505,7 +1505,7 @@ export async function instructorGradeSubmission(input: {
           ...ex.payload,
           teacherFeedback: input.teacherFeedback,
           gradedAt: now,
-          gradedBy: 'Giảng viên Demo',
+          gradedBy: tx({ vi: 'Giảng viên Demo', en: 'Demo Instructor', zh: '演示讲师' }),
         },
         completedAt: ex.completedAt || now,
         updatedAt: now,
@@ -1525,7 +1525,7 @@ export async function instructorGradeSubmission(input: {
         payload: {
           teacherFeedback: input.teacherFeedback,
           gradedAt: now,
-          gradedBy: 'Giảng viên Demo',
+          gradedBy: tx({ vi: 'Giảng viên Demo', en: 'Demo Instructor', zh: '演示讲师' }),
         },
         completedAt: now,
         updatedAt: now,
@@ -1535,7 +1535,7 @@ export async function instructorGradeSubmission(input: {
     writeDemoStore(store);
     return { ok: true, progress: rec };
   }
-  return { ok: false, error: res.error || 'Không thể lưu điểm chấm bài.' };
+  return { ok: false, error: res.error || tx({ vi: 'Không thể lưu điểm chấm bài.', en: 'Could not save the grade.', zh: '无法保存评分。' }) };
 }
 
 export async function instructorUpdateEnrollment(
@@ -1575,7 +1575,7 @@ export async function instructorReplyQa(input: {
       parentId: input.parentId,
       authorRole: 'INSTRUCTOR',
       authorId: 'DEMO_INSTRUCTOR',
-      authorName: 'Giảng viên',
+      authorName: tx({ vi: 'Giảng viên', en: 'Instructor', zh: '讲师' }),
       studentCode: 'GV',
       content: input.content,
       isResolved: false,
@@ -1588,7 +1588,7 @@ export async function instructorReplyQa(input: {
     writeDemoStore(store);
     return { ok: true, qaPost: reply };
   }
-  return { ok: false, error: res.error || 'Không thể gửi phản hồi.' };
+  return { ok: false, error: res.error || tx({ vi: 'Không thể gửi phản hồi.', en: 'Could not send the reply.', zh: '无法发送回复。' }) };
 }
 
 export async function instructorToggleResolveQa(
@@ -1678,7 +1678,7 @@ export async function saveCourseReview(input: {
     return {
       ok: false,
       requiresLogin: true,
-      error: 'Vui lòng đăng nhập tài khoản sinh viên để đánh giá và cho sao khóa học.',
+      error: tx({ vi: 'Vui lòng đăng nhập tài khoản sinh viên để đánh giá và cho sao khóa học.', en: 'Please sign in with a student account to rate this course.', zh: '请登录学生账号后再评价课程。' }),
     };
   }
   const res = await apiRequestDetailed<{
@@ -1702,10 +1702,10 @@ export async function saveCourseReview(input: {
     return {
       ok: false,
       requiresLogin: true,
-      error: res.error || 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại để đánh giá.',
+      error: res.error || tx({ vi: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại để đánh giá.', en: 'Your session has expired. Please sign in again to leave a review.', zh: '登录会话已过期，请重新登录后再评价。' }),
     };
   }
-  return { ok: false, error: res.error || 'Không thể lưu đánh giá khóa học.' };
+  return { ok: false, error: res.error || tx({ vi: 'Không thể lưu đánh giá khóa học.', en: 'Could not save the course review.', zh: '无法保存课程评价。' }) };
 }
 
 export async function deleteCourseReview(classId: string): Promise<
@@ -1716,7 +1716,7 @@ export async function deleteCourseReview(classId: string): Promise<
     return {
       ok: false,
       requiresLogin: true,
-      error: 'Vui lòng đăng nhập tài khoản sinh viên để xóa đánh giá.',
+      error: tx({ vi: 'Vui lòng đăng nhập tài khoản sinh viên để xóa đánh giá.', en: 'Please sign in with a student account to delete the review.', zh: '请登录学生账号后再删除评价。' }),
     };
   }
   const res = await apiRequestDetailed<{
@@ -1731,5 +1731,5 @@ export async function deleteCourseReview(classId: string): Promise<
   if (res.ok && res.data?.summary) {
     return { ok: true, summary: res.data.summary };
   }
-  return { ok: false, error: res.error || 'Không thể xóa đánh giá.' };
+  return { ok: false, error: res.error || tx({ vi: 'Không thể xóa đánh giá.', en: 'Could not delete the review.', zh: '无法删除评价。' }) };
 }

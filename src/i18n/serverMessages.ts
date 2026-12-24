@@ -1,6 +1,6 @@
 /**
  * Bản dịch Anh/Trung cho thông báo lỗi do máy chủ PHP trả về bằng tiếng Việt.
- * Thêm thông báo mới trong api/*.php thì thêm một dòng ở đây (tests/i18n.test.ts kiểm tra).
+ * Thêm thông báo mới trong api/*.php thì thêm một dòng ở đây (tests/lmsTrilingual.test.ts kiểm tra).
  */
 export const SERVER_MESSAGES: Record<string, readonly [en: string, zh: string]> = {
   'Hộp thư này đã nhận đủ số lần gửi thử Demo trong ngày hôm nay. Vui lòng thử lại vào ngày mai.': [
@@ -1339,10 +1339,60 @@ export const SERVER_MESSAGES: Record<string, readonly [en: string, zh: string]> 
     'The STARTTLS handshake failed.',
     'STARTTLS 握手失败。',
   ],
+  'Không tìm thấy chứng chỉ hoặc huy hiệu với mã này.': [
+    'No certificate or badge was found with this code.',
+    '未找到与该代码对应的证书或徽章。',
+  ],
+  'Địa chỉ ví không hợp lệ. Địa chỉ ví EVM bắt đầu bằng 0x và có 42 ký tự.': [
+    'Invalid wallet address. An EVM wallet address starts with 0x and has 42 characters.',
+    '钱包地址无效。EVM 钱包地址以 0x 开头，共 42 个字符。',
+  ],
+  'Tài khoản Demo không cấp được chứng chỉ. Vui lòng đăng nhập bằng tài khoản giảng viên chính thức.': [
+    'A Demo account cannot issue certificates. Please sign in with an official instructor account.',
+    '演示账号无法颁发证书，请使用正式教师账号登录。',
+  ],
+  'Chỉ quản trị viên chính mới khai báo được hợp đồng NFT.': [
+    'Only the main administrator can register the NFT contract.',
+    '只有主管理员才能登记 NFT 合约。',
+  ],
+  'Mạng hoặc địa chỉ hợp đồng không hợp lệ.': [
+    'Invalid network or contract address.',
+    '网络或合约地址无效。',
+  ],
+  'Chưa kết nối được mạng blockchain. Hãy thử lại sau ít phút.': [
+    'Could not connect to the blockchain network. Please try again in a few minutes.',
+    '暂时无法连接区块链网络，请几分钟后重试。',
+  ],
+  'Địa chỉ này không phải hợp đồng chứng chỉ của VNEconomics LMS trên mạng đã chọn.': [
+    'This address is not a VNEconomics LMS certificate contract on the selected network.',
+    '该地址不是所选网络上的 VNEconomics LMS 证书合约。',
+  ],
+  'Mã giao dịch không hợp lệ.': [
+    'Invalid transaction hash.',
+    '交易哈希无效。',
+  ],
+  'Giao dịch cấp NFT đang chờ xử lý. Hãy bấm "Đối chiếu blockchain" rồi thu hồi sau.': [
+    'The NFT transaction is still pending. Click "Check blockchain" first, then revoke later.',
+    'NFT 颁发交易仍在处理中。请先点击"核对区块链"，稍后再撤销。',
+  ],
+  'Lớp này chưa cập nhật Ngày sinh hoặc Email trong danh sách lớp. Vui lòng liên hệ giảng viên.': [
+    'The class roster has no date of birth or email for this class yet. Please contact your instructor.',
+    '该班级名单尚未填写出生日期或邮箱，请联系授课教师。',
+  ],
 };
 
 /** Thông báo có phần thay đổi (tên, mã, chi tiết lỗi). */
 export const SERVER_MESSAGE_PATTERNS: ReadonlyArray<readonly [pattern: RegExp, en: string, zh: string]> = [
+  [
+    /^MSSV (\S+) không có tên trong danh sách ca thi này\.$/,
+    'Student ID $1 is not on the roster for this exam session.',
+    '学号 $1 不在本场考试名单中。',
+  ],
+  [
+    /^MSSV (\S+) không có tên trong danh sách sinh viên được phép thi ca này\.$/,
+    'Student ID $1 is not on the list of students allowed to take this exam session.',
+    '学号 $1 不在本场考试的允许参加名单中。',
+  ],
   [
     /^Hành động LMS không hợp lệ: (.*)$/s,
     'Invalid LMS action: $1',

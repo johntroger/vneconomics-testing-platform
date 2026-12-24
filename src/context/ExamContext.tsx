@@ -30,6 +30,7 @@ import {
   setStoredAttemptToken,
   STORAGE_KEY,
   SYNC_CHANNEL_NAME,
+  localizeServerMessage,
 } from '../services/apiClient';
 import {
   publishRealtimeSignal,
@@ -3411,7 +3412,7 @@ export const ExamProvider: React.FC<{ children: React.ReactNode }> = ({
           isDemo: true,
           allowed: false,
           alreadyTestedRecipient: res.data.alreadyTestedRecipient,
-          message: res.data.message,
+          message: res.data.message && (await localizeServerMessage(res.data.message)),
         };
       }
     }

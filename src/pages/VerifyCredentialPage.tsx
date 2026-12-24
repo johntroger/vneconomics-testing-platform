@@ -2,10 +2,12 @@ import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Compass, ExternalLink, Loader2, Search, ShieldAlert, ShieldCheck, ShieldX } from 'lucide-react';
 import { LanguageSwitcher } from '../components/common/LanguageSwitcher';
+import { useLmsTranslations } from '../hooks/useLmsTranslations';
 import { useTranslation } from '../i18n';
 import { verifyCredential } from '../services/lmsRewardsApi';
 import type { LmsChainState, LmsCredentialCheck } from '../types/lmsRewards';
 import { runGuidedTour } from '../utils/guidedTour';
+import { localizeLmsText } from '../utils/lmsLocalize';
 import { LMS_BADGE_NAMES, NFT_NETWORKS, artUrl, shortHex, tokenUrl } from '../utils/lmsRewards';
 
 /** Trang công khai /verify/<mã>: ai cũng kiểm tra được chứng chỉ, huy hiệu và bản NFT của nó. */
@@ -14,6 +16,7 @@ export const VerifyCredentialPage: React.FC = () => {
   const code = routeCode.trim().toUpperCase();
   const navigate = useNavigate();
   const { tx, intlLocale } = useTranslation();
+  const lmsDict = useLmsTranslations();
   const [input, setInput] = useState(code);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<LmsCredentialCheck | null>(null);
@@ -138,7 +141,7 @@ export const VerifyCredentialPage: React.FC = () => {
               <dl>
                 {row(tx({ vi: 'Người nhận', en: 'Recipient', zh: '获得者' }), c.studentName)}
                 {row(tx({ vi: 'Loại', en: 'Type', zh: '类型' }), c.badgeId ? tx(LMS_BADGE_NAMES[c.badgeId]) : tx({ vi: 'Chứng chỉ hoàn thành', en: 'Certificate of completion', zh: '结业证书' }))}
-                {row(tx({ vi: 'Khóa học', en: 'Course', zh: '课程' }), `${c.courseTitle} (${c.joinCode})`)}
+                {row(tx({ vi: 'Khóa học', en: 'Course', zh: '课程' }), `${localizeLmsText(c.courseTitle, lmsDict)} (${c.joinCode})`)}
                 {row(tx({ vi: 'Ngày cấp', en: 'Issued', zh: '签发日期' }), new Date(c.issuedAt).toLocaleDateString(intlLocale))}
                 {c.issuerName && row(tx({ vi: 'Người cấp', en: 'Issued by', zh: '签发人' }), c.issuerName)}
                 {row(tx({ vi: 'Mã', en: 'Code', zh: '编号' }), <span className="font-mono text-xs">{c.code}</span>)}
