@@ -212,6 +212,7 @@ Mỗi `ASSIGNMENT` phải ghi rõ một trong ba mức ở đầu phần yêu c�
 - [ ] Chạy thử `api/lms.php?action=public_catalog` với **tất cả các khóa cùng lúc** trên cơ sở dữ liệu trống: trả về `200` và đủ số khóa.
 - [ ] Gọi lại lần thứ hai: số khóa, chương và học liệu **không thay đổi**.
 - [ ] Số chương và học liệu của bản PHP **khớp** với bản TypeScript.
+- [ ] Mọi câu tiếng Việt của khóa có bản **tiếng Anh và tiếng Trung** trong `src/data/lmsI18n/` (`tests/lmsTrilingual.test.ts` liệt kê câu còn thiếu).
 - [ ] Mọi link và video đã được kiểm tra trong vòng 7 ngày trước khi đăng.
 - [ ] Một người khác với người soạn đã **làm thử toàn bộ quiz** và xác nhận đáp án.
 

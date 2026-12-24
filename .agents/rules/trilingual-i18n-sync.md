@@ -17,5 +17,11 @@ Bất cứ khi nào thêm tính năng mới, trang/tab mới, minigame mới, mo
    - Mọi bước Spotlight Tour mới (`src/data/adminGuidedTours.ts`, `modalGuidedTours.ts`, `homeGuidedTour.ts`) cũng phải có đủ 3 ngôn ngữ `vi`/`en`/`zh`.
    - Giữ nguyên các khóa/giá trị chuẩn (canonical fixtures, parser aliases, enum nội bộ) để không làm hỏng import dữ liệu hay unit test.
 
-3. **Xác minh bắt buộc trước khi commit**:
-   - Chạy `npm test` — đảm bảo bài kiểm tra AST tự động trong `tests/i18n.test.ts` vượt qua (đủ key, `en` thuần Anh, `zh` không dính dấu tiếng Việt).
+3. **Nội dung khóa học LMS và thông báo máy chủ**:
+   - Bản gốc khóa học là tiếng Việt (file seed). Bản `en`/`zh` nằm ở `src/data/lmsI18n/<MÃ KHÓA>.{en,zh}.json`; tiêu đề và phần giới thiệu nằm ở `catalog.{en,zh}.json`. Khóa của mỗi dòng là `lmsTextKey(câu tiếng Việt gốc)`.
+   - Thêm hoặc sửa một câu tiếng Việt thì phải thêm bản dịch `en` và `zh` với khóa mới; nếu quên, người học thấy lại câu tiếng Việt và `tests/lmsTrilingual.test.ts` báo lỗi kèm khóa cần thêm.
+   - Đáp án câu điền từ (`sampleAnswer`) được dịch cùng câu hỏi vì máy chấm theo ngôn ngữ đang hiển thị.
+   - Thông báo `jsonError(...)` mới trong `api/*.php` phải có dòng tương ứng trong `src/i18n/serverMessages.ts`.
+
+4. **Xác minh bắt buộc trước khi commit**:
+   - Chạy `npm test` — đảm bảo `tests/i18n.test.ts` và `tests/lmsTrilingual.test.ts` vượt qua (đủ key, `en` thuần Anh, `zh` không dính dấu tiếng Việt).

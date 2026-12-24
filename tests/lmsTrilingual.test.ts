@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { translateServerMessage } from '../src/i18n/serverMessages.ts';
-import { localizeLmsContent, type LmsTranslations } from '../src/utils/lmsLocalize.ts';
+import { lmsTextKey, localizeLmsContent, type LmsTranslations } from '../src/utils/lmsLocalize.ts';
 import type { LmsAnnouncement, LmsClass, LmsItem, LmsModule, LmsQaPost } from '../src/types/lms.ts';
 
 const VN_RE = /[ăâđêôơưàảãáạằẳẵắặầẩẫấậèẻẽéẹềểễếệìỉĩíịòỏõóọồổỗốộờởỡớợùủũúụừửữứựỳỷỹýỵ]/i;
@@ -25,9 +25,9 @@ const readDict = (name: string, lang: string): LmsTranslations =>
 /** Nhãn phân loại câu hỏi, không hiển thị cho người học. */
 const HIDDEN_FIELDS = ['difficulty', 'chapterCategory'];
 
-/** Mọi chuỗi còn dấu tiếng Việt sau khi dịch, kèm đường dẫn tới trường đó. */
+/** Mọi chuỗi còn dấu tiếng Việt sau khi dịch, kèm đường dẫn và khóa băm để thêm vào src/data/lmsI18n. */
 function leftovers(value: unknown, at = ''): string[] {
-  if (typeof value === 'string') return VN_RE.test(value) ? [`${at}: ${value.slice(0, 80)}`] : [];
+  if (typeof value === 'string') return VN_RE.test(value) ? [`${at} [${lmsTextKey(value)}]: ${value.slice(0, 80)}`] : [];
   if (!value || typeof value !== 'object') return [];
   return Object.entries(value).flatMap(([k, v]) => (HIDDEN_FIELDS.includes(k) ? [] : leftovers(v, `${at}.${k}`)));
 }
