@@ -4,10 +4,10 @@ declare(strict_types=1);
 /**
  * Idempotent Seeder & Deep OER v2.0 Upgrader for the Open Free Course:
  * "Nguyên lý Marketing (077275)" — Ban biên tập VNEconomics (info.vneconomics@gmail.com)
- * Synced 1:1 with src/data/businessStatsLmsSeed.ts (7 modules, 23 published items).
+ * Synced 1:1 with src/data/marketingPrinciplesLmsSeed.ts (10 modules, 32 published items).
  */
 
-function ensureBusinessStatsFreeCourse(PDO $pdo): void
+function ensureMarketingPrinciplesFreeCourse(PDO $pdo): void
 {
     static $seeded = false;
     if ($seeded) {
@@ -15,7 +15,7 @@ function ensureBusinessStatsFreeCourse(PDO $pdo): void
     }
     $seeded = true;
 
-    $classId = 'pub_stat_075456';
+    $classId = 'public_lms_mktprin_077275';
     $now = gmdate('Y-m-d\TH:i:s\Z');
 
     try {
@@ -24,7 +24,7 @@ function ensureBusinessStatsFreeCourse(PDO $pdo): void
         $classExists = (bool) $clsChk->fetchColumn();
         if ($classExists) {
             $v2Chk = $pdo->prepare('SELECT 1 FROM lms_items WHERE id = ? LIMIT 1');
-            $v2Chk->execute(['stat_i00_openstax']);
+            $v2Chk->execute(['mkt_i00_openstax']);
             if ($v2Chk->fetchColumn()) {
                 return;
             }
