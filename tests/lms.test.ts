@@ -44,6 +44,11 @@ import {
   CRITICAL_COURSE_ID,
   CRITICAL_JOIN_CODE,
 } from '../src/data/criticalThinkingLmsSeed.ts';
+import {
+  buildInternationalEconomicsDemoSeed,
+  INTECON_COURSE_ID,
+  INTECON_JOIN_CODE,
+} from '../src/data/internationalEconomicsLmsSeed.ts';
 
 test('parseVideoEmbedUrl handles YouTube, youtu.be, shorts, Vimeo, Google Drive, and invalid URLs', () => {
   assert.deepEqual(
@@ -768,6 +773,62 @@ test('buildCriticalThinkingDemoSeed conforms to VNEconomics LMS Deep OER Course 
   assert.equal(assignments.length, 2);
   for (const a of assignments) {
     assert.equal(a.config.rubric?.length, 5);
+    const weightSum = (a.config.rubric || []).reduce((s, r) => s + r.weightPercent, 0);
+    assert.equal(weightSum, 100);
+  }
+});
+
+test('buildInternationalEconomicsDemoSeed conforms to VNEconomics LMS Deep OER Course Standard v2.1 (000838)', () => {
+  const seed = buildInternationalEconomicsDemoSeed('2026-12-24T10:30:00Z');
+  assert.equal(seed.lmsClass.id, INTECON_COURSE_ID);
+  assert.equal(seed.lmsClass.joinCode, INTECON_JOIN_CODE);
+  assert.equal(seed.lmsClass.enrollmentMode, 'OPEN_CATALOG');
+  assert.equal(seed.lmsClass.status, 'PUBLISHED');
+  assert.equal(seed.modules.length, 5);
+  assert.equal(seed.modules[0].id, 'int_m00');
+  assert.equal(seed.items.length, 19);
+  assert.ok(seed.items.every((it) => it.isPublished));
+  assert.equal(seed.lmsClass.syllabus?.instructorName, 'Ban biên tập VNEconomics');
+  assert.equal(seed.lmsClass.syllabus?.contactEmail, 'info.vneconomics@gmail.com');
+  assert.equal(seed.lmsClass.syllabus?.learningOutcomes?.length, 6);
+  assert.ok(seed.lmsClass.syllabus?.capstoneScenario?.deliverables.length);
+  assert.ok((seed.lmsClass.syllabus?.resourcePortals?.length || 0) >= 6);
+  assert.deepEqual(seed.lmsClass.syllabus?.gradingWeights, {
+    quizPercent: 60,
+    assignmentPercent: 20,
+    completionPercent: 20,
+  });
+
+  // All 5 chapter articles have verified YouTube video embeds + Rich Markdown v2.1 formatting
+  const chapterArticles = seed.items.filter(
+    (it) => it.itemType === 'ARTICLE' && it.moduleId !== 'int_m00',
+  );
+  assert.equal(chapterArticles.length, 5);
+  for (const art of chapterArticles) {
+    assert.equal(parseVideoEmbedUrl(art.externalUrl).provider, 'YOUTUBE');
+    assert.ok(art.contentText.includes('## '));
+    assert.ok(art.contentText.includes('> [!EXAMPLE]'));
+    assert.ok(art.contentText.includes('> [!WARNING]'));
+  }
+
+  // All 4 chapters have Flashcard decks (>= 6 cards each, 26 total)
+  const decks = seed.items.filter((it) => it.itemType === 'FLASHCARDS');
+  assert.equal(decks.length, 4);
+  assert.ok(decks.every((d) => (d.config.flashcards?.length || 0) >= 6));
+
+  // All 5 quizzes are timed and have >= 6 questions (12 in final exam)
+  const quizzes = seed.items.filter((it) => it.itemType === 'PRACTICE_QUIZ');
+  assert.equal(quizzes.length, 5);
+  assert.ok(quizzes.every((q) => (q.config.timeLimitMinutes || 0) >= 10));
+  assert.ok(quizzes.every((q) => (q.config.questions?.length || 0) >= 6));
+  const finalQuiz = seed.items.find((it) => it.id === 'int_i04_final_quiz');
+  assert.equal(finalQuiz?.config.questions?.length, 12);
+  assert.equal(finalQuiz?.config.timeLimitMinutes, 20);
+
+  // Both assignments have Rubrics (RUB018b & RUB011) totaling 100%
+  const assignments = seed.items.filter((it) => it.itemType === 'ASSIGNMENT');
+  assert.equal(assignments.length, 2);
+  for (const a of assignments) {
     const weightSum = (a.config.rubric || []).reduce((s, r) => s + r.weightPercent, 0);
     assert.equal(weightSum, 100);
   }

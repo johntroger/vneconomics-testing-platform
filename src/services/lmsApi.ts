@@ -39,6 +39,10 @@ import {
   buildCriticalThinkingDemoSeed,
   CRITICAL_COURSE_ID,
 } from '../data/criticalThinkingLmsSeed.ts';
+import {
+  buildInternationalEconomicsDemoSeed,
+  INTECON_COURSE_ID,
+} from '../data/internationalEconomicsLmsSeed.ts';
 
 const STUDENT_TOKEN_KEY = 'vne_lms_student_token';
 const STUDENT_PROFILE_KEY = 'vne_lms_student_profile';
@@ -136,9 +140,11 @@ function createInitialDemoStore(): DemoStore {
   const statSeed = buildBusinessStatsDemoSeed(now);
   const researchSeed = buildResearchMethodsDemoSeed(now);
   const criticalSeed = buildCriticalThinkingDemoSeed(now);
+  const inteconSeed = buildInternationalEconomicsDemoSeed(now);
   return {
     enrolledClassIds: [classId],
     classes: [
+      inteconSeed.lmsClass,
       criticalSeed.lmsClass,
       researchSeed.lmsClass,
       statSeed.lmsClass,
@@ -185,6 +191,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     modules: [
+      ...inteconSeed.modules,
       ...criticalSeed.modules,
       ...researchSeed.modules,
       ...statSeed.modules,
@@ -212,6 +219,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     items: [
+      ...inteconSeed.items,
       ...criticalSeed.items,
       ...researchSeed.items,
       ...statSeed.items,
@@ -381,6 +389,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     announcements: [
+      ...inteconSeed.announcements,
       ...criticalSeed.announcements,
       ...researchSeed.announcements,
       ...statSeed.announcements,
@@ -524,6 +533,14 @@ function readDemoStore(): DemoStore {
         store.modules.push(...criticalSeed.modules);
         store.items.push(...criticalSeed.items);
         store.announcements.push(...criticalSeed.announcements);
+        writeDemoStore(store);
+      }
+      if (!store.classes.some((c) => c.id === INTECON_COURSE_ID)) {
+        const inteconSeed = buildInternationalEconomicsDemoSeed();
+        store.classes.unshift(inteconSeed.lmsClass);
+        store.modules.push(...inteconSeed.modules);
+        store.items.push(...inteconSeed.items);
+        store.announcements.push(...inteconSeed.announcements);
         writeDemoStore(store);
       }
       return store;
