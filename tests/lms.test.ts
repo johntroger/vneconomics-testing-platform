@@ -75,6 +75,11 @@ import {
   ENGDIG_COURSE_ID,
   ENGDIG_JOIN_CODE,
 } from '../src/data/englishDigitalEconomicsLmsSeed.ts';
+import {
+  buildDatabasesEconomicsDemoSeed,
+  DBECON_COURSE_ID,
+  DBECON_JOIN_CODE,
+} from '../src/data/databasesEconomicsLmsSeed.ts';
 
 test('parseVideoEmbedUrl handles YouTube, youtu.be, shorts, Vimeo, Google Drive, and invalid URLs', () => {
   assert.deepEqual(
@@ -598,6 +603,11 @@ const OPEN_COURSES: Array<{
     name: 'Tiếng Anh ngành Kinh tế số', build: buildEnglishDigitalEconomicsDemoSeed, id: ENGDIG_COURSE_ID,
     joinCode: ENGDIG_JOIN_CODE, courseId: '079774', php: 'engdig', modules: 10, items: 42, articles: 18, clos: 5,
     assignments: 2, finalQuizId: 'eng_i09_final', finalQuestions: 15, weights: [60, 20, 20],
+  },
+  {
+    name: 'Cơ sở dữ liệu trong kinh tế', build: buildDatabasesEconomicsDemoSeed, id: DBECON_COURSE_ID,
+    joinCode: DBECON_JOIN_CODE, courseId: '079767', php: 'dbecon', modules: 7, items: 30, articles: 12, clos: 5,
+    assignments: 2, finalQuizId: 'dbe_i06_final', finalQuestions: 15, weights: [50, 20, 30],
   },
 ];
 

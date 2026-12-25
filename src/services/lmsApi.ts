@@ -63,6 +63,10 @@ import {
   buildEnglishDigitalEconomicsDemoSeed,
   ENGDIG_COURSE_ID,
 } from '../data/englishDigitalEconomicsLmsSeed.ts';
+import {
+  buildDatabasesEconomicsDemoSeed,
+  DBECON_COURSE_ID,
+} from '../data/databasesEconomicsLmsSeed.ts';
 
 const STUDENT_TOKEN_KEY = 'vne_lms_student_token';
 const STUDENT_PROFILE_KEY = 'vne_lms_student_profile';
@@ -168,9 +172,11 @@ function createInitialDemoStore(): DemoStore {
   const blockchainSeed = buildBlockchainDemoSeed(now);
   const mktprinSeed = buildMarketingPrinciplesDemoSeed(now);
   const engdigSeed = buildEnglishDigitalEconomicsDemoSeed(now);
+  const dbeconSeed = buildDatabasesEconomicsDemoSeed(now);
   return {
     enrolledClassIds: [classId],
     classes: [
+      dbeconSeed.lmsClass,
       engdigSeed.lmsClass,
       mktprinSeed.lmsClass,
       blockchainSeed.lmsClass,
@@ -223,6 +229,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     modules: [
+      ...dbeconSeed.modules,
       ...engdigSeed.modules,
       ...mktprinSeed.modules,
       ...digmktSeed.modules,
@@ -256,6 +263,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     items: [
+      ...dbeconSeed.items,
       ...engdigSeed.items,
       ...mktprinSeed.items,
       ...digmktSeed.items,
@@ -431,6 +439,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     announcements: [
+      ...dbeconSeed.announcements,
       ...engdigSeed.announcements,
       ...mktprinSeed.announcements,
       ...digmktSeed.announcements,
@@ -628,6 +637,14 @@ function readDemoStore(): DemoStore {
         store.modules.push(...engdigSeed.modules);
         store.items.push(...engdigSeed.items);
         store.announcements.push(...engdigSeed.announcements);
+        writeDemoStore(store);
+      }
+      if (!store.classes.some((c) => c.id === DBECON_COURSE_ID)) {
+        const dbeconSeed = buildDatabasesEconomicsDemoSeed();
+        store.classes.unshift(dbeconSeed.lmsClass);
+        store.modules.push(...dbeconSeed.modules);
+        store.items.push(...dbeconSeed.items);
+        store.announcements.push(...dbeconSeed.announcements);
         writeDemoStore(store);
       }
       return store;
