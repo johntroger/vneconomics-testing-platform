@@ -95,6 +95,10 @@ import {
   buildCustomerCareDemoSeed,
   CARE_COURSE_ID,
 } from '../data/customerCareLmsSeed.ts';
+import {
+  buildPublicRelationsDemoSeed,
+  PR_COURSE_ID,
+} from '../data/publicRelationsLmsSeed.ts';
 
 const STUDENT_TOKEN_KEY = 'vne_lms_student_token';
 const STUDENT_PROFILE_KEY = 'vne_lms_student_profile';
@@ -208,9 +212,11 @@ function createInitialDemoStore(): DemoStore {
   const crmSeed = buildCrmDemoSeed(now);
   const eximSeed = buildExportImportDemoSeed(now);
   const careSeed = buildCustomerCareDemoSeed(now);
+  const prSeed = buildPublicRelationsDemoSeed(now);
   return {
     enrolledClassIds: [classId],
     classes: [
+      prSeed.lmsClass,
       careSeed.lmsClass,
       eximSeed.lmsClass,
       crmSeed.lmsClass,
@@ -271,6 +277,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     modules: [
+      ...prSeed.modules,
       ...careSeed.modules,
       ...eximSeed.modules,
       ...crmSeed.modules,
@@ -312,6 +319,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     items: [
+      ...prSeed.items,
       ...careSeed.items,
       ...eximSeed.items,
       ...crmSeed.items,
@@ -495,6 +503,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     announcements: [
+      ...prSeed.announcements,
       ...careSeed.announcements,
       ...eximSeed.announcements,
       ...crmSeed.announcements,
@@ -764,6 +773,14 @@ function readDemoStore(): DemoStore {
         store.modules.push(...careSeed.modules);
         store.items.push(...careSeed.items);
         store.announcements.push(...careSeed.announcements);
+        writeDemoStore(store);
+      }
+      if (!store.classes.some((c) => c.id === PR_COURSE_ID)) {
+        const prSeed = buildPublicRelationsDemoSeed();
+        store.classes.unshift(prSeed.lmsClass);
+        store.modules.push(...prSeed.modules);
+        store.items.push(...prSeed.items);
+        store.announcements.push(...prSeed.announcements);
         writeDemoStore(store);
       }
       return store;

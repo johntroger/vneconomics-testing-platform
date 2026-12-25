@@ -115,6 +115,11 @@ import {
   CARE_COURSE_ID,
   CARE_JOIN_CODE,
 } from '../src/data/customerCareLmsSeed.ts';
+import {
+  buildPublicRelationsDemoSeed,
+  PR_COURSE_ID,
+  PR_JOIN_CODE,
+} from '../src/data/publicRelationsLmsSeed.ts';
 
 test('parseVideoEmbedUrl handles YouTube, youtu.be, shorts, Vimeo, Google Drive, and invalid URLs', () => {
   assert.deepEqual(
@@ -678,6 +683,11 @@ const OPEN_COURSES: Array<{
     name: 'Chăm sóc khách hàng', build: buildCustomerCareDemoSeed, id: CARE_COURSE_ID,
     joinCode: CARE_JOIN_CODE, courseId: '077277', php: 'care', modules: 5, items: 25, articles: 8, clos: 5,
     assignments: 2, finalQuizId: 'car_i04_final_quiz', finalQuestions: 15, weights: [60, 20, 20],
+  },
+  {
+    name: 'Quan hệ công chúng', build: buildPublicRelationsDemoSeed, id: PR_COURSE_ID,
+    joinCode: PR_JOIN_CODE, courseId: '075414', php: 'pr', modules: 10, items: 50, articles: 18, clos: 6,
+    assignments: 2, finalQuizId: 'prm_i09_final_quiz', finalQuestions: 15, weights: [60, 20, 20],
   },
 ];
 
