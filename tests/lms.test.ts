@@ -125,6 +125,11 @@ import {
   SVMK_COURSE_ID,
   SVMK_JOIN_CODE,
 } from '../src/data/servicesMarketingLmsSeed.ts';
+import {
+  buildInternationalMarketingDemoSeed,
+  IMKT_COURSE_ID,
+  IMKT_JOIN_CODE,
+} from '../src/data/internationalMarketingLmsSeed.ts';
 
 test('parseVideoEmbedUrl handles YouTube, youtu.be, shorts, Vimeo, Google Drive, and invalid URLs', () => {
   assert.deepEqual(
@@ -698,6 +703,11 @@ const OPEN_COURSES: Array<{
     name: 'Marketing dịch vụ', build: buildServicesMarketingDemoSeed, id: SVMK_COURSE_ID,
     joinCode: SVMK_JOIN_CODE, courseId: '075090', php: 'svmk', modules: 10, items: 50, articles: 18, clos: 6,
     assignments: 2, finalQuizId: 'svm_i09_final_quiz', finalQuestions: 15, weights: [60, 20, 20],
+  },
+  {
+    name: 'Marketing Quốc tế', build: buildInternationalMarketingDemoSeed, id: IMKT_COURSE_ID, joinCode: IMKT_JOIN_CODE,
+    courseId: '079427', php: 'imkt', modules: 9, items: 45, articles: 16, clos: 6,
+    assignments: 2, finalQuizId: 'imk_i08_final_quiz', finalQuestions: 15, weights: [60, 20, 20],
   },
 ];
 
