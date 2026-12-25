@@ -79,6 +79,10 @@ import {
   buildProfessionalEtiquetteDemoSeed,
   PROF_COURSE_ID,
 } from '../data/professionalEtiquetteLmsSeed.ts';
+import {
+  buildProjectManagementDemoSeed,
+  PROJ_COURSE_ID,
+} from '../data/projectManagementLmsSeed.ts';
 
 const STUDENT_TOKEN_KEY = 'vne_lms_student_token';
 const STUDENT_PROFILE_KEY = 'vne_lms_student_profile';
@@ -188,9 +192,11 @@ function createInitialDemoStore(): DemoStore {
   const digecSeed = buildIntroDigitalEconomicsDemoSeed(now);
   const mmedSeed = buildMultimediaCommDemoSeed(now);
   const profSeed = buildProfessionalEtiquetteDemoSeed(now);
+  const projSeed = buildProjectManagementDemoSeed(now);
   return {
     enrolledClassIds: [classId],
     classes: [
+      projSeed.lmsClass,
       profSeed.lmsClass,
       mmedSeed.lmsClass,
       digecSeed.lmsClass,
@@ -247,6 +253,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     modules: [
+      ...projSeed.modules,
       ...profSeed.modules,
       ...mmedSeed.modules,
       ...digecSeed.modules,
@@ -284,6 +291,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     items: [
+      ...projSeed.items,
       ...profSeed.items,
       ...mmedSeed.items,
       ...digecSeed.items,
@@ -463,6 +471,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     announcements: [
+      ...projSeed.announcements,
       ...profSeed.announcements,
       ...mmedSeed.announcements,
       ...digecSeed.announcements,
@@ -696,6 +705,14 @@ function readDemoStore(): DemoStore {
         store.modules.push(...profSeed.modules);
         store.items.push(...profSeed.items);
         store.announcements.push(...profSeed.announcements);
+        writeDemoStore(store);
+      }
+      if (!store.classes.some((c) => c.id === PROJ_COURSE_ID)) {
+        const projSeed = buildProjectManagementDemoSeed();
+        store.classes.unshift(projSeed.lmsClass);
+        store.modules.push(...projSeed.modules);
+        store.items.push(...projSeed.items);
+        store.announcements.push(...projSeed.announcements);
         writeDemoStore(store);
       }
       return store;

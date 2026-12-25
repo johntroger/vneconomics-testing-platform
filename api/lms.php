@@ -30,6 +30,7 @@ require_once __DIR__ . '/lms_seed_dbecon.php';
 require_once __DIR__ . '/lms_seed_digec.php';
 require_once __DIR__ . '/lms_seed_mmed.php';
 require_once __DIR__ . '/lms_seed_prof.php';
+require_once __DIR__ . '/lms_seed_proj.php';
 
 applyCorsHeaders();
 
@@ -461,6 +462,7 @@ try {
     ensureIntroDigitalEconomicsFreeCourse($pdo);
     ensureMultimediaCommFreeCourse($pdo);
     ensureProfessionalEtiquetteFreeCourse($pdo);
+    ensureProjectManagementFreeCourse($pdo);
 
     $action = trim((string) ($_GET['action'] ?? ''));
     $method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');

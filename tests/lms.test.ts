@@ -95,6 +95,11 @@ import {
   PROF_COURSE_ID,
   PROF_JOIN_CODE,
 } from '../src/data/professionalEtiquetteLmsSeed.ts';
+import {
+  buildProjectManagementDemoSeed,
+  PROJ_COURSE_ID,
+  PROJ_JOIN_CODE,
+} from '../src/data/projectManagementLmsSeed.ts';
 
 test('parseVideoEmbedUrl handles YouTube, youtu.be, shorts, Vimeo, Google Drive, and invalid URLs', () => {
   assert.deepEqual(
@@ -638,6 +643,11 @@ const OPEN_COURSES: Array<{
     name: 'Xây dựng hình ảnh và tác phong chuyên nghiệp', build: buildProfessionalEtiquetteDemoSeed, id: PROF_COURSE_ID,
     joinCode: PROF_JOIN_CODE, courseId: '079766', php: 'prof', modules: 7, items: 41, articles: 12, clos: 3,
     assignments: 2, finalQuizId: 'prf_i06_final_quiz', finalQuestions: 15, weights: [50, 20, 30],
+  },
+  {
+    name: 'Quản trị dự án', build: buildProjectManagementDemoSeed, id: PROJ_COURSE_ID,
+    joinCode: PROJ_JOIN_CODE, courseId: '032000', php: 'proj', modules: 10, items: 50, articles: 18, clos: 5,
+    assignments: 2, finalQuizId: 'prj_i09_final_quiz', finalQuestions: 15, weights: [50, 20, 30],
   },
 ];
 
