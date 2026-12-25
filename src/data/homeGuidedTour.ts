@@ -22,6 +22,21 @@ export function buildHomePortalTourSteps(): GuidedTourStep[] {
       }),
     },
     {
+      selector: '[data-tour="home-btn-open-courses"]',
+      title: tx({
+        vi: 'Khóa học Mở Miễn phí',
+        en: 'Open Free Courses',
+        zh: '公开免费课程',
+      }),
+      description: tx({
+        vi: 'Truy cập nhanh kho khóa học mở miễn phí trên VNEconomics LMS: ghi danh 1 chạm không cần mã lớp, học bài giảng, Flashcard, làm Quiz ôn tập và nhận chứng nhận.',
+        en: 'Browse free open courses on VNEconomics LMS with 1-click enrollment, full lessons, flashcards, practice quizzes, and completion certificates.',
+        zh: '快速访问 VNEconomics LMS 免费公开课程库：无需加入码一键报名，畅学讲义、闪卡、练习测验并获取结业证书。',
+      }),
+      side: 'bottom',
+      align: 'center',
+    },
+    {
       selector: '[data-tour="home-lang-switcher"]',
       title: tx({
         vi: 'Chuyển đổi 3 ngôn ngữ (Việt / Anh / Trung)',

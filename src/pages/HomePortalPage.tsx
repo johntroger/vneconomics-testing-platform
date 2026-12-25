@@ -660,7 +660,21 @@ export const HomePortalPage: React.FC = () => {
             </div>
           </div>
 
-          <nav className="grid grid-cols-2 sm:flex items-center gap-1.5 sm:gap-2 w-full sm:w-auto sm:justify-end shrink-0">
+          <nav className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2 w-full sm:w-auto sm:justify-end shrink-0">
+            <Link
+              to="/lms"
+              data-tour="home-btn-open-courses"
+              className="col-span-2 sm:col-span-1 text-[11px] sm:text-xs font-bold px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white flex items-center justify-center gap-1.5 shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 whitespace-nowrap"
+            >
+              <Sparkles className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">
+                {tx({
+                  vi: 'Khóa học Mở Miễn phí',
+                  en: 'Open Free Courses',
+                  zh: '公开免费课程',
+                })}
+              </span>
+            </Link>
             <div className="hidden sm:block mr-1">
               <LanguageSwitcher variant="light" dataTour="home-lang-switcher" />
             </div>
