@@ -116,6 +116,7 @@ const JOIN_CODE_CATEGORY_MAP: Record<string, LmsCatalogCategoryId> = {
   RISK01: 'MANAGEMENT_LAW',
   EXIM01: 'MANAGEMENT_LAW',
   IBLW01: 'MANAGEMENT_LAW',
+  OPSM01: 'MANAGEMENT_LAW',
   // Digital Economy & Tech
   ECOM01: 'DIGITAL_TECH',
   BLOC01: 'DIGITAL_TECH',

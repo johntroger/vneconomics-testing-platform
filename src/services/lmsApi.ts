@@ -119,6 +119,10 @@ import {
   buildInternationalBusinessLawDemoSeed,
   IBLAW_COURSE_ID,
 } from '../data/internationalBusinessLawLmsSeed.ts';
+import {
+  buildOperationsQualityDemoSeed,
+  OPSQ_COURSE_ID,
+} from '../data/operationsQualityLmsSeed.ts';
 
 const STUDENT_TOKEN_KEY = 'vne_lms_student_token';
 const STUDENT_PROFILE_KEY = 'vne_lms_student_profile';
@@ -238,9 +242,11 @@ function createInitialDemoStore(): DemoStore {
   const prodSeed = buildProductManagementDemoSeed(now);
   const riskSeed = buildRiskManagementDemoSeed(now);
   const iblawSeed = buildInternationalBusinessLawDemoSeed(now);
+  const opsqSeed = buildOperationsQualityDemoSeed(now);
   return {
     enrolledClassIds: [classId],
     classes: [
+      opsqSeed.lmsClass,
       iblawSeed.lmsClass,
       riskSeed.lmsClass,
       prodSeed.lmsClass,
@@ -307,6 +313,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     modules: [
+      ...opsqSeed.modules,
       ...iblawSeed.modules,
       ...riskSeed.modules,
       ...prodSeed.modules,
@@ -354,6 +361,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     items: [
+      ...opsqSeed.items,
       ...iblawSeed.items,
       ...riskSeed.items,
       ...prodSeed.items,
@@ -543,6 +551,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     announcements: [
+      ...opsqSeed.announcements,
       ...iblawSeed.announcements,
       ...riskSeed.announcements,
       ...prodSeed.announcements,
@@ -866,6 +875,14 @@ function readDemoStore(): DemoStore {
         store.modules.push(...iblawSeed.modules);
         store.items.push(...iblawSeed.items);
         store.announcements.push(...iblawSeed.announcements);
+        writeDemoStore(store);
+      }
+      if (!store.classes.some((c) => c.id === OPSQ_COURSE_ID)) {
+        const opsqSeed = buildOperationsQualityDemoSeed();
+        store.classes.unshift(opsqSeed.lmsClass);
+        store.modules.push(...opsqSeed.modules);
+        store.items.push(...opsqSeed.items);
+        store.announcements.push(...opsqSeed.announcements);
         writeDemoStore(store);
       }
       return store;

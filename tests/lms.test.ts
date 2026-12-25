@@ -151,6 +151,11 @@ import {
   IBLAW_COURSE_ID,
   IBLAW_JOIN_CODE,
 } from '../src/data/internationalBusinessLawLmsSeed.ts';
+import {
+  buildOperationsQualityDemoSeed,
+  OPSQ_COURSE_ID,
+  OPSQ_JOIN_CODE,
+} from '../src/data/operationsQualityLmsSeed.ts';
 
 test('parseVideoEmbedUrl handles YouTube, youtu.be, shorts, Vimeo, Google Drive, and invalid URLs', () => {
   assert.deepEqual(
@@ -744,6 +749,11 @@ const OPEN_COURSES: Array<{
     name: 'Luật Kinh doanh Quốc tế', build: buildInternationalBusinessLawDemoSeed, id: IBLAW_COURSE_ID, joinCode: IBLAW_JOIN_CODE,
     courseId: '077872', php: 'iblaw', modules: 6, items: 30, articles: 10, clos: 5,
     assignments: 2, finalQuizId: 'ibl_i05_final_quiz', finalQuestions: 15, weights: [60, 20, 20],
+  },
+  {
+    name: 'Quản trị sản xuất và chất lượng', build: buildOperationsQualityDemoSeed, id: OPSQ_COURSE_ID, joinCode: OPSQ_JOIN_CODE,
+    courseId: '077432', php: 'operations', modules: 10, items: 47, articles: 22, clos: 5,
+    assignments: 3, finalQuizId: 'ops_i09_final_quiz', finalQuestions: 16, weights: [30, 50, 20],
   },
 ];
 
