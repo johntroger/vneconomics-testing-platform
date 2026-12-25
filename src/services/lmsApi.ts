@@ -71,6 +71,10 @@ import {
   buildIntroDigitalEconomicsDemoSeed,
   DIGEC_COURSE_ID,
 } from '../data/introDigitalEconomicsLmsSeed.ts';
+import {
+  buildMultimediaCommDemoSeed,
+  MMED_COURSE_ID,
+} from '../data/multimediaCommLmsSeed.ts';
 
 const STUDENT_TOKEN_KEY = 'vne_lms_student_token';
 const STUDENT_PROFILE_KEY = 'vne_lms_student_profile';
@@ -178,9 +182,11 @@ function createInitialDemoStore(): DemoStore {
   const engdigSeed = buildEnglishDigitalEconomicsDemoSeed(now);
   const dbeconSeed = buildDatabasesEconomicsDemoSeed(now);
   const digecSeed = buildIntroDigitalEconomicsDemoSeed(now);
+  const mmedSeed = buildMultimediaCommDemoSeed(now);
   return {
     enrolledClassIds: [classId],
     classes: [
+      mmedSeed.lmsClass,
       digecSeed.lmsClass,
       dbeconSeed.lmsClass,
       engdigSeed.lmsClass,
@@ -235,6 +241,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     modules: [
+      ...mmedSeed.modules,
       ...digecSeed.modules,
       ...dbeconSeed.modules,
       ...engdigSeed.modules,
@@ -270,6 +277,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     items: [
+      ...mmedSeed.items,
       ...digecSeed.items,
       ...dbeconSeed.items,
       ...engdigSeed.items,
@@ -447,6 +455,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     announcements: [
+      ...mmedSeed.announcements,
       ...digecSeed.announcements,
       ...dbeconSeed.announcements,
       ...engdigSeed.announcements,
@@ -662,6 +671,14 @@ function readDemoStore(): DemoStore {
         store.modules.push(...digecSeed.modules);
         store.items.push(...digecSeed.items);
         store.announcements.push(...digecSeed.announcements);
+        writeDemoStore(store);
+      }
+      if (!store.classes.some((c) => c.id === MMED_COURSE_ID)) {
+        const mmedSeed = buildMultimediaCommDemoSeed();
+        store.classes.unshift(mmedSeed.lmsClass);
+        store.modules.push(...mmedSeed.modules);
+        store.items.push(...mmedSeed.items);
+        store.announcements.push(...mmedSeed.announcements);
         writeDemoStore(store);
       }
       return store;

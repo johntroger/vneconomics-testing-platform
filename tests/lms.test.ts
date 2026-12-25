@@ -85,6 +85,11 @@ import {
   DIGEC_COURSE_ID,
   DIGEC_JOIN_CODE,
 } from '../src/data/introDigitalEconomicsLmsSeed.ts';
+import {
+  buildMultimediaCommDemoSeed,
+  MMED_COURSE_ID,
+  MMED_JOIN_CODE,
+} from '../src/data/multimediaCommLmsSeed.ts';
 
 test('parseVideoEmbedUrl handles YouTube, youtu.be, shorts, Vimeo, Google Drive, and invalid URLs', () => {
   assert.deepEqual(
@@ -618,6 +623,11 @@ const OPEN_COURSES: Array<{
     name: 'Nhập môn ngành kinh tế số', build: buildIntroDigitalEconomicsDemoSeed, id: DIGEC_COURSE_ID,
     joinCode: DIGEC_JOIN_CODE, courseId: '079749', php: 'digec', modules: 7, items: 30, articles: 12, clos: 5,
     assignments: 2, finalQuizId: 'dge_i06_final', finalQuestions: 15, weights: [50, 20, 30],
+  },
+  {
+    name: 'Giao tiếp đa phương tiện trong kinh tế số', build: buildMultimediaCommDemoSeed, id: MMED_COURSE_ID,
+    joinCode: MMED_JOIN_CODE, courseId: '079765', php: 'mmed', modules: 7, items: 41, articles: 12, clos: 5,
+    assignments: 2, finalQuizId: 'mmd_i06_final_quiz', finalQuestions: 15, weights: [50, 20, 30],
   },
 ];
 
