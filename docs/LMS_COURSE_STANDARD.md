@@ -291,5 +291,6 @@ Mỗi `ASSIGNMENT` phải ghi rõ một trong ba mức ở đầu phần yêu c�
 | `RISK01` | 078214 | 6 | 12 | 1.751–2.164 | 51 |
 | `IBLW01` | 077872 | 5 | 10 | 2.066–2.545 | 45 |
 | `OPSM01` | 077432 | 9 | 22 | 1.960–2.817 | 70 |
+| `IMCM01` | 077276 | 8 | 22 | 1.707–2.730 | 89 |
 
-Cả 26 khóa đã theo v2.2 và có đủ ba ngôn ngữ (bản dịch chưa có người đọc duyệt): đủ độ sâu bài giảng, câu hỏi ghi CLO và mức nhận thức, bài tập ghi mức dùng AI. Việc còn lại là một người thứ hai làm thử quiz và xác nhận đáp án (Mục 8).
+Cả 27 khóa đã theo v2.2 và có đủ ba ngôn ngữ (bản dịch chưa có người đọc duyệt): đủ độ sâu bài giảng, câu hỏi ghi CLO và mức nhận thức, bài tập ghi mức dùng AI. Việc còn lại là một người thứ hai làm thử quiz và xác nhận đáp án (Mục 8).

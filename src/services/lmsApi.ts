@@ -123,6 +123,10 @@ import {
   buildOperationsQualityDemoSeed,
   OPSQ_COURSE_ID,
 } from '../data/operationsQualityLmsSeed.ts';
+import {
+  buildIntegratedMarketingCommDemoSeed,
+  IMC_COURSE_ID,
+} from '../data/integratedMarketingCommLmsSeed.ts';
 
 const STUDENT_TOKEN_KEY = 'vne_lms_student_token';
 const STUDENT_PROFILE_KEY = 'vne_lms_student_profile';
@@ -243,9 +247,11 @@ function createInitialDemoStore(): DemoStore {
   const riskSeed = buildRiskManagementDemoSeed(now);
   const iblawSeed = buildInternationalBusinessLawDemoSeed(now);
   const opsqSeed = buildOperationsQualityDemoSeed(now);
+  const imcSeed = buildIntegratedMarketingCommDemoSeed(now);
   return {
     enrolledClassIds: [classId],
     classes: [
+      imcSeed.lmsClass,
       opsqSeed.lmsClass,
       iblawSeed.lmsClass,
       riskSeed.lmsClass,
@@ -313,6 +319,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     modules: [
+      ...imcSeed.modules,
       ...opsqSeed.modules,
       ...iblawSeed.modules,
       ...riskSeed.modules,
@@ -361,6 +368,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     items: [
+      ...imcSeed.items,
       ...opsqSeed.items,
       ...iblawSeed.items,
       ...riskSeed.items,
@@ -551,6 +559,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     announcements: [
+      ...imcSeed.announcements,
       ...opsqSeed.announcements,
       ...iblawSeed.announcements,
       ...riskSeed.announcements,
@@ -883,6 +892,14 @@ function readDemoStore(): DemoStore {
         store.modules.push(...opsqSeed.modules);
         store.items.push(...opsqSeed.items);
         store.announcements.push(...opsqSeed.announcements);
+        writeDemoStore(store);
+      }
+      if (!store.classes.some((c) => c.id === IMC_COURSE_ID)) {
+        const imcSeed = buildIntegratedMarketingCommDemoSeed();
+        store.classes.unshift(imcSeed.lmsClass);
+        store.modules.push(...imcSeed.modules);
+        store.items.push(...imcSeed.items);
+        store.announcements.push(...imcSeed.announcements);
         writeDemoStore(store);
       }
       return store;
