@@ -105,6 +105,11 @@ import {
   CRM_COURSE_ID,
   CRM_JOIN_CODE,
 } from '../src/data/crmLmsSeed.ts';
+import {
+  buildExportImportDemoSeed,
+  EXIM_COURSE_ID,
+  EXIM_JOIN_CODE,
+} from '../src/data/exportImportLmsSeed.ts';
 
 test('parseVideoEmbedUrl handles YouTube, youtu.be, shorts, Vimeo, Google Drive, and invalid URLs', () => {
   assert.deepEqual(
@@ -658,6 +663,11 @@ const OPEN_COURSES: Array<{
     name: 'Quản trị quan hệ khách hàng', build: buildCrmDemoSeed, id: CRM_COURSE_ID,
     joinCode: CRM_JOIN_CODE, courseId: '079430', php: 'crm', modules: 8, items: 40, articles: 14, clos: 6,
     assignments: 2, finalQuizId: 'crm_i07_final_quiz', finalQuestions: 15, weights: [50, 20, 30],
+  },
+  {
+    name: 'Quản trị xuất nhập khẩu', build: buildExportImportDemoSeed, id: EXIM_COURSE_ID,
+    joinCode: EXIM_JOIN_CODE, courseId: '080312', php: 'exim', modules: 9, items: 45, articles: 16, clos: 5,
+    assignments: 2, finalQuizId: 'exm_i08_final_quiz', finalQuestions: 15, weights: [60, 20, 20],
   },
 ];
 
