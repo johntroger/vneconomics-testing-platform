@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { translateServerMessage } from '../src/i18n/serverMessages.ts';
 import { lmsTextKey, localizeLmsContent, type LmsTranslations } from '../src/utils/lmsLocalize.ts';
 import type { LmsAnnouncement, LmsClass, LmsItem, LmsModule, LmsQaPost } from '../src/types/lms.ts';
@@ -37,7 +38,7 @@ function leftovers(value: unknown, at = ''): string[] {
 async function loadCourses(): Promise<Course[]> {
   const out: Course[] = [];
   for (const file of fs.readdirSync(DATA).filter((f) => f.endsWith('LmsSeed.ts'))) {
-    const mod = (await import(path.join(DATA, file))) as Record<string, unknown>;
+    const mod = (await import(pathToFileURL(path.join(DATA, file)).href)) as Record<string, unknown>;
     const build = Object.values(mod).find((v) => typeof v === 'function') as () => Course;
     out.push(build());
   }

@@ -59,6 +59,10 @@ import {
   buildMarketingPrinciplesDemoSeed,
   MKTPRIN_COURSE_ID,
 } from '../data/marketingPrinciplesLmsSeed.ts';
+import {
+  buildEnglishDigitalEconomicsDemoSeed,
+  ENGDIG_COURSE_ID,
+} from '../data/englishDigitalEconomicsLmsSeed.ts';
 
 const STUDENT_TOKEN_KEY = 'vne_lms_student_token';
 const STUDENT_PROFILE_KEY = 'vne_lms_student_profile';
@@ -163,9 +167,11 @@ function createInitialDemoStore(): DemoStore {
   const ecomSeed = buildEcommerceDemoSeed(now);
   const blockchainSeed = buildBlockchainDemoSeed(now);
   const mktprinSeed = buildMarketingPrinciplesDemoSeed(now);
+  const engdigSeed = buildEnglishDigitalEconomicsDemoSeed(now);
   return {
     enrolledClassIds: [classId],
     classes: [
+      engdigSeed.lmsClass,
       mktprinSeed.lmsClass,
       blockchainSeed.lmsClass,
       ecomSeed.lmsClass,
@@ -217,6 +223,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     modules: [
+      ...engdigSeed.modules,
       ...mktprinSeed.modules,
       ...digmktSeed.modules,
       ...ecomSeed.modules,
@@ -249,6 +256,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     items: [
+      ...engdigSeed.items,
       ...mktprinSeed.items,
       ...digmktSeed.items,
       ...ecomSeed.items,
@@ -423,6 +431,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     announcements: [
+      ...engdigSeed.announcements,
       ...mktprinSeed.announcements,
       ...digmktSeed.announcements,
       ...ecomSeed.announcements,
@@ -611,6 +620,14 @@ function readDemoStore(): DemoStore {
         store.modules.push(...blockchainSeed.modules);
         store.items.push(...blockchainSeed.items);
         store.announcements.push(...blockchainSeed.announcements);
+        writeDemoStore(store);
+      }
+      if (!store.classes.some((c) => c.id === ENGDIG_COURSE_ID)) {
+        const engdigSeed = buildEnglishDigitalEconomicsDemoSeed();
+        store.classes.unshift(engdigSeed.lmsClass);
+        store.modules.push(...engdigSeed.modules);
+        store.items.push(...engdigSeed.items);
+        store.announcements.push(...engdigSeed.announcements);
         writeDemoStore(store);
       }
       return store;

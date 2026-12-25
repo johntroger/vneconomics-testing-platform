@@ -70,6 +70,11 @@ import {
   BLOCKCHAIN_JOIN_CODE,
   buildBlockchainDemoSeed,
 } from '../src/data/blockchainLmsSeed.ts';
+import {
+  buildEnglishDigitalEconomicsDemoSeed,
+  ENGDIG_COURSE_ID,
+  ENGDIG_JOIN_CODE,
+} from '../src/data/englishDigitalEconomicsLmsSeed.ts';
 
 test('parseVideoEmbedUrl handles YouTube, youtu.be, shorts, Vimeo, Google Drive, and invalid URLs', () => {
   assert.deepEqual(
@@ -589,6 +594,11 @@ const OPEN_COURSES: Array<{
     joinCode: BLOCKCHAIN_JOIN_CODE, courseId: '079782', php: 'blockchain', modules: 7, items: 37, articles: 18, clos: 5,
     assignments: 3, finalQuizId: 'bcd_i06_final_quiz', finalQuestions: 16, weights: [30, 50, 20],
   },
+  {
+    name: 'Tiếng Anh ngành Kinh tế số', build: buildEnglishDigitalEconomicsDemoSeed, id: ENGDIG_COURSE_ID,
+    joinCode: ENGDIG_JOIN_CODE, courseId: '079774', php: 'engdig', modules: 10, items: 42, articles: 18, clos: 5,
+    assignments: 2, finalQuizId: 'eng_i09_final', finalQuestions: 15, weights: [60, 20, 20],
+  },
 ];
 
 for (const c of OPEN_COURSES) {
@@ -682,7 +692,7 @@ for (const c of OPEN_COURSES) {
 
   test(`Khóa ${c.name}: bản trên máy chủ (api/lms_seed_${c.php}.php) khớp bản TypeScript`, () => {
     const php = readFileSync(new URL(`../api/lms_seed_${c.php}.php`, import.meta.url), 'utf8');
-    const match = php.match(/<<<'(\w+)'\n([\s\S]*?)\n\1;/);
+    const match = php.match(/<<<'(\w+)'\r?\n([\s\S]*?)\r?\n\1;/);
     assert.ok(match);
     const server = JSON.parse(match[2]);
     const seed = JSON.parse(JSON.stringify(c.build(server.lmsClass.createdAt)));

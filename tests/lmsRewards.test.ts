@@ -44,7 +44,7 @@ test('Tên huy hiệu, hạng điểm, mạng và cỡ lô khớp giữa TypeScr
 });
 
 test('Mã hợp đồng đã biên dịch đúng với tệp nguồn, PHP gọi đúng hàm', () => {
-  assert.equal(createHash('sha256').update(contract).digest('hex'), VNE_LMS_CREDENTIAL_SOURCE_SHA256, 'Chạy lại node scripts/compile-contract.mjs');
+  assert.equal(createHash('sha256').update(contract.replace(/\r\n/g, '\n')).digest('hex'), VNE_LMS_CREDENTIAL_SOURCE_SHA256, 'Chạy lại node scripts/compile-contract.mjs');
   for (const name of ['CREDENTIAL_VERSION', 'owner', 'statusOf']) {
     const fn = VNE_LMS_CREDENTIAL_ABI.find((x) => x.type === 'function' && x.name === name);
     assert.ok(fn && fn.type === 'function' && php.includes(`'${toFunctionSelector(fn)}'`), name);
