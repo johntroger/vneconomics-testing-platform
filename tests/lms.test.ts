@@ -19,7 +19,13 @@ import {
   parseVideoEmbedUrl,
 } from '../src/utils/lmsHelpers.ts';
 import type { Question } from '../src/types/exam.ts';
-import type { LmsItem, LmsProgressRecord } from '../src/types/lms.ts';
+import {
+  extractCourseCredits,
+  filterAndSortCatalog,
+  normalizeCatalogSearchText,
+  resolveCatalogCategory,
+} from '../src/utils/lmsCatalogFilter.ts';
+import type { LmsCatalogCourse, LmsItem, LmsProgressRecord } from '../src/types/lms.ts';
 import {
   buildMacroEconomicsDemoSeed,
   MACRO_COURSE_ID,
@@ -841,3 +847,65 @@ for (const c of OPEN_COURSES) {
     }
   });
 }
+
+test('Open Catalog Filter: accent-insensitive search, multilingual credits, multi-category & sorting', () => {
+  assert.equal(normalizeCatalogSearchText('Luật Kinh doanh Quốc tế'), 'luat kinh doanh quoc te');
+  assert.equal(extractCourseCredits('3 Tín chỉ • 150 giờ • Miễn phí'), 3);
+  assert.equal(extractCourseCredits('2 Credits • 100 hours • Free'), 2);
+  assert.equal(extractCourseCredits('4学分 • 200小时 • 免费'), 4);
+  assert.equal(extractCourseCredits('Miễn phí'), null);
+
+  const catalog: LmsCatalogCourse[] = OPEN_COURSES.map((c, idx) => {
+    const seed = c.build('2026-12-25T00:00:00Z');
+    return {
+      ...seed.lmsClass,
+      modulesCount: seed.modules.length,
+      itemsCount: seed.items.length,
+      averageRating: idx % 2 === 0 ? 4.8 : 3.9,
+      reviewsCount: idx + 1,
+    };
+  });
+
+  // Every open course resolves to a valid category
+  assert.equal(resolveCatalogCategory(catalog.find((c) => c.joinCode === 'IBLW01')!), 'MANAGEMENT_LAW');
+  assert.equal(resolveCatalogCategory(catalog.find((c) => c.joinCode === 'MICRO1')!), 'ECONOMICS');
+  assert.equal(resolveCatalogCategory(catalog.find((c) => c.joinCode === 'DIGM01')!), 'MARKETING');
+  assert.equal(resolveCatalogCategory(catalog.find((c) => c.joinCode === 'BLOC01')!), 'DIGITAL_TECH');
+  assert.equal(resolveCatalogCategory(catalog.find((c) => c.joinCode === 'RESM01')!), 'SKILLS_RESEARCH');
+
+  // Accent-insensitive Vietnamese search & courseId search
+  const byNoAccent = filterAndSortCatalog(catalog, new Set(), {
+    search: 'luat kinh doanh quoc te',
+    enroll: 'ALL',
+    categories: [],
+    credits: null,
+    minRating: null,
+    sort: 'NEWEST',
+  });
+  assert.equal(byNoAccent.length, 1);
+  assert.equal(byNoAccent[0].joinCode, 'IBLW01');
+
+  const byCourseId = filterAndSortCatalog(catalog, new Set(), {
+    search: '077872',
+    enroll: 'ALL',
+    categories: [],
+    credits: null,
+    minRating: null,
+    sort: 'NEWEST',
+  });
+  assert.equal(byCourseId.length, 1);
+  assert.equal(byCourseId[0].joinCode, 'IBLW01');
+
+  // Multi-category + credits + minRating + enroll combined filter
+  const enrolledIds = new Set([IBLAW_COURSE_ID]);
+  const combined = filterAndSortCatalog(catalog, enrolledIds, {
+    search: '',
+    enroll: 'ENROLLED',
+    categories: ['MANAGEMENT_LAW', 'ECONOMICS'],
+    credits: 3,
+    minRating: 4.5,
+    sort: 'COURSE_CODE',
+  });
+  assert.equal(combined.length, 1);
+  assert.equal(combined[0].joinCode, 'IBLW01');
+});
