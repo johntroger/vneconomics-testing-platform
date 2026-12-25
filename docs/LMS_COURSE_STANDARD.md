@@ -283,5 +283,6 @@ Mỗi `ASSIGNMENT` phải ghi rõ một trong ba mức ở đầu phần yêu c�
 | `PROJ01` | 032000 | 9 | 18 | 1.505–2.103 | 69 |
 | `CRMM01` | 079430 | 7 | 14 | 1.524–1.724 | 57 |
 | `EXIM01` | 080312 | 8 | 16 | 1.799–2.291 | 63 |
+| `CARE01` | 077277 | 4 | 8 | 1.872–2.255 | 39 |
 
-Cả 18 khóa đã theo v2.2 và có đủ ba ngôn ngữ (bản dịch chưa có người đọc duyệt): đủ độ sâu bài giảng, câu hỏi ghi CLO và mức nhận thức, bài tập ghi mức dùng AI. Việc còn lại là một người thứ hai làm thử quiz và xác nhận đáp án (Mục 8).
+Cả 19 khóa đã theo v2.2 và có đủ ba ngôn ngữ (bản dịch chưa có người đọc duyệt): đủ độ sâu bài giảng, câu hỏi ghi CLO và mức nhận thức, bài tập ghi mức dùng AI. Việc còn lại là một người thứ hai làm thử quiz và xác nhận đáp án (Mục 8).

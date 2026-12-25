@@ -91,6 +91,10 @@ import {
   buildExportImportDemoSeed,
   EXIM_COURSE_ID,
 } from '../data/exportImportLmsSeed.ts';
+import {
+  buildCustomerCareDemoSeed,
+  CARE_COURSE_ID,
+} from '../data/customerCareLmsSeed.ts';
 
 const STUDENT_TOKEN_KEY = 'vne_lms_student_token';
 const STUDENT_PROFILE_KEY = 'vne_lms_student_profile';
@@ -203,9 +207,11 @@ function createInitialDemoStore(): DemoStore {
   const projSeed = buildProjectManagementDemoSeed(now);
   const crmSeed = buildCrmDemoSeed(now);
   const eximSeed = buildExportImportDemoSeed(now);
+  const careSeed = buildCustomerCareDemoSeed(now);
   return {
     enrolledClassIds: [classId],
     classes: [
+      careSeed.lmsClass,
       eximSeed.lmsClass,
       crmSeed.lmsClass,
       projSeed.lmsClass,
@@ -265,6 +271,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     modules: [
+      ...careSeed.modules,
       ...eximSeed.modules,
       ...crmSeed.modules,
       ...projSeed.modules,
@@ -305,6 +312,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     items: [
+      ...careSeed.items,
       ...eximSeed.items,
       ...crmSeed.items,
       ...projSeed.items,
@@ -487,6 +495,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     announcements: [
+      ...careSeed.announcements,
       ...eximSeed.announcements,
       ...crmSeed.announcements,
       ...projSeed.announcements,
@@ -747,6 +756,14 @@ function readDemoStore(): DemoStore {
         store.modules.push(...eximSeed.modules);
         store.items.push(...eximSeed.items);
         store.announcements.push(...eximSeed.announcements);
+        writeDemoStore(store);
+      }
+      if (!store.classes.some((c) => c.id === CARE_COURSE_ID)) {
+        const careSeed = buildCustomerCareDemoSeed();
+        store.classes.unshift(careSeed.lmsClass);
+        store.modules.push(...careSeed.modules);
+        store.items.push(...careSeed.items);
+        store.announcements.push(...careSeed.announcements);
         writeDemoStore(store);
       }
       return store;

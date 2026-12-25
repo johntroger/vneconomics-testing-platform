@@ -110,6 +110,11 @@ import {
   EXIM_COURSE_ID,
   EXIM_JOIN_CODE,
 } from '../src/data/exportImportLmsSeed.ts';
+import {
+  buildCustomerCareDemoSeed,
+  CARE_COURSE_ID,
+  CARE_JOIN_CODE,
+} from '../src/data/customerCareLmsSeed.ts';
 
 test('parseVideoEmbedUrl handles YouTube, youtu.be, shorts, Vimeo, Google Drive, and invalid URLs', () => {
   assert.deepEqual(
@@ -668,6 +673,11 @@ const OPEN_COURSES: Array<{
     name: 'Quản trị xuất nhập khẩu', build: buildExportImportDemoSeed, id: EXIM_COURSE_ID,
     joinCode: EXIM_JOIN_CODE, courseId: '080312', php: 'exim', modules: 9, items: 45, articles: 16, clos: 5,
     assignments: 2, finalQuizId: 'exm_i08_final_quiz', finalQuestions: 15, weights: [60, 20, 20],
+  },
+  {
+    name: 'Chăm sóc khách hàng', build: buildCustomerCareDemoSeed, id: CARE_COURSE_ID,
+    joinCode: CARE_JOIN_CODE, courseId: '077277', php: 'care', modules: 5, items: 25, articles: 8, clos: 5,
+    assignments: 2, finalQuizId: 'car_i04_final_quiz', finalQuestions: 15, weights: [60, 20, 20],
   },
 ];
 
