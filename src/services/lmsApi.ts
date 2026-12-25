@@ -115,6 +115,10 @@ import {
   buildRiskManagementDemoSeed,
   RISK_COURSE_ID,
 } from '../data/riskManagementLmsSeed.ts';
+import {
+  buildInternationalBusinessLawDemoSeed,
+  IBLAW_COURSE_ID,
+} from '../data/internationalBusinessLawLmsSeed.ts';
 
 const STUDENT_TOKEN_KEY = 'vne_lms_student_token';
 const STUDENT_PROFILE_KEY = 'vne_lms_student_profile';
@@ -233,9 +237,11 @@ function createInitialDemoStore(): DemoStore {
   const imktSeed = buildInternationalMarketingDemoSeed(now);
   const prodSeed = buildProductManagementDemoSeed(now);
   const riskSeed = buildRiskManagementDemoSeed(now);
+  const iblawSeed = buildInternationalBusinessLawDemoSeed(now);
   return {
     enrolledClassIds: [classId],
     classes: [
+      iblawSeed.lmsClass,
       riskSeed.lmsClass,
       prodSeed.lmsClass,
       imktSeed.lmsClass,
@@ -301,6 +307,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     modules: [
+      ...iblawSeed.modules,
       ...riskSeed.modules,
       ...prodSeed.modules,
       ...imktSeed.modules,
@@ -347,6 +354,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     items: [
+      ...iblawSeed.items,
       ...riskSeed.items,
       ...prodSeed.items,
       ...imktSeed.items,
@@ -535,6 +543,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     announcements: [
+      ...iblawSeed.announcements,
       ...riskSeed.announcements,
       ...prodSeed.announcements,
       ...imktSeed.announcements,
@@ -849,6 +858,14 @@ function readDemoStore(): DemoStore {
         store.modules.push(...riskSeed.modules);
         store.items.push(...riskSeed.items);
         store.announcements.push(...riskSeed.announcements);
+        writeDemoStore(store);
+      }
+      if (!store.classes.some((c) => c.id === IBLAW_COURSE_ID)) {
+        const iblawSeed = buildInternationalBusinessLawDemoSeed();
+        store.classes.unshift(iblawSeed.lmsClass);
+        store.modules.push(...iblawSeed.modules);
+        store.items.push(...iblawSeed.items);
+        store.announcements.push(...iblawSeed.announcements);
         writeDemoStore(store);
       }
       return store;

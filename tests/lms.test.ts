@@ -140,6 +140,11 @@ import {
   RISK_COURSE_ID,
   RISK_JOIN_CODE,
 } from '../src/data/riskManagementLmsSeed.ts';
+import {
+  buildInternationalBusinessLawDemoSeed,
+  IBLAW_COURSE_ID,
+  IBLAW_JOIN_CODE,
+} from '../src/data/internationalBusinessLawLmsSeed.ts';
 
 test('parseVideoEmbedUrl handles YouTube, youtu.be, shorts, Vimeo, Google Drive, and invalid URLs', () => {
   assert.deepEqual(
@@ -728,6 +733,11 @@ const OPEN_COURSES: Array<{
     name: 'Quản trị Rủi ro', build: buildRiskManagementDemoSeed, id: RISK_COURSE_ID, joinCode: RISK_JOIN_CODE,
     courseId: '078214', php: 'risk', modules: 7, items: 35, articles: 12, clos: 5,
     assignments: 2, finalQuizId: 'rsk_i06_final_quiz', finalQuestions: 15, weights: [50, 20, 30],
+  },
+  {
+    name: 'Luật Kinh doanh Quốc tế', build: buildInternationalBusinessLawDemoSeed, id: IBLAW_COURSE_ID, joinCode: IBLAW_JOIN_CODE,
+    courseId: '077872', php: 'iblaw', modules: 6, items: 30, articles: 10, clos: 5,
+    assignments: 2, finalQuizId: 'ibl_i05_final_quiz', finalQuestions: 15, weights: [60, 20, 20],
   },
 ];
 
