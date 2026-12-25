@@ -83,6 +83,10 @@ import {
   buildProjectManagementDemoSeed,
   PROJ_COURSE_ID,
 } from '../data/projectManagementLmsSeed.ts';
+import {
+  buildCrmDemoSeed,
+  CRM_COURSE_ID,
+} from '../data/crmLmsSeed.ts';
 
 const STUDENT_TOKEN_KEY = 'vne_lms_student_token';
 const STUDENT_PROFILE_KEY = 'vne_lms_student_profile';
@@ -193,9 +197,11 @@ function createInitialDemoStore(): DemoStore {
   const mmedSeed = buildMultimediaCommDemoSeed(now);
   const profSeed = buildProfessionalEtiquetteDemoSeed(now);
   const projSeed = buildProjectManagementDemoSeed(now);
+  const crmSeed = buildCrmDemoSeed(now);
   return {
     enrolledClassIds: [classId],
     classes: [
+      crmSeed.lmsClass,
       projSeed.lmsClass,
       profSeed.lmsClass,
       mmedSeed.lmsClass,
@@ -253,6 +259,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     modules: [
+      ...crmSeed.modules,
       ...projSeed.modules,
       ...profSeed.modules,
       ...mmedSeed.modules,
@@ -291,6 +298,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     items: [
+      ...crmSeed.items,
       ...projSeed.items,
       ...profSeed.items,
       ...mmedSeed.items,
@@ -471,6 +479,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     announcements: [
+      ...crmSeed.announcements,
       ...projSeed.announcements,
       ...profSeed.announcements,
       ...mmedSeed.announcements,
@@ -713,6 +722,14 @@ function readDemoStore(): DemoStore {
         store.modules.push(...projSeed.modules);
         store.items.push(...projSeed.items);
         store.announcements.push(...projSeed.announcements);
+        writeDemoStore(store);
+      }
+      if (!store.classes.some((c) => c.id === CRM_COURSE_ID)) {
+        const crmSeed = buildCrmDemoSeed();
+        store.classes.unshift(crmSeed.lmsClass);
+        store.modules.push(...crmSeed.modules);
+        store.items.push(...crmSeed.items);
+        store.announcements.push(...crmSeed.announcements);
         writeDemoStore(store);
       }
       return store;

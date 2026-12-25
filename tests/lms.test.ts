@@ -100,6 +100,11 @@ import {
   PROJ_COURSE_ID,
   PROJ_JOIN_CODE,
 } from '../src/data/projectManagementLmsSeed.ts';
+import {
+  buildCrmDemoSeed,
+  CRM_COURSE_ID,
+  CRM_JOIN_CODE,
+} from '../src/data/crmLmsSeed.ts';
 
 test('parseVideoEmbedUrl handles YouTube, youtu.be, shorts, Vimeo, Google Drive, and invalid URLs', () => {
   assert.deepEqual(
@@ -648,6 +653,11 @@ const OPEN_COURSES: Array<{
     name: 'Quản trị dự án', build: buildProjectManagementDemoSeed, id: PROJ_COURSE_ID,
     joinCode: PROJ_JOIN_CODE, courseId: '032000', php: 'proj', modules: 10, items: 50, articles: 18, clos: 5,
     assignments: 2, finalQuizId: 'prj_i09_final_quiz', finalQuestions: 15, weights: [50, 20, 30],
+  },
+  {
+    name: 'Quản trị quan hệ khách hàng', build: buildCrmDemoSeed, id: CRM_COURSE_ID,
+    joinCode: CRM_JOIN_CODE, courseId: '079430', php: 'crm', modules: 8, items: 40, articles: 14, clos: 6,
+    assignments: 2, finalQuizId: 'crm_i07_final_quiz', finalQuestions: 15, weights: [50, 20, 30],
   },
 ];
 
