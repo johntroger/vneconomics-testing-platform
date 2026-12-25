@@ -38,6 +38,7 @@ try {
         'ensureDigitalMarketingFreeCourse', 'ensureMarketingPrinciplesFreeCourse',
         'ensureEcommerceFreeCourse', 'ensureBlockchainFreeCourse',
         'ensureEnglishDigitalEconomicsFreeCourse', 'ensureDatabasesEconomicsFreeCourse',
+        'ensureIntroDigitalEconomicsFreeCourse',
     ];
     foreach ($lmsSeeders as $lmsSeeder) {
         $lmsSeeder($pdo);

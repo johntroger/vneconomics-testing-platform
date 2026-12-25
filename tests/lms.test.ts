@@ -80,6 +80,11 @@ import {
   DBECON_COURSE_ID,
   DBECON_JOIN_CODE,
 } from '../src/data/databasesEconomicsLmsSeed.ts';
+import {
+  buildIntroDigitalEconomicsDemoSeed,
+  DIGEC_COURSE_ID,
+  DIGEC_JOIN_CODE,
+} from '../src/data/introDigitalEconomicsLmsSeed.ts';
 
 test('parseVideoEmbedUrl handles YouTube, youtu.be, shorts, Vimeo, Google Drive, and invalid URLs', () => {
   assert.deepEqual(
@@ -608,6 +613,11 @@ const OPEN_COURSES: Array<{
     name: 'Cơ sở dữ liệu trong kinh tế', build: buildDatabasesEconomicsDemoSeed, id: DBECON_COURSE_ID,
     joinCode: DBECON_JOIN_CODE, courseId: '079767', php: 'dbecon', modules: 7, items: 30, articles: 12, clos: 5,
     assignments: 2, finalQuizId: 'dbe_i06_final', finalQuestions: 15, weights: [50, 20, 30],
+  },
+  {
+    name: 'Nhập môn ngành kinh tế số', build: buildIntroDigitalEconomicsDemoSeed, id: DIGEC_COURSE_ID,
+    joinCode: DIGEC_JOIN_CODE, courseId: '079749', php: 'digec', modules: 7, items: 30, articles: 12, clos: 5,
+    assignments: 2, finalQuizId: 'dge_i06_final', finalQuestions: 15, weights: [50, 20, 30],
   },
 ];
 
