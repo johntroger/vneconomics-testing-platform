@@ -75,6 +75,10 @@ import {
   buildMultimediaCommDemoSeed,
   MMED_COURSE_ID,
 } from '../data/multimediaCommLmsSeed.ts';
+import {
+  buildProfessionalEtiquetteDemoSeed,
+  PROF_COURSE_ID,
+} from '../data/professionalEtiquetteLmsSeed.ts';
 
 const STUDENT_TOKEN_KEY = 'vne_lms_student_token';
 const STUDENT_PROFILE_KEY = 'vne_lms_student_profile';
@@ -183,9 +187,11 @@ function createInitialDemoStore(): DemoStore {
   const dbeconSeed = buildDatabasesEconomicsDemoSeed(now);
   const digecSeed = buildIntroDigitalEconomicsDemoSeed(now);
   const mmedSeed = buildMultimediaCommDemoSeed(now);
+  const profSeed = buildProfessionalEtiquetteDemoSeed(now);
   return {
     enrolledClassIds: [classId],
     classes: [
+      profSeed.lmsClass,
       mmedSeed.lmsClass,
       digecSeed.lmsClass,
       dbeconSeed.lmsClass,
@@ -241,6 +247,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     modules: [
+      ...profSeed.modules,
       ...mmedSeed.modules,
       ...digecSeed.modules,
       ...dbeconSeed.modules,
@@ -277,6 +284,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     items: [
+      ...profSeed.items,
       ...mmedSeed.items,
       ...digecSeed.items,
       ...dbeconSeed.items,
@@ -455,6 +463,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     announcements: [
+      ...profSeed.announcements,
       ...mmedSeed.announcements,
       ...digecSeed.announcements,
       ...dbeconSeed.announcements,
@@ -679,6 +688,14 @@ function readDemoStore(): DemoStore {
         store.modules.push(...mmedSeed.modules);
         store.items.push(...mmedSeed.items);
         store.announcements.push(...mmedSeed.announcements);
+        writeDemoStore(store);
+      }
+      if (!store.classes.some((c) => c.id === PROF_COURSE_ID)) {
+        const profSeed = buildProfessionalEtiquetteDemoSeed();
+        store.classes.unshift(profSeed.lmsClass);
+        store.modules.push(...profSeed.modules);
+        store.items.push(...profSeed.items);
+        store.announcements.push(...profSeed.announcements);
         writeDemoStore(store);
       }
       return store;

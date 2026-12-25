@@ -279,5 +279,6 @@ Mỗi `ASSIGNMENT` phải ghi rõ một trong ba mức ở đầu phần yêu c�
 | `DBEC01` | 079767 | 6 | 12 | 1.501–1.731 | 51 |
 | `DIGE01` | 079749 | 6 | 12 | 1.518–1.645 | 51 |
 | `MMED01` | 079765 | 6 | 12 | 1.687–1.977 | 57 |
+| `PROF01` | 079766 | 6 | 12 | 1.653–1.788 | 57 |
 
-Cả 14 khóa đã theo v2.2 và có đủ ba ngôn ngữ (bản dịch chưa có người đọc duyệt): đủ độ sâu bài giảng, câu hỏi ghi CLO và mức nhận thức, bài tập ghi mức dùng AI. Việc còn lại là một người thứ hai làm thử quiz và xác nhận đáp án (Mục 8).
+Cả 15 khóa đã theo v2.2 và có đủ ba ngôn ngữ (bản dịch chưa có người đọc duyệt): đủ độ sâu bài giảng, câu hỏi ghi CLO và mức nhận thức, bài tập ghi mức dùng AI. Việc còn lại là một người thứ hai làm thử quiz và xác nhận đáp án (Mục 8).

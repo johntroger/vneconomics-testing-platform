@@ -90,6 +90,11 @@ import {
   MMED_COURSE_ID,
   MMED_JOIN_CODE,
 } from '../src/data/multimediaCommLmsSeed.ts';
+import {
+  buildProfessionalEtiquetteDemoSeed,
+  PROF_COURSE_ID,
+  PROF_JOIN_CODE,
+} from '../src/data/professionalEtiquetteLmsSeed.ts';
 
 test('parseVideoEmbedUrl handles YouTube, youtu.be, shorts, Vimeo, Google Drive, and invalid URLs', () => {
   assert.deepEqual(
@@ -628,6 +633,11 @@ const OPEN_COURSES: Array<{
     name: 'Giao tiếp đa phương tiện trong kinh tế số', build: buildMultimediaCommDemoSeed, id: MMED_COURSE_ID,
     joinCode: MMED_JOIN_CODE, courseId: '079765', php: 'mmed', modules: 7, items: 41, articles: 12, clos: 5,
     assignments: 2, finalQuizId: 'mmd_i06_final_quiz', finalQuestions: 15, weights: [50, 20, 30],
+  },
+  {
+    name: 'Xây dựng hình ảnh và tác phong chuyên nghiệp', build: buildProfessionalEtiquetteDemoSeed, id: PROF_COURSE_ID,
+    joinCode: PROF_JOIN_CODE, courseId: '079766', php: 'prof', modules: 7, items: 41, articles: 12, clos: 3,
+    assignments: 2, finalQuizId: 'prf_i06_final_quiz', finalQuestions: 15, weights: [50, 20, 30],
   },
 ];
 
