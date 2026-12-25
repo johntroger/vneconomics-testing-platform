@@ -135,6 +135,11 @@ import {
   PROD_COURSE_ID,
   PROD_JOIN_CODE,
 } from '../src/data/productManagementLmsSeed.ts';
+import {
+  buildRiskManagementDemoSeed,
+  RISK_COURSE_ID,
+  RISK_JOIN_CODE,
+} from '../src/data/riskManagementLmsSeed.ts';
 
 test('parseVideoEmbedUrl handles YouTube, youtu.be, shorts, Vimeo, Google Drive, and invalid URLs', () => {
   assert.deepEqual(
@@ -718,6 +723,11 @@ const OPEN_COURSES: Array<{
     name: 'Quản trị và Phát triển Sản phẩm', build: buildProductManagementDemoSeed, id: PROD_COURSE_ID, joinCode: PROD_JOIN_CODE,
     courseId: '077467', php: 'prod', modules: 9, items: 45, articles: 16, clos: 6,
     assignments: 2, finalQuizId: 'prd_i08_final_quiz', finalQuestions: 15, weights: [50, 30, 20],
+  },
+  {
+    name: 'Quản trị Rủi ro', build: buildRiskManagementDemoSeed, id: RISK_COURSE_ID, joinCode: RISK_JOIN_CODE,
+    courseId: '078214', php: 'risk', modules: 7, items: 35, articles: 12, clos: 5,
+    assignments: 2, finalQuizId: 'rsk_i06_final_quiz', finalQuestions: 15, weights: [50, 20, 30],
   },
 ];
 
