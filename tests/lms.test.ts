@@ -130,6 +130,11 @@ import {
   IMKT_COURSE_ID,
   IMKT_JOIN_CODE,
 } from '../src/data/internationalMarketingLmsSeed.ts';
+import {
+  buildProductManagementDemoSeed,
+  PROD_COURSE_ID,
+  PROD_JOIN_CODE,
+} from '../src/data/productManagementLmsSeed.ts';
 
 test('parseVideoEmbedUrl handles YouTube, youtu.be, shorts, Vimeo, Google Drive, and invalid URLs', () => {
   assert.deepEqual(
@@ -708,6 +713,11 @@ const OPEN_COURSES: Array<{
     name: 'Marketing Quốc tế', build: buildInternationalMarketingDemoSeed, id: IMKT_COURSE_ID, joinCode: IMKT_JOIN_CODE,
     courseId: '079427', php: 'imkt', modules: 9, items: 45, articles: 16, clos: 6,
     assignments: 2, finalQuizId: 'imk_i08_final_quiz', finalQuestions: 15, weights: [60, 20, 20],
+  },
+  {
+    name: 'Quản trị và Phát triển Sản phẩm', build: buildProductManagementDemoSeed, id: PROD_COURSE_ID, joinCode: PROD_JOIN_CODE,
+    courseId: '077467', php: 'prod', modules: 9, items: 45, articles: 16, clos: 6,
+    assignments: 2, finalQuizId: 'prd_i08_final_quiz', finalQuestions: 15, weights: [50, 30, 20],
   },
 ];
 

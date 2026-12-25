@@ -107,6 +107,10 @@ import {
   buildInternationalMarketingDemoSeed,
   IMKT_COURSE_ID,
 } from '../data/internationalMarketingLmsSeed.ts';
+import {
+  buildProductManagementDemoSeed,
+  PROD_COURSE_ID,
+} from '../data/productManagementLmsSeed.ts';
 
 const STUDENT_TOKEN_KEY = 'vne_lms_student_token';
 const STUDENT_PROFILE_KEY = 'vne_lms_student_profile';
@@ -223,9 +227,11 @@ function createInitialDemoStore(): DemoStore {
   const prSeed = buildPublicRelationsDemoSeed(now);
   const svmkSeed = buildServicesMarketingDemoSeed(now);
   const imktSeed = buildInternationalMarketingDemoSeed(now);
+  const prodSeed = buildProductManagementDemoSeed(now);
   return {
     enrolledClassIds: [classId],
     classes: [
+      prodSeed.lmsClass,
       imktSeed.lmsClass,
       svmkSeed.lmsClass,
       prSeed.lmsClass,
@@ -289,6 +295,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     modules: [
+      ...prodSeed.modules,
       ...imktSeed.modules,
       ...svmkSeed.modules,
       ...prSeed.modules,
@@ -333,6 +340,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     items: [
+      ...prodSeed.items,
       ...imktSeed.items,
       ...svmkSeed.items,
       ...prSeed.items,
@@ -519,6 +527,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     announcements: [
+      ...prodSeed.announcements,
       ...imktSeed.announcements,
       ...svmkSeed.announcements,
       ...prSeed.announcements,
@@ -815,6 +824,14 @@ function readDemoStore(): DemoStore {
         store.modules.push(...imktSeed.modules);
         store.items.push(...imktSeed.items);
         store.announcements.push(...imktSeed.announcements);
+        writeDemoStore(store);
+      }
+      if (!store.classes.some((c) => c.id === PROD_COURSE_ID)) {
+        const prodSeed = buildProductManagementDemoSeed();
+        store.classes.unshift(prodSeed.lmsClass);
+        store.modules.push(...prodSeed.modules);
+        store.items.push(...prodSeed.items);
+        store.announcements.push(...prodSeed.announcements);
         writeDemoStore(store);
       }
       return store;
