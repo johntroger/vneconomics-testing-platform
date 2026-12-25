@@ -35,6 +35,7 @@ require_once __DIR__ . '/lms_seed_crm.php';
 require_once __DIR__ . '/lms_seed_exim.php';
 require_once __DIR__ . '/lms_seed_care.php';
 require_once __DIR__ . '/lms_seed_pr.php';
+require_once __DIR__ . '/lms_seed_svmk.php';
 
 applyCorsHeaders();
 
@@ -471,6 +472,7 @@ try {
     ensureExportImportFreeCourse($pdo);
     ensureCustomerCareFreeCourse($pdo);
     ensurePublicRelationsFreeCourse($pdo);
+    ensureServicesMarketingFreeCourse($pdo);
 
     $action = trim((string) ($_GET['action'] ?? ''));
     $method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');

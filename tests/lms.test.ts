@@ -120,6 +120,11 @@ import {
   PR_COURSE_ID,
   PR_JOIN_CODE,
 } from '../src/data/publicRelationsLmsSeed.ts';
+import {
+  buildServicesMarketingDemoSeed,
+  SVMK_COURSE_ID,
+  SVMK_JOIN_CODE,
+} from '../src/data/servicesMarketingLmsSeed.ts';
 
 test('parseVideoEmbedUrl handles YouTube, youtu.be, shorts, Vimeo, Google Drive, and invalid URLs', () => {
   assert.deepEqual(
@@ -688,6 +693,11 @@ const OPEN_COURSES: Array<{
     name: 'Quan hệ công chúng', build: buildPublicRelationsDemoSeed, id: PR_COURSE_ID,
     joinCode: PR_JOIN_CODE, courseId: '075414', php: 'pr', modules: 10, items: 50, articles: 18, clos: 6,
     assignments: 2, finalQuizId: 'prm_i09_final_quiz', finalQuestions: 15, weights: [60, 20, 20],
+  },
+  {
+    name: 'Marketing dịch vụ', build: buildServicesMarketingDemoSeed, id: SVMK_COURSE_ID,
+    joinCode: SVMK_JOIN_CODE, courseId: '075090', php: 'svmk', modules: 10, items: 50, articles: 18, clos: 6,
+    assignments: 2, finalQuizId: 'svm_i09_final_quiz', finalQuestions: 15, weights: [60, 20, 20],
   },
 ];
 

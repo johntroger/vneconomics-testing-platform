@@ -99,6 +99,10 @@ import {
   buildPublicRelationsDemoSeed,
   PR_COURSE_ID,
 } from '../data/publicRelationsLmsSeed.ts';
+import {
+  buildServicesMarketingDemoSeed,
+  SVMK_COURSE_ID,
+} from '../data/servicesMarketingLmsSeed.ts';
 
 const STUDENT_TOKEN_KEY = 'vne_lms_student_token';
 const STUDENT_PROFILE_KEY = 'vne_lms_student_profile';
@@ -213,9 +217,11 @@ function createInitialDemoStore(): DemoStore {
   const eximSeed = buildExportImportDemoSeed(now);
   const careSeed = buildCustomerCareDemoSeed(now);
   const prSeed = buildPublicRelationsDemoSeed(now);
+  const svmkSeed = buildServicesMarketingDemoSeed(now);
   return {
     enrolledClassIds: [classId],
     classes: [
+      svmkSeed.lmsClass,
       prSeed.lmsClass,
       careSeed.lmsClass,
       eximSeed.lmsClass,
@@ -277,6 +283,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     modules: [
+      ...svmkSeed.modules,
       ...prSeed.modules,
       ...careSeed.modules,
       ...eximSeed.modules,
@@ -319,6 +326,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     items: [
+      ...svmkSeed.items,
       ...prSeed.items,
       ...careSeed.items,
       ...eximSeed.items,
@@ -503,6 +511,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     announcements: [
+      ...svmkSeed.announcements,
       ...prSeed.announcements,
       ...careSeed.announcements,
       ...eximSeed.announcements,
@@ -781,6 +790,14 @@ function readDemoStore(): DemoStore {
         store.modules.push(...prSeed.modules);
         store.items.push(...prSeed.items);
         store.announcements.push(...prSeed.announcements);
+        writeDemoStore(store);
+      }
+      if (!store.classes.some((c) => c.id === SVMK_COURSE_ID)) {
+        const svmkSeed = buildServicesMarketingDemoSeed();
+        store.classes.unshift(svmkSeed.lmsClass);
+        store.modules.push(...svmkSeed.modules);
+        store.items.push(...svmkSeed.items);
+        store.announcements.push(...svmkSeed.announcements);
         writeDemoStore(store);
       }
       return store;
