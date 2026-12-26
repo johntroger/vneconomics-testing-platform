@@ -300,5 +300,6 @@ Mỗi `ASSIGNMENT` phải ghi rõ một trong ba mức ở đầu phần yêu c�
 | `ENGL04` | 078168 | 6 unit + dự án | 21 | 2.367–2.748 | 104 |
 | `ENGL05` | 078169 | 6 unit + dự án | 21 | 2.313–2.720 | 104 |
 | `ENGL06` | 078170 | 6 unit + dự án | 21 | 2.335–2.902 | 104 |
+| `HCMI01` | 075584 | 6 | 19 | 1.521–1.926 | 68 |
 
-Cả 35 khóa đã theo v2.2 và có đủ ba ngôn ngữ (bản dịch chưa có người đọc duyệt): đủ độ sâu bài giảng, câu hỏi ghi CLO và mức nhận thức, bài tập ghi mức dùng AI. Việc còn lại là một người thứ hai làm thử quiz và xác nhận đáp án (Mục 8).
+Cả 36 khóa đã theo v2.2 và có đủ ba ngôn ngữ (bản dịch chưa có người đọc duyệt): đủ độ sâu bài giảng, câu hỏi ghi CLO và mức nhận thức, bài tập ghi mức dùng AI. Việc còn lại là một người thứ hai làm thử quiz và xác nhận đáp án (Mục 8).

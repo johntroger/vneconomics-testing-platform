@@ -201,6 +201,11 @@ import {
   ENH_COURSE_ID,
   ENH_JOIN_CODE,
 } from '../src/data/englishLevel6LmsSeed.ts';
+import {
+  buildHoChiMinhIdeologyDemoSeed,
+  HCM_COURSE_ID,
+  HCM_JOIN_CODE,
+} from '../src/data/hoChiMinhIdeologyLmsSeed.ts';
 
 test('parseVideoEmbedUrl handles YouTube, youtu.be, shorts, Vimeo, Google Drive, and invalid URLs', () => {
   assert.deepEqual(
@@ -844,6 +849,11 @@ const OPEN_COURSES: Array<{
     name: 'Anh văn cấp độ 6', build: buildEnglishLevel6DemoSeed, id: ENH_COURSE_ID, joinCode: ENH_JOIN_CODE,
     courseId: '078170', php: 'english6', modules: 8, items: 43, articles: 21, clos: 9,
     assignments: 3, finalQuizId: 'enh_i07_final_quiz', finalQuestions: 20, weights: [50, 30, 20],
+  },
+  {
+    name: 'Tư tưởng Hồ Chí Minh', build: buildHoChiMinhIdeologyDemoSeed, id: HCM_COURSE_ID, joinCode: HCM_JOIN_CODE,
+    courseId: '075584', php: 'hcm', modules: 7, items: 37, articles: 19, clos: 5,
+    assignments: 2, finalQuizId: 'hcm_i06_final_quiz', finalQuestions: 20, weights: [50, 30, 20],
   },
 ];
 
