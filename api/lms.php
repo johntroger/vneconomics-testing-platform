@@ -51,6 +51,7 @@ require_once __DIR__ . '/lms_seed_english4.php';
 require_once __DIR__ . '/lms_seed_english5.php';
 require_once __DIR__ . '/lms_seed_english6.php';
 require_once __DIR__ . '/lms_seed_hcm.php';
+require_once __DIR__ . '/lms_seed_scisoc.php';
 
 applyCorsHeaders();
 
@@ -503,6 +504,7 @@ try {
     ensureEnglishLevel5FreeCourse($pdo);
     ensureEnglishLevel6FreeCourse($pdo);
     ensureHoChiMinhIdeologyFreeCourse($pdo);
+    ensureScientificSocialismFreeCourse($pdo);
 
     $action = trim((string) ($_GET['action'] ?? ''));
     $method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');

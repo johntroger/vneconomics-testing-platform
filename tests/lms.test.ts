@@ -206,6 +206,11 @@ import {
   HCM_COURSE_ID,
   HCM_JOIN_CODE,
 } from '../src/data/hoChiMinhIdeologyLmsSeed.ts';
+import {
+  buildScientificSocialismDemoSeed,
+  CNS_COURSE_ID,
+  CNS_JOIN_CODE,
+} from '../src/data/scientificSocialismLmsSeed.ts';
 
 test('parseVideoEmbedUrl handles YouTube, youtu.be, shorts, Vimeo, Google Drive, and invalid URLs', () => {
   assert.deepEqual(
@@ -854,6 +859,11 @@ const OPEN_COURSES: Array<{
     name: 'Tư tưởng Hồ Chí Minh', build: buildHoChiMinhIdeologyDemoSeed, id: HCM_COURSE_ID, joinCode: HCM_JOIN_CODE,
     courseId: '075584', php: 'hcm', modules: 7, items: 37, articles: 19, clos: 5,
     assignments: 2, finalQuizId: 'hcm_i06_final_quiz', finalQuestions: 20, weights: [50, 30, 20],
+  },
+  {
+    name: 'Chủ nghĩa xã hội khoa học', build: buildScientificSocialismDemoSeed, id: CNS_COURSE_ID, joinCode: CNS_JOIN_CODE,
+    courseId: '075582', php: 'scisoc', modules: 7, items: 37, articles: 19, clos: 5,
+    assignments: 2, finalQuizId: 'cns_i06_final_quiz', finalQuestions: 20, weights: [50, 30, 20],
   },
 ];
 
