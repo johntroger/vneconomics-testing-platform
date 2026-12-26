@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <link rel="icon" type="image/png" href="/logo.png" />
+    <link rel="apple-touch-icon" href="/logo.png" />
+    <link rel="sitemap" type="application/xml" title="Sitemap" href="/sitemap.xml" />
+    <title>VNEconomics Testing — Hệ thống Khảo thí Trực tuyến Mobile-First</title>
+    <meta name="description" content="Cổng kiểm tra và đánh giá học phần trực tuyến VNEconomics tối ưu trên điện thoại với 8 lớp bảo vệ chống gian lận." />
+    <script>
+      (function () {
+        try {
+          var params = new URLSearchParams(window.location.search || '');
+          var q = (params.get('lang') || '').trim().toLowerCase();
+          var stored = '';
+          try {
+            stored = (localStorage.getItem('vne_testing_language') || '').trim().toLowerCase();
+          } catch (e) {}
+          var raw = q || stored;
+          var lang = 'vi';
+          if (raw === 'zh' || raw === 'zh-cn' || raw === 'zh-hans' || raw === 'cn') {
+            lang = 'zh';
+          } else if (raw === 'en' || raw === 'en-us' || raw === 'en-gb') {
+            lang = 'en';
+          }
+          if (q && (lang === 'vi' || lang === 'en' || lang === 'zh')) {
+            try {
+              localStorage.setItem('vne_testing_language', lang);
+            } catch (e) {}
+          }
+          if (lang === 'zh') {
+            document.documentElement.lang = 'zh-CN';
+            document.title = 'VNEconomics Testing — 移动优先在线考试与互动课堂系统';
+          } else if (lang === 'en') {
+            document.documentElement.lang = 'en';
+            document.title = 'VNEconomics Testing — Mobile-First Online Assessment & Classroom Platform';
+          } else {
+            document.documentElement.lang = 'vi';
+          }
+          var savedTheme = '';
+          try {
+            savedTheme = (localStorage.getItem('vne_testing_theme') || '').trim().toLowerCase();
+          } catch (e) {}
+          if (savedTheme === 'dark') {
+            document.documentElement.classList.add('dark');
+            document.documentElement.style.colorScheme = 'dark';
+          } else {
+            document.documentElement.classList.remove('dark');
+            document.documentElement.style.colorScheme = 'light';
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <meta name="theme-color" content="#2456b8" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+
+    <!-- Google Fonts hỗ trợ 100% tiếng Việt -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-2FQ1BPXC1L"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-2FQ1BPXC1L', { send_page_view: false });
+    </script>
+    <script type="module" crossorigin src="/assets/index-BaCmKghm.js"></script>
+    <link rel="modulepreload" crossorigin href="/assets/vendor-react-fPdBF2rE.js">
+    <link rel="modulepreload" crossorigin href="/assets/exam-seed-data-CZm66TxE.js">
+    <link rel="stylesheet" crossorigin href="/assets/index-CK1inhCU.css">
+  </head>
+  <body class="bg-surface-100 text-ink-900 font-sans antialiased min-h-screen selection:bg-brand-600 selection:text-white">
+    <div id="root"></div>
+  </body>
+</html>

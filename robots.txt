@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /admin
+Disallow: /exam/
+Disallow: /game/
+Disallow: /poll/host/
+
+Sitemap: https://staging-store.vneconomics.com/sitemap.xml
