@@ -296,5 +296,6 @@ Mỗi `ASSIGNMENT` phải ghi rõ một trong ba mức ở đầu phần yêu c�
 | `BRND01` | 075087 | 5 + thực hành | 18 | 2.543–2.730 | 64 |
 | `ENGL01` | 078165 | 6 unit + dự án | 21 | 2.143–2.436 | 104 |
 | `ENGL02` | 078166 | 6 unit + dự án | 21 | 2.335–2.627 | 104 |
+| `ENGL03` | 078167 | 6 unit + dự án | 21 | 2.290–2.748 | 104 |
 
-Cả 31 khóa đã theo v2.2 và có đủ ba ngôn ngữ (bản dịch chưa có người đọc duyệt): đủ độ sâu bài giảng, câu hỏi ghi CLO và mức nhận thức, bài tập ghi mức dùng AI. Việc còn lại là một người thứ hai làm thử quiz và xác nhận đáp án (Mục 8).
+Cả 32 khóa đã theo v2.2 và có đủ ba ngôn ngữ (bản dịch chưa có người đọc duyệt): đủ độ sâu bài giảng, câu hỏi ghi CLO và mức nhận thức, bài tập ghi mức dùng AI. Việc còn lại là một người thứ hai làm thử quiz và xác nhận đáp án (Mục 8).

@@ -143,6 +143,10 @@ import {
   buildEnglishLevel2DemoSeed,
   ENB_COURSE_ID,
 } from '../data/englishLevel2LmsSeed.ts';
+import {
+  buildEnglishLevel3DemoSeed,
+  ENC_COURSE_ID,
+} from '../data/englishLevel3LmsSeed.ts';
 
 const STUDENT_TOKEN_KEY = 'vne_lms_student_token';
 const STUDENT_PROFILE_KEY = 'vne_lms_student_profile';
@@ -268,9 +272,11 @@ function createInitialDemoStore(): DemoStore {
   const brdSeed = buildBrandManagementDemoSeed(now);
   const enaSeed = buildEnglishLevel1DemoSeed(now);
   const enbSeed = buildEnglishLevel2DemoSeed(now);
+  const encSeed = buildEnglishLevel3DemoSeed(now);
   return {
     enrolledClassIds: [classId],
     classes: [
+      encSeed.lmsClass,
       enbSeed.lmsClass,
       enaSeed.lmsClass,
       brdSeed.lmsClass,
@@ -343,6 +349,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     modules: [
+      ...encSeed.modules,
       ...enbSeed.modules,
       ...enaSeed.modules,
       ...brdSeed.modules,
@@ -396,6 +403,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     items: [
+      ...encSeed.items,
       ...enbSeed.items,
       ...enaSeed.items,
       ...brdSeed.items,
@@ -591,6 +599,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     announcements: [
+      ...encSeed.announcements,
       ...enbSeed.announcements,
       ...enaSeed.announcements,
       ...brdSeed.announcements,
@@ -968,6 +977,14 @@ function readDemoStore(): DemoStore {
         store.modules.push(...enbSeed.modules);
         store.items.push(...enbSeed.items);
         store.announcements.push(...enbSeed.announcements);
+        writeDemoStore(store);
+      }
+      if (!store.classes.some((c) => c.id === ENC_COURSE_ID)) {
+        const encSeed = buildEnglishLevel3DemoSeed();
+        store.classes.unshift(encSeed.lmsClass);
+        store.modules.push(...encSeed.modules);
+        store.items.push(...encSeed.items);
+        store.announcements.push(...encSeed.announcements);
         writeDemoStore(store);
       }
       return store;
