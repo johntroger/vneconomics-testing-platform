@@ -9,6 +9,7 @@ import {
   ChevronDown,
   Coffee,
   Compass,
+  Database,
   ExternalLink,
   Gamepad2,
   Globe,
@@ -664,7 +665,7 @@ export const HomePortalPage: React.FC = () => {
             <Link
               to="/lms"
               data-tour="home-btn-open-courses"
-              className="col-span-2 sm:col-span-1 text-[11px] sm:text-xs font-bold px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white flex items-center justify-center gap-1.5 shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 whitespace-nowrap"
+              className="text-[11px] sm:text-xs font-bold px-2.5 sm:px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white flex items-center justify-center gap-1.5 shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 whitespace-nowrap"
             >
               <Sparkles className="w-3.5 h-3.5 shrink-0" />
               <span className="truncate">
@@ -675,6 +676,22 @@ export const HomePortalPage: React.FC = () => {
                 })}
               </span>
             </Link>
+            <a
+              href="https://vnresearch-dictionary.vercel.app/data"
+              target="_blank"
+              rel="noopener noreferrer"
+              data-tour="home-btn-open-data"
+              className="text-[11px] sm:text-xs font-bold px-2.5 sm:px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white flex items-center justify-center gap-1.5 shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 whitespace-nowrap"
+            >
+              <Database className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">
+                {tx({
+                  vi: 'Kho dữ liệu mở',
+                  en: 'Open Data Hub',
+                  zh: '开放数据中心',
+                })}
+              </span>
+            </a>
             <div className="hidden sm:block mr-1">
               <LanguageSwitcher variant="light" dataTour="home-lang-switcher" />
             </div>

@@ -37,6 +37,21 @@ export function buildHomePortalTourSteps(): GuidedTourStep[] {
       align: 'center',
     },
     {
+      selector: '[data-tour="home-btn-open-data"]',
+      title: tx({
+        vi: 'Kho dữ liệu mở',
+        en: 'Open Data Hub',
+        zh: '开放数据中心',
+      }),
+      description: tx({
+        vi: 'Mở kho dữ liệu mở phục vụ giảng dạy, thực hành và nghiên cứu khoa học tại VNResearch Dictionary.',
+        en: 'Access the open dataset repository for teaching, practice, and academic research on VNResearch Dictionary.',
+        zh: '访问 VNResearch Dictionary 开放数据集仓库，支持教学、实操与学术研究。',
+      }),
+      side: 'bottom',
+      align: 'center',
+    },
+    {
       selector: '[data-tour="home-lang-switcher"]',
       title: tx({
         vi: 'Chuyển đổi 3 ngôn ngữ (Việt / Anh / Trung)',
