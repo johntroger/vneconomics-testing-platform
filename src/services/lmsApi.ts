@@ -127,6 +127,10 @@ import {
   buildIntegratedMarketingCommDemoSeed,
   IMC_COURSE_ID,
 } from '../data/integratedMarketingCommLmsSeed.ts';
+import {
+  buildEventManagementDemoSeed,
+  EVT_COURSE_ID,
+} from '../data/eventManagementLmsSeed.ts';
 
 const STUDENT_TOKEN_KEY = 'vne_lms_student_token';
 const STUDENT_PROFILE_KEY = 'vne_lms_student_profile';
@@ -248,9 +252,11 @@ function createInitialDemoStore(): DemoStore {
   const iblawSeed = buildInternationalBusinessLawDemoSeed(now);
   const opsqSeed = buildOperationsQualityDemoSeed(now);
   const imcSeed = buildIntegratedMarketingCommDemoSeed(now);
+  const evtSeed = buildEventManagementDemoSeed(now);
   return {
     enrolledClassIds: [classId],
     classes: [
+      evtSeed.lmsClass,
       imcSeed.lmsClass,
       opsqSeed.lmsClass,
       iblawSeed.lmsClass,
@@ -319,6 +325,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     modules: [
+      ...evtSeed.modules,
       ...imcSeed.modules,
       ...opsqSeed.modules,
       ...iblawSeed.modules,
@@ -368,6 +375,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     items: [
+      ...evtSeed.items,
       ...imcSeed.items,
       ...opsqSeed.items,
       ...iblawSeed.items,
@@ -559,6 +567,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     announcements: [
+      ...evtSeed.announcements,
       ...imcSeed.announcements,
       ...opsqSeed.announcements,
       ...iblawSeed.announcements,
@@ -900,6 +909,14 @@ function readDemoStore(): DemoStore {
         store.modules.push(...imcSeed.modules);
         store.items.push(...imcSeed.items);
         store.announcements.push(...imcSeed.announcements);
+        writeDemoStore(store);
+      }
+      if (!store.classes.some((c) => c.id === EVT_COURSE_ID)) {
+        const evtSeed = buildEventManagementDemoSeed();
+        store.classes.unshift(evtSeed.lmsClass);
+        store.modules.push(...evtSeed.modules);
+        store.items.push(...evtSeed.items);
+        store.announcements.push(...evtSeed.announcements);
         writeDemoStore(store);
       }
       return store;

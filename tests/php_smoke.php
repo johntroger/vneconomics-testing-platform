@@ -40,7 +40,7 @@ try {
         'ensureEnglishDigitalEconomicsFreeCourse', 'ensureDatabasesEconomicsFreeCourse',
         'ensureIntroDigitalEconomicsFreeCourse', 'ensureMultimediaCommFreeCourse',
         'ensureProfessionalEtiquetteFreeCourse', 'ensureProjectManagementFreeCourse',
-        'ensureCrmFreeCourse', 'ensureExportImportFreeCourse', 'ensureCustomerCareFreeCourse', 'ensurePublicRelationsFreeCourse', 'ensureServicesMarketingFreeCourse', 'ensureInternationalMarketingFreeCourse', 'ensureProductManagementFreeCourse', 'ensureRiskManagementFreeCourse', 'ensureInternationalBusinessLawFreeCourse', 'ensureOperationsQualityFreeCourse', 'ensureIntegratedMarketingCommFreeCourse',
+        'ensureCrmFreeCourse', 'ensureExportImportFreeCourse', 'ensureCustomerCareFreeCourse', 'ensurePublicRelationsFreeCourse', 'ensureServicesMarketingFreeCourse', 'ensureInternationalMarketingFreeCourse', 'ensureProductManagementFreeCourse', 'ensureRiskManagementFreeCourse', 'ensureInternationalBusinessLawFreeCourse', 'ensureOperationsQualityFreeCourse', 'ensureIntegratedMarketingCommFreeCourse', 'ensureEventManagementFreeCourse',
     ];
     foreach ($lmsSeeders as $lmsSeeder) {
         $lmsSeeder($pdo);

@@ -111,6 +111,7 @@ const JOIN_CODE_CATEGORY_MAP: Record<string, LmsCatalogCategoryId> = {
   CRMM01: 'MARKETING',
   CARE01: 'MARKETING',
   IMCM01: 'MARKETING',
+  EVNT01: 'MARKETING',
   // Management, Trade & Law
   PROJ01: 'MANAGEMENT_LAW',
   PROD01: 'MANAGEMENT_LAW',

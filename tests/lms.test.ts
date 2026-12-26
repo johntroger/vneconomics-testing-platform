@@ -161,6 +161,11 @@ import {
   IMC_COURSE_ID,
   IMC_JOIN_CODE,
 } from '../src/data/integratedMarketingCommLmsSeed.ts';
+import {
+  buildEventManagementDemoSeed,
+  EVT_COURSE_ID,
+  EVT_JOIN_CODE,
+} from '../src/data/eventManagementLmsSeed.ts';
 
 test('parseVideoEmbedUrl handles YouTube, youtu.be, shorts, Vimeo, Google Drive, and invalid URLs', () => {
   assert.deepEqual(
@@ -764,6 +769,11 @@ const OPEN_COURSES: Array<{
     name: 'Truyền thông Marketing tích hợp', build: buildIntegratedMarketingCommDemoSeed, id: IMC_COURSE_ID, joinCode: IMC_JOIN_CODE,
     courseId: '077276', php: 'imc', modules: 10, items: 47, articles: 22, clos: 6,
     assignments: 3, finalQuizId: 'imc_i09_final_quiz', finalQuestions: 16, weights: [30, 50, 20],
+  },
+  {
+    name: 'Tổ chức sự kiện', build: buildEventManagementDemoSeed, id: EVT_COURSE_ID, joinCode: EVT_JOIN_CODE,
+    courseId: '075419', php: 'event', modules: 7, items: 36, articles: 18, clos: 5,
+    assignments: 2, finalQuizId: 'evt_i06_final_quiz', finalQuestions: 16, weights: [30, 50, 20],
   },
 ];
 
