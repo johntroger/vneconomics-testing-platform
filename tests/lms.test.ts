@@ -211,6 +211,11 @@ import {
   CNS_COURSE_ID,
   CNS_JOIN_CODE,
 } from '../src/data/scientificSocialismLmsSeed.ts';
+import {
+  buildProbabilityStatisticsDemoSeed,
+  PST_COURSE_ID,
+  PST_JOIN_CODE,
+} from '../src/data/probabilityStatisticsLmsSeed.ts';
 
 test('parseVideoEmbedUrl handles YouTube, youtu.be, shorts, Vimeo, Google Drive, and invalid URLs', () => {
   assert.deepEqual(
@@ -864,6 +869,11 @@ const OPEN_COURSES: Array<{
     name: 'Chủ nghĩa xã hội khoa học', build: buildScientificSocialismDemoSeed, id: CNS_COURSE_ID, joinCode: CNS_JOIN_CODE,
     courseId: '075582', php: 'scisoc', modules: 7, items: 37, articles: 19, clos: 5,
     assignments: 2, finalQuizId: 'cns_i06_final_quiz', finalQuestions: 20, weights: [50, 30, 20],
+  },
+  {
+    name: 'Xác suất thống kê', build: buildProbabilityStatisticsDemoSeed, id: PST_COURSE_ID, joinCode: PST_JOIN_CODE,
+    courseId: '001030', php: 'probstat', modules: 6, items: 37, articles: 20, clos: 5,
+    assignments: 2, finalQuizId: 'pst_i05_final_quiz', finalQuestions: 20, weights: [60, 20, 20],
   },
 ];
 
