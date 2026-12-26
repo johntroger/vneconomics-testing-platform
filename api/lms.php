@@ -45,6 +45,7 @@ require_once __DIR__ . '/lms_seed_imc.php';
 require_once __DIR__ . '/lms_seed_event.php';
 require_once __DIR__ . '/lms_seed_brand.php';
 require_once __DIR__ . '/lms_seed_english1.php';
+require_once __DIR__ . '/lms_seed_english2.php';
 
 applyCorsHeaders();
 
@@ -491,6 +492,7 @@ try {
     ensureEventManagementFreeCourse($pdo);
     ensureBrandManagementFreeCourse($pdo);
     ensureEnglishLevel1FreeCourse($pdo);
+    ensureEnglishLevel2FreeCourse($pdo);
 
     $action = trim((string) ($_GET['action'] ?? ''));
     $method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
