@@ -128,9 +128,9 @@ export const InstructorGuidePage: React.FC = () => {
             </h1>
             <p className="text-sm text-ink-600 mt-1.5 leading-relaxed">
               {tx({
-                vi: 'Thầy/cô không cần rành kỹ thuật: để tổ chức một buổi thi, chỉ cần đi lần lượt từ trái sang phải Tab 1 → Tab 2 → Tab 3 → Tab 4 → Tab 5 trên Cổng Giảng viên (/admin). Các thẻ tiếp theo gồm Tab 6 (Nhật ký Email), Tab 7 (Live Game, Minigame, Quick Poll & Sổ Điểm Lớp), Tab 8 (Điểm danh QR), Tab 9 (Sổ điểm tổng hợp), Tab 10 (Thuyết trình Nhóm) và Tab 11 (Thảo luận nhóm kiểu Padlet). Ở mỗi nút đều có biểu tượng (i) hoặc Hướng dẫn tương tác — thầy/cô bấm để xem giải thích ngay tại chỗ.',
-                en: 'No technical background needed: to host an exam, simply follow Tabs 1 → 2 → 3 → 4 → 5 left-to-right in the Instructor Portal (/admin). Additional tabs include Tab 6 (Email Logs), Tab 7 (Live Game, Minigame, Quick Poll & Class Gradebook), Tab 8 (QR Attendance), Tab 9 (Master Gradebook), Tab 10 (Group Presentations), and Tab 11 (Padlet-style Group Discussions).',
-                zh: '无需技术背景：要组织一场考试，只需在教师后台 (/admin) 从左到右依次操作 Tab 1 → Tab 2 → Tab 3 → Tab 4 → Tab 5。后续标签页包括 Tab 6（邮件日志）、Tab 7（实时游戏、小游戏、快速投票与班级成绩册）、Tab 8（二维码考勤）、Tab 9（综合成绩册）、Tab 10（小组汇报）以及 Tab 11（Padlet 式小组讨论）。',
+                vi: 'Thầy/cô không cần rành kỹ thuật: để tổ chức một buổi thi, chỉ cần đi lần lượt từ trái sang phải Tab 1 → Tab 2 → Tab 3 → Tab 4 → Tab 5 trên Cổng Giảng viên (/admin). Các thẻ tiếp theo gồm Tab 6 (Nhật ký Email), Tab 7 (Live Game, Minigame, Quick Poll & Sổ Điểm Lớp), Tab 8 (Điểm danh QR), Tab 9 (Sổ điểm tổng hợp), Tab 10 (Thuyết trình Nhóm), Tab 11 (Thảo luận nhóm kiểu Padlet) và Tab 12 (LMS, 25 Khóa học Mở & Chứng chỉ NFT). Ở mỗi nút đều có biểu tượng (i) hoặc nút Tour hướng dẫn tương tác — thầy/cô bấm để xem giải thích ngay tại chỗ.',
+                en: 'No technical background needed: to host an exam, simply follow Tabs 1 → 2 → 3 → 4 → 5 left-to-right in the Instructor Portal (/admin). Additional tabs cover Tab 6 (Email Logs), Tab 7 (Live Game, Minigame, Quick Poll & Class Points), Tab 8 (QR Attendance), Tab 9 (Master Gradebook), Tab 10 (Group Presentations), Tab 11 (Padlet-style Group Discussions), and Tab 12 (LMS, 25 Open Courses & NFT Certificates). Click any (i) icon or the "Tour" button for instant on-screen guidance.',
+                zh: '无需技术背景：要组织一场考试，只需在教师后台 (/admin) 从左到右依次操作 Tab 1 → Tab 2 → Tab 3 → Tab 4 → Tab 5。后续标签页包括 Tab 6（邮件日志）、Tab 7（实时游戏、小游戏、快速投票与班级积分册）、Tab 8（二维码考勤）、Tab 9（综合成绩册）、Tab 10（小组汇报）、Tab 11（Padlet 式小组讨论）以及 Tab 12（LMS、25 门公开课与 NFT 证书）。点击任意 (i) 图标或“Tour”按钮即可随时查看现场引导。',
               })}
             </p>
           </div>
@@ -180,31 +180,32 @@ export const InstructorGuidePage: React.FC = () => {
         </section>
 
         {/* What's New / Synced Updates */}
-        {localizedNotes.map((note, idx) => (
-          <section
-            key={idx}
-            id="cap-nhat-moi"
-            className="bg-emerald-50/70 rounded-2xl border border-emerald-200 p-5 shadow-2xs space-y-2.5 scroll-mt-20"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-sm sm:text-base font-extrabold text-emerald-950 flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-emerald-600" />
-                {note.title}
-              </h2>
-              <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white text-emerald-800 border border-emerald-200">
-                {tx({ vi: 'Cập nhật:', en: 'Updated:', zh: '更新日期：' })} {note.date}
-              </span>
-            </div>
-            <ul className="space-y-1.5 text-xs sm:text-sm text-emerald-950">
-              {note.highlights.map((item, i) => (
-                <li key={i} className="flex items-start gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                  <span>{item}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
+        <div id="cap-nhat-moi" className="space-y-4 scroll-mt-20">
+          {localizedNotes.map((note, idx) => (
+            <section
+              key={idx}
+              className="bg-emerald-50/70 rounded-2xl border border-emerald-200 p-5 shadow-2xs space-y-2.5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-sm sm:text-base font-extrabold text-emerald-950 flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-emerald-600" />
+                  {note.title}
+                </h2>
+                <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white text-emerald-800 border border-emerald-200">
+                  {tx({ vi: 'Cập nhật:', en: 'Updated:', zh: '更新日期：' })} {note.date}
+                </span>
+              </div>
+              <ul className="space-y-1.5 text-xs sm:text-sm text-emerald-950">
+                {note.highlights.map((item, i) => (
+                  <li key={i} className="flex items-start gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
 
         {/* Overview Table */}
         <section className="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-3">
@@ -306,7 +307,7 @@ export const InstructorGuidePage: React.FC = () => {
           </div>
         </section>
 
-        {/* Detailed Steps 1 -> 11 */}
+        {/* Detailed Steps 1 -> 12 */}
         {localizedSteps.map((step) => (
           <section
             key={step.id}

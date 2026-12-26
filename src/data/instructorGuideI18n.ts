@@ -1,10 +1,10 @@
-import { tx } from '../i18n';
+import { tx } from '../i18n/i18nService.ts';
 import type {
   AdminTabGuideSpec,
   AdminTabId,
   GuideReleaseNote,
   StandaloneToolLink,
-} from './adminGuideRegistry';
+} from './adminGuideRegistry.ts';
 
 interface GuideTabI18nEntry {
   title: { en: string; zh: string };
@@ -510,8 +510,8 @@ const ADMIN_TAB_CONTENT_I18N: Record<AdminTabId, GuideTabI18nEntry> = {
       zh: '贯穿整个学期及考前复习阶段',
     },
     summary: {
-      en: 'Combines Canvas-style modular curriculum and progress tracking, Google Classroom 6-character Join Codes and announcements, and Khan Academy mastery practice quizzes, flashcards, and personal wrong-answer notebooks. Students sign in separately at /lms.',
-      zh: '融合 Canvas 模块化课程与进度追踪、Google Classroom 6 位加入码与公告，以及掌控式练习测验、记忆闪卡与个人错题本。学生可在 /lms 独立登录学习。',
+      en: 'Combines Canvas-style modular curriculum and progress tracking, Google Classroom 6-character Join Codes and announcements, and Khan Academy mastery practice quizzes, flashcards, and personal wrong-answer notebooks. Includes VNE Points, NFT certificates/badges (verified at /verify), and a catalog of 25 free trilingual Open Courses at /lms.',
+      zh: '融合 Canvas 模块化课程与进度追踪、Google Classroom 6 位加入码与公告，以及掌握式练习测验、记忆闪卡与个人错题本。集成 VNE Points 积分、NFT 证书/徽章（可在 /verify 公开核验）以及 /lms 上的 25 门免费三语公开课。',
     },
     actions: {
       en: [
@@ -519,12 +519,14 @@ const ADMIN_TAB_CONTENT_I18N: Record<AdminTabId, GuideTabI18nEntry> = {
         'Click "Project QR & Code" so students scan to join at /lms using their own student account (Email/Password or Google).',
         'Inside "Modules & Materials", add chapters and click "+ Add Item" to attach document links (Drive/OneDrive/PDF — no direct server upload), write KaTeX lessons with optional embedded YouTube videos, or import Practice Quizzes and Flashcards from Tab 2 in 1 click.',
         'Track per-student progress, reply to lesson Q&A, and click "Export Progress (.xlsx)" anytime.',
+        'Open the class "NFT Certificates" tab to approve eligible students, click "Issue", and optionally mint the NFT credential directly to their wallet for public verification at /verify.',
       ],
       zh: [
         '点击“12. LMS”，选择“新建 LMS 复习班”，设置班级标题、封面主题及加入方式。',
         '点击“投影二维码”，学生即可扫码进入 /lms 并使用学生账号（邮箱或 Google）登录加入。',
-        '在“章节与资料”中添加模块，点击“+ 添加内容”附加资料链接（不支持直接上传文件到服务器）、编写可嵌入 YouTube 视频的公式讲义，或从题库一键导入测验与闪卡。',
+        '在“章节与资料”中添加模块，点击“+ 添加内容”附加资料链接（Google Drive/OneDrive/PDF — 不支持直接上传文件到服务器）、编写可嵌入 YouTube 视频的公式讲义，或从题库一键导入测验与闪卡。',
         '实时查看学生学习进度、回复课程答疑，并一键导出 Excel 进度表。',
+        '打开班级的“NFT 证书”标签页，审核符合条件的学生并点击“颁发”，还可一键将 NFT 证书发送至学生钱包，并在 /verify 公开核验。',
       ],
     },
     exampleTitle: {
@@ -556,18 +558,56 @@ const RELEASE_NOTES_I18N: Array<{
 }> = [
   {
     title: {
+      en: 'Trilingual Ecosystem (VI/EN/ZH), 25 Free Open Courses & Public Instructor Profiles',
+      zh: '三语生态（越/英/中）、25 门免费公开课与教师公开主页',
+    },
+    highlights: {
+      en: [
+        'The entire Instructor Portal (/admin), Handbook (/huong-dan), and LMS (/lms) support instant switching across Vietnamese, English, and Simplified Chinese from the header.',
+        'The Free Open Courses catalog at /lms now offers 25 trilingual Economics, Business & Tech courses with category filters, accent-insensitive search, star ratings, and credit badges.',
+        'Launched public Instructor Profiles (/gv/<username>) and Student Profiles (/sv/<username>) so instructors can share a single link showcasing all their LMS classes.',
+        'Upgraded interactive Spotlight Tours across all 12 Tabs and 9 key modals: click the "Tour" button anytime for step-by-step on-screen guidance.',
+      ],
+      zh: [
+        '教师后台 (/admin)、使用手册 (/huong-dan) 与 LMS 门户 (/lms) 现已全面支持在顶部栏一键切换越南语、英语和简体中文。',
+        '/lms 免费公开课目录已扩展至 25 门三语经济、商科与科技课程，支持分类筛选、无音调模糊搜索、星级评价与学分展示。',
+        '上线公开教师主页 (/gv/<username>) 与学生主页 (/sv/<username>)，教师只需分享一个链接即可展示名下全部 LMS 课程。',
+        '全面升级全部 12 个标签页与 9 个核心弹窗的交互式引导 (Spotlight Tour)：随时点击“Tour”按钮即可查看逐项界面操作提示。',
+      ],
+    },
+  },
+  {
+    title: {
+      en: 'VNE Points, Certificates & Testnet NFT Badges in LMS',
+      zh: 'LMS 上线 VNE Points 积分、证书与测试网 NFT 徽章',
+    },
+    highlights: {
+      en: [
+        'Students earn VNE Points at /lms: +10 per completed lesson, +20 daily check-in, +120 per course certificate, across four membership tiers.',
+        'In each LMS class "NFT Certificates" tab, instructors can approve eligible students, issue certificates/badges, and send free testnet NFT credentials to student wallets.',
+        'Public verification page /verify/<code> lets employers or anyone verify issued certificates using the QR code printed on each certificate.',
+      ],
+      zh: [
+        '学生可在 /lms 累积 VNE Points 积分：完成课时 +10、每日签到 +20、获得课程证书 +120，并设有四个成长等级。',
+        '每个 LMS 班级的“NFT 证书”标签页支持教师审核达标学生、颁发证书与徽章，并免费将测试网 NFT 凭证发送至学生钱包。',
+        '公开核验页面 /verify/<code> 支持雇主或任何人通过扫描证书上的二维码验证证书真伪。',
+      ],
+    },
+  },
+  {
+    title: {
       en: 'Launched Section 12: LMS & Student Review Portal (/lms)',
       zh: '全新上线第 12 模块：LMS 教学资料与学生复习门户 (/lms)',
     },
     highlights: {
       en: [
-        'Added Tab 12 (LMS) in Instructor Portal with 6-char Join Codes, QR projection, modular curriculum, PDF/Office/Drive upload, Video embeds, and KaTeX articles.',
+        'Added Tab 12 (LMS) in Instructor Portal with 6-char Join Codes, QR projection, Canvas-style modules, document links (Google Drive/OneDrive/PDF — no direct server upload), YouTube embeds, and KaTeX articles.',
         'One-click import of Practice Quizzes and Flashcards from Tab 2 Question Bank, plus direct links to Tab 3 Exam Rooms.',
         'Dedicated Student Login at /lms (Email/Password, Google Sign-In, or Demo Student) with saved progress, Wrong-Answer Notebook, and Lesson Q&A.',
         'Per-student completion tracking, enrollment approval, and one-click Excel (.xlsx) progress export.',
       ],
       zh: [
-        '教师后台新增第 12 标签页 (LMS)，支持 6 位加入码、二维码投屏、分章节课程、PDF/课件上传、视频嵌入与 KaTeX 公式讲义。',
+        '教师后台新增第 12 标签页 (LMS)，支持 6 位加入码、二维码投屏、Canvas 式章节模块、外链资料（Google Drive/OneDrive/PDF — 不直接上传至服务器）、YouTube 视频嵌入与 KaTeX 公式讲义。',
         '支持从标签页 2 题库一键导入练习测验与记忆闪卡，并可直达标签页 3 考场。',
         '独立学生登录入口 /lms（支持邮箱密码、Google 登录或演示账号），自动保存学习进度、错题本与课程答疑。',
         '支持追踪学生完成度、审核加入申请以及一键导出 Excel 进度报表。',
@@ -576,19 +616,17 @@ const RELEASE_NOTES_I18N: Array<{
   },
   {
     title: {
-      en: 'Latest Updates to VNEconomics Teaching & Testing',
-      zh: 'VNEconomics Teaching & Testing 系统最新更新',
+      en: 'Launched Tab 11 Padlet-Style Group Discussions & Teaching Suite Upgrades',
+      zh: '上线第 11 标签页 Padlet 式小组讨论白板及教学套件升级',
     },
     highlights: {
       en: [
         'Launched Tab 11 (Padlet-style Group Discussion Board) and standalone /thao-luan-nhom portal: supports 4 layouts (Team Columns, Masonry Wall, Stream, 2D Connector Canvas), Sketch drawing, WebP images, post moderation, anonymous projector mode, and direct Class Gradebook points sync.',
-        'Expanded Instructor Portal to 11 end-to-end Tabs: adding QR + GPS Attendance (Tab 8), Unified Gradebook & /tra-cuu portal (Tab 9), Live Group Presentation & Peer Review /peer (Tab 10), and Group Discussion /thao-luan-nhom (Tab 11).',
         'Added AI Question Generator in Tab 2 from topic or syllabus text; added multi-version Paper Exam Export (.docx) with OMR bubble sheets and Camera OMR Grading in Tab 3.',
         'Upgraded Tab 7 (Live Game) into a 4-in-1 Engagement Hub: Kahoot Live Arena (/kahoot), Name Picker & Folk Minigames (/minigame), Quick Poll Studio (/poll, /vote), and persistent Class Points Ledger.',
       ],
       zh: [
         '全新上线 Tab 11（类似 Padlet 的小组讨论白板）及独立入口 /thao-luan-nhom：支持 4 种布局（分组栏、瀑布墙、信息流、2D 连线画布）、手绘涂鸦、WebP 压缩图片、内容审核、大屏匿名及一键推送积分至班级积分册。',
-        '教师后台扩展至完整的 11 个闭环标签页：新增 QR + GPS 考勤（Tab 8）、综合成绩册与 /tra-cuu 查询入口（Tab 9）、小组汇报互评 /peer（Tab 10）与小组讨论 /thao-luan-nhom（Tab 11）。',
         'Tab 2 新增 AI 智能出题助手，可根据教学大纲自动生成题库；Tab 3 新增多版本纸质试卷导出 (.docx) 与摄像头自动识别批改 OMR 答题卡功能。',
         'Tab 7（课堂互动）升级为四合一互动中心：Kahoot 实时竞赛（/kahoot）、随机点名与民俗小游戏（/minigame）、Quick Poll 课堂投票（/poll, /vote）及固定班级积分册。',
       ],
@@ -690,16 +728,30 @@ const STANDALONE_TOOLS_I18N: Record<
   },
   '/lms': {
     name: {
-      en: 'LMS & Student Review Portal',
-      zh: 'LMS 学习与复习门户',
+      en: 'LMS & 25 Free Open Courses',
+      zh: 'LMS 门户与 25 门免费公开课',
     },
     audience: {
-      en: 'Students (dedicated login)',
-      zh: '学生（独立账号登录）',
+      en: 'Students & Self-Learners',
+      zh: '学生与自学者',
     },
     description: {
-      en: 'Modular study materials (PDF, Video, KaTeX), auto-graded quizzes from Tab 2, flashcards, wrong-answer notebook, and Q&A.',
-      zh: '分章节学习资料（PDF、视频、公式）、题库导入练习测验、记忆闪卡、个人错题本及课程答疑。',
+      en: '25 trilingual open courses plus private review classes, quizzes from Tab 2, flashcards, wrong-answer notebook, VNE Points, and NFT certificates.',
+      zh: '包含 25 门三语免费公开课与专属复习班、题库练习测验、记忆闪卡、错题本、VNE Points 积分与 NFT 证书。',
+    },
+  },
+  '/verify': {
+    name: {
+      en: 'Certificate & NFT Badge Verification',
+      zh: '证书与 NFT 徽章公开核验',
+    },
+    audience: {
+      en: 'Employers, Instructors & Students',
+      zh: '雇主、教师与学生',
+    },
+    description: {
+      en: 'Enter a certificate code or scan its QR code to publicly verify authenticity and issuance details.',
+      zh: '输入证书编号或扫描证书上的二维码，即可公开查询证书真伪及颁发详情。',
     },
   },
 };
@@ -792,6 +844,26 @@ const FAQ_ITEMS_I18N: Array<{ q: { en: string; zh: string }; a: { en: string; zh
     a: {
       en: 'Use the exact OMR sheet template generated by "Export Paper Exam (.docx)" in Tab 3 (with all 4 corner alignment squares), place the sheet on a flat well-lit surface, and align all 4 corners inside the camera frame.',
       zh: '请务必使用 Tab 3“导出纸质试卷 (.docx)”配套生成的标准 OMR 答题卡（含四角定位黑块），将答题纸平整铺在光线充足的桌面，并让四个角完整落入取景框内。',
+    },
+  },
+  {
+    q: {
+      en: 'How do I attach slides/PDFs and issue NFT certificates in Tab 12 (LMS)?',
+      zh: '在 Tab 12 (LMS) 中如何添加课件/PDF 资料以及为学生颁发 NFT 证书？',
+    },
+    a: {
+      en: 'For speed and reliability, LMS lessons attach external document links (Google Drive, OneDrive, online PDF, or YouTube videos) instead of uploading files directly to the server. Once students finish the course, open the class "NFT Certificates" tab to approve and issue credentials; every certificate includes a QR code verifiable at /verify.',
+      zh: '为保证加载速度与存储稳定性，LMS 课程采用外链方式挂载资料（Google Drive、OneDrive、在线 PDF 或 YouTube 视频），不直接上传大文件至服务器。学生完成课程后，进入班级的“NFT 证书”标签页即可审核颁发；每张证书均附带可在 /verify 核验的二维码。',
+    },
+  },
+  {
+    q: {
+      en: 'How can I replay the interactive Spotlight Tour or switch between Vietnamese, English, and Chinese?',
+      zh: '如何重新开启交互式引导 (Spotlight Tour) 或切换越/英/中界面语言？',
+    },
+    a: {
+      en: 'Use the language switcher (VI / EN / ZH) and the "Tour" button on the Instructor Portal (/admin) top bar anytime to replay step-by-step guidance for each tab. Major popup modals also include their own "Tour" button explaining each field.',
+      zh: '您可随时点击教师后台 (/admin) 顶部栏的语言切换器（VI / EN / 中文）切换界面语言，或点击“Tour”按钮按标签页重播交互式分步引导。主要操作弹窗内也配有专属“Tour”按钮逐项讲解表单内容。',
     },
   },
 ];
