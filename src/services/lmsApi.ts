@@ -147,6 +147,10 @@ import {
   buildEnglishLevel3DemoSeed,
   ENC_COURSE_ID,
 } from '../data/englishLevel3LmsSeed.ts';
+import {
+  buildEnglishLevel4DemoSeed,
+  ENE_COURSE_ID,
+} from '../data/englishLevel4LmsSeed.ts';
 
 const STUDENT_TOKEN_KEY = 'vne_lms_student_token';
 const STUDENT_PROFILE_KEY = 'vne_lms_student_profile';
@@ -273,9 +277,11 @@ function createInitialDemoStore(): DemoStore {
   const enaSeed = buildEnglishLevel1DemoSeed(now);
   const enbSeed = buildEnglishLevel2DemoSeed(now);
   const encSeed = buildEnglishLevel3DemoSeed(now);
+  const eneSeed = buildEnglishLevel4DemoSeed(now);
   return {
     enrolledClassIds: [classId],
     classes: [
+      eneSeed.lmsClass,
       encSeed.lmsClass,
       enbSeed.lmsClass,
       enaSeed.lmsClass,
@@ -349,6 +355,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     modules: [
+      ...eneSeed.modules,
       ...encSeed.modules,
       ...enbSeed.modules,
       ...enaSeed.modules,
@@ -403,6 +410,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     items: [
+      ...eneSeed.items,
       ...encSeed.items,
       ...enbSeed.items,
       ...enaSeed.items,
@@ -599,6 +607,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     announcements: [
+      ...eneSeed.announcements,
       ...encSeed.announcements,
       ...enbSeed.announcements,
       ...enaSeed.announcements,
@@ -985,6 +994,14 @@ function readDemoStore(): DemoStore {
         store.modules.push(...encSeed.modules);
         store.items.push(...encSeed.items);
         store.announcements.push(...encSeed.announcements);
+        writeDemoStore(store);
+      }
+      if (!store.classes.some((c) => c.id === ENE_COURSE_ID)) {
+        const eneSeed = buildEnglishLevel4DemoSeed();
+        store.classes.unshift(eneSeed.lmsClass);
+        store.modules.push(...eneSeed.modules);
+        store.items.push(...eneSeed.items);
+        store.announcements.push(...eneSeed.announcements);
         writeDemoStore(store);
       }
       return store;
