@@ -166,6 +166,11 @@ import {
   EVT_COURSE_ID,
   EVT_JOIN_CODE,
 } from '../src/data/eventManagementLmsSeed.ts';
+import {
+  buildBrandManagementDemoSeed,
+  BRD_COURSE_ID,
+  BRD_JOIN_CODE,
+} from '../src/data/brandManagementLmsSeed.ts';
 
 test('parseVideoEmbedUrl handles YouTube, youtu.be, shorts, Vimeo, Google Drive, and invalid URLs', () => {
   assert.deepEqual(
@@ -774,6 +779,11 @@ const OPEN_COURSES: Array<{
     name: 'Tổ chức sự kiện', build: buildEventManagementDemoSeed, id: EVT_COURSE_ID, joinCode: EVT_JOIN_CODE,
     courseId: '075419', php: 'event', modules: 7, items: 36, articles: 18, clos: 5,
     assignments: 2, finalQuizId: 'evt_i06_final_quiz', finalQuestions: 16, weights: [30, 50, 20],
+  },
+  {
+    name: 'Quản trị thương hiệu', build: buildBrandManagementDemoSeed, id: BRD_COURSE_ID, joinCode: BRD_JOIN_CODE,
+    courseId: '075087', php: 'brand', modules: 7, items: 37, articles: 18, clos: 6,
+    assignments: 3, finalQuizId: 'brd_i06_final_quiz', finalQuestions: 16, weights: [30, 50, 20],
   },
 ];
 

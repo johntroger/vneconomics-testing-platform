@@ -131,6 +131,10 @@ import {
   buildEventManagementDemoSeed,
   EVT_COURSE_ID,
 } from '../data/eventManagementLmsSeed.ts';
+import {
+  buildBrandManagementDemoSeed,
+  BRD_COURSE_ID,
+} from '../data/brandManagementLmsSeed.ts';
 
 const STUDENT_TOKEN_KEY = 'vne_lms_student_token';
 const STUDENT_PROFILE_KEY = 'vne_lms_student_profile';
@@ -253,9 +257,11 @@ function createInitialDemoStore(): DemoStore {
   const opsqSeed = buildOperationsQualityDemoSeed(now);
   const imcSeed = buildIntegratedMarketingCommDemoSeed(now);
   const evtSeed = buildEventManagementDemoSeed(now);
+  const brdSeed = buildBrandManagementDemoSeed(now);
   return {
     enrolledClassIds: [classId],
     classes: [
+      brdSeed.lmsClass,
       evtSeed.lmsClass,
       imcSeed.lmsClass,
       opsqSeed.lmsClass,
@@ -325,6 +331,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     modules: [
+      ...brdSeed.modules,
       ...evtSeed.modules,
       ...imcSeed.modules,
       ...opsqSeed.modules,
@@ -375,6 +382,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     items: [
+      ...brdSeed.items,
       ...evtSeed.items,
       ...imcSeed.items,
       ...opsqSeed.items,
@@ -567,6 +575,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     announcements: [
+      ...brdSeed.announcements,
       ...evtSeed.announcements,
       ...imcSeed.announcements,
       ...opsqSeed.announcements,
@@ -917,6 +926,14 @@ function readDemoStore(): DemoStore {
         store.modules.push(...evtSeed.modules);
         store.items.push(...evtSeed.items);
         store.announcements.push(...evtSeed.announcements);
+        writeDemoStore(store);
+      }
+      if (!store.classes.some((c) => c.id === BRD_COURSE_ID)) {
+        const brdSeed = buildBrandManagementDemoSeed();
+        store.classes.unshift(brdSeed.lmsClass);
+        store.modules.push(...brdSeed.modules);
+        store.items.push(...brdSeed.items);
+        store.announcements.push(...brdSeed.announcements);
         writeDemoStore(store);
       }
       return store;
