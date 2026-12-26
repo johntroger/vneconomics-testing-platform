@@ -191,6 +191,11 @@ import {
   ENE_COURSE_ID,
   ENE_JOIN_CODE,
 } from '../src/data/englishLevel4LmsSeed.ts';
+import {
+  buildEnglishLevel5DemoSeed,
+  ENF_COURSE_ID,
+  ENF_JOIN_CODE,
+} from '../src/data/englishLevel5LmsSeed.ts';
 
 test('parseVideoEmbedUrl handles YouTube, youtu.be, shorts, Vimeo, Google Drive, and invalid URLs', () => {
   assert.deepEqual(
@@ -824,6 +829,11 @@ const OPEN_COURSES: Array<{
     name: 'Anh văn cấp độ 4', build: buildEnglishLevel4DemoSeed, id: ENE_COURSE_ID, joinCode: ENE_JOIN_CODE,
     courseId: '078168', php: 'english4', modules: 8, items: 43, articles: 21, clos: 9,
     assignments: 3, finalQuizId: 'ene_i07_final_quiz', finalQuestions: 20, weights: [50, 30, 20],
+  },
+  {
+    name: 'Anh văn cấp độ 5', build: buildEnglishLevel5DemoSeed, id: ENF_COURSE_ID, joinCode: ENF_JOIN_CODE,
+    courseId: '078169', php: 'english5', modules: 8, items: 43, articles: 21, clos: 9,
+    assignments: 3, finalQuizId: 'enf_i07_final_quiz', finalQuestions: 20, weights: [50, 30, 20],
   },
 ];
 

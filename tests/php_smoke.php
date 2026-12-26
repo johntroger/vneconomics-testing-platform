@@ -40,7 +40,7 @@ try {
         'ensureEnglishDigitalEconomicsFreeCourse', 'ensureDatabasesEconomicsFreeCourse',
         'ensureIntroDigitalEconomicsFreeCourse', 'ensureMultimediaCommFreeCourse',
         'ensureProfessionalEtiquetteFreeCourse', 'ensureProjectManagementFreeCourse',
-        'ensureCrmFreeCourse', 'ensureExportImportFreeCourse', 'ensureCustomerCareFreeCourse', 'ensurePublicRelationsFreeCourse', 'ensureServicesMarketingFreeCourse', 'ensureInternationalMarketingFreeCourse', 'ensureProductManagementFreeCourse', 'ensureRiskManagementFreeCourse', 'ensureInternationalBusinessLawFreeCourse', 'ensureOperationsQualityFreeCourse', 'ensureIntegratedMarketingCommFreeCourse', 'ensureEventManagementFreeCourse', 'ensureBrandManagementFreeCourse', 'ensureEnglishLevel1FreeCourse', 'ensureEnglishLevel2FreeCourse', 'ensureEnglishLevel3FreeCourse', 'ensureEnglishLevel4FreeCourse',
+        'ensureCrmFreeCourse', 'ensureExportImportFreeCourse', 'ensureCustomerCareFreeCourse', 'ensurePublicRelationsFreeCourse', 'ensureServicesMarketingFreeCourse', 'ensureInternationalMarketingFreeCourse', 'ensureProductManagementFreeCourse', 'ensureRiskManagementFreeCourse', 'ensureInternationalBusinessLawFreeCourse', 'ensureOperationsQualityFreeCourse', 'ensureIntegratedMarketingCommFreeCourse', 'ensureEventManagementFreeCourse', 'ensureBrandManagementFreeCourse', 'ensureEnglishLevel1FreeCourse', 'ensureEnglishLevel2FreeCourse', 'ensureEnglishLevel3FreeCourse', 'ensureEnglishLevel4FreeCourse', 'ensureEnglishLevel5FreeCourse',
     ];
     foreach ($lmsSeeders as $lmsSeeder) {
         $lmsSeeder($pdo);
