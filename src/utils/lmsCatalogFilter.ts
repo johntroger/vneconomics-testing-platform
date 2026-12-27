@@ -140,6 +140,7 @@ const JOIN_CODE_CATEGORY_MAP: Record<string, LmsCatalogCategoryId> = {
   HCMI01: 'SKILLS_RESEARCH',
   CNXH01: 'SKILLS_RESEARCH',
   XSTK01: 'ECONOMICS',
+  BIGD01: 'DIGITAL_TECH',
 };
 
 /**

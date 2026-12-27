@@ -53,6 +53,7 @@ require_once __DIR__ . '/lms_seed_english6.php';
 require_once __DIR__ . '/lms_seed_hcm.php';
 require_once __DIR__ . '/lms_seed_scisoc.php';
 require_once __DIR__ . '/lms_seed_probstat.php';
+require_once __DIR__ . '/lms_seed_bigdata.php';
 
 applyCorsHeaders();
 
@@ -507,6 +508,7 @@ try {
     ensureHoChiMinhIdeologyFreeCourse($pdo);
     ensureScientificSocialismFreeCourse($pdo);
     ensureProbabilityStatisticsFreeCourse($pdo);
+    ensureBigDataAnalyticsFreeCourse($pdo);
 
     $action = trim((string) ($_GET['action'] ?? ''));
     $method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');

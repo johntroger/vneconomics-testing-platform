@@ -98,7 +98,7 @@ const renderInlineNodes = (nodes: RichInlineNode[], keyPrefix: string): React.Re
         return (
           <code
             key={key}
-            className="px-1.5 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-[0.88em] font-mono text-indigo-700"
+            className="px-1.5 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-[0.88em] font-mono [font-variant-ligatures:none] text-indigo-700"
           >
             {node.value}
           </code>

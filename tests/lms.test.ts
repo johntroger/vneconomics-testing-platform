@@ -216,6 +216,11 @@ import {
   PST_COURSE_ID,
   PST_JOIN_CODE,
 } from '../src/data/probabilityStatisticsLmsSeed.ts';
+import {
+  buildBigDataAnalyticsDemoSeed,
+  BDA_COURSE_ID,
+  BDA_JOIN_CODE,
+} from '../src/data/bigDataAnalyticsLmsSeed.ts';
 
 test('parseVideoEmbedUrl handles YouTube, youtu.be, shorts, Vimeo, Google Drive, and invalid URLs', () => {
   assert.deepEqual(
@@ -874,6 +879,11 @@ const OPEN_COURSES: Array<{
     name: 'Xác suất thống kê', build: buildProbabilityStatisticsDemoSeed, id: PST_COURSE_ID, joinCode: PST_JOIN_CODE,
     courseId: '001030', php: 'probstat', modules: 6, items: 37, articles: 20, clos: 5,
     assignments: 2, finalQuizId: 'pst_i05_final_quiz', finalQuestions: 20, weights: [60, 20, 20],
+  },
+  {
+    name: 'Phân tích dữ liệu lớn trong kinh doanh', build: buildBigDataAnalyticsDemoSeed, id: BDA_COURSE_ID, joinCode: BDA_JOIN_CODE,
+    courseId: '079781', php: 'bigdata', modules: 7, items: 42, articles: 23, clos: 4,
+    assignments: 3, finalQuizId: 'bda_i06_final_quiz', finalQuestions: 20, weights: [30, 50, 20],
   },
 ];
 
