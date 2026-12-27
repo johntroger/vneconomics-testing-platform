@@ -221,6 +221,11 @@ import {
   BDA_COURSE_ID,
   BDA_JOIN_CODE,
 } from '../src/data/bigDataAnalyticsLmsSeed.ts';
+import {
+  buildDigitalTransformationDemoSeed,
+  CDS_COURSE_ID,
+  CDS_JOIN_CODE,
+} from '../src/data/digitalTransformationLmsSeed.ts';
 
 test('parseVideoEmbedUrl handles YouTube, youtu.be, shorts, Vimeo, Google Drive, and invalid URLs', () => {
   assert.deepEqual(
@@ -884,6 +889,11 @@ const OPEN_COURSES: Array<{
     name: 'Phân tích dữ liệu lớn trong kinh doanh', build: buildBigDataAnalyticsDemoSeed, id: BDA_COURSE_ID, joinCode: BDA_JOIN_CODE,
     courseId: '079781', php: 'bigdata', modules: 7, items: 42, articles: 23, clos: 4,
     assignments: 3, finalQuizId: 'bda_i06_final_quiz', finalQuestions: 20, weights: [30, 50, 20],
+  },
+  {
+    name: 'Chuyển đổi số', build: buildDigitalTransformationDemoSeed, id: CDS_COURSE_ID, joinCode: CDS_JOIN_CODE,
+    courseId: '079779', php: 'digitrans', modules: 8, items: 47, articles: 26, clos: 5,
+    assignments: 3, finalQuizId: 'cds_i07_final_quiz', finalQuestions: 20, weights: [30, 50, 20],
   },
 ];
 

@@ -304,5 +304,6 @@ Mỗi `ASSIGNMENT` phải ghi rõ một trong ba mức ở đầu phần yêu c�
 | `CNXH01` | 075582 | 6 | 19 | 1.690–2.252 | 68 |
 | `XSTK01` | 001030 | 5 | 20 | 1.822–3.040 | 76 |
 | `BIGD01` | 079781 | 6 | 23 | 1.847–2.767 | 67 |
+| `CDSO01` | 079779 | 7 | 26 | 1.712–2.756 | 74 |
 
-Cả 39 khóa đã theo v2.2 và có đủ ba ngôn ngữ (bản dịch chưa có người đọc duyệt): đủ độ sâu bài giảng, câu hỏi ghi CLO và mức nhận thức, bài tập ghi mức dùng AI. Việc còn lại là một người thứ hai làm thử quiz và xác nhận đáp án (Mục 8).
+Cả 40 khóa đã theo v2.2 và có đủ ba ngôn ngữ (bản dịch chưa có người đọc duyệt): đủ độ sâu bài giảng, câu hỏi ghi CLO và mức nhận thức, bài tập ghi mức dùng AI. Việc còn lại là một người thứ hai làm thử quiz và xác nhận đáp án (Mục 8).

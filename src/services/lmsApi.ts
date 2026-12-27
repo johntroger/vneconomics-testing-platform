@@ -175,6 +175,10 @@ import {
   buildBigDataAnalyticsDemoSeed,
   BDA_COURSE_ID,
 } from '../data/bigDataAnalyticsLmsSeed.ts';
+import {
+  buildDigitalTransformationDemoSeed,
+  CDS_COURSE_ID,
+} from '../data/digitalTransformationLmsSeed.ts';
 
 const STUDENT_TOKEN_KEY = 'vne_lms_student_token';
 const STUDENT_PROFILE_KEY = 'vne_lms_student_profile';
@@ -308,9 +312,11 @@ function createInitialDemoStore(): DemoStore {
   const cnsSeed = buildScientificSocialismDemoSeed(now);
   const pstSeed = buildProbabilityStatisticsDemoSeed(now);
   const bdaSeed = buildBigDataAnalyticsDemoSeed(now);
+  const cdsSeed = buildDigitalTransformationDemoSeed(now);
   return {
     enrolledClassIds: [classId],
     classes: [
+      cdsSeed.lmsClass,
       bdaSeed.lmsClass,
       pstSeed.lmsClass,
       cnsSeed.lmsClass,
@@ -391,6 +397,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     modules: [
+      ...cdsSeed.modules,
       ...bdaSeed.modules,
       ...pstSeed.modules,
       ...cnsSeed.modules,
@@ -452,6 +459,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     items: [
+      ...cdsSeed.items,
       ...bdaSeed.items,
       ...pstSeed.items,
       ...cnsSeed.items,
@@ -655,6 +663,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     announcements: [
+      ...cdsSeed.announcements,
       ...bdaSeed.announcements,
       ...pstSeed.announcements,
       ...cnsSeed.announcements,
@@ -1104,6 +1113,14 @@ function readDemoStore(): DemoStore {
         store.modules.push(...bdaSeed.modules);
         store.items.push(...bdaSeed.items);
         store.announcements.push(...bdaSeed.announcements);
+        writeDemoStore(store);
+      }
+      if (!store.classes.some((c) => c.id === CDS_COURSE_ID)) {
+        const cdsSeed = buildDigitalTransformationDemoSeed();
+        store.classes.unshift(cdsSeed.lmsClass);
+        store.modules.push(...cdsSeed.modules);
+        store.items.push(...cdsSeed.items);
+        store.announcements.push(...cdsSeed.announcements);
         writeDemoStore(store);
       }
       return store;
