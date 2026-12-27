@@ -496,12 +496,22 @@ export const LmsPortalPage: React.FC = () => {
         side: 'top',
       },
       {
+        selector: '[data-tour="lms-catalog-search"]',
+        title: tx({ vi: 'Tìm khóa học', en: 'Find a Course', zh: '查找课程' }),
+        description: tx({
+          vi: 'Gõ <b>tên môn</b> hoặc <b>mã học phần</b>, danh sách bên dưới lọc ngay khi bạn gõ. Không cần gõ dấu, ví dụ: <b>luat kinh doanh</b>.',
+          en: 'Type a <b>course title</b> or <b>course ID</b>. The list below updates as you type.',
+          zh: '输入<b>课程名称</b>或<b>课程编号</b>，下方列表会随输入即时更新。',
+        }),
+        side: 'bottom',
+      },
+      {
         selector: '[data-tour="lms-open-catalog"]',
         title: tx({ vi: 'Kho Khóa học Mở Miễn phí', en: 'Open Free Course Catalog', zh: '公开免费课程目录' }),
         description: tx({
-          vi: 'Dùng <b>bộ lọc bên trái</b> để tìm kiếm, lọc theo trạng thái ghi danh / số tín chỉ và sắp xếp. Mỗi trang hiển thị tối đa <b>9 khóa mở</b> và tự động phân trang khi có nhiều hơn 9 khóa.',
-          en: 'Use the <b>left filter sidebar</b> to search, filter by enrollment or credits, and sort. Displays up to <b>9 open courses per page</b> with automatic pagination.',
-          zh: '使用<b>左侧筛选栏</b>搜索、按报名状态或学分筛选并排序。每页最多显示 <b>9 门公开课</b>并自动分页。',
+          vi: 'Dùng <b>bộ lọc bên trái</b> để lọc theo trạng thái ghi danh / số tín chỉ và sắp xếp. Mỗi trang hiển thị tối đa <b>9 khóa mở</b> và tự động phân trang khi có nhiều hơn 9 khóa.',
+          en: 'Use the <b>left filter sidebar</b> to filter by enrollment or credits, and sort. Displays up to <b>9 open courses per page</b> with automatic pagination.',
+          zh: '使用<b>左侧筛选栏</b>按报名状态或学分筛选并排序。每页最多显示 <b>9 门公开课</b>并自动分页。',
         }),
         side: 'bottom',
       },
@@ -726,6 +736,8 @@ export const LmsPortalPage: React.FC = () => {
     (catalogSort !== 'NEWEST' ? 1 : 0);
 
   const hasActiveCatalogFilters = activeCatalogFilterCount > 0;
+  // The search box sits outside the filter panel, so the panel's badge does not count it.
+  const catalogPanelFilterCount = activeCatalogFilterCount - (catalogSearch.trim() !== '' ? 1 : 0);
 
   const resetCatalogFilters = () => {
     setCatalogSearch('');
@@ -2940,6 +2952,57 @@ export const LmsPortalPage: React.FC = () => {
                 </span>
               </div>
 
+              {/* Smart accent-insensitive Search: full width, above the filters and the course grid */}
+              <div
+                role="search"
+                data-tour="lms-catalog-search"
+                className="rounded-2xl bg-white border-2 border-emerald-500 shadow-sm p-4 sm:p-5 space-y-2"
+              >
+                <label htmlFor="lms-catalog-search" className="text-sm sm:text-base font-extrabold text-ink-900 block">
+                  {tx({ vi: 'Tìm khóa học', en: 'Find a course', zh: '查找课程' })}
+                </label>
+                <div className="relative">
+                  <Search className="w-5 h-5 text-emerald-700 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    id="lms-catalog-search"
+                    type="text"
+                    enterKeyHint="search"
+                    autoComplete="off"
+                    value={catalogSearch}
+                    onChange={(e) => setCatalogSearch(e.target.value)}
+                    placeholder={tx({
+                      vi: 'Tên môn hoặc mã học phần',
+                      en: 'Course title or course ID',
+                      zh: '输入课程名称或课程编号',
+                    })}
+                    className={`w-full h-12 sm:h-14 pl-12 ${catalogSearch ? 'pr-12' : 'pr-3'} rounded-xl border border-slate-300 bg-white text-base font-semibold text-ink-900 placeholder:font-normal placeholder:text-ink-500 outline-none focus:ring-4 focus:ring-emerald-500/20 focus:border-emerald-600 transition`}
+                  />
+                  {catalogSearch && (
+                    <button
+                      type="button"
+                      onClick={() => setCatalogSearch('')}
+                      aria-label={tx({ vi: 'Xóa từ khóa', en: 'Clear search', zh: '清除关键词' })}
+                      className="w-10 h-10 flex items-center justify-center rounded-lg text-ink-500 hover:text-ink-900 hover:bg-slate-100 absolute right-1.5 top-1/2 -translate-y-1/2"
+                    >
+                      <X className="w-5 h-5" />
+                    </button>
+                  )}
+                </div>
+                <p className="text-xs text-ink-500" aria-live="polite">
+                  {catalogSearch.trim() !== ''
+                    ? tx({
+                        vi: `Tìm thấy ${filteredCatalog.length} khóa học phù hợp.`,
+                        en: `Matching courses: ${filteredCatalog.length}`,
+                        zh: `找到 ${filteredCatalog.length} 门相关课程。`,
+                      })
+                    : tx({
+                        vi: 'Gõ có dấu hay không dấu đều được, ví dụ: "luat kinh doanh" hoặc "077872".',
+                        en: 'For example: "marketing" or "077872". You can also type a class code.',
+                        zh: '例如：“marketing”或“077872”，也可输入班级代码。',
+                      })}
+                </p>
+              </div>
+
               <div className="flex flex-col lg:flex-row gap-5 items-start">
                 {/* MOBILE COLLAPSIBLE FILTER TOGGLE */}
                 <button
@@ -2952,9 +3015,9 @@ export const LmsPortalPage: React.FC = () => {
                       <SlidersHorizontal className="w-3.5 h-3.5" />
                     </span>
                     <span>{tx({ vi: 'Bộ lọc khóa mở', en: 'Open Course Filters', zh: '公开课筛选' })}</span>
-                    {activeCatalogFilterCount > 0 && (
+                    {catalogPanelFilterCount > 0 && (
                       <span className="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold">
-                        {activeCatalogFilterCount}
+                        {catalogPanelFilterCount}
                       </span>
                     )}
                   </span>
@@ -2980,9 +3043,9 @@ export const LmsPortalPage: React.FC = () => {
                       <h3 className="text-sm font-extrabold text-ink-900 truncate">
                         {tx({ vi: 'Bộ lọc khóa mở', en: 'Open Course Filters', zh: '公开课筛选' })}
                       </h3>
-                      {activeCatalogFilterCount > 0 && (
+                      {catalogPanelFilterCount > 0 && (
                         <span className="px-1.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold shrink-0">
-                          {activeCatalogFilterCount}
+                          {catalogPanelFilterCount}
                         </span>
                       )}
                     </div>
@@ -2996,37 +3059,6 @@ export const LmsPortalPage: React.FC = () => {
                         <span>{tx({ vi: 'Đặt lại', en: 'Reset', zh: '重置' })}</span>
                       </button>
                     )}
-                  </div>
-
-                  {/* Smart accent-insensitive Search */}
-                  <div className="space-y-1.5">
-                    <label className="text-[11px] font-bold uppercase tracking-wider text-ink-500 block">
-                      {tx({ vi: 'Tìm kiếm nhanh', en: 'Quick Search', zh: '快速搜索' })}
-                    </label>
-                    <div className="relative">
-                      <Search className="w-3.5 h-3.5 text-ink-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                      <input
-                        type="text"
-                        value={catalogSearch}
-                        onChange={(e) => setCatalogSearch(e.target.value)}
-                        placeholder={tx({
-                          vi: 'Tên môn, mã lớp, mã HP (vd: 077872)...',
-                          en: 'Title, join code, course ID...',
-                          zh: '课程名、代码或编号...',
-                        })}
-                        className="w-full pl-8 pr-8 py-2 rounded-xl border border-slate-300 bg-slate-50/60 focus:bg-white text-xs outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition"
-                      />
-                      {catalogSearch && (
-                        <button
-                          type="button"
-                          onClick={() => setCatalogSearch('')}
-                          aria-label={tx({ vi: 'Xóa từ khóa', en: 'Clear search', zh: '清除关键词' })}
-                          className="p-0.5 text-ink-400 hover:text-ink-700 absolute right-2 top-1/2 -translate-y-1/2"
-                        >
-                          <X className="w-3.5 h-3.5" />
-                        </button>
-                      )}
-                    </div>
                   </div>
 
                   {/* Subject / Domain multi-select */}
@@ -3232,9 +3264,9 @@ export const LmsPortalPage: React.FC = () => {
 
                   <div className="text-[11px] text-ink-500 bg-emerald-50/50 border border-emerald-100 rounded-xl px-3 py-2 leading-relaxed">
                     {tx({
-                      vi: 'Hỗ trợ tìm không dấu (vd: "luat kinh doanh") & lọc đa lĩnh vực. Mỗi trang hiển thị tối đa 9 khóa mở.',
-                      en: 'Supports instant multi-category filtering & search by title, code or course ID. Up to 9 courses per page.',
-                      zh: '支持多领域组合筛选及课程名/代码/编号检索，每页最多显示 9 门公开课。',
+                      vi: 'Chọn được nhiều lĩnh vực cùng lúc. Mỗi trang hiển thị tối đa 9 khóa mở.',
+                      en: 'You can pick several subject areas at once. Up to 9 courses per page.',
+                      zh: '可同时选择多个学科领域，每页最多显示 9 门公开课。',
                     })}
                   </div>
                 </aside>
