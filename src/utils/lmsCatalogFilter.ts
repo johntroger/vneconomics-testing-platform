@@ -154,6 +154,7 @@ const JOIN_CODE_CATEGORY_MAP: Record<string, LmsCatalogCategoryId> = {
   FINT01: 'DIGITAL_TECH',
   BINT01: 'DIGITAL_TECH',
   MISY01: 'DIGITAL_TECH',
+  SECU01: 'DIGITAL_TECH',
   // Languages
   ENGD01: 'LANGUAGES',
   ENGL01: 'LANGUAGES',
