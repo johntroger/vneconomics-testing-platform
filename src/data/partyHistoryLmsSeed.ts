@@ -3056,7 +3056,7 @@ export function buildPartyHistoryDemoSeed(now = new Date().toISOString()): {
     ownerId: 'SYSTEM_VNE_OPEN',
     courseId: '075583',
     title: "Lịch sử Đảng Cộng sản Việt Nam (075583) — Khóa học Mở Miễn phí",
-    description: "Khóa học mở theo chuẩn VNEconomics LMS v2,2 và đề cương 075583 (2 tín chỉ, 6 tuần). Gồm 27 bài giảng ngắn, 27 video, 52 flashcard, 68 câu trắc nghiệm và 2 bài tập. Nội dung đi từ những con đường cứu nước trước năm 1930 đến Đại hội XIV (2026) và năm bài học lớn. Mỗi bài mở bằng một câu hỏi mà người trong cuộc phải trả lời, có tư liệu kèm nguồn, nói cả thành tựu lẫn sai lầm đã được thừa nhận.",
+    description: "Khóa học mở theo chuẩn VNEconomics LMS v2.2 và đề cương 075583 (2 tín chỉ, 6 tuần). Gồm 27 bài giảng ngắn, 27 video, 52 flashcard, 68 câu trắc nghiệm và 2 bài tập. Nội dung đi từ những con đường cứu nước trước năm 1930 đến Đại hội XIV (2026) và năm bài học lớn. Mỗi bài mở bằng một câu hỏi mà người trong cuộc phải trả lời, có tư liệu kèm nguồn, nói cả thành tựu lẫn sai lầm đã được thừa nhận.",
     semester: "2 Tín chỉ • 100 giờ • Miễn phí",
     joinCode: CPH_JOIN_CODE,
     coverTheme: 'ocean-indigo',
