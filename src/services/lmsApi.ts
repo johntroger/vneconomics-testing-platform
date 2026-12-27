@@ -199,6 +199,10 @@ import {
   buildPartyHistoryDemoSeed,
   CPH_COURSE_ID,
 } from '../data/partyHistoryLmsSeed.ts';
+import {
+  buildFinancialTechnologyDemoSeed,
+  FTC_COURSE_ID,
+} from '../data/financialTechnologyLmsSeed.ts';
 
 const STUDENT_TOKEN_KEY = 'vne_lms_student_token';
 const STUDENT_PROFILE_KEY = 'vne_lms_student_profile';
@@ -338,9 +342,11 @@ function createInitialDemoStore(): DemoStore {
   const sdeSeed = buildDigitalStrategyDemoSeed(now);
   const accSeed = buildAccountingPrinciplesDemoSeed(now);
   const cphSeed = buildPartyHistoryDemoSeed(now);
+  const ftcSeed = buildFinancialTechnologyDemoSeed(now);
   return {
     enrolledClassIds: [classId],
     classes: [
+      ftcSeed.lmsClass,
       cphSeed.lmsClass,
       accSeed.lmsClass,
       sdeSeed.lmsClass,
@@ -427,6 +433,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     modules: [
+      ...ftcSeed.modules,
       ...cphSeed.modules,
       ...accSeed.modules,
       ...sdeSeed.modules,
@@ -494,6 +501,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     items: [
+      ...ftcSeed.items,
       ...cphSeed.items,
       ...accSeed.items,
       ...sdeSeed.items,
@@ -703,6 +711,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     announcements: [
+      ...ftcSeed.announcements,
       ...cphSeed.announcements,
       ...accSeed.announcements,
       ...sdeSeed.announcements,
@@ -1206,6 +1215,14 @@ function readDemoStore(): DemoStore {
         store.modules.push(...cphSeed.modules);
         store.items.push(...cphSeed.items);
         store.announcements.push(...cphSeed.announcements);
+        writeDemoStore(store);
+      }
+      if (!store.classes.some((c) => c.id === FTC_COURSE_ID)) {
+        const ftcSeed = buildFinancialTechnologyDemoSeed();
+        store.classes.unshift(ftcSeed.lmsClass);
+        store.modules.push(...ftcSeed.modules);
+        store.items.push(...ftcSeed.items);
+        store.announcements.push(...ftcSeed.announcements);
         writeDemoStore(store);
       }
       return store;

@@ -251,6 +251,11 @@ import {
   CPH_COURSE_ID,
   CPH_JOIN_CODE,
 } from '../src/data/partyHistoryLmsSeed.ts';
+import {
+  buildFinancialTechnologyDemoSeed,
+  FTC_COURSE_ID,
+  FTC_JOIN_CODE,
+} from '../src/data/financialTechnologyLmsSeed.ts';
 
 test('parseVideoEmbedUrl handles YouTube, youtu.be, shorts, Vimeo, Google Drive, and invalid URLs', () => {
   assert.deepEqual(
@@ -944,6 +949,11 @@ const OPEN_COURSES: Array<{
     name: 'Lịch sử Đảng Cộng sản Việt Nam', build: buildPartyHistoryDemoSeed, id: CPH_COURSE_ID, joinCode: CPH_JOIN_CODE,
     courseId: '075583', php: 'partyhistory', modules: 7, items: 45, articles: 27, clos: 5,
     assignments: 2, finalQuizId: 'cph_i06_final_quiz', finalQuestions: 20, weights: [60, 20, 20],
+  },
+  {
+    name: 'Công nghệ tài chính (Fintech)', build: buildFinancialTechnologyDemoSeed, id: FTC_COURSE_ID, joinCode: FTC_JOIN_CODE,
+    courseId: '079062', php: 'fintech', modules: 7, items: 49, articles: 30, clos: 6,
+    assignments: 3, finalQuizId: 'ftc_i06_final_quiz', finalQuestions: 20, weights: [20, 60, 20],
   },
 ];
 

@@ -147,6 +147,7 @@ const JOIN_CODE_CATEGORY_MAP: Record<string, LmsCatalogCategoryId> = {
   QTCL01: 'MANAGEMENT_LAW',
   NLKT01: 'ECONOMICS',
   LSDG01: 'SKILLS_RESEARCH',
+  FINT01: 'DIGITAL_TECH',
 };
 
 /**
