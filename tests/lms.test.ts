@@ -21,9 +21,13 @@ import {
 import type { Question } from '../src/types/exam.ts';
 import {
   extractCourseCredits,
+  countCatalogFacets,
   filterAndSortCatalog,
+  hasExplicitCatalogCategory,
   normalizeCatalogSearchText,
   resolveCatalogCategory,
+  LMS_CATALOG_CATEGORIES,
+  type LmsCatalogFilterState,
 } from '../src/utils/lmsCatalogFilter.ts';
 import type { LmsCatalogCourse, LmsItem, LmsProgressRecord } from '../src/types/lms.ts';
 import {
@@ -1148,4 +1152,55 @@ test('Open Catalog Filter: accent-insensitive search, multilingual credits, mult
   });
   assert.equal(combined.length, 1);
   assert.equal(combined[0].joinCode, 'IBLW01');
+});
+
+test('Open Catalog Filter: every open course is placed in a subject area on purpose', () => {
+  for (const c of OPEN_COURSES) {
+    assert.ok(
+      hasExplicitCatalogCategory(c.joinCode),
+      `${c.joinCode}: thêm khóa này vào JOIN_CODE_CATEGORY_MAP trong src/utils/lmsCatalogFilter.ts`
+    );
+  }
+  const area = (joinCode: string) => resolveCatalogCategory({ joinCode, title: '', description: '' });
+  for (const code of ['KTCT01', 'CNXH01', 'HCMI01', 'LSDG01']) assert.equal(area(code), 'POLITICAL_THEORY');
+  for (const code of ['ENGL01', 'ENGL06', 'ENGD01']) assert.equal(area(code), 'LANGUAGES');
+  for (const code of ['RESM01', 'CRIT01', 'PROF01']) assert.equal(area(code), 'SKILLS_RESEARCH');
+});
+
+test('Open Catalog Filter: the number beside an option equals the courses shown after picking it', () => {
+  const catalog: LmsCatalogCourse[] = OPEN_COURSES.map((c, idx) => {
+    const seed = c.build('2026-12-25T00:00:00Z');
+    return {
+      ...seed.lmsClass,
+      modulesCount: seed.modules.length,
+      itemsCount: seed.items.length,
+      averageRating: idx % 3 === 0 ? 4.8 : idx % 3 === 1 ? 4.1 : 0,
+      reviewsCount: 1,
+    };
+  });
+  const enrolled = new Set(catalog.filter((_, idx) => idx % 4 === 0).map((c) => c.id));
+  const none: LmsCatalogFilterState = {
+    search: '', enroll: 'ALL', categories: [], credits: null, minRating: null, sort: 'NEWEST',
+  };
+  const states: LmsCatalogFilterState[] = [
+    none,
+    { ...none, search: 'quan tri' },
+    { ...none, enroll: 'ENROLLED', credits: 3 },
+    { ...none, categories: ['LANGUAGES'], credits: 3, minRating: 4 },
+    { ...none, search: 'khong co mon nay' },
+  ];
+  for (const state of states) {
+    const facets = countCatalogFacets(catalog, enrolled, state);
+    const shown = (patch: Partial<LmsCatalogFilterState>) =>
+      filterAndSortCatalog(catalog, enrolled, { ...state, ...patch }).length;
+    for (const { id } of LMS_CATALOG_CATEGORIES) {
+      assert.equal(facets.categories[id], shown({ categories: [id] }), id);
+    }
+    for (const enroll of ['ALL', 'ENROLLED', 'NOT_ENROLLED'] as const) {
+      assert.equal(facets.enroll[enroll], shown({ enroll }), enroll);
+    }
+    assert.deepEqual(facets.credits.map((c) => c.credits), [2, 3, 4]);
+    for (const { credits, count } of facets.credits) assert.equal(count, shown({ credits }), `${credits}`);
+    for (const min of [4, 4.5]) assert.equal(facets.minRating(min), shown({ minRating: min }), `${min}`);
+  }
 });

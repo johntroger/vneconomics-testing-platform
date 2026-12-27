@@ -5,6 +5,8 @@ export type LmsCatalogCategoryId =
   | 'MARKETING'
   | 'MANAGEMENT_LAW'
   | 'DIGITAL_TECH'
+  | 'LANGUAGES'
+  | 'POLITICAL_THEORY'
   | 'SKILLS_RESEARCH';
 
 export type LmsCatalogEnrollFilter = 'ALL' | 'ENROLLED' | 'NOT_ENROLLED';
@@ -22,14 +24,14 @@ export const LMS_CATALOG_CATEGORIES: LmsCatalogCategoryMeta[] = [
   {
     id: 'ECONOMICS',
     label: {
-      vi: 'Kinh tế học & Định lượng',
-      en: 'Economics & Quantitative',
-      zh: '经济学与定量分析',
+      vi: 'Kinh tế, Kế toán & Thống kê',
+      en: 'Economics, Accounting & Statistics',
+      zh: '经济、会计与统计',
     },
     shortLabel: {
-      vi: 'Kinh tế & Định lượng',
-      en: 'Economics',
-      zh: '经济学',
+      vi: 'Kinh tế & Kế toán',
+      en: 'Economics & Accounting',
+      zh: '经济与会计',
     },
     dotClass: 'bg-indigo-500',
     badgeClass: 'bg-indigo-50 text-indigo-700 border-indigo-200',
@@ -80,6 +82,20 @@ export const LMS_CATALOG_CATEGORIES: LmsCatalogCategoryMeta[] = [
     badgeClass: 'bg-cyan-50 text-cyan-800 border-cyan-200',
   },
   {
+    id: 'LANGUAGES',
+    label: { vi: 'Ngoại ngữ', en: 'Languages', zh: '外语' },
+    shortLabel: { vi: 'Ngoại ngữ', en: 'Languages', zh: '外语' },
+    dotClass: 'bg-emerald-500',
+    badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+  },
+  {
+    id: 'POLITICAL_THEORY',
+    label: { vi: 'Lý luận chính trị', en: 'Political Theory', zh: '政治理论' },
+    shortLabel: { vi: 'Lý luận chính trị', en: 'Political Theory', zh: '政治理论' },
+    dotClass: 'bg-red-700',
+    badgeClass: 'bg-red-50 text-red-800 border-red-200',
+  },
+  {
     id: 'SKILLS_RESEARCH',
     label: {
       vi: 'Nghiên cứu & Kỹ năng nghề',
@@ -96,12 +112,15 @@ export const LMS_CATALOG_CATEGORIES: LmsCatalogCategoryMeta[] = [
   },
 ];
 
+/** Every open course needs an entry here; tests/lms.test.ts fails when one is missing. */
 const JOIN_CODE_CATEGORY_MAP: Record<string, LmsCatalogCategoryId> = {
-  // Economics & Quantitative
+  // Economics, Accounting & Statistics
   MICRO1: 'ECONOMICS',
   MACRO1: 'ECONOMICS',
   INTE01: 'ECONOMICS',
   STAT01: 'ECONOMICS',
+  XSTK01: 'ECONOMICS',
+  NLKT01: 'ECONOMICS',
   // Marketing & Communications
   MRKT01: 'MARKETING',
   DIGM01: 'MARKETING',
@@ -113,6 +132,7 @@ const JOIN_CODE_CATEGORY_MAP: Record<string, LmsCatalogCategoryId> = {
   IMCM01: 'MARKETING',
   EVNT01: 'MARKETING',
   BRND01: 'MARKETING',
+  MCSM01: 'MARKETING',
   // Management, Trade & Law
   PROJ01: 'MANAGEMENT_LAW',
   PROD01: 'MANAGEMENT_LAW',
@@ -120,37 +140,36 @@ const JOIN_CODE_CATEGORY_MAP: Record<string, LmsCatalogCategoryId> = {
   EXIM01: 'MANAGEMENT_LAW',
   IBLW01: 'MANAGEMENT_LAW',
   OPSM01: 'MANAGEMENT_LAW',
+  QTCL01: 'MANAGEMENT_LAW',
+  PLDC01: 'MANAGEMENT_LAW',
   // Digital Economy & Tech
   ECOM01: 'DIGITAL_TECH',
   BLOC01: 'DIGITAL_TECH',
   DIGE01: 'DIGITAL_TECH',
   DBEC01: 'DIGITAL_TECH',
   MMED01: 'DIGITAL_TECH',
-  ENGD01: 'DIGITAL_TECH',
+  BIGD01: 'DIGITAL_TECH',
+  CDSO01: 'DIGITAL_TECH',
+  AIBU01: 'DIGITAL_TECH',
+  FINT01: 'DIGITAL_TECH',
+  BINT01: 'DIGITAL_TECH',
+  // Languages
+  ENGD01: 'LANGUAGES',
+  ENGL01: 'LANGUAGES',
+  ENGL02: 'LANGUAGES',
+  ENGL03: 'LANGUAGES',
+  ENGL04: 'LANGUAGES',
+  ENGL05: 'LANGUAGES',
+  ENGL06: 'LANGUAGES',
+  // Political Theory
+  HCMI01: 'POLITICAL_THEORY',
+  CNXH01: 'POLITICAL_THEORY',
+  KTCT01: 'POLITICAL_THEORY',
+  LSDG01: 'POLITICAL_THEORY',
   // Research & Professional Skills
   RESM01: 'SKILLS_RESEARCH',
   CRIT01: 'SKILLS_RESEARCH',
   PROF01: 'SKILLS_RESEARCH',
-  ENGL01: 'SKILLS_RESEARCH',
-  ENGL02: 'SKILLS_RESEARCH',
-  ENGL03: 'SKILLS_RESEARCH',
-  ENGL04: 'SKILLS_RESEARCH',
-  ENGL05: 'SKILLS_RESEARCH',
-  ENGL06: 'SKILLS_RESEARCH',
-  HCMI01: 'SKILLS_RESEARCH',
-  CNXH01: 'SKILLS_RESEARCH',
-  XSTK01: 'ECONOMICS',
-  BIGD01: 'DIGITAL_TECH',
-  CDSO01: 'DIGITAL_TECH',
-  AIBU01: 'DIGITAL_TECH',
-  KTCT01: 'SKILLS_RESEARCH',
-  QTCL01: 'MANAGEMENT_LAW',
-  NLKT01: 'ECONOMICS',
-  LSDG01: 'SKILLS_RESEARCH',
-  FINT01: 'DIGITAL_TECH',
-  PLDC01: 'MANAGEMENT_LAW',
-  MCSM01: 'MARKETING',
-  BINT01: 'DIGITAL_TECH',
 };
 
 /**
@@ -181,6 +200,10 @@ export function extractCourseCredits(semester?: string): number | null {
   return Number.isFinite(n) && n > 0 ? n : null;
 }
 
+export function hasExplicitCatalogCategory(joinCode: string): boolean {
+  return joinCode.toUpperCase().trim() in JOIN_CODE_CATEGORY_MAP;
+}
+
 /**
  * Resolve category for any open catalog course (explicit mapping for known codes +
  * keyword fallback for future courses).
@@ -193,13 +216,19 @@ export function resolveCatalogCategory(
     return JOIN_CODE_CATEGORY_MAP[code];
   }
   const haystack = normalizeCatalogSearchText(`${course.title} ${course.description}`);
+  if (/(tu tuong ho chi minh|ho chi minh|chu nghia xa hoi|scientific socialism|mac ?[-–] ?le ?nin|marxis|lich su dang|triet hoc|philosophy)/.test(haystack)) {
+    return 'POLITICAL_THEORY';
+  }
+  if (/(anh van|tieng (anh|trung|nhat|han|phap)|english level|ngoai ngu)/.test(normalizeCatalogSearchText(course.title))) {
+    return 'LANGUAGES';
+  }
   if (/(blockchain|thuong mai dien tu|e-?commerce|co so du lieu|database|kinh te so|digital economy|da phuong tien|multimedia)/.test(haystack)) {
     return 'DIGITAL_TECH';
   }
   if (/(marketing|quan he cong chung|public relations|cham soc khach hang|customer care|crm|thuong hieu)/.test(haystack)) {
     return 'MARKETING';
   }
-  if (/(kinh te vi mo|kinh te vi mo|microeconomics|macroeconomics|kinh te quoc te|thong ke|statistics|econometrics)/.test(haystack)) {
+  if (/(kinh te vi mo|ke toan|accounting|microeconomics|macroeconomics|kinh te quoc te|thong ke|statistics|econometrics)/.test(haystack)) {
     return 'ECONOMICS';
   }
   if (/(nghien cuu|research|tu duy phan bien|critical thinking|tac phong|etiquette|ky nang)/.test(haystack)) {
@@ -221,49 +250,96 @@ export interface LmsCatalogFilterState {
   sort: LmsCatalogSortOption;
 }
 
-export function filterAndSortCatalog(
+type CatalogFacet = 'enroll' | 'categories' | 'credits' | 'minRating';
+
+/** Does the course pass every filter? `skip` leaves one filter group out (used for that group's counts). */
+function matchesCatalogFilters(
+  course: LmsCatalogCourse,
+  enrolledClassIds: Set<string>,
+  filters: LmsCatalogFilterState,
+  skip?: CatalogFacet
+): boolean {
+  if (skip !== 'enroll' && filters.enroll !== 'ALL') {
+    if (enrolledClassIds.has(course.id) !== (filters.enroll === 'ENROLLED')) return false;
+  }
+  if (skip !== 'categories' && filters.categories.length > 0) {
+    if (!filters.categories.includes(resolveCatalogCategory(course))) return false;
+  }
+  if (skip !== 'credits' && filters.credits !== null) {
+    if (extractCourseCredits(course.semester) !== filters.credits) return false;
+  }
+  if (skip !== 'minRating' && filters.minRating !== null) {
+    if ((course.averageRating ?? 0) < filters.minRating) return false;
+  }
+  const query = normalizeCatalogSearchText(filters.search);
+  if (query) {
+    const searchable = normalizeCatalogSearchText(
+      `${course.title} ${course.joinCode} ${course.courseId || ''} ${course.description || ''}`
+    );
+    if (!query.split(' ').every((token) => searchable.includes(token))) return false;
+  }
+  return true;
+}
+
+export interface LmsCatalogFacetCounts {
+  enroll: Record<LmsCatalogEnrollFilter, number>;
+  categories: Record<LmsCatalogCategoryId, number>;
+  /** One entry per credit value in the whole catalog, ascending, so options never disappear. */
+  credits: Array<{ credits: number; count: number }>;
+  minRating: (min: number) => number;
+}
+
+/**
+ * Number shown next to each filter option: how many courses the student gets by picking it,
+ * given the search text and the filters chosen in the OTHER groups.
+ */
+export function countCatalogFacets(
   catalog: LmsCatalogCourse[],
   enrolledClassIds: Set<string>,
   filters: LmsCatalogFilterState
+): LmsCatalogFacetCounts {
+  const pool = (skip: CatalogFacet) =>
+    catalog.filter((c) => matchesCatalogFilters(c, enrolledClassIds, filters, skip));
+
+  const enrollPool = pool('enroll');
+  const enrolled = enrollPool.filter((c) => enrolledClassIds.has(c.id)).length;
+
+  const categories = Object.fromEntries(
+    LMS_CATALOG_CATEGORIES.map((c) => [c.id, 0])
+  ) as Record<LmsCatalogCategoryId, number>;
+  for (const c of pool('categories')) categories[resolveCatalogCategory(c)] += 1;
+
+  const credits = new Map<number, number>();
+  for (const c of catalog) {
+    const n = extractCourseCredits(c.semester);
+    if (n !== null) credits.set(n, 0);
+  }
+  for (const c of pool('credits')) {
+    const n = extractCourseCredits(c.semester);
+    if (n !== null) credits.set(n, (credits.get(n) ?? 0) + 1);
+  }
+
+  const ratingPool = pool('minRating');
+
+  return {
+    enroll: { ALL: enrollPool.length, ENROLLED: enrolled, NOT_ENROLLED: enrollPool.length - enrolled },
+    categories,
+    credits: [...credits].sort((a, b) => a[0] - b[0]).map(([n, count]) => ({ credits: n, count })),
+    minRating: (min) => ratingPool.filter((c) => (c.averageRating ?? 0) >= min).length,
+  };
+}
+
+export function filterAndSortCatalog(
+  catalog: LmsCatalogCourse[],
+  enrolledClassIds: Set<string>,
+  filters: LmsCatalogFilterState,
+  /** Language of the titles on screen, so A–Z follows that language and not the browser's. */
+  locale = 'vi'
 ): LmsCatalogCourse[] {
-  const normalizedQuery = normalizeCatalogSearchText(filters.search);
-  const selectedCategories = new Set(filters.categories);
-
-  const matched = catalog.filter((course) => {
-    const isEnrolled = enrolledClassIds.has(course.id);
-    if (filters.enroll === 'ENROLLED' && !isEnrolled) return false;
-    if (filters.enroll === 'NOT_ENROLLED' && isEnrolled) return false;
-
-    const categoryId = resolveCatalogCategory(course);
-    if (selectedCategories.size > 0 && !selectedCategories.has(categoryId)) {
-      return false;
-    }
-
-    if (filters.credits !== null) {
-      const courseCredits = extractCourseCredits(course.semester);
-      if (courseCredits !== filters.credits) return false;
-    }
-
-    if (filters.minRating !== null) {
-      const rating = course.averageRating ?? 0;
-      if (rating < filters.minRating) return false;
-    }
-
-    if (normalizedQuery) {
-      const searchable = normalizeCatalogSearchText(
-        `${course.title} ${course.joinCode} ${course.courseId || ''} ${course.description || ''}`
-      );
-      const tokens = normalizedQuery.split(' ').filter(Boolean);
-      if (!tokens.every((t) => searchable.includes(t))) {
-        return false;
-      }
-    }
-
-    return true;
-  });
+  const matched = catalog.filter((c) => matchesCatalogFilters(c, enrolledClassIds, filters));
 
   if (filters.sort === 'NAME') {
-    return [...matched].sort((a, b) => a.title.localeCompare(b.title));
+    return [...matched].sort((a, b) => a.title.localeCompare(b.title, locale, { numeric: true }));
   }
   if (filters.sort === 'ITEMS') {
     return [...matched].sort((a, b) => b.itemsCount - a.itemsCount);

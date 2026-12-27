@@ -209,7 +209,7 @@ Mỗi `ASSIGNMENT` phải ghi rõ một trong ba mức ở đầu phần yêu c�
 ## 7. Checklist Quy Đổi Đề Cương Mới → Khóa Học Chuẩn
 
 1. Trích xuất **Metadata**, **CLOs**, **Lịch trình theo tuần**, **Trọng số điểm** & **Rubric** từ Đề cương `.docx`/`.pdf`.
-2. Chọn **Mã lớp 6 ký tự (`joinCode`)** duy nhất để làm URL cố định `/lms/<JOIN_CODE>`.
+2. Chọn **Mã lớp 6 ký tự (`joinCode`)** duy nhất để làm URL cố định `/lms/<JOIN_CODE>`. Thêm mã này vào đúng lĩnh vực trong `JOIN_CODE_CATEGORY_MAP` (`src/utils/lmsCatalogFilter.ts`) để bộ lọc khóa mở xếp đúng nhóm; `npm test` báo lỗi nếu thiếu.
 3. Tìm & xác minh **Giáo trình Mở OER** (OpenStax / CORE Econ / MIT OCW / LibreTexts) + **Video YouTube học thuật còn sống** cho từng chương. **Bắt buộc chạy kiểm tra thực tế HTTP `200 OK` cho mọi URL (bao gồm cả link inline trong bài giảng) và kiểm tra YouTube `oEmbed` (`200 OK` + khớp đúng tiêu đề chương) trước khi đính kèm.**
 4. Thiết kế **Dự án xuyên suốt (`capstoneScenario`)** và **6–8 Cổng dữ liệu & OER (`resourcePortals`)**.
 5. Tạo **Topic 0 (`*_m00`)** gồm Bài hướng dẫn lộ trình (định dạng Rich Markdown) + Link kho dữ liệu/giáo trình mở chính.
