@@ -313,5 +313,6 @@ Mỗi `ASSIGNMENT` phải ghi rõ một trong ba mức ở đầu phần yêu c�
 | `FINT01` | 079062 | 6 | 30 | 2.325–3.169 | 68 |
 | `PLDC01` | 070011 | 6 | 30 | 2.376–3.220 | 68 |
 | `MCSM01` | 077424 | 7 | 32 | 1.831–3.469 | 80 |
+| `BINT01` | 079784 | 6 | 34 | 3.261–3.959 | 68 |
 
-Cả 48 khóa đã theo v2.2 và có đủ ba ngôn ngữ (bản dịch chưa có người đọc duyệt): đủ độ sâu bài giảng, câu hỏi ghi CLO và mức nhận thức, bài tập ghi mức dùng AI. Việc còn lại là một người thứ hai làm thử quiz và xác nhận đáp án (Mục 8).
+Cả 49 khóa đã theo v2.2 và có đủ ba ngôn ngữ (bản dịch chưa có người đọc duyệt): đủ độ sâu bài giảng, câu hỏi ghi CLO và mức nhận thức, bài tập ghi mức dùng AI. Việc còn lại là một người thứ hai làm thử quiz và xác nhận đáp án (Mục 8).

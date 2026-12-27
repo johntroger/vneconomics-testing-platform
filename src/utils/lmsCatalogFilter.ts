@@ -150,6 +150,7 @@ const JOIN_CODE_CATEGORY_MAP: Record<string, LmsCatalogCategoryId> = {
   FINT01: 'DIGITAL_TECH',
   PLDC01: 'MANAGEMENT_LAW',
   MCSM01: 'MARKETING',
+  BINT01: 'DIGITAL_TECH',
 };
 
 /**

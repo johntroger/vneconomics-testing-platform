@@ -266,6 +266,11 @@ import {
   MCS_COURSE_ID,
   MCS_JOIN_CODE,
 } from '../src/data/multichannelSalesLmsSeed.ts';
+import {
+  buildBusinessIntelligenceDemoSeed,
+  BIN_COURSE_ID,
+  BIN_JOIN_CODE,
+} from '../src/data/businessIntelligenceLmsSeed.ts';
 
 test('parseVideoEmbedUrl handles YouTube, youtu.be, shorts, Vimeo, Google Drive, and invalid URLs', () => {
   assert.deepEqual(
@@ -974,6 +979,11 @@ const OPEN_COURSES: Array<{
     name: 'Bán hàng đa phương tiện', build: buildMultichannelSalesDemoSeed, id: MCS_COURSE_ID, joinCode: MCS_JOIN_CODE,
     courseId: '077424', php: 'multisales', modules: 8, items: 53, articles: 32, clos: 5,
     assignments: 3, finalQuizId: 'mcs_i07_final_quiz', finalQuestions: 20, weights: [20, 60, 20],
+  },
+  {
+    name: 'Kinh doanh thông minh', build: buildBusinessIntelligenceDemoSeed, id: BIN_COURSE_ID, joinCode: BIN_JOIN_CODE,
+    courseId: '079784', php: 'busintel', modules: 7, items: 53, articles: 34, clos: 4,
+    assignments: 3, finalQuizId: 'bin_i06_final_quiz', finalQuestions: 20, weights: [20, 60, 20],
   },
 ];
 
