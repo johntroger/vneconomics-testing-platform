@@ -61,6 +61,7 @@ require_once __DIR__ . '/lms_seed_digstrategy.php';
 require_once __DIR__ . '/lms_seed_accounting.php';
 require_once __DIR__ . '/lms_seed_partyhistory.php';
 require_once __DIR__ . '/lms_seed_fintech.php';
+require_once __DIR__ . '/lms_seed_genlaw.php';
 
 applyCorsHeaders();
 
@@ -523,6 +524,7 @@ try {
     ensureAccountingPrinciplesFreeCourse($pdo);
     ensurePartyHistoryFreeCourse($pdo);
     ensureFinancialTechnologyFreeCourse($pdo);
+    ensureGeneralLawFreeCourse($pdo);
 
     $action = trim((string) ($_GET['action'] ?? ''));
     $method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');

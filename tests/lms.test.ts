@@ -256,6 +256,11 @@ import {
   FTC_COURSE_ID,
   FTC_JOIN_CODE,
 } from '../src/data/financialTechnologyLmsSeed.ts';
+import {
+  buildGeneralLawDemoSeed,
+  GLW_COURSE_ID,
+  GLW_JOIN_CODE,
+} from '../src/data/generalLawLmsSeed.ts';
 
 test('parseVideoEmbedUrl handles YouTube, youtu.be, shorts, Vimeo, Google Drive, and invalid URLs', () => {
   assert.deepEqual(
@@ -954,6 +959,11 @@ const OPEN_COURSES: Array<{
     name: 'Công nghệ tài chính (Fintech)', build: buildFinancialTechnologyDemoSeed, id: FTC_COURSE_ID, joinCode: FTC_JOIN_CODE,
     courseId: '079062', php: 'fintech', modules: 7, items: 49, articles: 30, clos: 6,
     assignments: 3, finalQuizId: 'ftc_i06_final_quiz', finalQuestions: 20, weights: [20, 60, 20],
+  },
+  {
+    name: 'Pháp luật đại cương', build: buildGeneralLawDemoSeed, id: GLW_COURSE_ID, joinCode: GLW_JOIN_CODE,
+    courseId: '070011', php: 'genlaw', modules: 7, items: 48, articles: 30, clos: 6,
+    assignments: 2, finalQuizId: 'glw_i06_final_quiz', finalQuestions: 20, weights: [80, 10, 10],
   },
 ];
 
