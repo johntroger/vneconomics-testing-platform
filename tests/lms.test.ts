@@ -275,6 +275,11 @@ import {
   BIN_COURSE_ID,
   BIN_JOIN_CODE,
 } from '../src/data/businessIntelligenceLmsSeed.ts';
+import {
+  buildManagementInfoSystemsDemoSeed,
+  MIS_COURSE_ID,
+  MIS_JOIN_CODE,
+} from '../src/data/managementInfoSystemsLmsSeed.ts';
 
 test('parseVideoEmbedUrl handles YouTube, youtu.be, shorts, Vimeo, Google Drive, and invalid URLs', () => {
   assert.deepEqual(
@@ -988,6 +993,11 @@ const OPEN_COURSES: Array<{
     name: 'Kinh doanh thông minh', build: buildBusinessIntelligenceDemoSeed, id: BIN_COURSE_ID, joinCode: BIN_JOIN_CODE,
     courseId: '079784', php: 'busintel', modules: 7, items: 53, articles: 34, clos: 4,
     assignments: 3, finalQuizId: 'bin_i06_final_quiz', finalQuestions: 20, weights: [20, 60, 20],
+  },
+  {
+    name: 'Hệ thống thông tin quản lý', build: buildManagementInfoSystemsDemoSeed, id: MIS_COURSE_ID, joinCode: MIS_JOIN_CODE,
+    courseId: '075399', php: 'mis', modules: 7, items: 53, articles: 34, clos: 5,
+    assignments: 3, finalQuizId: 'mis_i06_final_quiz', finalQuestions: 20, weights: [20, 60, 20],
   },
 ];
 
