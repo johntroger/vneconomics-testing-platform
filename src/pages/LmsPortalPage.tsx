@@ -40,6 +40,7 @@ import {
   User,
   Video,
   X,
+  Check,
 } from 'lucide-react';
 import { LanguageSwitcher } from '../components/common/LanguageSwitcher';
 import { MathText } from '../components/common/MathText';
@@ -55,7 +56,7 @@ import { LmsCourseReviewsPanel } from '../components/lms/LmsCourseReviewsPanel';
 import { useLmsTranslations } from '../hooks/useLmsTranslations';
 import {
   LMS_CATALOG_CATEGORIES,
-  extractCourseCredits,
+  countCatalogFacets,
   filterAndSortCatalog,
   getCatalogCategoryMeta,
   resolveCatalogCategory,
@@ -162,7 +163,7 @@ const ITEM_STYLE: Record<
 export const LmsPortalPage: React.FC = () => {
   const { joinCode: routeJoinCode } = useParams<{ joinCode?: string }>();
   const navigate = useNavigate();
-  const { tx } = useTranslation();
+  const { tx, lang } = useTranslation();
 
   const [booting, setBooting] = useState(true);
   const [student, setStudent] = useState<LmsStudentUser | null>(null);
@@ -509,9 +510,9 @@ export const LmsPortalPage: React.FC = () => {
         selector: '[data-tour="lms-open-catalog"]',
         title: tx({ vi: 'Kho Khóa học Mở Miễn phí', en: 'Open Free Course Catalog', zh: '公开免费课程目录' }),
         description: tx({
-          vi: 'Dùng <b>bộ lọc bên trái</b> để lọc theo trạng thái ghi danh / số tín chỉ và sắp xếp. Mỗi trang hiển thị tối đa <b>9 khóa mở</b> và tự động phân trang khi có nhiều hơn 9 khóa.',
-          en: 'Use the <b>left filter sidebar</b> to filter by enrollment or credits, and sort. Displays up to <b>9 open courses per page</b> with automatic pagination.',
-          zh: '使用<b>左侧筛选栏</b>按报名状态或学分筛选并排序。每页最多显示 <b>9 门公开课</b>并自动分页。',
+          vi: 'Dùng <b>bộ lọc</b> để chọn lĩnh vực, trạng thái ghi danh và số tín chỉ. <b>Con số</b> cạnh mỗi mục là số khóa bạn sẽ thấy khi chọn mục đó. Ô <b>Sắp xếp</b> nằm ngay trên danh sách. Mỗi trang hiển thị tối đa <b>9 khóa mở</b> và tự động phân trang khi có nhiều hơn 9 khóa.',
+          en: 'Use the <b>filters</b> to choose subject area, enrollment status and credits. The <b>number</b> beside each option is how many courses you will see if you pick it. <b>Sort by</b> sits just above the list. Displays up to <b>9 open courses per page</b> with automatic pagination.',
+          zh: '使用<b>筛选栏</b>选择学科领域、报名状态和学分。每个选项旁的<b>数字</b>表示选中后会显示的课程数。<b>排序</b>位于列表上方。每页最多显示 <b>9 门公开课</b>并自动分页。',
         }),
         side: 'bottom',
       },
@@ -652,68 +653,37 @@ export const LmsPortalPage: React.FC = () => {
     return { all: classes.length, inProgress, notStarted, completed };
   }, [classes]);
 
-  const catalogCounts = useMemo(() => {
-    const enrolledIds = new Set(classes.map((c) => c.id));
-    const enrolled = publicCatalog.filter((c) => enrolledIds.has(c.id)).length;
-    return {
-      all: publicCatalog.length,
-      enrolled,
-      notEnrolled: Math.max(0, publicCatalog.length - enrolled),
-    };
-  }, [publicCatalog, classes]);
-
-  const catalogCreditOptions = useMemo(() => {
-    const counts = new Map<number, number>();
-    for (const c of publicCatalog) {
-      const credits = extractCourseCredits(c.semester);
-      if (credits !== null) {
-        counts.set(credits, (counts.get(credits) || 0) + 1);
-      }
-    }
-    return Array.from(counts.entries())
-      .sort((a, b) => a[0] - b[0])
-      .map(([credits, count]) => ({ credits, count }));
-  }, [publicCatalog]);
-
-  const catalogCategoryCounts = useMemo(() => {
-    const counts: Record<LmsCatalogCategoryId, number> = {
-      ECONOMICS: 0,
-      MARKETING: 0,
-      MANAGEMENT_LAW: 0,
-      DIGITAL_TECH: 0,
-      SKILLS_RESEARCH: 0,
-    };
-    for (const c of publicCatalog) {
-      counts[resolveCatalogCategory(c)] += 1;
-    }
-    return counts;
-  }, [publicCatalog]);
-
   const enrolledClassIdSet = useMemo(
     () => new Set(classes.map((c) => c.id)),
     [classes]
   );
 
+  const catalogFilters = useMemo(
+    () => ({
+      search: catalogSearch,
+      enroll: catalogEnrollFilter,
+      categories: catalogCategories,
+      credits: catalogCreditFilter,
+      minRating: catalogMinRating,
+      sort: catalogSort,
+    }),
+    [catalogSearch, catalogEnrollFilter, catalogCategories, catalogCreditFilter, catalogMinRating, catalogSort]
+  );
+
   const filteredCatalog = useMemo(
-    () =>
-      filterAndSortCatalog(publicCatalog, enrolledClassIdSet, {
-        search: catalogSearch,
-        enroll: catalogEnrollFilter,
-        categories: catalogCategories,
-        credits: catalogCreditFilter,
-        minRating: catalogMinRating,
-        sort: catalogSort,
-      }),
-    [
-      publicCatalog,
-      enrolledClassIdSet,
-      catalogSearch,
-      catalogEnrollFilter,
-      catalogCategories,
-      catalogCreditFilter,
-      catalogMinRating,
-      catalogSort,
-    ]
+    () => filterAndSortCatalog(publicCatalog, enrolledClassIdSet, catalogFilters, lang),
+    [publicCatalog, enrolledClassIdSet, catalogFilters, lang]
+  );
+
+  const catalogFacets = useMemo(
+    () => countCatalogFacets(publicCatalog, enrolledClassIdSet, catalogFilters),
+    [publicCatalog, enrolledClassIdSet, catalogFilters]
+  );
+
+  // Rating options stay hidden until a course has a review: before that they always return nothing.
+  const catalogHasRatings = useMemo(
+    () => publicCatalog.some((c) => (c.averageRating ?? 0) > 0),
+    [publicCatalog]
   );
 
   const totalCatalogPages = Math.max(1, Math.ceil(filteredCatalog.length / LMS_COURSES_PER_PAGE));
@@ -725,15 +695,14 @@ export const LmsPortalPage: React.FC = () => {
 
   useEffect(() => {
     setCatalogPage(1);
-  }, [catalogSearch, catalogEnrollFilter, catalogCategories, catalogCreditFilter, catalogMinRating, catalogSort]);
+  }, [catalogFilters]);
 
   const activeCatalogFilterCount =
     (catalogSearch.trim() !== '' ? 1 : 0) +
     (catalogEnrollFilter !== 'ALL' ? 1 : 0) +
     catalogCategories.length +
     (catalogCreditFilter !== null ? 1 : 0) +
-    (catalogMinRating !== null ? 1 : 0) +
-    (catalogSort !== 'NEWEST' ? 1 : 0);
+    (catalogMinRating !== null ? 1 : 0);
 
   const hasActiveCatalogFilters = activeCatalogFilterCount > 0;
   // The search box sits outside the filter panel, so the panel's badge does not count it.
@@ -745,7 +714,6 @@ export const LmsPortalPage: React.FC = () => {
     setCatalogCategories([]);
     setCatalogCreditFilter(null);
     setCatalogMinRating(null);
-    setCatalogSort('NEWEST');
   };
 
   const toggleCatalogCategory = (categoryId: LmsCatalogCategoryId) => {
@@ -930,7 +898,7 @@ export const LmsPortalPage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-slate-100/70 flex flex-col">
+    <div className="min-h-screen bg-slate-100/70 dark:bg-transparent flex flex-col">
       {toast && (
         <div className="fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold shadow-xl">
           {toast}
@@ -2948,7 +2916,7 @@ export const LmsPortalPage: React.FC = () => {
                   </div>
                 </div>
                 <span className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold uppercase tracking-wider">
-                  {filteredCatalog.length} / {publicCatalog.length} {tx({ vi: 'khóa mở', en: 'open', zh: '门公开课' })}
+                  {publicCatalog.length} {tx({ vi: 'khóa mở', en: 'open', zh: '门公开课' })}
                 </span>
               </div>
 
@@ -3008,6 +2976,8 @@ export const LmsPortalPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setMobileCatalogFilterOpen((v) => !v)}
+                  aria-expanded={mobileCatalogFilterOpen}
+                  aria-controls="lms-catalog-filter-panel"
                   className="w-full lg:hidden flex items-center justify-between gap-2 px-4 py-3 rounded-2xl bg-white border border-emerald-200 shadow-xs text-xs font-extrabold text-ink-900"
                 >
                   <span className="flex items-center gap-2">
@@ -3030,10 +3000,11 @@ export const LmsPortalPage: React.FC = () => {
 
                 {/* LEFT FILTER SIDEBAR FOR OPEN FREE COURSES */}
                 <aside
+                  id="lms-catalog-filter-panel"
                   data-tour="lms-open-catalog-filter"
                   className={`${
                     mobileCatalogFilterOpen ? 'block' : 'hidden'
-                  } lg:block w-full lg:w-[278px] xl:w-[296px] shrink-0 lg:sticky lg:top-[72px] rounded-2xl bg-white border border-emerald-200 shadow-xs p-4 space-y-4`}
+                  } lg:block w-full lg:w-[278px] xl:w-[296px] shrink-0 lg:sticky lg:top-[72px] lg:max-h-[calc(100dvh-88px)] lg:overflow-y-auto rounded-2xl bg-white border border-emerald-200 shadow-xs p-4 space-y-4`}
                 >
                   <div className="flex items-center justify-between gap-2 pb-3 border-b border-emerald-100">
                     <div className="flex items-center gap-2 min-w-0">
@@ -3062,220 +3033,193 @@ export const LmsPortalPage: React.FC = () => {
                   </div>
 
                   {/* Subject / Domain multi-select */}
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-ink-500">
-                        {tx({ vi: 'Lĩnh vực chuyên môn', en: 'Subject Area', zh: '学科领域' })}
+                  <div role="group" aria-labelledby="lms-filter-subject" className="space-y-1.5">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span id="lms-filter-subject" className="text-xs font-bold text-ink-700">
+                        {tx({ vi: 'Lĩnh vực', en: 'Subject area', zh: '学科领域' })}
                       </span>
-                      {catalogCategories.length > 0 && (
-                        <button
-                          type="button"
-                          onClick={() => setCatalogCategories([])}
-                          className="text-[10px] font-bold text-emerald-700 hover:underline"
-                        >
-                          {tx({ vi: 'Tất cả', en: 'All', zh: '全部' })}
-                        </button>
-                      )}
+                      <span className="text-[11px] text-ink-500">
+                        {tx({ vi: 'Chọn được nhiều', en: 'Pick one or more', zh: '可多选' })}
+                      </span>
                     </div>
                     <div className="space-y-1">
                       {LMS_CATALOG_CATEGORIES.map((cat) => {
                         const active = catalogCategories.includes(cat.id);
-                        const cnt = catalogCategoryCounts[cat.id] || 0;
+                        const cnt = catalogFacets.categories[cat.id];
                         return (
                           <button
                             key={cat.id}
                             type="button"
                             onClick={() => toggleCatalogCategory(cat.id)}
                             aria-pressed={active}
-                            className={`w-full px-3 py-2 rounded-xl text-xs font-bold flex items-center justify-between gap-2 transition border ${
+                            disabled={cnt === 0 && !active}
+                            className={`w-full px-3 py-2.5 lg:py-2 rounded-xl text-xs font-bold flex items-center justify-between gap-2 transition border disabled:opacity-50 disabled:cursor-not-allowed ${
                               active
-                                ? 'bg-emerald-50 border-emerald-500 text-emerald-900 shadow-xs'
-                                : 'bg-slate-50/80 border-transparent text-ink-700 hover:bg-slate-100'
+                                ? 'bg-emerald-50 border-emerald-500 text-emerald-800 shadow-xs'
+                                : 'bg-slate-50/80 border-transparent text-ink-700 enabled:hover:bg-slate-100'
                             }`}
                           >
                             <span className="flex items-center gap-2 min-w-0">
-                              <span
-                                className={`w-2 h-2 rounded-full shrink-0 ${cat.dotClass}`}
-                              />
-                              <span className="truncate">{tx(cat.label)}</span>
+                              <span className={`w-2 h-2 rounded-full shrink-0 ${cat.dotClass}`} />
+                              <span className="text-left">{tx(cat.label)}</span>
                             </span>
-                            <span
-                              className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold shrink-0 ${
-                                active
-                                  ? 'bg-emerald-600 text-white'
-                                  : 'bg-white text-ink-600 border border-slate-200'
-                              }`}
-                            >
-                              {cnt}
-                            </span>
+                            {active ? (
+                              <span className="inline-flex items-center gap-1 text-[11px] font-extrabold shrink-0">
+                                {cnt}
+                                <Check className="w-3.5 h-3.5" />
+                              </span>
+                            ) : (
+                              <span className="text-[11px] font-bold text-ink-500 shrink-0">{cnt}</span>
+                            )}
                           </button>
                         );
                       })}
                     </div>
                   </div>
 
-                  {/* Enrollment status */}
-                  <div className="space-y-1.5 pt-2 border-t border-emerald-100">
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-ink-500">
-                      {tx({ vi: 'Trạng thái ghi danh', en: 'Enrollment Status', zh: '报名状态' })}
-                    </div>
-                    <div className="space-y-1">
-                      {(
+                  {/* Single-choice groups: the count is what the student gets by picking that option */}
+                  {[
+                    {
+                      key: 'enroll',
+                      label: tx({ vi: 'Ghi danh', en: 'Enrollment', zh: '报名状态' }),
+                      options: (
                         [
-                          ['ALL', tx({ vi: 'Tất cả khóa mở', en: 'All open courses', zh: '全部公开课' }), catalogCounts.all, 'bg-emerald-500'],
-                          ['ENROLLED', tx({ vi: 'Đã ghi danh', en: 'Enrolled', zh: '已报名' }), catalogCounts.enrolled, 'bg-blue-500'],
-                          ['NOT_ENROLLED', tx({ vi: 'Chưa ghi danh', en: 'Not enrolled', zh: '未报名' }), catalogCounts.notEnrolled, 'bg-orange-500'],
+                          ['ALL', tx({ vi: 'Tất cả', en: 'All', zh: '全部' })],
+                          ['ENROLLED', tx({ vi: 'Đã ghi danh', en: 'Enrolled', zh: '已报名' })],
+                          ['NOT_ENROLLED', tx({ vi: 'Chưa ghi danh', en: 'Not enrolled', zh: '未报名' })],
                         ] as const
-                      ).map(([val, lbl, cnt, dotClass]) => (
-                        <button
-                          key={val}
-                          type="button"
-                          onClick={() => setCatalogEnrollFilter(val)}
-                          className={`w-full px-3 py-2 rounded-xl text-xs font-bold flex items-center justify-between gap-2 transition ${
-                            catalogEnrollFilter === val
-                              ? 'bg-emerald-600 text-white shadow-xs'
-                              : 'bg-slate-50 text-ink-700 hover:bg-slate-100'
-                          }`}
-                        >
-                          <span className="flex items-center gap-2 min-w-0">
-                            <span
-                              className={`w-2 h-2 rounded-full shrink-0 ${
-                                catalogEnrollFilter === val ? 'bg-white' : dotClass
-                              }`}
-                            />
-                            <span className="truncate">{lbl}</span>
-                          </span>
-                          <span
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold shrink-0 ${
-                              catalogEnrollFilter === val
-                                ? 'bg-white/20 text-white'
-                                : 'bg-white text-ink-600 border border-slate-200'
-                            }`}
-                          >
-                            {cnt}
-                          </span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Credits filter (multilingual numeric extraction) */}
-                  {catalogCreditOptions.length > 0 && (
-                    <div className="space-y-1.5 pt-2 border-t border-emerald-100">
-                      <div className="text-[11px] font-bold uppercase tracking-wider text-ink-500">
-                        {tx({ vi: 'Số tín chỉ', en: 'Credits', zh: '学分' })}
-                      </div>
-                      <div className="flex flex-wrap gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => setCatalogCreditFilter(null)}
-                          className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition ${
-                            catalogCreditFilter === null
-                              ? 'bg-emerald-600 text-white shadow-xs'
-                              : 'bg-slate-100 text-ink-700 hover:bg-slate-200'
-                          }`}
-                        >
-                          {tx({ vi: 'Tất cả', en: 'All', zh: '全部' })}
-                        </button>
-                        {catalogCreditOptions.map(({ credits, count }) => (
-                          <button
-                            key={credits}
-                            type="button"
-                            onClick={() =>
-                              setCatalogCreditFilter((prev) => (prev === credits ? null : credits))
-                            }
-                            className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition inline-flex items-center gap-1 ${
-                              catalogCreditFilter === credits
-                                ? 'bg-emerald-600 text-white shadow-xs'
-                                : 'bg-slate-100 text-ink-700 hover:bg-slate-200'
-                            }`}
-                          >
-                            <span>
-                              {credits} {tx({ vi: 'TC', en: 'Cr', zh: '学分' })}
-                            </span>
-                            <span
-                              className={`text-[10px] font-extrabold ${
-                                catalogCreditFilter === credits ? 'text-white/80' : 'text-ink-400'
+                      ).map(([val, label]) => ({
+                        key: val as string,
+                        label,
+                        count: val === 'ALL' ? null : catalogFacets.enroll[val],
+                        active: catalogEnrollFilter === val,
+                        pick: () => setCatalogEnrollFilter(val),
+                      })),
+                    },
+                    {
+                      key: 'credits',
+                      label: tx({ vi: 'Số tín chỉ', en: 'Credits', zh: '学分' }),
+                      options: [
+                        {
+                          key: 'all',
+                          label: tx({ vi: 'Tất cả', en: 'All', zh: '全部' }),
+                          count: null,
+                          active: catalogCreditFilter === null,
+                          pick: () => setCatalogCreditFilter(null),
+                        },
+                        ...catalogFacets.credits.map(({ credits, count }) => ({
+                          key: String(credits),
+                          label: tx({ vi: `${credits} tín chỉ`, en: `${credits} credits`, zh: `${credits} 学分` }),
+                          count,
+                          active: catalogCreditFilter === credits,
+                          pick: () => setCatalogCreditFilter(credits),
+                        })),
+                      ],
+                    },
+                    {
+                      key: 'rating',
+                      label: tx({ vi: 'Đánh giá', en: 'Rating', zh: '学员评分' }),
+                      options: !catalogHasRatings
+                        ? []
+                        : [null, 4, 4.5].map((min) => ({
+                            key: String(min),
+                            label:
+                              min === null
+                                ? tx({ vi: 'Tất cả', en: 'All', zh: '全部' })
+                                : tx({ vi: `Từ ${min} ★`, en: `${min} ★ and up`, zh: `${min} ★ 及以上` }),
+                            count: min === null ? null : catalogFacets.minRating(min),
+                            active: catalogMinRating === min,
+                            pick: () => setCatalogMinRating(min),
+                          })),
+                    },
+                  ]
+                    .filter((group) => group.options.length > 1)
+                    .map((group) => (
+                      <div
+                        key={group.key}
+                        role="group"
+                        aria-labelledby={`lms-filter-${group.key}`}
+                        className="space-y-1.5 pt-3 border-t border-emerald-100"
+                      >
+                        <div id={`lms-filter-${group.key}`} className="text-xs font-bold text-ink-700">
+                          {group.label}
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {group.options.map((opt) => (
+                            <button
+                              key={opt.key}
+                              type="button"
+                              onClick={opt.pick}
+                              aria-pressed={opt.active}
+                              disabled={opt.count === 0 && !opt.active}
+                              className={`px-2.5 py-2.5 lg:py-1.5 rounded-xl border text-xs font-bold transition inline-flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed ${
+                                opt.active
+                                  ? 'bg-emerald-50 border-emerald-500 text-emerald-800'
+                                  : 'bg-slate-50/80 border-transparent text-ink-700 enabled:hover:bg-slate-100'
                               }`}
                             >
-                              ({count})
-                            </span>
-                          </button>
-                        ))}
+                              <span>{opt.label}</span>
+                              {opt.count !== null && (
+                                <span className={`text-[11px] ${opt.active ? '' : 'text-ink-500'}`}>{opt.count}</span>
+                              )}
+                            </button>
+                          ))}
+                        </div>
                       </div>
-                    </div>
-                  )}
+                    ))}
 
-                  {/* Minimum rating filter */}
-                  <div className="space-y-1.5 pt-2 border-t border-emerald-100">
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-ink-500">
-                      {tx({ vi: 'Đánh giá học viên', en: 'Student Rating', zh: '学员评分' })}
-                    </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {(
-                        [
-                          [null, tx({ vi: 'Tất cả', en: 'All', zh: '全部' })],
-                          [4, '4.0★+'],
-                          [4.5, '4.5★+'],
-                        ] as const
-                      ).map(([val, lbl]) => (
-                        <button
-                          key={String(val)}
-                          type="button"
-                          onClick={() => setCatalogMinRating(val)}
-                          className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition inline-flex items-center gap-1 ${
-                            catalogMinRating === val
-                              ? 'bg-amber-500 text-white shadow-xs'
-                              : 'bg-slate-100 text-ink-700 hover:bg-slate-200'
-                          }`}
-                        >
-                          {val !== null && (
-                            <Star
-                              className={`w-3 h-3 ${
-                                catalogMinRating === val
-                                  ? 'fill-white text-white'
-                                  : 'fill-amber-400 text-amber-400'
-                              }`}
-                            />
-                          )}
-                          <span>{lbl}</span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Sort */}
-                  <div className="space-y-1.5 pt-2 border-t border-emerald-100">
-                    <label className="text-[11px] font-bold uppercase tracking-wider text-ink-500 block">
-                      {tx({ vi: 'Sắp xếp theo', en: 'Sort by', zh: '排序方式' })}
-                    </label>
-                    <select
-                      value={catalogSort}
-                      onChange={(e) => setCatalogSort(e.target.value as LmsCatalogSortOption)}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50/60 text-xs font-bold text-ink-700 outline-none focus:border-emerald-500"
-                    >
-                      <option value="NEWEST">{tx({ vi: 'Mới nhất', en: 'Newest', zh: '最新上线' })}</option>
-                      <option value="NAME">{tx({ vi: 'Tên khóa học (A–Z)', en: 'Course name (A–Z)', zh: '课程名称 (A–Z)' })}</option>
-                      <option value="COURSE_CODE">{tx({ vi: 'Mã học phần (tăng dần)', en: 'Course ID (ascending)', zh: '课程编号 (升序)' })}</option>
-                      <option value="ITEMS">{tx({ vi: 'Nhiều hoạt động nhất', en: 'Most activities', zh: '活动数量最多' })}</option>
-                      <option value="RATING">{tx({ vi: 'Đánh giá cao nhất', en: 'Highest rated', zh: '评分最高' })}</option>
-                    </select>
-                  </div>
-
-                  <div className="text-[11px] text-ink-500 bg-emerald-50/50 border border-emerald-100 rounded-xl px-3 py-2 leading-relaxed">
+                  {/* Phones: the list sits below the panel, so give a way straight to it */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileCatalogFilterOpen(false);
+                      catalogSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }}
+                    className="lg:hidden sticky bottom-3 w-full py-3 rounded-xl bg-emerald-600 text-white text-sm font-extrabold shadow-md"
+                  >
                     {tx({
-                      vi: 'Chọn được nhiều lĩnh vực cùng lúc. Mỗi trang hiển thị tối đa 9 khóa mở.',
-                      en: 'You can pick several subject areas at once. Up to 9 courses per page.',
-                      zh: '可同时选择多个学科领域，每页最多显示 9 门公开课。',
+                      vi: `Xem ${filteredCatalog.length} khóa học`,
+                      en: `Show courses (${filteredCatalog.length})`,
+                      zh: `查看 ${filteredCatalog.length} 门课程`,
                     })}
-                  </div>
+                  </button>
                 </aside>
 
                 {/* RIGHT CATALOG GRID + ACTIVE FILTER CHIPS + PAGINATION */}
                 <div className="w-full flex-1 min-w-0 space-y-4">
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="text-sm font-bold text-ink-900" aria-live="polite">
+                      {tx({
+                        vi: `${filteredCatalog.length} khóa học`,
+                        en: `Courses: ${filteredCatalog.length}`,
+                        zh: `${filteredCatalog.length} 门课程`,
+                      })}
+                    </p>
+                    <div className="flex items-center gap-2 min-w-0">
+                      <label htmlFor="lms-catalog-sort" className="hidden sm:block text-xs font-bold text-ink-500 shrink-0">
+                        {tx({ vi: 'Sắp xếp', en: 'Sort by', zh: '排序' })}
+                      </label>
+                      <select
+                        id="lms-catalog-sort"
+                        aria-label={tx({ vi: 'Sắp xếp', en: 'Sort by', zh: '排序' })}
+                        value={catalogSort}
+                        onChange={(e) => setCatalogSort(e.target.value as LmsCatalogSortOption)}
+                        className="min-w-0 px-3 py-2.5 lg:py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-ink-700 outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/20"
+                      >
+                        <option value="NEWEST">{tx({ vi: 'Mới nhất', en: 'Newest', zh: '最新上线' })}</option>
+                        <option value="NAME">{tx({ vi: 'Tên khóa học (A–Z)', en: 'Course name (A–Z)', zh: '课程名称 (A–Z)' })}</option>
+                        <option value="COURSE_CODE">{tx({ vi: 'Mã học phần (tăng dần)', en: 'Course ID (ascending)', zh: '课程编号 (升序)' })}</option>
+                        <option value="ITEMS">{tx({ vi: 'Nhiều hoạt động nhất', en: 'Most activities', zh: '活动数量最多' })}</option>
+                        {catalogHasRatings && (
+                          <option value="RATING">{tx({ vi: 'Đánh giá cao nhất', en: 'Highest rated', zh: '评分最高' })}</option>
+                        )}
+                      </select>
+                    </div>
+                  </div>
+
                   {hasActiveCatalogFilters && (
-                    <div className="flex flex-wrap items-center gap-2 px-3.5 py-2.5 rounded-2xl bg-emerald-50/60 border border-emerald-200/80">
-                      <span className="text-[11px] font-extrabold text-emerald-900">
+                    <div className="flex flex-wrap items-center gap-2 px-3.5 py-2.5 rounded-2xl bg-emerald-50 border border-emerald-200/80">
+                      <span className="text-[11px] font-extrabold text-emerald-800">
                         {tx({ vi: 'Đang lọc:', en: 'Active:', zh: '当前筛选：' })}
                       </span>
                       {catalogSearch.trim() !== '' && (
@@ -3337,25 +3281,6 @@ export const LmsPortalPage: React.FC = () => {
                         >
                           <span>≥ {catalogMinRating}★</span>
                           <X className="w-3 h-3 opacity-70" />
-                        </button>
-                      )}
-                      {catalogSort !== 'NEWEST' && (
-                        <button
-                          type="button"
-                          onClick={() => setCatalogSort('NEWEST')}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white border border-emerald-200 text-[11px] font-bold text-ink-700 hover:border-emerald-400"
-                        >
-                          <span>
-                            {tx({ vi: 'Sắp xếp:', en: 'Sort:', zh: '排序：' })}{' '}
-                            {catalogSort === 'NAME'
-                              ? 'A–Z'
-                              : catalogSort === 'COURSE_CODE'
-                              ? tx({ vi: 'Mã HP', en: 'ID', zh: '编号' })
-                              : catalogSort === 'ITEMS'
-                              ? tx({ vi: 'Học liệu', en: 'Activities', zh: '活动' })
-                              : tx({ vi: 'Đánh giá', en: 'Rating', zh: '评分' })}
-                          </span>
-                          <X className="w-3 h-3 text-ink-400" />
                         </button>
                       )}
                       <button
