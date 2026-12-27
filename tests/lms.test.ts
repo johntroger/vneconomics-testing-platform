@@ -241,6 +241,11 @@ import {
   SDE_COURSE_ID,
   SDE_JOIN_CODE,
 } from '../src/data/digitalStrategyLmsSeed.ts';
+import {
+  buildAccountingPrinciplesDemoSeed,
+  ACC_COURSE_ID,
+  ACC_JOIN_CODE,
+} from '../src/data/accountingPrinciplesLmsSeed.ts';
 
 test('parseVideoEmbedUrl handles YouTube, youtu.be, shorts, Vimeo, Google Drive, and invalid URLs', () => {
   assert.deepEqual(
@@ -924,6 +929,11 @@ const OPEN_COURSES: Array<{
     name: 'Quản trị chiến lược trong môi trường số', build: buildDigitalStrategyDemoSeed, id: SDE_COURSE_ID, joinCode: SDE_JOIN_CODE,
     courseId: '079771', php: 'digstrategy', modules: 9, items: 53, articles: 30, clos: 5,
     assignments: 3, finalQuizId: 'sde_i08_final_quiz', finalQuestions: 20, weights: [30, 50, 20],
+  },
+  {
+    name: 'Nguyên lý kế toán', build: buildAccountingPrinciplesDemoSeed, id: ACC_COURSE_ID, joinCode: ACC_JOIN_CODE,
+    courseId: '076756', php: 'accounting', modules: 8, items: 48, articles: 28, clos: 5,
+    assignments: 2, finalQuizId: 'acc_i07_final_quiz', finalQuestions: 20, weights: [60, 20, 20],
   },
 ];
 

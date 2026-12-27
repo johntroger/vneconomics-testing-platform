@@ -191,6 +191,10 @@ import {
   buildDigitalStrategyDemoSeed,
   SDE_COURSE_ID,
 } from '../data/digitalStrategyLmsSeed.ts';
+import {
+  buildAccountingPrinciplesDemoSeed,
+  ACC_COURSE_ID,
+} from '../data/accountingPrinciplesLmsSeed.ts';
 
 const STUDENT_TOKEN_KEY = 'vne_lms_student_token';
 const STUDENT_PROFILE_KEY = 'vne_lms_student_profile';
@@ -328,9 +332,11 @@ function createInitialDemoStore(): DemoStore {
   const aibSeed = buildAiInBusinessDemoSeed(now);
   const pecSeed = buildPoliticalEconomyDemoSeed(now);
   const sdeSeed = buildDigitalStrategyDemoSeed(now);
+  const accSeed = buildAccountingPrinciplesDemoSeed(now);
   return {
     enrolledClassIds: [classId],
     classes: [
+      accSeed.lmsClass,
       sdeSeed.lmsClass,
       pecSeed.lmsClass,
       aibSeed.lmsClass,
@@ -415,6 +421,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     modules: [
+      ...accSeed.modules,
       ...sdeSeed.modules,
       ...pecSeed.modules,
       ...aibSeed.modules,
@@ -480,6 +487,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     items: [
+      ...accSeed.items,
       ...sdeSeed.items,
       ...pecSeed.items,
       ...aibSeed.items,
@@ -687,6 +695,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     announcements: [
+      ...accSeed.announcements,
       ...sdeSeed.announcements,
       ...pecSeed.announcements,
       ...aibSeed.announcements,
@@ -1172,6 +1181,14 @@ function readDemoStore(): DemoStore {
         store.modules.push(...sdeSeed.modules);
         store.items.push(...sdeSeed.items);
         store.announcements.push(...sdeSeed.announcements);
+        writeDemoStore(store);
+      }
+      if (!store.classes.some((c) => c.id === ACC_COURSE_ID)) {
+        const accSeed = buildAccountingPrinciplesDemoSeed();
+        store.classes.unshift(accSeed.lmsClass);
+        store.modules.push(...accSeed.modules);
+        store.items.push(...accSeed.items);
+        store.announcements.push(...accSeed.announcements);
         writeDemoStore(store);
       }
       return store;
