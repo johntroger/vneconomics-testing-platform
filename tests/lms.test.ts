@@ -246,6 +246,11 @@ import {
   ACC_COURSE_ID,
   ACC_JOIN_CODE,
 } from '../src/data/accountingPrinciplesLmsSeed.ts';
+import {
+  buildPartyHistoryDemoSeed,
+  CPH_COURSE_ID,
+  CPH_JOIN_CODE,
+} from '../src/data/partyHistoryLmsSeed.ts';
 
 test('parseVideoEmbedUrl handles YouTube, youtu.be, shorts, Vimeo, Google Drive, and invalid URLs', () => {
   assert.deepEqual(
@@ -934,6 +939,11 @@ const OPEN_COURSES: Array<{
     name: 'Nguyên lý kế toán', build: buildAccountingPrinciplesDemoSeed, id: ACC_COURSE_ID, joinCode: ACC_JOIN_CODE,
     courseId: '076756', php: 'accounting', modules: 8, items: 48, articles: 28, clos: 5,
     assignments: 2, finalQuizId: 'acc_i07_final_quiz', finalQuestions: 20, weights: [60, 20, 20],
+  },
+  {
+    name: 'Lịch sử Đảng Cộng sản Việt Nam', build: buildPartyHistoryDemoSeed, id: CPH_COURSE_ID, joinCode: CPH_JOIN_CODE,
+    courseId: '075583', php: 'partyhistory', modules: 7, items: 45, articles: 27, clos: 5,
+    assignments: 2, finalQuizId: 'cph_i06_final_quiz', finalQuestions: 20, weights: [60, 20, 20],
   },
 ];
 

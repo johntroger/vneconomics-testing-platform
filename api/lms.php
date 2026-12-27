@@ -59,6 +59,7 @@ require_once __DIR__ . '/lms_seed_aibusiness.php';
 require_once __DIR__ . '/lms_seed_polecon.php';
 require_once __DIR__ . '/lms_seed_digstrategy.php';
 require_once __DIR__ . '/lms_seed_accounting.php';
+require_once __DIR__ . '/lms_seed_partyhistory.php';
 
 applyCorsHeaders();
 
@@ -519,6 +520,7 @@ try {
     ensurePoliticalEconomyFreeCourse($pdo);
     ensureDigitalStrategyFreeCourse($pdo);
     ensureAccountingPrinciplesFreeCourse($pdo);
+    ensurePartyHistoryFreeCourse($pdo);
 
     $action = trim((string) ($_GET['action'] ?? ''));
     $method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');

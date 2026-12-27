@@ -195,6 +195,10 @@ import {
   buildAccountingPrinciplesDemoSeed,
   ACC_COURSE_ID,
 } from '../data/accountingPrinciplesLmsSeed.ts';
+import {
+  buildPartyHistoryDemoSeed,
+  CPH_COURSE_ID,
+} from '../data/partyHistoryLmsSeed.ts';
 
 const STUDENT_TOKEN_KEY = 'vne_lms_student_token';
 const STUDENT_PROFILE_KEY = 'vne_lms_student_profile';
@@ -333,9 +337,11 @@ function createInitialDemoStore(): DemoStore {
   const pecSeed = buildPoliticalEconomyDemoSeed(now);
   const sdeSeed = buildDigitalStrategyDemoSeed(now);
   const accSeed = buildAccountingPrinciplesDemoSeed(now);
+  const cphSeed = buildPartyHistoryDemoSeed(now);
   return {
     enrolledClassIds: [classId],
     classes: [
+      cphSeed.lmsClass,
       accSeed.lmsClass,
       sdeSeed.lmsClass,
       pecSeed.lmsClass,
@@ -421,6 +427,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     modules: [
+      ...cphSeed.modules,
       ...accSeed.modules,
       ...sdeSeed.modules,
       ...pecSeed.modules,
@@ -487,6 +494,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     items: [
+      ...cphSeed.items,
       ...accSeed.items,
       ...sdeSeed.items,
       ...pecSeed.items,
@@ -695,6 +703,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     announcements: [
+      ...cphSeed.announcements,
       ...accSeed.announcements,
       ...sdeSeed.announcements,
       ...pecSeed.announcements,
@@ -1189,6 +1198,14 @@ function readDemoStore(): DemoStore {
         store.modules.push(...accSeed.modules);
         store.items.push(...accSeed.items);
         store.announcements.push(...accSeed.announcements);
+        writeDemoStore(store);
+      }
+      if (!store.classes.some((c) => c.id === CPH_COURSE_ID)) {
+        const cphSeed = buildPartyHistoryDemoSeed();
+        store.classes.unshift(cphSeed.lmsClass);
+        store.modules.push(...cphSeed.modules);
+        store.items.push(...cphSeed.items);
+        store.announcements.push(...cphSeed.announcements);
         writeDemoStore(store);
       }
       return store;
