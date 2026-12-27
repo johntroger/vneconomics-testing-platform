@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ContentLicenseFooter } from '../components/common/ContentLicenseNotice';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -3612,6 +3613,7 @@ export const LmsPortalPage: React.FC = () => {
           </form>
         </div>
       )}
+      <ContentLicenseFooter />
     </div>
   );
 };

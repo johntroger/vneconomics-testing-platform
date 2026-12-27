@@ -1,4 +1,5 @@
 import React from 'react';
+import { ContentLicenseFooter } from '../components/common/ContentLicenseNotice';
 import { Link } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -609,6 +610,7 @@ export const FounderPage: React.FC = () => {
           </section>
         </div>
       </main>
+      <ContentLicenseFooter />
     </div>
   );
 };
