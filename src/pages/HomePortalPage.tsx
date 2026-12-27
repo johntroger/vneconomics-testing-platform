@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { ContentLicenseNotice } from '../components/common/ContentLicenseNotice';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -1588,6 +1589,7 @@ export const HomePortalPage: React.FC = () => {
             </a>
           </div>
         </div>
+        <ContentLicenseNotice className="mt-4 pt-3 border-t border-slate-200/70" />
       </footer>
     </div>
   );

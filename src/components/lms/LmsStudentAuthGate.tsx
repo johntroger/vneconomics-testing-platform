@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { ContentLicenseFooter } from '../common/ContentLicenseNotice';
 import { Link } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -368,6 +369,7 @@ export const LmsStudentAuthGate: React.FC<LmsStudentAuthGateProps> = ({
           </div>
         </div>
       </main>
+      <ContentLicenseFooter />
     </div>
   );
 };

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { ContentLicenseFooter } from '../components/common/ContentLicenseNotice';
 import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -554,6 +555,7 @@ export const InstructorGuidePage: React.FC = () => {
           </Link>
         </div>
       </main>
+      <ContentLicenseFooter />
     </div>
   );
 };
