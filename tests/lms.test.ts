@@ -261,6 +261,11 @@ import {
   GLW_COURSE_ID,
   GLW_JOIN_CODE,
 } from '../src/data/generalLawLmsSeed.ts';
+import {
+  buildMultichannelSalesDemoSeed,
+  MCS_COURSE_ID,
+  MCS_JOIN_CODE,
+} from '../src/data/multichannelSalesLmsSeed.ts';
 
 test('parseVideoEmbedUrl handles YouTube, youtu.be, shorts, Vimeo, Google Drive, and invalid URLs', () => {
   assert.deepEqual(
@@ -964,6 +969,11 @@ const OPEN_COURSES: Array<{
     name: 'Pháp luật đại cương', build: buildGeneralLawDemoSeed, id: GLW_COURSE_ID, joinCode: GLW_JOIN_CODE,
     courseId: '070011', php: 'genlaw', modules: 7, items: 48, articles: 30, clos: 6,
     assignments: 2, finalQuizId: 'glw_i06_final_quiz', finalQuestions: 20, weights: [80, 10, 10],
+  },
+  {
+    name: 'Bán hàng đa phương tiện', build: buildMultichannelSalesDemoSeed, id: MCS_COURSE_ID, joinCode: MCS_JOIN_CODE,
+    courseId: '077424', php: 'multisales', modules: 8, items: 53, articles: 32, clos: 5,
+    assignments: 3, finalQuizId: 'mcs_i07_final_quiz', finalQuestions: 20, weights: [20, 60, 20],
   },
 ];
 
