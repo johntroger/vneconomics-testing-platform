@@ -24,7 +24,11 @@ function ensurePartyHistoryFreeCourse(PDO $pdo): void
         $classExists = (bool) $clsChk->fetchColumn();
         if ($classExists) {
             // Học liệu chỉ có từ bản v2.2: thiếu nó nghĩa là khóa trên máy chủ còn là bản cũ
-            $v2Chk = $pdo->prepare('SELECT 1 FROM lms_items WHERE id = ? LIMIT 1');
+            // Bản đầu tiên ghi nhầm "v2,2" trong mô tả: gặp chuỗi đó thì nạp lại một lần
+            $v2Chk = $pdo->prepare(
+                "SELECT 1 FROM lms_items i JOIN lms_classes c ON c.id = i.class_id
+                 WHERE i.id = ? AND c.description NOT LIKE '%LMS v2,2%' LIMIT 1"
+            );
             $v2Chk->execute(['cph_i06_final_quiz']);
             if ($v2Chk->fetchColumn()) {
                 return;
