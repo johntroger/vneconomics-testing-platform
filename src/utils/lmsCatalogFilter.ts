@@ -142,6 +142,7 @@ const JOIN_CODE_CATEGORY_MAP: Record<string, LmsCatalogCategoryId> = {
   XSTK01: 'ECONOMICS',
   BIGD01: 'DIGITAL_TECH',
   CDSO01: 'DIGITAL_TECH',
+  AIBU01: 'DIGITAL_TECH',
 };
 
 /**

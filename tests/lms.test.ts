@@ -226,6 +226,11 @@ import {
   CDS_COURSE_ID,
   CDS_JOIN_CODE,
 } from '../src/data/digitalTransformationLmsSeed.ts';
+import {
+  buildAiInBusinessDemoSeed,
+  AIB_COURSE_ID,
+  AIB_JOIN_CODE,
+} from '../src/data/aiInBusinessLmsSeed.ts';
 
 test('parseVideoEmbedUrl handles YouTube, youtu.be, shorts, Vimeo, Google Drive, and invalid URLs', () => {
   assert.deepEqual(
@@ -894,6 +899,11 @@ const OPEN_COURSES: Array<{
     name: 'Chuyển đổi số', build: buildDigitalTransformationDemoSeed, id: CDS_COURSE_ID, joinCode: CDS_JOIN_CODE,
     courseId: '079779', php: 'digitrans', modules: 8, items: 47, articles: 26, clos: 5,
     assignments: 3, finalQuizId: 'cds_i07_final_quiz', finalQuestions: 20, weights: [30, 50, 20],
+  },
+  {
+    name: 'Trí tuệ nhân tạo trong kinh doanh', build: buildAiInBusinessDemoSeed, id: AIB_COURSE_ID, joinCode: AIB_JOIN_CODE,
+    courseId: '079778', php: 'aibusiness', modules: 8, items: 47, articles: 26, clos: 5,
+    assignments: 3, finalQuizId: 'aib_i07_final_quiz', finalQuestions: 20, weights: [30, 50, 20],
   },
 ];
 

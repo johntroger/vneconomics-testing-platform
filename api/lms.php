@@ -55,6 +55,7 @@ require_once __DIR__ . '/lms_seed_scisoc.php';
 require_once __DIR__ . '/lms_seed_probstat.php';
 require_once __DIR__ . '/lms_seed_bigdata.php';
 require_once __DIR__ . '/lms_seed_digitrans.php';
+require_once __DIR__ . '/lms_seed_aibusiness.php';
 
 applyCorsHeaders();
 
@@ -511,6 +512,7 @@ try {
     ensureProbabilityStatisticsFreeCourse($pdo);
     ensureBigDataAnalyticsFreeCourse($pdo);
     ensureDigitalTransformationFreeCourse($pdo);
+    ensureAiInBusinessFreeCourse($pdo);
 
     $action = trim((string) ($_GET['action'] ?? ''));
     $method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
