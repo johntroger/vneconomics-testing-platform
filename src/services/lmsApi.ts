@@ -219,6 +219,10 @@ import {
   buildManagementInfoSystemsDemoSeed,
   MIS_COURSE_ID,
 } from '../data/managementInfoSystemsLmsSeed.ts';
+import {
+  buildEcommerceSecurityDemoSeed,
+  SEC_COURSE_ID,
+} from '../data/ecommerceSecurityLmsSeed.ts';
 
 const STUDENT_TOKEN_KEY = 'vne_lms_student_token';
 const STUDENT_PROFILE_KEY = 'vne_lms_student_profile';
@@ -363,9 +367,11 @@ function createInitialDemoStore(): DemoStore {
   const mcsSeed = buildMultichannelSalesDemoSeed(now);
   const binSeed = buildBusinessIntelligenceDemoSeed(now);
   const misSeed = buildManagementInfoSystemsDemoSeed(now);
+  const secSeed = buildEcommerceSecurityDemoSeed(now);
   return {
     enrolledClassIds: [classId],
     classes: [
+      secSeed.lmsClass,
       misSeed.lmsClass,
       binSeed.lmsClass,
       mcsSeed.lmsClass,
@@ -457,6 +463,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     modules: [
+      ...secSeed.modules,
       ...misSeed.modules,
       ...binSeed.modules,
       ...mcsSeed.modules,
@@ -529,6 +536,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     items: [
+      ...secSeed.items,
       ...misSeed.items,
       ...binSeed.items,
       ...mcsSeed.items,
@@ -743,6 +751,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     announcements: [
+      ...secSeed.announcements,
       ...misSeed.announcements,
       ...binSeed.announcements,
       ...mcsSeed.announcements,
@@ -1291,6 +1300,14 @@ function readDemoStore(): DemoStore {
         store.modules.push(...misSeed.modules);
         store.items.push(...misSeed.items);
         store.announcements.push(...misSeed.announcements);
+        writeDemoStore(store);
+      }
+      if (!store.classes.some((c) => c.id === SEC_COURSE_ID)) {
+        const secSeed = buildEcommerceSecurityDemoSeed();
+        store.classes.unshift(secSeed.lmsClass);
+        store.modules.push(...secSeed.modules);
+        store.items.push(...secSeed.items);
+        store.announcements.push(...secSeed.announcements);
         writeDemoStore(store);
       }
       return store;
