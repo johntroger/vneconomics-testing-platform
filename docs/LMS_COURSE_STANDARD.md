@@ -307,5 +307,6 @@ Mỗi `ASSIGNMENT` phải ghi rõ một trong ba mức ở đầu phần yêu c�
 | `CDSO01` | 079779 | 7 | 26 | 1.712–2.756 | 74 |
 | `AIBU01` | 079778 | 7 | 26 | 2.070–3.208 | 76 |
 | `KTCT01` | 075581 | 6 | 24 | 2.273–3.566 | 70 |
+| `QTCL01` | 079771 | 8 | 30 | 2.002–3.318 | 92 |
 
-Cả 42 khóa đã theo v2.2 và có đủ ba ngôn ngữ (bản dịch chưa có người đọc duyệt): đủ độ sâu bài giảng, câu hỏi ghi CLO và mức nhận thức, bài tập ghi mức dùng AI. Việc còn lại là một người thứ hai làm thử quiz và xác nhận đáp án (Mục 8).
+Cả 43 khóa đã theo v2.2 và có đủ ba ngôn ngữ (bản dịch chưa có người đọc duyệt): đủ độ sâu bài giảng, câu hỏi ghi CLO và mức nhận thức, bài tập ghi mức dùng AI. Việc còn lại là một người thứ hai làm thử quiz và xác nhận đáp án (Mục 8).

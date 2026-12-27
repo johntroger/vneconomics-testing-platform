@@ -144,6 +144,7 @@ const JOIN_CODE_CATEGORY_MAP: Record<string, LmsCatalogCategoryId> = {
   CDSO01: 'DIGITAL_TECH',
   AIBU01: 'DIGITAL_TECH',
   KTCT01: 'SKILLS_RESEARCH',
+  QTCL01: 'MANAGEMENT_LAW',
 };
 
 /**

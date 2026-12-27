@@ -236,6 +236,11 @@ import {
   PEC_COURSE_ID,
   PEC_JOIN_CODE,
 } from '../src/data/politicalEconomyLmsSeed.ts';
+import {
+  buildDigitalStrategyDemoSeed,
+  SDE_COURSE_ID,
+  SDE_JOIN_CODE,
+} from '../src/data/digitalStrategyLmsSeed.ts';
 
 test('parseVideoEmbedUrl handles YouTube, youtu.be, shorts, Vimeo, Google Drive, and invalid URLs', () => {
   assert.deepEqual(
@@ -914,6 +919,11 @@ const OPEN_COURSES: Array<{
     name: 'Kinh tế chính trị Mác - Lênin', build: buildPoliticalEconomyDemoSeed, id: PEC_COURSE_ID, joinCode: PEC_JOIN_CODE,
     courseId: '075581', php: 'polecon', modules: 7, items: 42, articles: 24, clos: 5,
     assignments: 2, finalQuizId: 'pec_i06_final_quiz', finalQuestions: 20, weights: [50, 30, 20],
+  },
+  {
+    name: 'Quản trị chiến lược trong môi trường số', build: buildDigitalStrategyDemoSeed, id: SDE_COURSE_ID, joinCode: SDE_JOIN_CODE,
+    courseId: '079771', php: 'digstrategy', modules: 9, items: 53, articles: 30, clos: 5,
+    assignments: 3, finalQuizId: 'sde_i08_final_quiz', finalQuestions: 20, weights: [30, 50, 20],
   },
 ];
 
