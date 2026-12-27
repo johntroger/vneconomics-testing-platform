@@ -231,6 +231,11 @@ import {
   AIB_COURSE_ID,
   AIB_JOIN_CODE,
 } from '../src/data/aiInBusinessLmsSeed.ts';
+import {
+  buildPoliticalEconomyDemoSeed,
+  PEC_COURSE_ID,
+  PEC_JOIN_CODE,
+} from '../src/data/politicalEconomyLmsSeed.ts';
 
 test('parseVideoEmbedUrl handles YouTube, youtu.be, shorts, Vimeo, Google Drive, and invalid URLs', () => {
   assert.deepEqual(
@@ -904,6 +909,11 @@ const OPEN_COURSES: Array<{
     name: 'Trí tuệ nhân tạo trong kinh doanh', build: buildAiInBusinessDemoSeed, id: AIB_COURSE_ID, joinCode: AIB_JOIN_CODE,
     courseId: '079778', php: 'aibusiness', modules: 8, items: 47, articles: 26, clos: 5,
     assignments: 3, finalQuizId: 'aib_i07_final_quiz', finalQuestions: 20, weights: [30, 50, 20],
+  },
+  {
+    name: 'Kinh tế chính trị Mác - Lênin', build: buildPoliticalEconomyDemoSeed, id: PEC_COURSE_ID, joinCode: PEC_JOIN_CODE,
+    courseId: '075581', php: 'polecon', modules: 7, items: 42, articles: 24, clos: 5,
+    assignments: 2, finalQuizId: 'pec_i06_final_quiz', finalQuestions: 20, weights: [50, 30, 20],
   },
 ];
 

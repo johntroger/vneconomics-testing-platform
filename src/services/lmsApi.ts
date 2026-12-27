@@ -183,6 +183,10 @@ import {
   buildAiInBusinessDemoSeed,
   AIB_COURSE_ID,
 } from '../data/aiInBusinessLmsSeed.ts';
+import {
+  buildPoliticalEconomyDemoSeed,
+  PEC_COURSE_ID,
+} from '../data/politicalEconomyLmsSeed.ts';
 
 const STUDENT_TOKEN_KEY = 'vne_lms_student_token';
 const STUDENT_PROFILE_KEY = 'vne_lms_student_profile';
@@ -318,9 +322,11 @@ function createInitialDemoStore(): DemoStore {
   const bdaSeed = buildBigDataAnalyticsDemoSeed(now);
   const cdsSeed = buildDigitalTransformationDemoSeed(now);
   const aibSeed = buildAiInBusinessDemoSeed(now);
+  const pecSeed = buildPoliticalEconomyDemoSeed(now);
   return {
     enrolledClassIds: [classId],
     classes: [
+      pecSeed.lmsClass,
       aibSeed.lmsClass,
       cdsSeed.lmsClass,
       bdaSeed.lmsClass,
@@ -403,6 +409,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     modules: [
+      ...pecSeed.modules,
       ...aibSeed.modules,
       ...cdsSeed.modules,
       ...bdaSeed.modules,
@@ -466,6 +473,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     items: [
+      ...pecSeed.items,
       ...aibSeed.items,
       ...cdsSeed.items,
       ...bdaSeed.items,
@@ -671,6 +679,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     announcements: [
+      ...pecSeed.announcements,
       ...aibSeed.announcements,
       ...cdsSeed.announcements,
       ...bdaSeed.announcements,
@@ -1138,6 +1147,14 @@ function readDemoStore(): DemoStore {
         store.modules.push(...aibSeed.modules);
         store.items.push(...aibSeed.items);
         store.announcements.push(...aibSeed.announcements);
+        writeDemoStore(store);
+      }
+      if (!store.classes.some((c) => c.id === PEC_COURSE_ID)) {
+        const pecSeed = buildPoliticalEconomyDemoSeed();
+        store.classes.unshift(pecSeed.lmsClass);
+        store.modules.push(...pecSeed.modules);
+        store.items.push(...pecSeed.items);
+        store.announcements.push(...pecSeed.announcements);
         writeDemoStore(store);
       }
       return store;

@@ -143,6 +143,7 @@ const JOIN_CODE_CATEGORY_MAP: Record<string, LmsCatalogCategoryId> = {
   BIGD01: 'DIGITAL_TECH',
   CDSO01: 'DIGITAL_TECH',
   AIBU01: 'DIGITAL_TECH',
+  KTCT01: 'SKILLS_RESEARCH',
 };
 
 /**
