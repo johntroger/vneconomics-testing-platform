@@ -295,6 +295,11 @@ import {
   DEPJ_COURSE_ID,
   DEPJ_JOIN_CODE,
 } from '../src/data/digitalEconomicsProjectLmsSeed.ts';
+import {
+  buildOrganizationalBehaviorDemoSeed,
+  OBEH_COURSE_ID,
+  OBEH_JOIN_CODE,
+} from '../src/data/organizationalBehaviorLmsSeed.ts';
 
 test('parseVideoEmbedUrl handles YouTube, youtu.be, shorts, Vimeo, Google Drive, and invalid URLs', () => {
   assert.deepEqual(
@@ -1028,6 +1033,11 @@ const OPEN_COURSES: Array<{
     name: 'Đề án ngành Kinh tế số', build: buildDigitalEconomicsProjectDemoSeed, id: DEPJ_COURSE_ID, joinCode: DEPJ_JOIN_CODE,
     courseId: '079780', php: 'deproject', modules: 7, items: 49, articles: 30, clos: 5,
     assignments: 3, finalQuizId: 'depj_i06_final_quiz', finalQuestions: 20, weights: [20, 60, 20],
+  },
+  {
+    name: 'Hành vi tổ chức', build: buildOrganizationalBehaviorDemoSeed, id: OBEH_COURSE_ID, joinCode: OBEH_JOIN_CODE,
+    courseId: '078216', php: 'orgbeh', modules: 14, items: 74, articles: 41, clos: 6,
+    assignments: 3, finalQuizId: 'obeh_i13_final_quiz', finalQuestions: 20, weights: [20, 60, 20],
   },
 ];
 

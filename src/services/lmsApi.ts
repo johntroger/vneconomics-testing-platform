@@ -231,6 +231,10 @@ import {
   buildDigitalEconomicsProjectDemoSeed,
   DEPJ_COURSE_ID,
 } from '../data/digitalEconomicsProjectLmsSeed.ts';
+import {
+  buildOrganizationalBehaviorDemoSeed,
+  OBEH_COURSE_ID,
+} from '../data/organizationalBehaviorLmsSeed.ts';
 
 const STUDENT_TOKEN_KEY = 'vne_lms_student_token';
 const STUDENT_PROFILE_KEY = 'vne_lms_student_profile';
@@ -378,9 +382,11 @@ function createInitialDemoStore(): DemoStore {
   const secSeed = buildEcommerceSecurityDemoSeed(now);
   const leadSeed = buildLeadershipDemoSeed(now);
   const depjSeed = buildDigitalEconomicsProjectDemoSeed(now);
+  const obehSeed = buildOrganizationalBehaviorDemoSeed(now);
   return {
     enrolledClassIds: [classId],
     classes: [
+      obehSeed.lmsClass,
       depjSeed.lmsClass,
       leadSeed.lmsClass,
       secSeed.lmsClass,
@@ -475,6 +481,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     modules: [
+      ...obehSeed.modules,
       ...depjSeed.modules,
       ...leadSeed.modules,
       ...secSeed.modules,
@@ -550,6 +557,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     items: [
+      ...obehSeed.items,
       ...depjSeed.items,
       ...leadSeed.items,
       ...secSeed.items,
@@ -767,6 +775,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     announcements: [
+      ...obehSeed.announcements,
       ...depjSeed.announcements,
       ...leadSeed.announcements,
       ...secSeed.announcements,
@@ -1342,6 +1351,14 @@ function readDemoStore(): DemoStore {
         store.modules.push(...depjSeed.modules);
         store.items.push(...depjSeed.items);
         store.announcements.push(...depjSeed.announcements);
+        writeDemoStore(store);
+      }
+      if (!store.classes.some((c) => c.id === OBEH_COURSE_ID)) {
+        const obehSeed = buildOrganizationalBehaviorDemoSeed();
+        store.classes.unshift(obehSeed.lmsClass);
+        store.modules.push(...obehSeed.modules);
+        store.items.push(...obehSeed.items);
+        store.announcements.push(...obehSeed.announcements);
         writeDemoStore(store);
       }
       return store;
