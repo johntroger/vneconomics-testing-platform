@@ -223,6 +223,10 @@ import {
   buildEcommerceSecurityDemoSeed,
   SEC_COURSE_ID,
 } from '../data/ecommerceSecurityLmsSeed.ts';
+import {
+  buildLeadershipDemoSeed,
+  LEAD_COURSE_ID,
+} from '../data/leadershipLmsSeed.ts';
 
 const STUDENT_TOKEN_KEY = 'vne_lms_student_token';
 const STUDENT_PROFILE_KEY = 'vne_lms_student_profile';
@@ -368,9 +372,11 @@ function createInitialDemoStore(): DemoStore {
   const binSeed = buildBusinessIntelligenceDemoSeed(now);
   const misSeed = buildManagementInfoSystemsDemoSeed(now);
   const secSeed = buildEcommerceSecurityDemoSeed(now);
+  const leadSeed = buildLeadershipDemoSeed(now);
   return {
     enrolledClassIds: [classId],
     classes: [
+      leadSeed.lmsClass,
       secSeed.lmsClass,
       misSeed.lmsClass,
       binSeed.lmsClass,
@@ -463,6 +469,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     modules: [
+      ...leadSeed.modules,
       ...secSeed.modules,
       ...misSeed.modules,
       ...binSeed.modules,
@@ -536,6 +543,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     items: [
+      ...leadSeed.items,
       ...secSeed.items,
       ...misSeed.items,
       ...binSeed.items,
@@ -751,6 +759,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     announcements: [
+      ...leadSeed.announcements,
       ...secSeed.announcements,
       ...misSeed.announcements,
       ...binSeed.announcements,
@@ -1308,6 +1317,14 @@ function readDemoStore(): DemoStore {
         store.modules.push(...secSeed.modules);
         store.items.push(...secSeed.items);
         store.announcements.push(...secSeed.announcements);
+        writeDemoStore(store);
+      }
+      if (!store.classes.some((c) => c.id === LEAD_COURSE_ID)) {
+        const leadSeed = buildLeadershipDemoSeed();
+        store.classes.unshift(leadSeed.lmsClass);
+        store.modules.push(...leadSeed.modules);
+        store.items.push(...leadSeed.items);
+        store.announcements.push(...leadSeed.announcements);
         writeDemoStore(store);
       }
       return store;
