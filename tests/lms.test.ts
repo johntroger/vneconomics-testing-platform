@@ -290,6 +290,11 @@ import {
   LEAD_COURSE_ID,
   LEAD_JOIN_CODE,
 } from '../src/data/leadershipLmsSeed.ts';
+import {
+  buildDigitalEconomicsProjectDemoSeed,
+  DEPJ_COURSE_ID,
+  DEPJ_JOIN_CODE,
+} from '../src/data/digitalEconomicsProjectLmsSeed.ts';
 
 test('parseVideoEmbedUrl handles YouTube, youtu.be, shorts, Vimeo, Google Drive, and invalid URLs', () => {
   assert.deepEqual(
@@ -1018,6 +1023,11 @@ const OPEN_COURSES: Array<{
     name: 'Nghệ thuật lãnh đạo', build: buildLeadershipDemoSeed, id: LEAD_COURSE_ID, joinCode: LEAD_JOIN_CODE,
     courseId: '079769', php: 'leadership', modules: 8, items: 60, articles: 39, clos: 5,
     assignments: 3, finalQuizId: 'lead_i07_final_quiz', finalQuestions: 20, weights: [20, 60, 20],
+  },
+  {
+    name: 'Đề án ngành Kinh tế số', build: buildDigitalEconomicsProjectDemoSeed, id: DEPJ_COURSE_ID, joinCode: DEPJ_JOIN_CODE,
+    courseId: '079780', php: 'deproject', modules: 7, items: 49, articles: 30, clos: 5,
+    assignments: 3, finalQuizId: 'depj_i06_final_quiz', finalQuestions: 20, weights: [20, 60, 20],
   },
 ];
 

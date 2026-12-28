@@ -227,6 +227,10 @@ import {
   buildLeadershipDemoSeed,
   LEAD_COURSE_ID,
 } from '../data/leadershipLmsSeed.ts';
+import {
+  buildDigitalEconomicsProjectDemoSeed,
+  DEPJ_COURSE_ID,
+} from '../data/digitalEconomicsProjectLmsSeed.ts';
 
 const STUDENT_TOKEN_KEY = 'vne_lms_student_token';
 const STUDENT_PROFILE_KEY = 'vne_lms_student_profile';
@@ -373,9 +377,11 @@ function createInitialDemoStore(): DemoStore {
   const misSeed = buildManagementInfoSystemsDemoSeed(now);
   const secSeed = buildEcommerceSecurityDemoSeed(now);
   const leadSeed = buildLeadershipDemoSeed(now);
+  const depjSeed = buildDigitalEconomicsProjectDemoSeed(now);
   return {
     enrolledClassIds: [classId],
     classes: [
+      depjSeed.lmsClass,
       leadSeed.lmsClass,
       secSeed.lmsClass,
       misSeed.lmsClass,
@@ -469,6 +475,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     modules: [
+      ...depjSeed.modules,
       ...leadSeed.modules,
       ...secSeed.modules,
       ...misSeed.modules,
@@ -543,6 +550,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     items: [
+      ...depjSeed.items,
       ...leadSeed.items,
       ...secSeed.items,
       ...misSeed.items,
@@ -759,6 +767,7 @@ function createInitialDemoStore(): DemoStore {
       },
     ],
     announcements: [
+      ...depjSeed.announcements,
       ...leadSeed.announcements,
       ...secSeed.announcements,
       ...misSeed.announcements,
@@ -1325,6 +1334,14 @@ function readDemoStore(): DemoStore {
         store.modules.push(...leadSeed.modules);
         store.items.push(...leadSeed.items);
         store.announcements.push(...leadSeed.announcements);
+        writeDemoStore(store);
+      }
+      if (!store.classes.some((c) => c.id === DEPJ_COURSE_ID)) {
+        const depjSeed = buildDigitalEconomicsProjectDemoSeed();
+        store.classes.unshift(depjSeed.lmsClass);
+        store.modules.push(...depjSeed.modules);
+        store.items.push(...depjSeed.items);
+        store.announcements.push(...depjSeed.announcements);
         writeDemoStore(store);
       }
       return store;

@@ -317,5 +317,6 @@ Mỗi `ASSIGNMENT` phải ghi rõ một trong ba mức ở đầu phần yêu c�
 | `MISY01` | 075399 | 6 | 34 | 3.128–3.957 | 69 |
 | `SECU01` | 076774 | 8 | 38 | 2.935–4.101 | 83 |
 | `LEAD01` | 079769 | 7 | 39 | 2.712–5.211 | 76 |
+| `DEPJ01` | 079780 | 6 | 30 | 2.720–3.634 | 68 |
 
-Cả 52 khóa đã theo v2.2 và có đủ ba ngôn ngữ (bản dịch chưa có người đọc duyệt): đủ độ sâu bài giảng, câu hỏi ghi CLO và mức nhận thức, bài tập ghi mức dùng AI. Việc còn lại là một người thứ hai làm thử quiz và xác nhận đáp án (Mục 8).
+Cả 53 khóa đã theo v2.2 và có đủ ba ngôn ngữ (bản dịch chưa có người đọc duyệt): đủ độ sâu bài giảng, câu hỏi ghi CLO và mức nhận thức, bài tập ghi mức dùng AI. Việc còn lại là một người thứ hai làm thử quiz và xác nhận đáp án (Mục 8).

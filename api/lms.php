@@ -67,6 +67,7 @@ require_once __DIR__ . '/lms_seed_busintel.php';
 require_once __DIR__ . '/lms_seed_mis.php';
 require_once __DIR__ . '/lms_seed_ecsec.php';
 require_once __DIR__ . '/lms_seed_leadership.php';
+require_once __DIR__ . '/lms_seed_deproject.php';
 
 applyCorsHeaders();
 
@@ -535,6 +536,7 @@ try {
     ensureManagementInfoSystemsFreeCourse($pdo);
     ensureEcommerceSecurityFreeCourse($pdo);
     ensureLeadershipFreeCourse($pdo);
+    ensureDigitalEconomicsProjectFreeCourse($pdo);
 
     $action = trim((string) ($_GET['action'] ?? ''));
     $method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
