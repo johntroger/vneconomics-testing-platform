@@ -250,6 +250,22 @@ function fetchScopedData(PDO $pdo, array $auth): array
         $qRows = $pdo->query('SELECT * FROM questions')->fetchAll();
         $eRows = $pdo->query('SELECT * FROM exams ORDER BY created_at DESC')->fetchAll();
         $sRows = $pdo->query('SELECT * FROM exam_shifts ORDER BY created_at DESC')->fetchAll();
+    } elseif (isMasterAdminUser($auth)) {
+        $cStmt = $pdo->prepare("SELECT * FROM courses WHERE owner_id IN (:uid, 'MASTER_ADMIN') ORDER BY code ASC");
+        $cStmt->execute([':uid' => $actorId]);
+        $cRows = $cStmt->fetchAll();
+
+        $qStmt = $pdo->prepare("SELECT * FROM questions WHERE owner_id IN (:uid, 'MASTER_ADMIN')");
+        $qStmt->execute([':uid' => $actorId]);
+        $qRows = $qStmt->fetchAll();
+
+        $eStmt = $pdo->prepare("SELECT * FROM exams WHERE owner_id IN (:uid, 'MASTER_ADMIN') ORDER BY created_at DESC");
+        $eStmt->execute([':uid' => $actorId]);
+        $eRows = $eStmt->fetchAll();
+
+        $sStmt = $pdo->prepare("SELECT * FROM exam_shifts WHERE owner_id IN (:uid, 'MASTER_ADMIN') ORDER BY created_at DESC");
+        $sStmt->execute([':uid' => $actorId]);
+        $sRows = $sStmt->fetchAll();
     } else {
         $cStmt = $pdo->prepare('SELECT * FROM courses WHERE owner_id = :uid ORDER BY code ASC');
         $cStmt->execute([':uid' => $actorId]);
@@ -447,6 +463,10 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
     $auth = requireAdminAuth();
 
     if ($action === 'bootstrap') {
+        if (isMasterAdminUser($auth)) {
+            require_once __DIR__ . '/exam_seed_emarcomme.php';
+            ensureEmarcommeQuestionBank($pdo);
+        }
         $scoped = fetchScopedData($pdo, $auth);
         $role = (string) ($auth['role'] ?? 'DEMO');
         $actorId = (string) ($auth['instructorId'] ?? 'DEMO_INSTRUCTOR');
@@ -508,7 +528,7 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
     if ($action === 'save_course') {
         $official = requireOfficialInstructor();
         $actorId = (string) $official['instructorId'];
-        $isMaster = ($actorId === 'MASTER_ADMIN');
+        $isMaster = isMasterAdminUser($official);
 
         $id = trim((string) ($body['id'] ?? '')) ?: generateId('crs');
         $code = strtoupper(trim((string) ($body['code'] ?? '')));
@@ -553,7 +573,7 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
     if ($action === 'delete_course') {
         $official = requireOfficialInstructor();
         $actorId = (string) $official['instructorId'];
-        $isMaster = ($actorId === 'MASTER_ADMIN');
+        $isMaster = isMasterAdminUser($official);
         $id = (string) ($_GET['id'] ?? ($body['id'] ?? ''));
         if ($id === '') {
             jsonError('Thiếu id học phần.', 400);
@@ -571,7 +591,7 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
     if ($action === 'save_question') {
         $official = requireOfficialInstructor();
         $actorId = (string) $official['instructorId'];
-        $isMaster = ($actorId === 'MASTER_ADMIN');
+        $isMaster = isMasterAdminUser($official);
         try {
             $res = upsertQuestionRow($pdo, $body, $actorId, $isMaster);
         } catch (InvalidArgumentException $e) {
@@ -587,7 +607,7 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
         enforceLoadGuardForFeature('IMPORT_BANK');
         $official = requireOfficialInstructor();
         $actorId = (string) $official['instructorId'];
-        $isMaster = ($actorId === 'MASTER_ADMIN');
+        $isMaster = isMasterAdminUser($official);
         $items = $body['questions'] ?? [];
         $mode = strtoupper(trim((string) ($body['mode'] ?? 'UPSERT')));
         $courseId = trim((string) ($body['courseId'] ?? ''));
@@ -642,7 +662,7 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
     if ($action === 'delete_question') {
         $official = requireOfficialInstructor();
         $actorId = (string) $official['instructorId'];
-        $isMaster = ($actorId === 'MASTER_ADMIN');
+        $isMaster = isMasterAdminUser($official);
         $id = (string) ($_GET['id'] ?? ($body['id'] ?? ''));
         if ($id === '') {
             jsonError('Thiếu id câu hỏi.', 400);
@@ -660,7 +680,7 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
     if ($action === 'save_exam') {
         $official = requireOfficialInstructor();
         $actorId = (string) $official['instructorId'];
-        $isMaster = ($actorId === 'MASTER_ADMIN');
+        $isMaster = isMasterAdminUser($official);
         $id = trim((string) ($body['id'] ?? '')) ?: generateId('exm');
         $courseId = trim((string) ($body['courseId'] ?? ''));
         $title = trim((string) ($body['title'] ?? ''));
@@ -857,7 +877,7 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
         enforceLoadGuardForFeature('HEAVY_REGRADE');
         $official = requireOfficialInstructor();
         $actorId = (string) $official['instructorId'];
-        $isMaster = ($actorId === 'MASTER_ADMIN');
+        $isMaster = isMasterAdminUser($official);
         $questionId = trim((string) ($body['questionId'] ?? ''));
         $rubric = $body['gradingRubric'] ?? null;
         $sampleAnswer = $body['sampleAnswer'] ?? null;
@@ -963,7 +983,7 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
         enforceLoadGuardForFeature('HEAVY_REGRADE');
         $official = requireOfficialInstructor();
         $actorId = (string) $official['instructorId'];
-        $isMaster = ($actorId === 'MASTER_ADMIN');
+        $isMaster = isMasterAdminUser($official);
         $examId = trim((string) ($body['examId'] ?? ''));
         $shiftId = trim((string) ($body['shiftId'] ?? ''));
         if ($examId === '') {
@@ -1011,7 +1031,7 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
     if ($action === 'save_shift') {
         $official = requireOfficialInstructor();
         $actorId = (string) $official['instructorId'];
-        $isMaster = ($actorId === 'MASTER_ADMIN');
+        $isMaster = isMasterAdminUser($official);
         $body = readJsonBody();
 
         $id = trim((string) ($body['id'] ?? '')) ?: generateId('shift');
@@ -1088,7 +1108,7 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
     if ($action === 'delete_shift') {
         $official = requireOfficialInstructor();
         $actorId = (string) $official['instructorId'];
-        $isMaster = ($actorId === 'MASTER_ADMIN');
+        $isMaster = isMasterAdminUser($official);
         $id = (string) ($_GET['id'] ?? ($body['id'] ?? ''));
         if ($id === '') {
             jsonError('Thiếu id ca thi.', 400);
@@ -1122,7 +1142,7 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
     if ($action === 'delete_exam') {
         $official = requireOfficialInstructor();
         $actorId = (string) $official['instructorId'];
-        $isMaster = ($actorId === 'MASTER_ADMIN');
+        $isMaster = isMasterAdminUser($official);
         $id = (string) ($_GET['id'] ?? ($body['id'] ?? ''));
         if ($id === '') {
             jsonError('Thiếu id kỳ thi.', 400);
