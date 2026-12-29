@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
   BookOpen,
@@ -9,6 +10,14 @@ import {
 } from 'lucide-react';
 import { MathText } from '../common/MathText';
 import { tx, useTranslation } from '../../i18n';
+import { getSiteLexiconTrie } from '../../utils/internalLinkCatalog';
+import {
+  autoLinkPlainText,
+  createLinkBudget,
+  type LexiconTrie,
+  type LinkBudgetState,
+  type LinkLang,
+} from '../../utils/internalLinkEngine';
 import {
   parseRichBlocks,
   parseRichInline,
@@ -20,6 +29,15 @@ import {
 interface LmsRichContentProps {
   text: string;
   className?: string;
+  /** Canonical path of current course/page to enable Layer 1 contextual internal linking */
+  selfPath?: string;
+  /** Max contextual links inserted per lesson block (default 4) */
+  maxInternalLinks?: number;
+}
+
+interface ContextualLinkCtx {
+  trie: LexiconTrie;
+  budget: LinkBudgetState;
 }
 
 const CALLOUT_STYLES: Record<
@@ -63,12 +81,39 @@ const CALLOUT_STYLES: Record<
   },
 };
 
-const renderInlineNodes = (nodes: RichInlineNode[], keyPrefix: string): React.ReactNode =>
+const renderInlineNodes = (
+  nodes: RichInlineNode[],
+  keyPrefix: string,
+  linkCtx?: ContextualLinkCtx,
+): React.ReactNode =>
   nodes.map((node, idx) => {
     const key = `${keyPrefix}-${idx}`;
     switch (node.type) {
-      case 'text':
-        return <React.Fragment key={key}>{node.value}</React.Fragment>;
+      case 'text': {
+        if (!linkCtx || linkCtx.budget.totalLinked >= linkCtx.budget.maxLinks) {
+          return <React.Fragment key={key}>{node.value}</React.Fragment>;
+        }
+        const segs = autoLinkPlainText(node.value, linkCtx.trie, linkCtx.budget);
+        return (
+          <React.Fragment key={key}>
+            {segs.map((seg, sIdx) =>
+              seg.type === 'text' ? (
+                <React.Fragment key={`${key}-t-${sIdx}`}>{seg.value}</React.Fragment>
+              ) : (
+                <Link
+                  key={`${key}-il-${sIdx}`}
+                  to={seg.href}
+                  title={seg.title}
+                  data-internal-link="true"
+                  className="font-semibold text-indigo-700 underline decoration-indigo-300/80 underline-offset-2 hover:text-indigo-900 hover:decoration-indigo-600 transition-colors"
+                >
+                  {seg.label}
+                </Link>
+              ),
+            )}
+          </React.Fragment>
+        );
+      }
       case 'math':
         return (
           <MathText
@@ -79,13 +124,14 @@ const renderInlineNodes = (nodes: RichInlineNode[], keyPrefix: string): React.Re
       case 'bold':
         return (
           <strong key={key} className="font-bold text-ink-900">
+            {/* Layer 1 guardrail: never insert internal links inside <strong> */}
             {renderInlineNodes(node.children, key)}
           </strong>
         );
       case 'italic':
         return (
           <em key={key} className="italic text-ink-700">
-            {renderInlineNodes(node.children, key)}
+            {renderInlineNodes(node.children, key, linkCtx)}
           </em>
         );
       case 'strike':
@@ -121,12 +167,20 @@ const renderInlineNodes = (nodes: RichInlineNode[], keyPrefix: string): React.Re
     }
   });
 
-const InlineText: React.FC<{ text: string; keyPrefix: string }> = ({ text, keyPrefix }) => {
+const InlineText: React.FC<{
+  text: string;
+  keyPrefix: string;
+  linkCtx?: ContextualLinkCtx;
+}> = ({ text, keyPrefix, linkCtx }) => {
   const nodes = useMemo(() => parseRichInline(text), [text]);
-  return <>{renderInlineNodes(nodes, keyPrefix)}</>;
+  return <>{renderInlineNodes(nodes, keyPrefix, linkCtx)}</>;
 };
 
-const renderBlock = (block: RichBlock, idx: number): React.ReactNode => {
+const renderBlock = (
+  block: RichBlock,
+  idx: number,
+  linkCtx?: ContextualLinkCtx,
+): React.ReactNode => {
   const key = `blk-${idx}`;
   switch (block.type) {
     case 'heading': {
@@ -177,7 +231,7 @@ const renderBlock = (block: RichBlock, idx: number): React.ReactNode => {
               {block.lines.map((ln, lIdx) =>
                 ln.trim() ? (
                   <p key={`${key}-l-${lIdx}`}>
-                    <InlineText text={ln} keyPrefix={`${key}-l-${lIdx}`} />
+                    <InlineText text={ln} keyPrefix={`${key}-l-${lIdx}`} linkCtx={linkCtx} />
                   </p>
                 ) : (
                   <div key={`${key}-l-${lIdx}`} className="h-1" />
@@ -213,7 +267,7 @@ const renderBlock = (block: RichBlock, idx: number): React.ReactNode => {
                 aria-hidden="true"
               />
               <span className="flex-1 min-w-0">
-                <InlineText text={item} keyPrefix={`${key}-u-${iIdx}`} />
+                <InlineText text={item} keyPrefix={`${key}-u-${iIdx}`} linkCtx={linkCtx} />
               </span>
             </li>
           ))}
@@ -225,7 +279,7 @@ const renderBlock = (block: RichBlock, idx: number): React.ReactNode => {
         <ol key={key} className="space-y-1.5 list-decimal pl-5 marker:font-bold marker:text-indigo-600">
           {block.items.map((item, iIdx) => (
             <li key={`${key}-o-${iIdx}`} className="leading-relaxed pl-1">
-              <InlineText text={item} keyPrefix={`${key}-o-${iIdx}`} />
+              <InlineText text={item} keyPrefix={`${key}-o-${iIdx}`} linkCtx={linkCtx} />
             </li>
           ))}
         </ol>
@@ -276,7 +330,7 @@ const renderBlock = (block: RichBlock, idx: number): React.ReactNode => {
     case 'paragraph':
       return (
         <p key={key} className="leading-relaxed whitespace-pre-line">
-          <InlineText text={block.text} keyPrefix={key} />
+          <InlineText text={block.text} keyPrefix={key} linkCtx={linkCtx} />
         </p>
       );
 
@@ -285,14 +339,27 @@ const renderBlock = (block: RichBlock, idx: number): React.ReactNode => {
   }
 };
 
-const LmsRichContentInner: React.FC<LmsRichContentProps> = ({ text, className = '' }) => {
-  useTranslation(); // vẽ lại tiêu đề hộp mặc định khi đổi ngôn ngữ
+const LmsRichContentInner: React.FC<LmsRichContentProps> = ({
+  text,
+  className = '',
+  selfPath,
+  maxInternalLinks = 4,
+}) => {
+  const { lang: currentLang } = useTranslation();
+  const lang: LinkLang = currentLang === 'en' || currentLang === 'zh' ? currentLang : 'vi';
   const blocks = useMemo(() => parseRichBlocks(text), [text]);
   if (blocks.length === 0) return null;
 
+  const linkCtx: ContextualLinkCtx | undefined = selfPath
+    ? {
+        trie: getSiteLexiconTrie(lang),
+        budget: createLinkBudget(selfPath, maxInternalLinks, 2),
+      }
+    : undefined;
+
   return (
     <div className={`space-y-3 text-sm sm:text-[15px] text-ink-800 ${className}`}>
-      {blocks.map((block, idx) => renderBlock(block, idx))}
+      {blocks.map((block, idx) => renderBlock(block, idx, linkCtx))}
     </div>
   );
 };

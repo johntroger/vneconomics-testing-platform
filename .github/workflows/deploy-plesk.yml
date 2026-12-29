@@ -59,6 +59,7 @@ jobs:
           if [ "${{ steps.scope.outputs.mode }}" = "full" ]; then
             npm run typecheck
             npm test
+            npm run links:audit
           fi
 
       - name: 6. Build Vite SPA

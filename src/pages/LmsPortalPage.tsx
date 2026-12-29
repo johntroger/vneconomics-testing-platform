@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ContentLicenseFooter } from '../components/common/ContentLicenseNotice';
+import { RelatedInternalLinks } from '../components/common/RelatedInternalLinks';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -1713,7 +1714,10 @@ export const LmsPortalPage: React.FC = () => {
                           ) : null}
                           {selectedItem.contentText && (
                             <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200">
-                              <LmsRichContent text={selectedItem.contentText} />
+                              <LmsRichContent
+                                text={selectedItem.contentText}
+                                selfPath={activeClassView?.lmsClass.joinCode ? `/lms/${activeClassView.lmsClass.joinCode}` : '/lms'}
+                              />
                             </div>
                           )}
                         </div>
@@ -1750,7 +1754,10 @@ export const LmsPortalPage: React.FC = () => {
                           )}
                           {selectedItem.contentText && (
                             <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200">
-                              <LmsRichContent text={selectedItem.contentText} />
+                              <LmsRichContent
+                                text={selectedItem.contentText}
+                                selfPath={activeClassView?.lmsClass.joinCode ? `/lms/${activeClassView.lmsClass.joinCode}` : '/lms'}
+                              />
                             </div>
                           )}
                         </div>
@@ -1775,7 +1782,10 @@ export const LmsPortalPage: React.FC = () => {
                           )}
                           {selectedItem.contentText && (
                             <div className="max-w-none">
-                              <LmsRichContent text={selectedItem.contentText} />
+                              <LmsRichContent
+                                text={selectedItem.contentText}
+                                selfPath={activeClassView?.lmsClass.joinCode ? `/lms/${activeClassView.lmsClass.joinCode}` : '/lms'}
+                              />
                             </div>
                           )}
                         </div>
@@ -1837,7 +1847,10 @@ export const LmsPortalPage: React.FC = () => {
                         <div className="space-y-5">
                           {selectedItem.contentText && (
                             <div className="p-4 sm:p-5 rounded-2xl bg-orange-50/50 border border-orange-200">
-                              <LmsRichContent text={selectedItem.contentText} />
+                              <LmsRichContent
+                                text={selectedItem.contentText}
+                                selfPath={activeClassView?.lmsClass.joinCode ? `/lms/${activeClassView.lmsClass.joinCode}` : '/lms'}
+                              />
                             </div>
                           )}
 
@@ -2056,7 +2069,10 @@ export const LmsPortalPage: React.FC = () => {
                           )}
                           {selectedItem.contentText && (
                             <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200">
-                              <LmsRichContent text={selectedItem.contentText} />
+                              <LmsRichContent
+                                text={selectedItem.contentText}
+                                selfPath={activeClassView?.lmsClass.joinCode ? `/lms/${activeClassView.lmsClass.joinCode}` : '/lms'}
+                              />
                             </div>
                           )}
                         </div>
@@ -3613,6 +3629,19 @@ export const LmsPortalPage: React.FC = () => {
           </form>
         </div>
       )}
+      {/* Layer 2 Balanced Course Recommendations & Cross-Silo Bridges */}
+      <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-6">
+        <RelatedInternalLinks
+          currentPath={
+            activeClassView?.lmsClass.joinCode
+              ? `/lms/${activeClassView.lmsClass.joinCode}`
+              : routeJoinCode
+                ? `/lms/${routeJoinCode.toUpperCase()}`
+                : '/lms'
+          }
+          dynamicCourses={rawCatalog}
+        />
+      </div>
       <ContentLicenseFooter />
     </div>
   );

@@ -18,6 +18,7 @@ import {
 import { ConfettiBurst } from '../components/game/ConfettiBurst';
 import { GameAvatarBadge } from '../components/game/GameAvatarBadge';
 import { LanguageSwitcher } from '../components/common/LanguageSwitcher';
+import { RelatedInternalLinks } from '../components/common/RelatedInternalLinks';
 import { useExamPlatform } from '../context/ExamContext';
 import { useTranslation } from '../i18n';
 import { getStoredAdminToken } from '../services/apiClient';
@@ -968,6 +969,18 @@ export const MinigameStageLayout: React.FC = () => {
           </Suspense>
         </MinigameErrorBoundary>
       </main>
+
+      {/* Layer 2 Related Minigames & Cross-Silo Classroom Tools (hidden in fullscreen projector mode) */}
+      {!isFullscreen && plugin && (
+        <div className="px-3 sm:px-6 pb-4">
+          <RelatedInternalLinks
+            currentPath={`/minigame/${plugin.id}`}
+            variant="stage-dark"
+            maxRelated={4}
+            maxCrossSilo={2}
+          />
+        </div>
+      )}
 
       {/* Universal Plot Twist ("Lật kèo") Dramatic Overlay */}
       {twistOverlay && (

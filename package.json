@@ -8,6 +8,8 @@
     "build": "tsc && vite build",
     "typecheck": "tsc --noEmit",
     "test": "node --test tests/*.test.ts",
+    "links:sync": "node scripts/sync-internal-links.mjs",
+    "links:audit": "node scripts/audit-internal-links.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

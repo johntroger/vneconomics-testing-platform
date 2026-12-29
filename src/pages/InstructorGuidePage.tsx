@@ -31,6 +31,8 @@ import {
   getLocalizedStandaloneTools,
 } from '../data/instructorGuideI18n';
 import { LanguageSwitcher } from '../components/common/LanguageSwitcher';
+import { InlineLinkedText } from '../components/common/InlineLinkedText';
+import { RelatedInternalLinks } from '../components/common/RelatedInternalLinks';
 import { useTranslation } from '../i18n';
 
 export const InstructorGuidePage: React.FC = () => {
@@ -515,7 +517,7 @@ export const InstructorGuidePage: React.FC = () => {
                   </button>
                   {isOpen && (
                     <div className="px-4 py-3 text-sm text-ink-700 bg-white border-t border-slate-100 leading-relaxed">
-                      {faq.a}
+                      <InlineLinkedText text={faq.a} selfPath="/huong-dan" maxLinks={2} />
                     </div>
                   )}
                 </div>
@@ -523,6 +525,9 @@ export const InstructorGuidePage: React.FC = () => {
             })}
           </div>
         </section>
+
+        {/* Layer 2 Balanced Recommendations & Cross-Silo Bridges */}
+        <RelatedInternalLinks currentPath="/huong-dan" className="print:hidden" />
 
         {/* Footer CTA */}
         <div className="bg-brand-600 text-white rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4 print:hidden">

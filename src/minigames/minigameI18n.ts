@@ -447,6 +447,14 @@ const GAME_I18N: Record<string, { name: LocalizedEntry; description: LocalizedEn
       zh: '通过 AI 摄像头实时扫描教室人脸，课堂即时随机锁定 1 名同学或两两配对。',
     },
   },
+  'nguoi-tuyet-ruot-bat': {
+    name: { vi: 'Người Tuyết Rượt Bắt', en: 'Snowman Chase', zh: '雪人冰场追逐' },
+    description: {
+      vi: '3 chú Người Tuyết Chibi đuổi bắt cả lớp trên sân băng Giáng Sinh có pha trượt băng, nhảy hố nước & Slow-Mo chạm tên cực hài!',
+      en: 'Three chibi snowmen chase the class across a Christmas ice rink with ice slides, puddle jumps, and hilarious slow-mo tags!',
+      zh: '三只 Q 版雪人在圣诞冰场追逐全班，带有滑冰冲刺、跳水坑与爆笑慢动作点名！',
+    },
+  },
   'ban-tay-than-ky': {
     name: { vi: 'Bàn Tay Thần Kỳ (AI)', en: 'Magic Hand AI Gesture', zh: 'AI 神奇手势点名' },
     description: {

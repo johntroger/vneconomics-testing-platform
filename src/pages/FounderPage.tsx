@@ -1,5 +1,6 @@
 import React from 'react';
 import { ContentLicenseFooter } from '../components/common/ContentLicenseNotice';
+import { RelatedInternalLinks } from '../components/common/RelatedInternalLinks';
 import { Link } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -608,6 +609,9 @@ export const FounderPage: React.FC = () => {
               ))}
             </div>
           </section>
+
+          {/* Layer 2 Balanced Recommendations & Cross-Silo Bridges */}
+          <RelatedInternalLinks currentPath="/founder" />
         </div>
       </main>
       <ContentLicenseFooter />
