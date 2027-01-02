@@ -1,0 +1,25 @@
+product_id,product,category,list_price,unit_cost
+P01,Novel,Books,95,59
+P02,Short stories,Books,78,48
+P03,Business book,Books,145,87
+P04,Self-help book,Books,118,71
+P05,Children picture book,Books,65,39
+P06,Comic,Books,35,24
+P07,Cookbook,Books,160,99
+P08,Math textbook,Textbooks,42,34
+P09,Literature textbook,Textbooks,38,31
+P10,English textbook,Textbooks,88,70
+P11,Workbook,Textbooks,32,26
+P12,Exam practice book,Textbooks,75,57
+P13,Notebook,Stationery,18,10
+P14,Ball pen box,Stationery,45,23
+P15,Highlighter set,Stationery,58,29
+P16,Color pencils,Stationery,72,37
+P17,Backpack,Stationery,320,186
+P18,Desk lamp,Stationery,265,159
+P19,Calculator,Stationery,480,336
+P20,Building blocks,Toys,290,162
+P21,Puzzle 500,Toys,185,96
+P22,Board game,Toys,245,135
+P23,Plush toy,Toys,150,72
+P24,Science kit,Toys,340,187
