@@ -1288,6 +1288,38 @@ export function buildAdminTabTourSteps(activeTab: AdminTabId): GuidedTourStep[] 
         },
       ];
 
+    case 'ACADEMY_PRO':
+      return [
+        {
+          selector: '[data-tour="admin-tab-ACADEMY_PRO"]',
+          title: tx({
+            vi: 'Tab 13. Học thuật Pro (Menu xổ xuống 5 Module)',
+            en: 'Tab 13. Academic Pro (5-Module Dropdown)',
+            zh: 'Tab 13. 教学进阶（5 模块下拉菜单）',
+          }),
+          description: tx({
+            vi: 'Bấm vào nút này bất cứ lúc nào để mở menu xổ xuống chọn nhanh 5 công cụ chuẩn quốc tế mà không làm chật thanh menu ngang.',
+            en: 'Click this button anytime to open the compact dropdown menu containing all 5 international academic modules.',
+            zh: '随时点击此按钮即可展开紧凑下拉菜单，快速切换 5 大国际标准教学模块。',
+          }),
+          side: 'bottom',
+        },
+        {
+          selector: '[data-tour="academy-pro-hub"]',
+          title: tx({
+            vi: 'Thanh chuyển nhanh 5 Module Học thuật Pro',
+            en: 'Quick Switcher for All 5 Academic Pro Modules',
+            zh: '5 大教学进阶模块快速切换栏',
+          }),
+          description: tx({
+            vi: 'Chuyển nhanh giữa <b>13.1 Video Tương tác</b>, <b>13.2 FSRS-5</b>, <b>13.3 OBE AUN-QA (.docx)</b>, <b>13.4 Exit Ticket &amp; Cảnh báo sớm</b> và <b>13.5 Chấm chéo &amp; APA 7</b>.',
+            en: 'Switch seamlessly between <b>13.1 Interactive Video</b>, <b>13.2 FSRS-5</b>, <b>13.3 OBE AUN-QA (.docx)</b>, <b>13.4 Exit Tickets &amp; Early-Warning</b>, and <b>13.5 Calibrated Peer &amp; APA 7</b>.',
+            zh: '在 <b>13.1 互动视频</b>、<b>13.2 FSRS-5</b>、<b>13.3 OBE AUN-QA (.docx)</b>、<b>13.4 课后反馈与预警</b> 与 <b>13.5 校准互评与 APA 7</b> 之间一键切换。',
+          }),
+          side: 'top',
+        },
+      ];
+
     default: {
       return [
         {

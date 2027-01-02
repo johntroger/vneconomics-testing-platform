@@ -1973,3 +1973,124 @@ function ensureLmsSchema(PDO $pdo, string $driver): void
 
     $checked = true;
 }
+
+/**
+ * Academy Pro Suite Schema (MySQL 8+ & SQLite dual-compatible):
+ * - exit_tickets: 60-second One-Minute Paper responses tied to attendance sessions
+ * - obe_configs: AACSB / AUN-QA v4.0 CLO-PLO matrix, indirect ratings & CQI action logs
+ * - lms_peer_reviews: True API-level Double-Blind Calibrated Peer Review ballots
+ */
+function ensureAcademyProSchema(PDO $pdo, string $driver): void
+{
+    static $checked = false;
+    if ($checked) {
+        return;
+    }
+
+    try {
+        $pdo->query('SELECT id FROM exit_tickets LIMIT 1');
+        $pdo->query('SELECT course_id FROM obe_configs LIMIT 1');
+        $pdo->query('SELECT id FROM lms_peer_reviews LIMIT 1');
+        $checked = true;
+        return;
+    } catch (Throwable) {
+        // Proceed with idempotent table creation
+    }
+
+    if ($driver === 'mysql') {
+        $statements = [
+            "CREATE TABLE IF NOT EXISTS exit_tickets (
+                id VARCHAR(64) PRIMARY KEY,
+                session_id VARCHAR(64) NOT NULL DEFAULT '',
+                class_id VARCHAR(64) NOT NULL DEFAULT '',
+                owner_id VARCHAR(64) NOT NULL DEFAULT 'SYSTEM_DEMO',
+                student_code VARCHAR(64) NOT NULL,
+                student_name VARCHAR(255) NOT NULL DEFAULT '',
+                understanding_score TINYINT NOT NULL DEFAULT 3,
+                key_takeaway TEXT NULL,
+                muddiest_point TEXT NULL,
+                created_at VARCHAR(40) NOT NULL,
+                INDEX idx_et_owner_class (owner_id, class_id),
+                INDEX idx_et_session (session_id),
+                INDEX idx_et_student (student_code)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+
+            "CREATE TABLE IF NOT EXISTS obe_configs (
+                owner_id VARCHAR(64) NOT NULL,
+                course_id VARCHAR(64) NOT NULL,
+                config_json LONGTEXT NOT NULL,
+                updated_at VARCHAR(40) NOT NULL,
+                PRIMARY KEY (owner_id, course_id)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+
+            "CREATE TABLE IF NOT EXISTS lms_peer_reviews (
+                id VARCHAR(64) PRIMARY KEY,
+                owner_id VARCHAR(64) NOT NULL DEFAULT 'SYSTEM_DEMO',
+                class_id VARCHAR(64) NOT NULL,
+                item_id VARCHAR(64) NOT NULL,
+                anon_id VARCHAR(32) NOT NULL,
+                author_student_id VARCHAR(64) NOT NULL,
+                reviewer_student_id VARCHAR(64) NOT NULL,
+                reviewer_name VARCHAR(255) NOT NULL DEFAULT '',
+                criterion_scores_json LONGTEXT NULL,
+                total_score DOUBLE NOT NULL DEFAULT 0,
+                comment TEXT NULL,
+                is_instructor_anchor TINYINT(1) NOT NULL DEFAULT 0,
+                created_at VARCHAR(40) NOT NULL,
+                updated_at VARCHAR(40) NOT NULL,
+                UNIQUE KEY uq_peer_item_anon_rev (item_id, anon_id, reviewer_student_id),
+                INDEX idx_peer_cls_item (class_id, item_id)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+        ];
+    } else {
+        $statements = [
+            "CREATE TABLE IF NOT EXISTS exit_tickets (
+                id TEXT PRIMARY KEY,
+                session_id TEXT NOT NULL DEFAULT '',
+                class_id TEXT NOT NULL DEFAULT '',
+                owner_id TEXT NOT NULL DEFAULT 'SYSTEM_DEMO',
+                student_code TEXT NOT NULL,
+                student_name TEXT NOT NULL DEFAULT '',
+                understanding_score INTEGER NOT NULL DEFAULT 3,
+                key_takeaway TEXT NULL,
+                muddiest_point TEXT NULL,
+                created_at TEXT NOT NULL
+            )",
+            "CREATE INDEX IF NOT EXISTS idx_et_owner_class ON exit_tickets(owner_id, class_id)",
+            "CREATE INDEX IF NOT EXISTS idx_et_session ON exit_tickets(session_id)",
+
+            "CREATE TABLE IF NOT EXISTS obe_configs (
+                owner_id TEXT NOT NULL,
+                course_id TEXT NOT NULL,
+                config_json TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                PRIMARY KEY (owner_id, course_id)
+            )",
+
+            "CREATE TABLE IF NOT EXISTS lms_peer_reviews (
+                id TEXT PRIMARY KEY,
+                owner_id TEXT NOT NULL DEFAULT 'SYSTEM_DEMO',
+                class_id TEXT NOT NULL,
+                item_id TEXT NOT NULL,
+                anon_id TEXT NOT NULL,
+                author_student_id TEXT NOT NULL,
+                reviewer_student_id TEXT NOT NULL,
+                reviewer_name TEXT NOT NULL DEFAULT '',
+                criterion_scores_json TEXT NULL,
+                total_score REAL NOT NULL DEFAULT 0,
+                comment TEXT NULL,
+                is_instructor_anchor INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                UNIQUE(item_id, anon_id, reviewer_student_id)
+            )",
+            "CREATE INDEX IF NOT EXISTS idx_peer_cls_item ON lms_peer_reviews(class_id, item_id)",
+        ];
+    }
+
+    foreach ($statements as $sql) {
+        $pdo->exec($sql);
+    }
+
+    $checked = true;
+}

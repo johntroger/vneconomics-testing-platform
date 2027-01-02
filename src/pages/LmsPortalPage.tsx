@@ -55,6 +55,8 @@ import { LmsCertificateModal } from '../components/lms/LmsCertificateModal';
 import { LmsHeaderRewards } from '../components/lms/LmsHeaderRewards';
 import { LmsRewardsCard } from '../components/lms/LmsRewardsCard';
 import { LmsCourseReviewsPanel } from '../components/lms/LmsCourseReviewsPanel';
+import { LmsInteractiveVideoPlayer } from '../components/lms/LmsInteractiveVideoPlayer';
+import { LmsApa7CoachWidget } from '../components/lms/LmsApa7CoachWidget';
 import { useLmsTranslations } from '../hooks/useLmsTranslations';
 import {
   LMS_CATALOG_CATEGORIES,
@@ -1727,18 +1729,46 @@ export const LmsPortalPage: React.FC = () => {
                     {/* VIDEO viewer */}
                     {selectedItem.itemType === 'VIDEO' && (() => {
                       const v = parseVideoEmbedUrl(selectedItem.externalUrl);
+                      const checkpoints = selectedItem.config?.videoCheckpoints ?? [];
+                      const pr = progressMap[selectedItem.id];
                       return (
                         <div className="space-y-4">
                           {v.embedUrl ? (
-                            <div className="aspect-video w-full rounded-2xl overflow-hidden border border-slate-200 bg-black shadow-sm">
-                              <iframe
-                                src={v.embedUrl}
+                            checkpoints.length > 0 ? (
+                              <LmsInteractiveVideoPlayer
+                                embedUrl={v.embedUrl}
                                 title={selectedItem.title}
-                                className="w-full h-full"
-                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                                allowFullScreen
+                                checkpoints={checkpoints}
+                                preventSkipping={selectedItem.config?.preventSkipping !== false}
+                                pauseOnTabSwitch={selectedItem.config?.pauseOnTabSwitch !== false}
+                                initialMaxWatchedSec={pr?.payload?.videoMaxWatchedSec ?? 0}
+                                initialAnswers={pr?.payload?.videoCheckpointAnswers ?? {}}
+                                onCheckpointProgress={(vp) => {
+                                  if (!activeClassView) return;
+                                  void saveStudentProgress({
+                                    classId: activeClassView.lmsClass.id,
+                                    itemId: selectedItem.id,
+                                    status: 'IN_PROGRESS',
+                                    payload: {
+                                      ...(pr?.payload ?? {}),
+                                      videoMaxWatchedSec: vp.maxWatchedSec,
+                                      videoRewindBuckets: vp.rewindBuckets,
+                                      videoCheckpointAnswers: vp.checkpointAnswers,
+                                    },
+                                  });
+                                }}
                               />
-                            </div>
+                            ) : (
+                              <div className="aspect-video w-full rounded-2xl overflow-hidden border border-slate-200 bg-black shadow-sm">
+                                <iframe
+                                  src={v.embedUrl}
+                                  title={selectedItem.title}
+                                  className="w-full h-full"
+                                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                  allowFullScreen
+                                />
+                              </div>
+                            )
                           ) : (
                             selectedItem.externalUrl && (
                               <a
@@ -1865,6 +1895,9 @@ export const LmsPortalPage: React.FC = () => {
                               {tx({ vi: 'Mở tài liệu hướng dẫn / mẫu bài tập', en: 'Open Reference Material', zh: '打开作业参考模板' })}
                             </a>
                           )}
+
+                          {/* Client-side APA 7th Pre-Submission Citation Coach */}
+                          <LmsApa7CoachWidget />
 
                           {/* Moodle Submission Status Table */}
                           <div className="rounded-2xl border border-slate-200 overflow-hidden text-xs">

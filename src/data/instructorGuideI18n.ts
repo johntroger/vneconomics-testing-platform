@@ -550,6 +550,54 @@ const ADMIN_TAB_CONTENT_I18N: Record<AdminTabId, GuideTabI18nEntry> = {
       zh: '/lms 学生账号与 /admin 教师账号完全独立，教师可安心点击“学生视角”预览而不会退出后台登录。',
     },
   },
+  ACADEMY_PRO: {
+    title: {
+      en: 'Academic Pro Suite — 5 International Modules (Dropdown Menu)',
+      zh: '教学进阶套件 — 5 大国际标准模块（下拉菜单）',
+    },
+    frequency: {
+      en: 'Throughout the semester & end-of-term accreditation',
+      zh: '贯穿整个学期及期末教学认证评估',
+    },
+    summary: {
+      en: 'Consolidates 5 international-grade academic modules under a single compact dropdown tab: (13.1) Edpuzzle-style Interactive Video Studio, (13.2) FSRS-5 Spaced Repetition & Post-Exam Remediation, (13.3) AACSB/AUN-QA v4.0 OBE CLO-PLO Hub with .docx export, (13.4) 60-Second Exit Tickets & Explainable Early-Warning Radar, and (13.5) Calibrated Double-Blind Peer Review & Client-Side APA 7 Coach.',
+      zh: '将 5 大国际标准教学进阶模块整合于单一紧凑下拉标签页中：(13.1) 互动教学视频工作室、(13.2) FSRS-5 间隔记忆与考后补弱、(13.3) AACSB/AUN-QA v4.0 OBE 成果认证与 .docx 导出、(13.4) 课后 60 秒反馈卡与可解释预警雷达，以及 (13.5) 校准双盲互评与本地 APA 7 引用校验器。',
+    },
+    actions: {
+      en: [
+        'Click "13. Academic Pro" at the right end of the navigation bar to open the 5-module dropdown menu.',
+        'Open "13.1 Interactive Video Studio" to insert Question Bank checkpoints onto LMS YouTube timelines with skip prevention.',
+        'Open "13.3 OBE Accreditation" to compute Direct + Indirect CLO-PLO attainment and export an AUN-QA v4.0 report (.docx) in 1 click.',
+        'Use "13.4 Exit Ticket & Early-Warning" to review muddiest points and queue supportive nudge emails, or "13.5 Calibrated Peer & APA 7" to review Grading Power and run local APA 7 checks.',
+      ],
+      zh: [
+        '点击导航栏右侧的“13. 教学进阶”按钮，打开包含 5 个子模块的下拉菜单。',
+        '打开“13.1 互动教学视频”，为 LMS 中的 YouTube 课程插入题库时间轴节点并开启防快进。',
+        '打开“13.3 OBE 成果认证”，汇总直接与间接 CLO-PLO 达成度并一键导出 AUN-QA v4.0 (.docx) 报告。',
+        '使用“13.4 课后反馈与学业预警”查看高频困惑点并批量发送关怀邮件，或打开“13.5 校准互评与 APA 7”查看评阅权重与规范校验。',
+      ],
+    },
+    exampleTitle: {
+      en: 'Example — Closing the AUN-QA Teaching & Assessment Loop',
+      zh: '示例 — 完整闭环 AUN-QA 教学与认证评估流程',
+    },
+    exampleLines: {
+      en: [
+        '• End of class: Students scan the /attend QR code and submit a 60-second Exit Ticket.',
+        '• Self-study on /lms: Learners complete Interactive Video checkpoints and run the APA 7 Coach before submitting assignments.',
+        '• End of term: Open 13.3 to export the CLO-PLO Course Assessment & CQI Report (.docx) in seconds.',
+      ],
+      zh: [
+        '• 课末：学生扫码签到 /attend 并顺手提交 60 秒课后反馈卡。',
+        '• LMS 自学：学生完成互动视频测验节点，并在提交作业前使用 APA 7 引用自查工具。',
+        '• 期末：打开 13.3 模块，一键导出课程 CLO-PLO 与 CQI 认证评估报告 (.docx)。',
+      ],
+    },
+    tip: {
+      en: 'All 5 modules run on deterministic international algorithms (FSRS-5, Grading Power, OBE Matrix, APA 7 Parser) with zero AI API key cost.',
+      zh: '全部 5 个模块均采用确定性国际算法（FSRS-5、评阅权重、OBE 矩阵、APA 7 解析器），零 AI API 费用。',
+    },
+  },
 };
 
 const RELEASE_NOTES_I18N: Array<{

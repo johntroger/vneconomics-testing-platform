@@ -18,6 +18,7 @@ import {
   computePolicyScore,
 } from '../utils/homeworkPolicy';
 import { WrongQuestionPracticePanel } from '../components/exam/WrongQuestionPracticePanel';
+import { extractWeakChaptersForRemediation } from '../utils/fsrsEngine';
 import { LanguageSwitcher } from '../components/common/LanguageSwitcher';
 import { useTranslation } from '../i18n';
 
@@ -71,6 +72,11 @@ export const ExamResultPage: React.FC = () => {
           Boolean(item.question) && item.earned < item.snap.maxPoints,
       );
   }, [attempt, questions]);
+
+  const weakChapters = useMemo(
+    () => (attempt ? extractWeakChaptersForRemediation(attempt, questions, 60) : []),
+    [attempt, questions],
+  );
 
   if (!exam || !attempt) {
     return (
@@ -467,6 +473,44 @@ export const ExamResultPage: React.FC = () => {
               wrongItems={wrongItems}
               onClose={() => setPracticeWrongOpen(false)}
             />
+          )}
+
+          {/* 1-Click Exam-to-LMS Targeted Remediation Bridge */}
+          {!hideScoreUntilClose && weakChapters.length > 0 && (
+            <div className="p-4 rounded-2xl bg-violet-50/70 border border-violet-200 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="text-xs font-extrabold text-violet-950 flex items-center gap-1.5">
+                  <Sparkles className="w-4 h-4 text-violet-600" />
+                  <span>
+                    {tx({
+                      vi: 'Gợi ý Ôn bù 1-Chạm trên Cổng LMS (Chương đạt dưới 60%)',
+                      en: '1-Click Targeted LMS Remediation (Chapters below 60%)',
+                      zh: '一键跳转 LMS 针对性补弱（正确率低于 60% 的章节）',
+                    })}
+                  </span>
+                </div>
+                <Link
+                  to="/lms"
+                  className="px-3 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-[11px] font-bold"
+                >
+                  {tx({
+                    vi: 'Mở LMS ôn bù ngay →',
+                    en: 'Open LMS Review →',
+                    zh: '立即前往 LMS 补弱 →',
+                  })}
+                </Link>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {weakChapters.slice(0, 5).map((wc) => (
+                  <span
+                    key={wc.chapter}
+                    className="px-2.5 py-1 rounded-lg bg-white border border-violet-200 text-[11px] font-bold text-violet-900"
+                  >
+                    {wc.chapter}: {wc.accuracyPercent}% ({wc.correctCount}/{wc.totalCount})
+                  </span>
+                ))}
+              </div>
+            </div>
           )}
 
           {/* Per-question Rubric breakdown (when immediate score visible) */}

@@ -21,6 +21,7 @@ import {
 } from '../services/attendanceApi';
 import type { AttendanceLookupResult, AttendanceRecord } from '../types/attendance';
 import { LanguageSwitcher } from '../components/common/LanguageSwitcher';
+import { ExitTicket60sCard } from '../components/attendance/ExitTicket60sCard';
 import { useTranslation } from '../i18n';
 
 function getDeviceLabel(
@@ -461,6 +462,13 @@ export const AttendanceCheckInPage: React.FC = () => {
                   })}
                 </span>
               </div>
+
+              <ExitTicket60sCard
+                sessionId={receipt.record.sessionId}
+                classId={lookup?.classCode ?? ''}
+                studentCode={receipt.record.studentCode}
+                studentName={receipt.record.studentName}
+              />
             </div>
           ) : !lookup ? (
             <div className="bg-white rounded-3xl border border-slate-200 shadow-lg p-6 space-y-4">

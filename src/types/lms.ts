@@ -1,3 +1,10 @@
+import type {
+  FsrsCardState,
+  PeerAssignmentConfig,
+  VideoCheckpoint,
+  VideoCheckpointAnswer,
+} from './academyPro';
+
 export type LmsCoverTheme =
   | 'ocean-indigo'
   | 'emerald-forest'
@@ -99,6 +106,13 @@ export interface LmsItemConfig {
   h5pMode?: 'EMBED' | 'STANDALONE';
   h5pStorage?: 'CLOUDFLARE_R2' | 'LOCAL';
   h5pBytes?: number;
+  /** Interactive Video Studio (Edpuzzle/Panopto-style checkpoints) */
+  videoCheckpoints?: VideoCheckpoint[];
+  preventSkipping?: boolean;
+  pauseOnTabSwitch?: boolean;
+  /** Calibrated Double-Blind Peer Review & APA 7 Coach for Assignments */
+  peerReviewConfig?: PeerAssignmentConfig;
+  apa7CoachEnabled?: boolean;
 }
 
 export interface LmsSyllabus {
@@ -199,6 +213,13 @@ export interface LmsProgressPayload {
   teacherFeedback?: string;
   gradedAt?: string;
   gradedBy?: string;
+  /** Interactive Video high-water-mark, rewind heatmap & checkpoint answers */
+  videoMaxWatchedSec?: number;
+  videoDurationSec?: number;
+  videoRewindBuckets?: Record<string, number>;
+  videoCheckpointAnswers?: Record<string, VideoCheckpointAnswer>;
+  /** FSRS-5 DSR spaced repetition card states */
+  fsrsState?: Record<string, FsrsCardState>;
 }
 
 export interface LmsProgressRecord {

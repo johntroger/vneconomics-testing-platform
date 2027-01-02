@@ -43,6 +43,30 @@ export const SERVER_MESSAGES: Record<string, readonly [en: string, zh: string]> 
     'Invalid attendance action.',
     '无效的签到操作。',
   ],
+  'Vui lòng nhập MSSV hợp lệ trước khi gửi phản hồi cuối buổi.': [
+    'Please enter a valid student ID before submitting your exit ticket.',
+    '提交课后反馈前请输入有效的学号。',
+  ],
+  'Thiếu mã học phần để tải cấu hình chuẩn đầu ra OBE.': [
+    'Course ID is required to load OBE accreditation configuration.',
+    '缺少课程编号，无法加载 OBE 学习成果配置。',
+  ],
+  'Dữ liệu cấu hình chuẩn đầu ra OBE chưa hợp lệ.': [
+    'Invalid OBE accreditation configuration payload.',
+    'OBE 学习成果配置数据无效。',
+  ],
+  'Thiếu thông tin lớp hoặc bài tập để tổng hợp chấm chéo.': [
+    'Class ID and assignment ID are required for peer review summary.',
+    '缺少班级或作业信息，无法汇总互评结果。',
+  ],
+  'Thiếu thông tin bài nộp khi lưu phiếu chấm chéo.': [
+    'Submission metadata is required to save a peer review ballot.',
+    '保存互评评分表时缺少提交作业信息。',
+  ],
+  'Vui lòng chọn ít nhất 1 sinh viên có email hợp lệ để gửi nhắc nhở.': [
+    'Please select at least one student with a valid email address to send nudges.',
+    '请至少选择一名拥有有效邮箱的学生以发送提醒。',
+  ],
   'Buổi học yêu cầu bật Định vị (GPS) trên điện thoại để xác nhận đang có mặt tại lớp.': [
     'This session requires location (GPS) to be turned on to confirm you are in class.',
     '本次课需要开启手机定位 (GPS)，以确认你在教室现场。',
@@ -1462,6 +1486,11 @@ export const SERVER_MESSAGE_PATTERNS: ReadonlyArray<readonly [pattern: RegExp, e
     /^Lỗi máy chủ thảo luận nhóm: (.*)$/s,
     'Group discussion server error: $1',
     '小组讨论服务器错误：$1',
+  ],
+  [
+    /^Lỗi máy chủ Academy Pro: (.*)$/s,
+    'Academic Pro server error: $1',
+    '教学进阶套件服务器错误：$1',
   ],
   [
     /^Thông tin sinh viên không khớp với danh sách ca thi \(kiểm tra lại: .*$/s,

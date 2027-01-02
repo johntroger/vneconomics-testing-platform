@@ -12,7 +12,8 @@ export type AdminTabId =
   | 'GRADEBOOK'
   | 'PEER_REVIEW'
   | 'GROUP_DISCUSSION'
-  | 'LMS';
+  | 'LMS'
+  | 'ACADEMY_PRO';
 
 export interface AdminTabGuideSpec {
   id: AdminTabId;
@@ -342,6 +343,29 @@ export const ADMIN_TAB_REGISTRY: AdminTabGuideSpec[] = [
     ],
     tip: 'Tài khoản Sinh viên trên /lms tách biệt hoàn toàn với tài khoản Giảng viên trên /admin nên thầy/cô có thể bấm "Xem góc SV" để kiểm tra trực tiếp mà không bị đăng xuất.',
   },
+  {
+    id: 'ACADEMY_PRO',
+    stepNumber: 13,
+    guideAnchor: 'buoc-13',
+    baseLabel: '13. Học thuật Pro',
+    title: 'Bộ 5 Module Học thuật Chuẩn Quốc tế (Menu xổ xuống)',
+    frequency: 'Dùng xuyên suốt học kỳ & kiểm định cuối kỳ',
+    summary:
+      'Gom gọn 5 công cụ học thuật chuẩn quốc tế trong 1 menu xổ xuống duy nhất: (13.1) Video Tương tác Edpuzzle, (13.2) Ôn ngắt quãng FSRS-5 & Học bù sau thi, (13.3) Đo lường OBE CLO–PLO & Xuất báo cáo AUN-QA (.docx), (13.4) Exit Ticket 60s & Radar Cảnh báo Sớm, (13.5) Chấm chéo Hiệu chuẩn Grading Power & Rà chuẩn APA 7.',
+    actions: [
+      'Bấm vào nút "13. Học thuật Pro" ở góc phải thanh menu để mở danh sách xổ xuống 5 công cụ con.',
+      'Chọn "13.1 Video Tương tác" để chèn câu hỏi Tab 2 theo mốc giây vào video LMS và bật khóa tua nhanh.',
+      'Chọn "13.3 Chuẩn đầu ra OBE" để xem mức đạt CLO–PLO (Direct + Indirect) và xuất báo cáo kiểm định AUN-QA (.docx) 1-chạm.',
+      'Chọn "13.4 Exit Ticket & Cảnh báo Sớm" để xem cụm điểm mơ hồ nhất từ /attend và gửi thư khích lệ học tập 1-chạm, hoặc "13.5 Chấm Chéo & APA 7" để hiệu chuẩn điểm đồng đẳng và kiểm tra trích dẫn.',
+    ],
+    exampleTitle: 'Ví dụ minh họa — Khép kín vòng lặp giảng dạy chuẩn AUN-QA',
+    exampleLines: [
+      '• Cuối buổi: Sinh viên quét QR điểm danh /attend và gửi Exit Ticket 60s.',
+      '• Tự học LMS: Sinh viên xem Video Tương tác có câu hỏi chặn mốc giây và tự rà trích dẫn APA 7 trước khi nộp bài.',
+      '• Cuối kỳ: Giảng viên mở mục 13.3 xuất Báo cáo Đánh giá Học phần CLO–PLO (.docx) nộp kiểm định trong 10 giây.',
+    ],
+    tip: 'Toàn bộ 5 module chạy bằng thuật toán chuẩn quốc tế (FSRS-5, Trimmed Median, Grading Power, APA 7 Parser) nên không phát sinh chi phí AI API.',
+  },
 ];
 
 export const PRE_EXAM_CHECKLIST: string[] = [
@@ -461,6 +485,7 @@ const ADMIN_TAB_I18N: Record<AdminTabId, { vi: string; en: string; zh: string }>
   PEER_REVIEW: { vi: '10. Thuyết trình nhóm', en: '10. Peer Review', zh: '10. 小组互评' },
   GROUP_DISCUSSION: { vi: '11. Thảo luận nhóm', en: '11. Discussions', zh: '11. 小组讨论' },
   LMS: { vi: '12. LMS', en: '12. LMS', zh: '12. LMS 学习' },
+  ACADEMY_PRO: { vi: '13. Học thuật Pro', en: '13. Academic Pro', zh: '13. 教学进阶' },
 };
 
 export function getLocalizedAdminTabLabel(tabId: AdminTabId): string {

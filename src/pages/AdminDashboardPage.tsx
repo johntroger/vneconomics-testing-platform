@@ -130,6 +130,12 @@ const LmsInstructorPanel = lazy(() =>
     default: m.LmsInstructorPanel,
   })),
 );
+const AcademyProHubPanel = lazy(() =>
+  import('../components/academy/AcademyProHubPanel').then((m) => ({
+    default: m.AcademyProHubPanel,
+  })),
+);
+import type { AcademyProToolId } from '../types/academyPro';
 const AiAuthoringModal = lazy(() =>
   import('../components/admin/AiAuthoringModal').then((m) => ({
     default: m.AiAuthoringModal,
@@ -206,7 +212,46 @@ type AdminTab =
   | 'GRADEBOOK'
   | 'PEER_REVIEW'
   | 'GROUP_DISCUSSION'
-  | 'LMS';
+  | 'LMS'
+  | 'ACADEMY_PRO';
+
+const ACADEMY_PRO_MENU_ITEMS: Array<{
+  id: AcademyProToolId;
+  code: string;
+  label: { vi: string; en: string; zh: string };
+  desc: { vi: string; en: string; zh: string };
+}> = [
+  {
+    id: 'VIDEO_STUDIO',
+    code: '13.1',
+    label: { vi: 'Video Tương tác (Edpuzzle)', en: 'Interactive Video Studio', zh: '互动教学视频' },
+    desc: { vi: 'Chèn câu hỏi mốc giây & khóa tua', en: 'Timeline quizzes & skip lock', zh: '时间轴测验与防快进' },
+  },
+  {
+    id: 'FSRS_MEMORY',
+    code: '13.2',
+    label: { vi: 'Ôn Ngắt quãng FSRS-5', en: 'FSRS-5 Memory & Review', zh: 'FSRS-5 间隔记忆' },
+    desc: { vi: 'Mô hình DSR & học bù sau thi', en: 'DSR curve & exam remediation', zh: 'DSR 曲线与考后补弱' },
+  },
+  {
+    id: 'OBE_AUNQA',
+    code: '13.3',
+    label: { vi: 'Chuẩn đầu ra OBE (AUN-QA)', en: 'OBE Accreditation (AUN-QA)', zh: 'OBE 国际认证 (AUN-QA)' },
+    desc: { vi: 'CLO–PLO, CQI & xuất .docx', en: 'CLO-PLO, CQI & .docx export', zh: 'CLO-PLO 矩阵与 .docx 导出' },
+  },
+  {
+    id: 'EARLY_WARNING',
+    code: '13.4',
+    label: { vi: 'Exit Ticket & Cảnh báo Sớm', en: 'Exit Ticket & Early-Warning', zh: '课后反馈与学业预警' },
+    desc: { vi: 'Phản hồi 60s, Radar & gửi thư', en: '60s tickets, radar & nudges', zh: '60 秒反馈与预警雷达' },
+  },
+  {
+    id: 'PEER_APA7',
+    code: '13.5',
+    label: { vi: 'Chấm Chéo & Rà APA 7', en: 'Calibrated Peer & APA 7', zh: '校准互评与 APA 7 校验' },
+    desc: { vi: 'Grading Power & trích dẫn APA 7', en: 'Grading Power & APA 7 coach', zh: '评阅权重与 APA 7 检查' },
+  },
+];
 
 const BANK_TEMPLATE_TYPE_OPTIONS: {
   type: QuestionType;
@@ -342,12 +387,33 @@ export const AdminDashboardPage: React.FC = () => {
       t === 'GRADEBOOK' ||
       t === 'PEER_REVIEW' ||
       t === 'GROUP_DISCUSSION' ||
-      t === 'LMS'
+      t === 'LMS' ||
+      t === 'ACADEMY_PRO'
     ) {
       return t;
     }
     return exams.length > 0 ? 'LIVE' : 'COURSES';
   });
+  const [academyProTool, setAcademyProTool] = useState<AcademyProToolId>(() => {
+    const tool = searchParams.get('tool');
+    if (
+      tool === 'VIDEO_STUDIO' ||
+      tool === 'FSRS_MEMORY' ||
+      tool === 'OBE_AUNQA' ||
+      tool === 'EARLY_WARNING' ||
+      tool === 'PEER_APA7'
+    ) {
+      return tool;
+    }
+    return 'VIDEO_STUDIO';
+  });
+  const [academyMenuOpen, setAcademyMenuOpen] = useState(false);
+  const [academyMenuPos, setAcademyMenuPos] = useState<{ top: number; right: number }>({
+    top: 112,
+    right: 16,
+  });
+  const academyBtnRef = useRef<HTMLButtonElement | null>(null);
+  const academyMenuRef = useRef<HTMLDivElement | null>(null);
   const [showMasterStats, setShowMasterStats] = useState(
     () => searchParams.get('tab') === 'MASTER_STATS',
   );
@@ -377,6 +443,30 @@ export const AdminDashboardPage: React.FC = () => {
       document.removeEventListener('keydown', handleKeyDown);
     };
   }, [bankMoreMenuOpen]);
+
+  useEffect(() => {
+    if (!academyMenuOpen) return;
+    const handlePointerDown = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (
+        academyMenuRef.current &&
+        !academyMenuRef.current.contains(target) &&
+        academyBtnRef.current &&
+        !academyBtnRef.current.contains(target)
+      ) {
+        setAcademyMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setAcademyMenuOpen(false);
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [academyMenuOpen]);
 
   const [questionModalOpen, setQuestionModalOpen] = useState(false);
   const [questionModalDefaultChapter, setQuestionModalDefaultChapter] = useState<string | undefined>(undefined);
@@ -1179,7 +1269,7 @@ export const AdminDashboardPage: React.FC = () => {
         {/* Navigation Tabs (synced from ADMIN_TAB_REGISTRY — 1 single row on desktop) */}
         <div
           data-tour="admin-nav-tabs"
-          className="w-full px-3 sm:px-6 lg:px-8 flex xl:grid xl:grid-cols-12 gap-1 overflow-x-auto xl:overflow-visible no-scrollbar border-t border-slate-100"
+          className="w-full px-3 sm:px-6 lg:px-8 flex xl:grid xl:grid-cols-[repeat(13,minmax(0,1fr))] gap-1 overflow-x-auto xl:overflow-visible no-scrollbar border-t border-slate-100"
         >
           {ADMIN_TAB_REGISTRY.map((spec) => {
             const iconMap: Record<AdminTabId, typeof BookOpen> = {
@@ -1195,6 +1285,7 @@ export const AdminDashboardPage: React.FC = () => {
               PEER_REVIEW: Presentation,
               GROUP_DISCUSSION: MessageSquare,
               LMS: GraduationCap,
+              ACADEMY_PRO: Sparkles,
             };
             const countMap: Partial<Record<AdminTabId, number>> = {
               COURSES: courses.length,
@@ -1207,6 +1298,43 @@ export const AdminDashboardPage: React.FC = () => {
             const baseTitle = getLocalizedAdminTabLabel(spec.id);
             const label = count !== undefined ? `${baseTitle} (${count})` : baseTitle;
             const active = !(isMasterAdmin && showMasterStats) && activeTab === spec.id;
+
+            if (spec.id === 'ACADEMY_PRO') {
+              return (
+                <button
+                  key={spec.id}
+                  ref={academyBtnRef}
+                  type="button"
+                  data-tour="admin-tab-ACADEMY_PRO"
+                  aria-haspopup="menu"
+                  aria-expanded={academyMenuOpen}
+                  onClick={() => {
+                    const rect = academyBtnRef.current?.getBoundingClientRect();
+                    if (rect) {
+                      setAcademyMenuPos({
+                        top: Math.round(rect.bottom + 4),
+                        right: Math.max(12, Math.round(window.innerWidth - rect.right)),
+                      });
+                    }
+                    setAcademyMenuOpen((prev) => !prev);
+                  }}
+                  className={`px-2.5 lg:px-2 py-2 text-[11px] font-bold border-b-2 flex items-center justify-center gap-1 whitespace-nowrap lg:whitespace-normal shrink-0 lg:shrink text-center leading-tight transition ${
+                    active || academyMenuOpen
+                      ? 'border-brand-600 text-brand-700 bg-brand-50/40'
+                      : 'border-transparent text-ink-500 hover:text-ink-800 hover:bg-slate-50/60'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5 shrink-0 text-brand-600" />
+                  <span>{label}</span>
+                  <ChevronDown
+                    className={`w-3 h-3 shrink-0 transition-transform ${
+                      academyMenuOpen ? 'rotate-180' : ''
+                    }`}
+                  />
+                </button>
+              );
+            }
+
             return (
               <button
                 key={spec.id}
@@ -1214,6 +1342,7 @@ export const AdminDashboardPage: React.FC = () => {
                 data-tour={`admin-tab-${spec.id}`}
                 onClick={() => {
                   setShowMasterStats(false);
+                  setAcademyMenuOpen(false);
                   setActiveTab(spec.id);
                 }}
                 className={`px-2.5 lg:px-2 py-2 text-[11px] font-bold border-b-2 flex items-center justify-center gap-1.5 whitespace-nowrap lg:whitespace-normal shrink-0 lg:shrink text-center leading-tight transition ${
@@ -1233,6 +1362,53 @@ export const AdminDashboardPage: React.FC = () => {
             );
           })}
         </div>
+
+        {/* Tab 13 Dropdown Popover (fixed position so it never clips inside horizontal scroll) */}
+        {academyMenuOpen && (
+          <div
+            ref={academyMenuRef}
+            role="menu"
+            style={{ top: academyMenuPos.top, right: academyMenuPos.right }}
+            className="fixed z-50 w-72 sm:w-80 rounded-2xl bg-white border border-slate-200 shadow-xl p-1.5 space-y-1"
+          >
+            <div className="px-2.5 py-1.5 text-[10px] font-extrabold uppercase tracking-wider text-brand-700 border-b border-slate-100">
+              {tx({
+                vi: '5 Module Học thuật Chuẩn Quốc tế',
+                en: '5 International Academic Modules',
+                zh: '5 大国际标准教学进阶模块',
+              })}
+            </div>
+            {ACADEMY_PRO_MENU_ITEMS.map((item) => {
+              const isSelected = activeTab === 'ACADEMY_PRO' && academyProTool === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setShowMasterStats(false);
+                    setActiveTab('ACADEMY_PRO');
+                    setAcademyProTool(item.id);
+                    setAcademyMenuOpen(false);
+                  }}
+                  className={`w-full text-left px-2.5 py-2 rounded-xl transition flex items-start gap-2 ${
+                    isSelected
+                      ? 'bg-brand-50 text-brand-800 border border-brand-200'
+                      : 'hover:bg-slate-50 text-ink-800'
+                  }`}
+                >
+                  <span className="px-1.5 py-0.5 rounded-md bg-brand-100 text-brand-700 text-[10px] font-black shrink-0 mt-0.5">
+                    {item.code}
+                  </span>
+                  <div className="min-w-0">
+                    <div className="text-xs font-extrabold truncate">{tx(item.label)}</div>
+                    <div className="text-[11px] text-ink-500 truncate">{tx(item.desc)}</div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
       </header>
 
       <main
@@ -5464,6 +5640,29 @@ export const AdminDashboardPage: React.FC = () => {
             }
           >
             <LmsInstructorPanel selectedCourseId={selectedCourseId} />
+          </Suspense>
+        )}
+
+        {/* TAB 13: ACADEMY PRO SUITE (DROPDOWN OF 5 INTERNATIONAL MODULES) */}
+        {activeTab === 'ACADEMY_PRO' && (
+          <Suspense
+            fallback={
+              <div className="p-6 text-center text-xs text-ink-500">
+                {tx({
+                  vi: 'Đang tải Bộ công cụ Học thuật Pro...',
+                  en: 'Loading Academic Pro Suite...',
+                  zh: '正在加载教学进阶套件...',
+                })}
+              </div>
+            }
+          >
+            <AcademyProHubPanel
+              activeTool={academyProTool}
+              onSelectTool={setAcademyProTool}
+              selectedCourse={selectedCourse}
+              questions={courseQuestions}
+              attempts={attempts}
+            />
           </Suspense>
         )}
           </>
